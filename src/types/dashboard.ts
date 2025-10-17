@@ -103,11 +103,11 @@ export interface DataBindingConfig {
   sourceId: string;
   scope: 'page' | 'global' | 'session';
   query?: Record<string, any>;
-  transformations?: DataTransformation[];
+  transformations?: TransformationRule[];
   refreshStrategy?: RefreshStrategy;
 }
 
-export interface DataTransformation {
+export interface TransformationRule {
   type: string;
   config: Record<string, any>;
 }
@@ -174,7 +174,7 @@ export interface CacheConfig {
 
 export interface PageSpecificConfig {
   query: Record<string, any>;
-  transformations: DataTransformation[];
+  transformations: TransformationRule[];
 }
 
 export interface InteractionRule {
@@ -223,13 +223,89 @@ export interface PageCacheConfig {
   maxAge?: number;
 }
 
+export interface DataFieldSchema {
+  name: string;
+  type: 'string' | 'number' | 'boolean' | 'date' | 'object' | 'array' | 'any';
+  required?: boolean;
+  description?: string;
+  format?: string;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+  pattern?: string;
+  items?: DataFieldSchema; // For array types
+}
+
+export interface DataSchemaDefinition {
+  type: 'object' | 'array';
+  fields?: DataFieldSchema[];
+  items?: DataFieldSchema; // For array schemas
+  required?: string[];
+  description?: string;
+  version?: string;
+}
+
+export interface DataValidationResult {
+  isValid: boolean;
+  errors: ValidationError[];
+  warnings: ValidationWarning[];
+}
+
+export interface ValidationError {
+  field?: string;
+  message: string;
+  code: string;
+  value?: any;
+}
+
+export interface ValidationWarning {
+  field?: string;
+  message: string;
+  code: string;
+  value?: any;
+}
+
+export interface DataMetadata {
+  source: string;
+  timestamp: number;
+  version?: string;
+  format?: string;
+  encoding?: string;
+  size?: number;
+  checksum?: string;
+  tags?: Record<string, string>;
+  [key: string]: any;
+}
+
 export interface UnifiedDataResponse {
-  data: any[];
-  schema?: Record<string, any>;
-  metadata: {
-    source: string;
-    timestamp: number;
-    [key: string]: any;
-  };
+  // Core data
+  data: TypedData;
+
+  // Schema information
+  schema?: DataSchemaDefinition;
+
+  // Metadata
+  metadata: DataMetadata;
+
+  // Validation results
+  validation?: DataValidationResult;
+
+  // Error information
   errors?: string[];
+
+  // Processing information
+  transformations?: TransformationRule[];
+  cached?: boolean;
+  expiresAt?: number;
+}
+
+export type TypedData = Record<string, any> | any[];
+
+export interface TransformationExecution {
+  transformationType: 'filter' | 'sort' | 'aggregate' | 'map' | 'select' | 'validate' | 'normalize';
+  config: Record<string, any>;
+  timestamp: number;
+  duration?: number;
+  success: boolean;
+  error?: string;
 }

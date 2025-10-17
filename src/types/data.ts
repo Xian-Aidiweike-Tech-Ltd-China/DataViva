@@ -7,7 +7,7 @@ export interface DataSourceConfig {
   updatedAt: string;
 }
 
-export interface DataTransformation {
+export interface DataTransformationConfig {
   id: string;
   name: string;
   type: string;
@@ -15,7 +15,7 @@ export interface DataTransformation {
   sourceId: string;
   createdAt: string;
   updatedAt: string;
-}
+} 
 
 export interface DataPoint {
   [key: string]: any;

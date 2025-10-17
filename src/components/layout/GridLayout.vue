@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usePluginStore } from '@/stores/plugin';
+import { eventBus } from '@/core/event-bus';
 import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
 
 const props = defineProps<{
