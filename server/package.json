@@ -1,0 +1,9 @@
+{
+  "name": "vis-platform-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --loader ts-node/esm index.ts",
+    "dev": "nodemon --watch '**/*.ts' --exec 'node --loader ts-node/esm' index.ts"
+  }
+}

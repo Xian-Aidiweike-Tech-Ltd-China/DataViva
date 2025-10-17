@@ -1,0 +1,45 @@
+import type { PluginType } from './dashboard';
+
+// Clear category definitions
+export type PluginCategory = 
+  | 'data-source' 
+  | 'visualization' 
+  | 'utility' 
+  | 'theme' 
+  | 'extension';
+
+export interface PluginManifest {
+  // Required fields
+  id: string;
+  name: string;
+  version: string;
+  type: PluginType;
+  category: PluginCategory; // NEW: Clear categorization
+  entry: string;
+  description: string;
+  author: string;
+
+  // Optional fields
+  icon?: string;
+  homepage?: string;
+  repository?: string;
+  license?: string;
+  tags?: string[];
+
+  // Dependencies
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+
+  // Configuration
+  configSchema?: Record<string, any>;
+  defaultConfig?: Record<string, any>;
+
+  // Capabilities
+  capabilities: string[];
+  permissions?: string[];
+
+  // Compatibility
+  platformVersion: string;
+  minPlatformVersion?: string;
+  maxPlatformVersion?: string;
+}
