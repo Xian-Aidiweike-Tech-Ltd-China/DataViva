@@ -73,15 +73,84 @@ export class CorePlatform {
   private async initializePluginSystem(): Promise<void> {
     console.log('🔧 Initializing plugin system...');
 
-    // Scan for available plugins
-    const manifests = await pluginLoader.scanForPlugins();
-    console.log(`📦 Found ${manifests.length} plugin manifests`);
+    try {
+      // Import and register built-in plugins
+      await this.registerBuiltInPlugins();
+    } catch (error) {
+      console.error('❌ Critical error in registerBuiltInPlugins:', error);
+      throw error;
+    }
 
-    // Load essential plugins
-    const pluginStore = usePluginStore();
-    await pluginStore.loadPlugin('echarts');
+    // Scan for available plugins
+    try {
+      const manifests = await pluginLoader.scanForPlugins();
+      console.log(`📦 Found ${manifests.length} plugin manifests`);
+    } catch (error) {
+      console.error('❌ Error scanning for plugins:', error);
+    }
 
     console.log('✅ Plugin system initialized');
+  }
+
+  /**
+   * Register built-in plugins
+   */
+  private async registerBuiltInPlugins(): Promise<void> {
+    const { pluginRegistry } = await import('@/core/plugin-system/registry');
+    
+    try {
+      console.log('📦 Registering built-in plugins...');
+      
+      // Register ECharts plugin
+      try {
+        const EchartsPlugin = (await import('@/plugins/visualization/echarts-plugin/src/index')).default;
+        const echartsInstance = new EchartsPlugin();
+        const registered = await pluginRegistry.register(echartsInstance.manifest, async () => echartsInstance);
+        if (registered) {
+          console.log('✅ ECharts plugin registered with ID:', echartsInstance.id);
+        } else {
+          console.error('❌ Failed to register ECharts plugin');
+        }
+      } catch (err) {
+        console.error('❌ Error loading ECharts plugin:', err);
+      }
+      
+      // Register Table plugin
+      try {
+        const TablePlugin = (await import('@/plugins/visualization/table-plugin/src/index')).default;
+        const tableInstance = new TablePlugin();
+        const registered = await pluginRegistry.register(tableInstance.manifest, async () => tableInstance);
+        if (registered) {
+          console.log('✅ Table plugin registered with ID:', tableInstance.id);
+        } else {
+          console.error('❌ Failed to register Table plugin');
+        }
+      } catch (err) {
+        console.error('❌ Error loading Table plugin:', err);
+      }
+      
+      // Register Panel plugin
+      try {
+        const PanelPlugin = (await import('@/plugins/visualization/panel-plugin/src/index')).default;
+        const panelInstance = new PanelPlugin();
+        const registered = await pluginRegistry.register(panelInstance.manifest, async () => panelInstance);
+        if (registered) {
+          console.log('✅ Panel plugin registered with ID:', panelInstance.id);
+        } else {
+          console.error('❌ Failed to register Panel plugin');
+        }
+      } catch (err) {
+        console.error('❌ Error loading Panel plugin:', err);
+      }
+      
+      console.log('✅ Built-in plugins registration complete');
+      
+      // Log all registered plugins
+      const allManifests = pluginRegistry.getAllManifests();
+      console.log('📋 Registered plugins:', allManifests.map(m => m.id));
+    } catch (error) {
+      console.error('❌ Failed to register built-in plugins:', error);
+    }
   }
 
   /**

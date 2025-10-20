@@ -1,0 +1,380 @@
+{
+  "version": "1.0.0",
+  "metadata": {
+    "title": "Factory Production Dashboard",
+    "description": "Real-time monitoring of factory production metrics and performance indicators",
+    "createdAt": "2024-10-20T00:00:00.000Z",
+    "author": "Visualization Platform Team",
+    "tags": ["production", "manufacturing", "real-time"]
+  },
+  "navigation": {
+    "type": "tabs",
+    "position": "top",
+    "defaultPage": "overview",
+    "persistState": true,
+    "animation": {
+      "type": "slide",
+      "duration": 300
+    }
+  },
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Production Overview",
+      "description": "Overall production metrics and KPIs",
+      "icon": "📊",
+      "order": 1,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 12
+      },
+      "plugins": [
+        {
+          "id": "production-chart-1",
+          "type": "chart",
+          "pluginId": "echarts",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "config": {
+            "title": "Daily Production Output",
+            "chartType": "line",
+            "xAxis": {
+              "type": "category",
+              "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Units"
+            },
+            "series": [
+              {
+                "name": "Production",
+                "type": "line",
+                "data": [820, 932, 901, 934, 1290, 1330, 1320],
+                "smooth": true,
+                "itemStyle": {
+                  "color": "#4299e1"
+                }
+              },
+              {
+                "name": "Target",
+                "type": "line",
+                "data": [1000, 1000, 1000, 1000, 1000, 1000, 1000],
+                "lineStyle": {
+                  "type": "dashed",
+                  "color": "#48bb78"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-panel-1",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 3
+          },
+          "config": {
+            "title": "Today's Production",
+            "showHeader": true,
+            "backgroundColor": "#ffffff",
+            "content": {
+              "value": "1,320",
+              "unit": "units",
+              "trend": "+12%",
+              "trendType": "positive"
+            }
+          }
+        },
+        {
+          "id": "kpi-panel-2",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 3,
+            "w": 4,
+            "h": 3
+          },
+          "config": {
+            "title": "Efficiency Rate",
+            "showHeader": true,
+            "backgroundColor": "#ffffff",
+            "content": {
+              "value": "94.5%",
+              "unit": "",
+              "trend": "+2.3%",
+              "trendType": "positive"
+            }
+          }
+        },
+        {
+          "id": "production-table-1",
+          "type": "table",
+          "pluginId": "table",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 6,
+            "w": 12,
+            "h": 6
+          },
+          "config": {
+            "title": "Production Lines Status",
+            "columns": [
+              {
+                "key": "line",
+                "title": "Production Line",
+                "sortable": true
+              },
+              {
+                "key": "status",
+                "title": "Status",
+                "sortable": true
+              },
+              {
+                "key": "output",
+                "title": "Output (units)",
+                "sortable": true
+              },
+              {
+                "key": "efficiency",
+                "title": "Efficiency",
+                "sortable": true
+              },
+              {
+                "key": "downtime",
+                "title": "Downtime (min)",
+                "sortable": true
+              }
+            ],
+            "data": [
+              {
+                "line": "Line A",
+                "status": "Running",
+                "output": 450,
+                "efficiency": "96%",
+                "downtime": 5
+              },
+              {
+                "line": "Line B",
+                "status": "Running",
+                "output": 420,
+                "efficiency": "92%",
+                "downtime": 12
+              },
+              {
+                "line": "Line C",
+                "status": "Maintenance",
+                "output": 0,
+                "efficiency": "0%",
+                "downtime": 180
+              },
+              {
+                "line": "Line D",
+                "status": "Running",
+                "output": 450,
+                "efficiency": "98%",
+                "downtime": 3
+              }
+            ],
+            "pagination": {
+              "enabled": true,
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "description": "Detailed production analytics and trends",
+      "icon": "📈",
+      "order": 2,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 12
+      },
+      "plugins": [
+        {
+          "id": "analytics-chart-1",
+          "type": "chart",
+          "pluginId": "echarts",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 8
+          },
+          "config": {
+            "title": "Production by Category",
+            "chartType": "bar",
+            "xAxis": {
+              "type": "category",
+              "data": ["Product A", "Product B", "Product C", "Product D", "Product E"]
+            },
+            "yAxis": {
+              "type": "value"
+            },
+            "series": [
+              {
+                "name": "Q1",
+                "type": "bar",
+                "data": [320, 302, 301, 334, 390],
+                "itemStyle": {
+                  "color": "#4299e1"
+                }
+              },
+              {
+                "name": "Q2",
+                "type": "bar",
+                "data": [220, 182, 191, 234, 290],
+                "itemStyle": {
+                  "color": "#48bb78"
+                }
+              },
+              {
+                "name": "Q3",
+                "type": "bar",
+                "data": [150, 212, 201, 154, 190],
+                "itemStyle": {
+                  "color": "#ed8936"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "analytics-chart-2",
+          "type": "chart",
+          "pluginId": "echarts",
+          "version": "1.0.0",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 8
+          },
+          "config": {
+            "title": "Quality Metrics",
+            "chartType": "pie",
+            "series": [
+              {
+                "name": "Quality",
+                "type": "pie",
+                "radius": "50%",
+                "data": [
+                  { "value": 1048, "name": "Passed", "itemStyle": { "color": "#48bb78" } },
+                  { "value": 735, "name": "Minor Issues", "itemStyle": { "color": "#ed8936" } },
+                  { "value": 580, "name": "Rework", "itemStyle": { "color": "#f56565" } },
+                  { "value": 484, "name": "Rejected", "itemStyle": { "color": "#e53e3e" } }
+                ],
+                "emphasis": {
+                  "itemStyle": {
+                    "shadowBlur": 10,
+                    "shadowOffsetX": 0,
+                    "shadowColor": "rgba(0, 0, 0, 0.5)"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "monitoring",
+      "title": "Real-time Monitoring",
+      "description": "Live monitoring of production equipment",
+      "icon": "🔍",
+      "order": 3,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 12
+      },
+      "plugins": [
+        {
+          "id": "monitoring-chart-1",
+          "type": "chart",
+          "pluginId": "echarts",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "config": {
+            "title": "Equipment Temperature Monitoring",
+            "chartType": "line",
+            "xAxis": {
+              "type": "category",
+              "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"]
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Temperature (°C)"
+            },
+            "series": [
+              {
+                "name": "Machine 1",
+                "type": "line",
+                "data": [65, 68, 72, 75, 73, 70, 67],
+                "smooth": true,
+                "itemStyle": { "color": "#4299e1" }
+              },
+              {
+                "name": "Machine 2",
+                "type": "line",
+                "data": [62, 65, 70, 73, 71, 68, 65],
+                "smooth": true,
+                "itemStyle": { "color": "#48bb78" }
+              },
+              {
+                "name": "Machine 3",
+                "type": "line",
+                "data": [70, 73, 78, 82, 80, 75, 72],
+                "smooth": true,
+                "itemStyle": { "color": "#ed8936" }
+              },
+              {
+                "name": "Threshold",
+                "type": "line",
+                "data": [80, 80, 80, 80, 80, 80, 80],
+                "lineStyle": {
+                  "type": "dashed",
+                  "color": "#f56565"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "name": "default",
+    "variables": {
+      "primaryColor": "#4299e1",
+      "successColor": "#48bb78",
+      "warningColor": "#ed8936",
+      "errorColor": "#f56565"
+    }
+  }
+}

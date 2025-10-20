@@ -7,10 +7,10 @@ import type {
 
 export default class TablePlugin implements IVisualizationPlugin {
   // Plugin metadata
-  id = 'table-plugin';
+  id = 'table';
   name = 'Table Plugin';
   version = '1.0.0';
-  type = 'table';
+  type = 'table' as const;
   category = 'visualization' as const;
   
   // Plugin state
@@ -246,9 +246,9 @@ export default class TablePlugin implements IVisualizationPlugin {
   }
 
   async terminate(): Promise<void> {
+    this.context?.logger.info('TablePlugin terminated');
     this.destroy();
     this.context = null;
-    this.context?.logger.info('TablePlugin terminated');
   }
 
   private inferColumnsFromData(data: any[]): any[] {
@@ -496,7 +496,7 @@ export default class TablePlugin implements IVisualizationPlugin {
     }
     
     return {
-      valid: errors.length === 0,
+      isValid: errors.length === 0,
       errors: errors.length > 0 ? errors : undefined,
       warnings: warnings.length > 0 ? warnings : undefined
     };

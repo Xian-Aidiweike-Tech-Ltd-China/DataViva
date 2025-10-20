@@ -46,7 +46,24 @@ export const usePluginStore = defineStore('plugin', () => {
         author: 'Apache ECharts',
         capabilities: ['chart', 'map']
       },
-      // Add more built-in plugins here
+      {
+        id: 'table',
+        name: 'Table Plugin',
+        description: 'Data table with sorting and filtering',
+        type: 'visualization' as const,
+        version: '1.0.0',
+        author: 'Visualization Platform Team',
+        capabilities: ['table', 'data-display']
+      },
+      {
+        id: 'panel',
+        name: 'Panel Plugin',
+        description: 'Custom content panels',
+        type: 'visualization' as const,
+        version: '1.0.0',
+        author: 'Visualization Platform Team',
+        capabilities: ['panel', 'content-display']
+      }
     ] as PluginMetadata[];
   });
 
@@ -131,8 +148,9 @@ export const usePluginStore = defineStore('plugin', () => {
   async function initialize() {
     // Preload essential plugins
     await Promise.all([
-      loadPlugin('echarts')
-      // Add other essential plugins here
+      loadPlugin('echarts'),
+      loadPlugin('table'),
+      loadPlugin('panel')
     ]);
   }
 

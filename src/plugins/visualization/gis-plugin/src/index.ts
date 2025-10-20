@@ -233,10 +233,10 @@ export default class GisPlugin implements IVisualizationPlugin {
   }
 
   async terminate(): Promise<void> {
+    this.context?.logger.info('GisPlugin terminated');
     this.destroy();
     this.context = null;
     this.cesium = null;
-    this.context?.logger.info('GisPlugin terminated');
   }
 
   getConfig(): any {

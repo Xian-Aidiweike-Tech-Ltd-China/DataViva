@@ -11,7 +11,7 @@ import type * as echarts from 'echarts';
 
 export default class EchartsPlugin implements IVisualizationPlugin {
   // Plugin metadata
-  id = 'echarts-plugin';
+  id = 'echarts';
   name = 'ECharts Plugin';
   version = '1.0.0';
   type: PluginType = 'chart';
@@ -145,8 +145,17 @@ export default class EchartsPlugin implements IVisualizationPlugin {
       );
       
       // Set chart options
+      let chartOptions;
       if (config.options) {
-        this.chart.setOption(config.options, true);
+        // Use options directly if provided
+        chartOptions = config.options;
+      } else {
+        // Convert config structure to ECharts options
+        chartOptions = this.convertConfigToOptions(config);
+      }
+      
+      if (chartOptions) {
+        this.chart.setOption(chartOptions, true);
       }
       
       // Set up event handlers
@@ -272,6 +281,62 @@ export default class EchartsPlugin implements IVisualizationPlugin {
       errors: errors.length > 0 ? errors : undefined,
       warnings: warnings.length > 0 ? warnings : undefined
     };
+  }
+
+  private convertConfigToOptions(config: any): any {
+    // Convert simplified config structure to ECharts options format
+    const options: any = {};
+    
+    // Add title if provided
+    if (config.title) {
+      options.title = {
+        text: config.title,
+        left: 'center'
+      };
+    }
+    
+    // Add tooltip
+    options.tooltip = {
+      trigger: 'axis'
+    };
+    
+    // Add legend if there are multiple series
+    if (config.series && config.series.length > 1) {
+      options.legend = {
+        data: config.series.map((s: any) => s.name),
+        top: config.title ? 30 : 10
+      };
+    }
+    
+    // Add grid for better spacing
+    options.grid = {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    };
+    
+    // Add axes
+    if (config.xAxis) {
+      options.xAxis = config.xAxis;
+    }
+    if (config.yAxis) {
+      options.yAxis = config.yAxis;
+    }
+    
+    // Add series
+    if (config.series) {
+      options.series = config.series;
+    }
+    
+    // Add any other options directly
+    Object.keys(config).forEach(key => {
+      if (!['title', 'xAxis', 'yAxis', 'series', 'chartType', 'theme', 'renderer', 'responsive', 'events'].includes(key)) {
+        options[key] = config[key];
+      }
+    });
+    
+    return options;
   }
 
   private setupEventHandlers(events: Record<string, string>): void {

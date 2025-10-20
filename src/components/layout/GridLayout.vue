@@ -9,8 +9,8 @@
       class="grid-item"
       :style="getItemStyle(plugin)"
     >
-      <component
-        :is="getPluginComponent(plugin)"
+      <plugin-renderer
+        :plugin-id="plugin.pluginId"
         :config="plugin.config"
         :data-binding="plugin.dataBinding"
         @plugin-event="handlePluginEvent(plugin.id, $event)"
@@ -21,15 +21,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { usePluginStore } from '@/stores/plugin';
 import { eventBus } from '@/core/event-bus';
+import PluginRenderer from '@/components/PluginRenderer.vue';
 import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
 
 const props = defineProps<{
   page: PageConfig;
 }>();
-
-const pluginStore = usePluginStore();
 
 // Compute grid styles based on layout configuration
 const gridStyle = computed(() => {
@@ -37,17 +35,11 @@ const gridStyle = computed(() => {
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${layout.gridColumns || 12}, 1fr)`,
-    gap: `${layout.gap || 16}px`,
+    gap: `${layout.gap || 12}px`,
     height: '100%',
     width: '100%',
   };
 });
-
-// Get the appropriate component for the plugin
-const getPluginComponent = (plugin: PluginInstanceConfig) => {
-  const pluginInstance = pluginStore.getPlugin(plugin.pluginId);
-  return pluginInstance?.component || 'div';
-};
 
 // Compute styles for each grid item
 const getItemStyle = (plugin: PluginInstanceConfig) => {

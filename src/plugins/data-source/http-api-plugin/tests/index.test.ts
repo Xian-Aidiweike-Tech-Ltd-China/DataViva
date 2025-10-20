@@ -37,8 +37,8 @@ describe('HttpApiPlugin', () => {
       endpoints: {}
     };
     
-    expect(plugin.validateConfig(validConfig).valid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).valid).toBe(false);
+    expect(plugin.validateConfig(validConfig).isValid).toBe(true);
+    expect(plugin.validateConfig(invalidConfig).isValid).toBe(false);
   });
 
   test('should fetch data successfully', async () => {
