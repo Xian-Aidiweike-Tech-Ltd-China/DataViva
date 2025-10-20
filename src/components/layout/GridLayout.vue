@@ -13,6 +13,7 @@
         :plugin-id="plugin.pluginId"
         :config="plugin.config"
         :data-binding="plugin.dataBinding"
+        :key="`${page.id}-${plugin.id}`"
         @plugin-event="handlePluginEvent(plugin.id, $event)"
       />
     </div>
@@ -35,7 +36,7 @@ const gridStyle = computed(() => {
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${layout.gridColumns || 12}, 1fr)`,
-    gap: `${layout.gap || 12}px`,
+    gap: `${layout.gap || 8}px`,
     height: '100%',
     width: '100%',
   };

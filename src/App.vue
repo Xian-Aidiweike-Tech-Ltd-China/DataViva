@@ -1,20 +1,20 @@
 <template>
   <div id="app">
-    <header class="app-header">
-      <h1>🏭 Factory Production Dashboard</h1>
-      <div class="header-actions">
-        <button @click="loadDemoDashboard" class="btn-reload">
-          🔄 Reload Demo
-        </button>
-        <div v-if="loading" class="loading-indicator">
-          <span class="spinner"></span> Loading...
-        </div>
-        <div v-if="error" class="error-message">
-          ⚠️ {{ error }}
-        </div>
+    <div v-if="showControls" class="dashboard-controls">
+      <button @click="toggleFullscreen" class="btn-control">
+        {{ isFullscreen ? '🗗 Exit Fullscreen' : '🗖 Enter Fullscreen' }}
+      </button>
+      <button @click="loadDemoDashboard" class="btn-control">
+        🔄 Reload Demo
+      </button>
+      <div v-if="loading" class="loading-indicator">
+        <span class="spinner"></span> Loading...
       </div>
-    </header>
-    
+      <div v-if="error" class="error-message">
+        ⚠️ {{ error }}
+      </div>
+    </div>
+
     <main class="app-main">
       <dashboard-viewer />
     </main>
@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import DashboardViewer from './components/DashboardViewer.vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import { corePlatform } from '@/core/platform/CorePlatform';
@@ -30,21 +30,23 @@ import { corePlatform } from '@/core/platform/CorePlatform';
 const dashboardStore = useDashboardStore();
 const loading = ref(false);
 const error = ref<string | null>(null);
+const showControls = ref(true);
+const isFullscreen = ref(false);
 
 const loadDemoDashboard = async () => {
   try {
     loading.value = true;
     error.value = null;
-    
+
     // Load the demo dashboard from public folder
     const response = await fetch('/demo-dashboard.json');
     if (!response.ok) {
       throw new Error(`Failed to load dashboard: ${response.statusText}`);
     }
-    
+
     const dashboardConfig = await response.json();
     dashboardStore.setDashboard(dashboardConfig);
-    
+
     console.log('✅ Demo dashboard loaded successfully');
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load dashboard';
@@ -54,7 +56,58 @@ const loadDemoDashboard = async () => {
   }
 };
 
+const toggleFullscreen = () => {
+  const element = document.documentElement;
+
+  if (!isFullscreen.value) {
+    // Enter fullscreen
+    if (element.requestFullscreen) {
+      element.requestFullscreen();
+    } else if ((element as any).webkitRequestFullscreen) {
+      (element as any).webkitRequestFullscreen();
+    } else if ((element as any).mozRequestFullScreen) {
+      (element as any).mozRequestFullScreen();
+    } else if ((element as any).msRequestFullscreen) {
+      (element as any).msRequestFullscreen();
+    }
+  } else {
+    // Exit fullscreen
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    } else if ((document as any).webkitExitFullscreen) {
+      (document as any).webkitExitFullscreen();
+    } else if ((document as any).mozCancelFullScreen) {
+      (document as any).mozCancelFullScreen();
+    } else if ((document as any).msExitFullscreen) {
+      (document as any).msExitFullscreen();
+    }
+  }
+};
+
+// Listen for fullscreen changes
+const handleFullscreenChange = () => {
+  isFullscreen.value = !!(
+    document.fullscreenElement ||
+    (document as any).webkitFullscreenElement ||
+    (document as any).mozFullScreenElement ||
+    (document as any).msFullscreenElement
+  );
+
+  // Hide controls in fullscreen mode
+  showControls.value = !isFullscreen.value;
+};
+
 onMounted(async () => {
+  // Add fullscreen event listeners
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+  document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+  // Check for fullscreen URL parameter (for monitoring displays)
+  const urlParams = new URLSearchParams(window.location.search);
+  const autoFullscreen = urlParams.get('fullscreen') === 'true';
+
   // Wait for platform to be ready before loading dashboard
   const checkPlatformReady = () => {
     return new Promise<void>((resolve) => {
@@ -71,6 +124,13 @@ onMounted(async () => {
 
   await checkPlatformReady();
   await loadDemoDashboard();
+
+  // Auto-enter fullscreen if requested
+  if (autoFullscreen) {
+    setTimeout(() => {
+      toggleFullscreen();
+    }, 1000); // Small delay to ensure dashboard is rendered
+  }
 });
 </script>
 
@@ -81,49 +141,40 @@ onMounted(async () => {
   height: 100vh;
   overflow: hidden;
   font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
 }
 
-.app-header {
+.dashboard-controls {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 10000;
   display: flex;
-  justify-content: space-between;
+  gap: 0.5rem;
   align-items: center;
-  padding: 0.5rem 1.5rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  z-index: 100;
-  min-height: 50px;
-
-  h1 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  border-radius: 8px;
+  padding: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-.header-actions {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.btn-reload {
+.btn-control {
   padding: 0.4rem 0.8rem;
   border: none;
   border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.1);
   color: white;
   cursor: pointer;
   transition: all 0.2s;
   font-weight: 500;
   font-size: 0.85rem;
   backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.3);
+    background-color: rgba(255, 255, 255, 0.2);
     transform: translateY(-1px);
   }
 
@@ -165,5 +216,56 @@ onMounted(async () => {
   flex: 1;
   overflow: hidden;
   background-color: #f7fafc;
+}
+
+/* Fullscreen styles */
+:fullscreen {
+  background-color: #f7fafc !important;
+}
+
+:fullscreen #app {
+  height: 100vh !important;
+}
+
+:fullscreen .dashboard-controls {
+  display: none !important;
+}
+
+:fullscreen .app-main {
+  height: 100vh !important;
+}
+
+/* Webkit browsers */
+:-webkit-full-screen {
+  background-color: #f7fafc !important;
+}
+
+:-webkit-full-screen #app {
+  height: 100vh !important;
+}
+
+:-webkit-full-screen .dashboard-controls {
+  display: none !important;
+}
+
+:-webkit-full-screen .app-main {
+  height: 100vh !important;
+}
+
+/* Mozilla browsers */
+:-moz-full-screen {
+  background-color: #f7fafc !important;
+}
+
+:-moz-full-screen #app {
+  height: 100vh !important;
+}
+
+:-moz-full-screen .dashboard-controls {
+  display: none !important;
+}
+
+:-moz-full-screen .app-main {
+  height: 100vh !important;
 }
 </style>

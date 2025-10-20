@@ -152,37 +152,39 @@ onUnmounted(() => {
 }
 
 .dashboard-header {
-  padding: 0.75rem 1.5rem;
+  padding: 0.5rem 1rem;
   background-color: #fff;
   border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
 }
 
 .dashboard-header h2 {
-  margin: 0 0 0.25rem 0;
+  margin: 0 0 0.125rem 0;
   color: #2d3748;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
 }
 
 .dashboard-header p {
   margin: 0;
   color: #718096;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
 }
 
 .dashboard-navigation {
   display: flex;
-  padding: 0 1.5rem;
+  padding: 0 1rem;
   background-color: #f7fafc;
   border-bottom: 1px solid #e2e8f0;
   overflow-x: auto;
+  flex-shrink: 0;
 }
 
 .tab-button {
-  padding: 0.6rem 1.25rem;
+  padding: 0.5rem 1rem;
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: #4a5568;
   cursor: pointer;
   white-space: nowrap;
@@ -203,7 +205,7 @@ onUnmounted(() => {
 .dashboard-content {
   flex: 1;
   overflow: auto;
-  padding: 1rem 1.5rem;
+  padding: 0.75rem 1rem;
   background-color: #f8fafc;
 }
 

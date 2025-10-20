@@ -36,41 +36,61 @@ const initializePlugin = async () => {
     return;
   }
 
+  // Wait for container to have dimensions
+  if (containerRef.value.clientWidth === 0 || containerRef.value.clientHeight === 0) {
+    console.log(`[PluginRenderer] Container has no dimensions, waiting...`);
+    await new Promise<void>((resolve) => {
+      const checkDimensions = () => {
+        if (containerRef.value && containerRef.value.clientWidth > 0 && containerRef.value.clientHeight > 0) {
+          resolve();
+        } else {
+          setTimeout(checkDimensions, 10);
+        }
+      };
+      checkDimensions();
+    });
+  }
+
   try {
     loading.value = true;
     error.value = null;
 
-    console.log(`[PluginRenderer] Initializing plugin: ${props.pluginId}`);
+    console.log(`[PluginRenderer] Creating fresh plugin instance: ${props.pluginId}`);
 
-    // Get the plugin instance from registry
-    pluginInstance = pluginRegistry.getPlugin(props.pluginId);
-    
-    if (!pluginInstance) {
-      // Log available plugins for debugging
-      const allManifests = pluginRegistry.getAllManifests();
-      console.error(`[PluginRenderer] Plugin "${props.pluginId}" not found in registry`);
-      console.error(`[PluginRenderer] Available plugins:`, allManifests.map(m => m.id));
-      throw new Error(`Plugin "${props.pluginId}" not found in registry. Available: ${allManifests.map(m => m.id).join(', ')}`);
+    // Create a fresh plugin instance instead of using cached one
+    let PluginClass;
+    try {
+      if (props.pluginId === 'echarts') {
+        PluginClass = (await import('@/plugins/visualization/echarts-plugin/src/index')).default;
+      } else if (props.pluginId === 'table') {
+        PluginClass = (await import('@/plugins/visualization/table-plugin/src/index')).default;
+      } else if (props.pluginId === 'panel') {
+        PluginClass = (await import('@/plugins/visualization/panel-plugin/src/index')).default;
+      } else {
+        throw new Error(`Unknown plugin type: ${props.pluginId}`);
+      }
+
+      pluginInstance = new PluginClass();
+      console.log(`[PluginRenderer] Created fresh instance of ${props.pluginId}`);
+    } catch (err) {
+      console.error(`[PluginRenderer] Failed to import plugin class for ${props.pluginId}:`, err);
+      throw new Error(`Failed to load plugin class: ${props.pluginId}`);
     }
 
-    console.log(`[PluginRenderer] Plugin found: ${pluginInstance.name}`);
+    // Initialize plugin with fresh context
+    const context = {
+      eventBus,
+      logger: {
+        info: (...args: any[]) => console.log(`[${props.pluginId}]`, ...args),
+        warn: (...args: any[]) => console.warn(`[${props.pluginId}]`, ...args),
+        error: (...args: any[]) => console.error(`[${props.pluginId}]`, ...args),
+        debug: (...args: any[]) => console.debug(`[${props.pluginId}]`, ...args)
+      },
+      config: props.config || {}
+    };
 
-    // Initialize plugin if not already initialized
-    if (!pluginInstance.context) {
-      const context = {
-        eventBus,
-        logger: {
-          info: (...args: any[]) => console.log(`[${props.pluginId}]`, ...args),
-          warn: (...args: any[]) => console.warn(`[${props.pluginId}]`, ...args),
-          error: (...args: any[]) => console.error(`[${props.pluginId}]`, ...args),
-          debug: (...args: any[]) => console.debug(`[${props.pluginId}]`, ...args)
-        },
-        config: props.config || {}
-      };
-      
-      console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);
-      await pluginInstance.initialize(context, props.config);
-    }
+    console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);
+    await pluginInstance.initialize(context, props.config);
 
     // Render the plugin
     if (pluginInstance.render && containerRef.value) {
@@ -108,16 +128,22 @@ const handleResize = () => {
 };
 
 onMounted(async () => {
+  console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
+  // Small delay to ensure DOM is fully ready
+  await new Promise(resolve => setTimeout(resolve, 50));
   await initializePlugin();
   window.addEventListener('resize', handleResize);
 });
 
 onUnmounted(() => {
+  console.log(`[PluginRenderer] Unmounting plugin: ${props.pluginId}`);
   window.removeEventListener('resize', handleResize);
   
   // Cleanup plugin if needed
   if (pluginInstance && pluginInstance.destroy) {
+    console.log(`[PluginRenderer] Destroying plugin instance: ${props.pluginId}`);
     pluginInstance.destroy();
+    pluginInstance = null; // Clear the reference
   }
 });
 </script>

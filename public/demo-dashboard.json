@@ -27,7 +27,7 @@
       "layout": {
         "type": "grid",
         "gridColumns": 12,
-        "gap": 12
+        "gap": 8
       },
       "plugins": [
         {
@@ -207,7 +207,7 @@
       "layout": {
         "type": "grid",
         "gridColumns": 12,
-        "gap": 12
+        "gap": 8
       },
       "plugins": [
         {
@@ -306,7 +306,7 @@
       "layout": {
         "type": "grid",
         "gridColumns": 12,
-        "gap": 12
+        "gap": 8
       },
       "plugins": [
         {
