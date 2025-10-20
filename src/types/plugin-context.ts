@@ -23,6 +23,9 @@ export interface PluginContext {
   dataManager: DataManager;
   configManager: ConfigManager;
 
+  // Theme information
+  theme?: any;
+
   // Utility functions
   logger: {
     info: (message: string, ...args: any[]) => void;

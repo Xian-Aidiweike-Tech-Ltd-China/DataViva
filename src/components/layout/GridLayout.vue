@@ -13,6 +13,7 @@
         :plugin-id="plugin.pluginId"
         :config="plugin.config"
         :data-binding="plugin.dataBinding"
+        :theme="theme"
         :key="`${page.id}-${plugin.id}`"
         @plugin-event="handlePluginEvent(plugin.id, $event)"
       />
@@ -28,6 +29,7 @@ import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
 
 const props = defineProps<{
   page: PageConfig;
+  theme?: any;
 }>();
 
 // Compute grid styles based on layout configuration

@@ -19,6 +19,7 @@ const props = defineProps<{
   pluginId: string;
   config?: any;
   dataBinding?: any;
+  theme?: any;
 }>();
 
 const emit = defineEmits<{
@@ -86,7 +87,8 @@ const initializePlugin = async () => {
         error: (...args: any[]) => console.error(`[${props.pluginId}]`, ...args),
         debug: (...args: any[]) => console.debug(`[${props.pluginId}]`, ...args)
       },
-      config: props.config || {}
+      config: props.config || {},
+      theme: props.theme
     };
 
     console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);

@@ -30,10 +30,37 @@ interface PanelLayout {
   alignItems?: 'start' | 'center' | 'end' | 'stretch';
 }
 
+// Panel background configuration
+interface PanelBackground {
+  type?: 'solid' | 'gradient' | 'image' | 'pattern';
+  theme?: string; // Reference to theme background by name
+  color?: string; // For solid backgrounds
+  gradient?: {
+    type: 'linear' | 'radial';
+    colors: string[];
+    angle?: number; // For linear gradients
+    position?: string; // For radial gradients
+  };
+  image?: {
+    url: string;
+    position?: string;
+    size?: string;
+    repeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+    opacity?: number;
+  };
+  pattern?: {
+    type: 'dots' | 'lines' | 'grid' | 'diagonal';
+    color?: string;
+    size?: number;
+    opacity?: number;
+  };
+  opacity?: number; // Overall background opacity
+}
+
 interface PanelConfig {
   title: string;
   showHeader: boolean;
-  backgroundColor: string;
+  background?: PanelBackground; // Enhanced from backgroundColor
   layout?: PanelLayout;
   children?: ChildPluginConfig[];
 }
@@ -190,10 +217,117 @@ export default class PanelPlugin implements IVisualizationPlugin {
           description: 'Whether to show the panel header',
           default: true
         },
-        backgroundColor: {
-          type: 'string',
-          description: 'Background color of the panel',
-          default: '#ffffff'
+        background: {
+          type: 'object',
+          description: 'Background configuration for the panel',
+          properties: {
+            type: {
+              type: 'string',
+              enum: ['solid', 'gradient', 'image', 'pattern'],
+              description: 'Type of background',
+              default: 'solid'
+            },
+            color: {
+              type: 'string',
+              description: 'Solid background color (for solid type)',
+              default: '#ffffff'
+            },
+            gradient: {
+              type: 'object',
+              description: 'Gradient configuration (for gradient type)',
+              properties: {
+                type: {
+                  type: 'string',
+                  enum: ['linear', 'radial'],
+                  description: 'Type of gradient'
+                },
+                colors: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Array of gradient colors'
+                },
+                angle: {
+                  type: 'number',
+                  description: 'Angle for linear gradients (degrees)',
+                  minimum: 0,
+                  maximum: 360
+                },
+                position: {
+                  type: 'string',
+                  description: 'Position for radial gradients (e.g., "center", "top left")'
+                }
+              }
+            },
+            image: {
+              type: 'object',
+              description: 'Image configuration (for image type)',
+              properties: {
+                url: {
+                  type: 'string',
+                  description: 'URL of the background image'
+                },
+                position: {
+                  type: 'string',
+                  description: 'Background position (e.g., "center", "top left")',
+                  default: 'center'
+                },
+                size: {
+                  type: 'string',
+                  description: 'Background size (e.g., "cover", "contain", "100px 100px")',
+                  default: 'cover'
+                },
+                repeat: {
+                  type: 'string',
+                  enum: ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'],
+                  description: 'Background repeat behavior',
+                  default: 'no-repeat'
+                },
+                opacity: {
+                  type: 'number',
+                  description: 'Image opacity (0-1)',
+                  minimum: 0,
+                  maximum: 1,
+                  default: 1
+                }
+              }
+            },
+            pattern: {
+              type: 'object',
+              description: 'Pattern configuration (for pattern type)',
+              properties: {
+                type: {
+                  type: 'string',
+                  enum: ['dots', 'lines', 'grid', 'diagonal'],
+                  description: 'Type of pattern'
+                },
+                color: {
+                  type: 'string',
+                  description: 'Pattern color',
+                  default: 'rgba(0,0,0,0.1)'
+                },
+                size: {
+                  type: 'number',
+                  description: 'Pattern size in pixels',
+                  minimum: 1,
+                  default: 20
+                },
+                opacity: {
+                  type: 'number',
+                  description: 'Pattern opacity (0-1)',
+                  minimum: 0,
+                  maximum: 1,
+                  default: 0.1
+                }
+              }
+            },
+            opacity: {
+              type: 'number',
+              description: 'Overall background opacity (0-1)',
+              minimum: 0,
+              maximum: 1,
+              default: 1
+            }
+          }
         },
         layout: {
           type: 'object',
@@ -275,7 +409,11 @@ export default class PanelPlugin implements IVisualizationPlugin {
     defaultConfig: {
       title: 'My Panel',
       showHeader: true,
-      backgroundColor: '#ffffff',
+      background: {
+        type: 'solid',
+        color: '#ffffff',
+        opacity: 1
+      },
       layout: {
         type: 'flex',
         direction: 'column',
@@ -357,8 +495,11 @@ export default class PanelPlugin implements IVisualizationPlugin {
       // Create panel wrapper
       const panelDiv = document.createElement('div');
       panelDiv.className = 'panel';
+      
+      // Apply background styling
+      const backgroundCSS = this.generateBackgroundCSS(this.config.background || { type: 'solid', color: '#ffffff', opacity: 1 });
       panelDiv.style.cssText = `
-        background-color: ${this.config.backgroundColor};
+        ${backgroundCSS};
         padding: 16px;
         border-radius: 4px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -488,6 +629,106 @@ export default class PanelPlugin implements IVisualizationPlugin {
     } catch (error) {
       this.context?.logger?.error('Error destroying PanelPlugin:', error);
     }
+  }
+
+  // Generate CSS from background configuration
+  private generateBackgroundCSS(background: PanelBackground): string {
+    // Get theme from context or use fallback
+    const theme = this.context?.theme;
+
+    // If no background specified, use global panelBackground from theme
+    if (!background || (!background.type && !background.theme)) {
+      if (theme?.variables?.panelBackground) {
+        background = { ...theme.variables.panelBackground };
+      } else {
+        background = { type: 'solid', color: '#ffffff', opacity: 1 };
+      }
+    }
+
+    // Resolve theme background reference
+    if (background.theme && theme?.backgrounds?.[background.theme]) {
+      background = { ...theme.backgrounds[background.theme], ...background };
+      delete background.theme; // Remove theme reference after resolving
+    }
+
+    const styles: string[] = [];
+    const opacity = background.opacity ?? 1;
+
+    switch (background.type) {
+      case 'solid':
+        if (background.color) {
+          styles.push(`background-color: ${background.color}`);
+        }
+        break;
+
+      case 'gradient':
+        if (background.gradient) {
+          const { type, colors, angle, position } = background.gradient;
+          if (type === 'linear') {
+            const angleStr = angle !== undefined ? `${angle}deg` : '0deg';
+            styles.push(`background: linear-gradient(${angleStr}, ${colors.join(', ')})`);
+          } else if (type === 'radial') {
+            const positionStr = position || 'center';
+            styles.push(`background: radial-gradient(circle at ${positionStr}, ${colors.join(', ')})`);
+          }
+        }
+        break;
+
+      case 'image':
+        if (background.image) {
+          const { url, position = 'center', size = 'cover', repeat = 'no-repeat', opacity: imgOpacity = 1 } = background.image;
+          styles.push(`background-image: url(${url})`);
+          styles.push(`background-position: ${position}`);
+          styles.push(`background-size: ${size}`);
+          styles.push(`background-repeat: ${repeat}`);
+          if (imgOpacity < 1) {
+            styles.push(`opacity: ${imgOpacity}`);
+          }
+        }
+        break;
+
+      case 'pattern':
+        if (background.pattern) {
+          const { type, color = 'rgba(0,0,0,0.1)', size = 20 } = background.pattern;
+          const patternCSS = this.generatePatternCSS(type, color, size);
+          styles.push(patternCSS);
+        }
+        break;
+    }
+
+    if (opacity < 1) {
+      styles.push(`opacity: ${opacity}`);
+    }
+
+    return styles.join('; ');
+  }
+
+  // Generate CSS for pattern backgrounds
+  private generatePatternCSS(type: string, color: string, size: number): string {
+    const patterns: { [key: string]: string } = {
+      dots: `
+        background-image: radial-gradient(circle, ${color} 1px, transparent 1px);
+        background-size: ${size}px ${size}px;
+      `,
+      lines: `
+        background-image: linear-gradient(90deg, ${color} 1px, transparent 1px);
+        background-size: ${size}px ${size}px;
+      `,
+      grid: `
+        background-image: 
+          linear-gradient(${color} 1px, transparent 1px),
+          linear-gradient(90deg, ${color} 1px, transparent 1px);
+        background-size: ${size}px ${size}px;
+      `,
+      diagonal: `
+        background-image: 
+          linear-gradient(45deg, ${color} 1px, transparent 1px),
+          linear-gradient(-45deg, ${color} 1px, transparent 1px);
+        background-size: ${size}px ${size}px;
+      `
+    };
+
+    return patterns[type] || patterns.dots;
   }
 
   // Render child plugins

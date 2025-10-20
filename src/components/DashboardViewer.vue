@@ -29,6 +29,7 @@
           v-if="currentPage"
           :is="getLayoutComponent(currentPage.layout.type)"
           :page="currentPage"
+          :theme="dashboard?.theme"
           :key="currentPage.id"
         />
       </div>

@@ -75,6 +75,58 @@
           }
         },
         {
+          "id": "production-overview-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 6,
+            "w": 8,
+            "h": 6
+          },
+          "config": {
+            "title": "Production Overview",
+            "showHeader": true,
+            "children": [
+              {
+                "id": "overview-stats",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Production Statistics",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Efficiency", "Quality", "Output", "Downtime"]
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Percentage"
+                  },
+                  "series": [
+                    {
+                      "name": "Current",
+                      "type": "bar",
+                      "data": [94, 96, 98, 2],
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      }
+                    },
+                    {
+                      "name": "Target",
+                      "type": "bar",
+                      "data": [95, 98, 100, 1],
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
           "id": "kpi-panel-1",
           "type": "visualization",
           "pluginId": "panel",
@@ -88,7 +140,6 @@
           "config": {
             "title": "Today's Production",
             "showHeader": true,
-            "backgroundColor": "#ffffff",
             "children": [
               {
                 "id": "production-gauge",
@@ -162,6 +213,9 @@
             "title": "Efficiency Rate",
             "showHeader": true,
             "backgroundColor": "#ffffff",
+            "background": {
+              "theme": "default"
+            },
             "children": [
               {
                 "id": "efficiency-gauge",
@@ -329,7 +383,6 @@
           "config": {
             "title": "Production Analytics Panel",
             "showHeader": true,
-            "backgroundColor": "#ffffff",
             "children": [
               {
                 "id": "production-chart",
@@ -389,7 +442,9 @@
           "config": {
             "title": "Quality & Performance Dashboard",
             "showHeader": true,
-            "backgroundColor": "#f8fafc",
+            "background": {
+              "theme": "gradient-primary"
+            },
             "layout": {
               "type": "grid",
               "gridColumns": 2,
@@ -537,7 +592,9 @@
           "config": {
             "title": "Equipment Monitoring Suite",
             "showHeader": true,
-            "backgroundColor": "#1a202c",
+            "background": {
+              "theme": "monitoring-pattern"
+            },
             "layout": {
               "type": "flex",
               "direction": "row",
@@ -706,7 +763,9 @@
           "config": {
             "title": "System Alerts",
             "showHeader": true,
-            "backgroundColor": "#2d3748",
+            "background": {
+              "theme": "alerts-panel"
+            },
             "children": [
               {
                 "id": "alerts-bar-chart",
@@ -772,7 +831,94 @@
       "cardBackgroundColor": "#1a202c",
       "headerBackgroundColor": "#0a0a0a",
       "navigationBackgroundColor": "#1a1a1a",
-      "contentBackgroundColor": "#0f1419"
+      "contentBackgroundColor": "#0f1419",
+      "panelBackground": {
+        "type": "solid",
+        "color": "#ff0000",
+        "opacity": 1
+      }
+    },
+    "backgrounds": {
+      "default": {
+        "type": "solid",
+        "color": "#ff0000",
+        "opacity": 1
+      },
+      "gradient-primary": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["#667eea", "#764ba2"],
+          "angle": 135
+        },
+        "opacity": 1
+      },
+      "monitoring-dark": {
+        "type": "solid",
+        "color": "#1a202c",
+        "opacity": 1
+      },
+      "monitoring-pattern": {
+        "type": "pattern",
+        "pattern": {
+          "type": "grid",
+          "color": "rgba(255,255,255,0.05)",
+          "size": 30
+        },
+        "opacity": 1
+      },
+      "alerts-panel": {
+        "type": "solid",
+        "color": "#2d3748",
+        "opacity": 0.9
+      },
+      "overview-subtle": {
+        "type": "image",
+        "image": {
+          "url": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJncmlkIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8cGF0aCBkPSJNIDYwIDAgTCAwIDAgMCA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIiBzdHJva2Utd2lkdGg9IjEiLz4KICAgIDwvcGF0dGVybj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPgo8L3N2Zz4K",
+          "position": "center",
+          "size": "cover",
+          "repeat": "no-repeat",
+          "opacity": 0.1
+        },
+        "opacity": 1
+      },
+      "kpi-gauge": {
+        "type": "gradient",
+        "gradient": {
+          "type": "radial",
+          "colors": ["#ffffff", "#f8fafc"],
+          "position": "center"
+        },
+        "opacity": 1
+      },
+      "success-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(72, 187, 120, 0.1)", "rgba(72, 187, 120, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      },
+      "warning-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(237, 137, 54, 0.1)", "rgba(237, 137, 54, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      },
+      "error-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(245, 101, 101, 0.1)", "rgba(245, 101, 101, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      }
     }
   }
 }
