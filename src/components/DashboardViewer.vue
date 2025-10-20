@@ -153,14 +153,14 @@ onUnmounted(() => {
 
 .dashboard-header {
   padding: 0.5rem 1rem;
-  background-color: #fff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--theme-headerBackgroundColor, #fff);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
 .dashboard-header h2 {
   margin: 0 0 0.125rem 0;
-  color: #2d3748;
+  color:rgb(255, 255, 255);
   font-size: 1.1rem;
 }
 
@@ -173,8 +173,8 @@ onUnmounted(() => {
 .dashboard-navigation {
   display: flex;
   padding: 0 1rem;
-  background-color: #f7fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--theme-navigationBackgroundColor, #f7fafc);
+  border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
   flex-shrink: 0;
 }
@@ -206,7 +206,7 @@ onUnmounted(() => {
   flex: 1;
   overflow: auto;
   padding: 0.75rem 1rem;
-  background-color: #f8fafc;
+  background-color: var(--theme-contentBackgroundColor, #f8fafc);
 }
 
 .btn {

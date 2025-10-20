@@ -369,12 +369,17 @@
     }
   ],
   "theme": {
-    "name": "default",
+    "name": "factory-dark",
     "variables": {
       "primaryColor": "#4299e1",
       "successColor": "#48bb78",
       "warningColor": "#ed8936",
-      "errorColor": "#f56565"
+      "errorColor": "#f56565",
+      "backgroundColor": "#fff",
+      "cardBackgroundColor": "#1a202c",
+      "headerBackgroundColor": "#fff",
+      "navigationBackgroundColor": "#1a1a1a",
+      "contentBackgroundColor": "#fff"
     }
   }
 }

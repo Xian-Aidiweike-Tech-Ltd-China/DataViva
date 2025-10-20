@@ -77,7 +77,7 @@ const handlePluginEvent = (pluginId: string, event: any) => {
 
 .grid-item {
   position: relative;
-  background-color: white;
+  background-color: var(--theme-cardBackgroundColor, white);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   overflow: hidden;

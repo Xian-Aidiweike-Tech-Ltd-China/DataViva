@@ -7,6 +7,9 @@
       <button @click="loadDemoDashboard" class="btn-control">
         🔄 Reload Demo
       </button>
+      <button @click="reloadTheme" class="btn-control">
+        🎨 Reload Theme
+      </button>
       <div v-if="loading" class="loading-indicator">
         <span class="spinner"></span> Loading...
       </div>
@@ -18,6 +21,20 @@
     <main class="app-main">
       <dashboard-viewer />
     </main>
+
+    <!-- Debug theme variables -->
+    <div v-if="showControls" class="theme-debug">
+      <div class="debug-item">
+        <strong>Background:</strong>
+        <div class="color-preview" :style="{ backgroundColor: backgroundColor }"></div>
+        <span>{{ backgroundColor }}</span>
+      </div>
+      <div class="debug-item">
+        <strong>Cards:</strong>
+        <div class="color-preview" :style="{ backgroundColor: cardBackgroundColor }"></div>
+        <span>{{ cardBackgroundColor }}</span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -32,6 +49,49 @@ const loading = ref(false);
 const error = ref<string | null>(null);
 const showControls = ref(true);
 const isFullscreen = ref(false);
+
+// Reactive theme variable values for debugging
+const backgroundColor = ref('#f7fafc');
+const cardBackgroundColor = ref('#ffffff');
+
+// Function to update theme debug values
+const updateThemeDebug = () => {
+  const root = document.documentElement;
+  const computedStyle = getComputedStyle(root);
+  backgroundColor.value = computedStyle.getPropertyValue('--theme-backgroundColor').trim() || '#f7fafc';
+  cardBackgroundColor.value = computedStyle.getPropertyValue('--theme-cardBackgroundColor').trim() || '#ffffff';
+};
+
+// Theme application function
+const applyTheme = (themeVariables: Record<string, any>) => {
+  const root = document.documentElement;
+  console.log('🎨 Applying theme variables:', themeVariables);
+
+  Object.entries(themeVariables).forEach(([key, value]) => {
+    if (typeof value === 'string' && value.startsWith('#')) {
+      const cssVarName = `--theme-${key}`;
+      root.style.setProperty(cssVarName, value);
+      console.log(`✅ Applied ${cssVarName} = ${value}`);
+    }
+  });
+
+  // Update debug values after applying theme
+  setTimeout(updateThemeDebug, 10);
+
+  // Force a style recalculation
+  document.body.style.display = 'none';
+  document.body.offsetHeight; // Trigger reflow
+  document.body.style.display = '';
+  console.log('🔄 Forced style recalculation');
+};
+
+// Watch for dashboard changes to apply theme
+watch(() => dashboardStore.currentDashboard, (newDashboard) => {
+  if (newDashboard?.theme?.variables) {
+    console.log('Applying dashboard theme:', newDashboard.theme.name);
+    applyTheme(newDashboard.theme.variables);
+  }
+}, { immediate: true });
 
 const loadDemoDashboard = async () => {
   try {
@@ -53,6 +113,16 @@ const loadDemoDashboard = async () => {
     console.error('❌ Failed to load demo dashboard:', err);
   } finally {
     loading.value = false;
+  }
+};
+
+const reloadTheme = () => {
+  const currentDashboard = dashboardStore.currentDashboard;
+  if (currentDashboard?.theme?.variables) {
+    console.log('🔄 Manually reloading theme');
+    applyTheme(currentDashboard.theme.variables);
+  } else {
+    console.log('⚠️ No theme variables found to reload');
   }
 };
 
@@ -215,12 +285,12 @@ onMounted(async () => {
 .app-main {
   flex: 1;
   overflow: hidden;
-  background-color: #f7fafc;
+  background-color: var(--theme-backgroundColor, #f7fafc);
 }
 
 /* Fullscreen styles */
 :fullscreen {
-  background-color: #f7fafc !important;
+  background-color: var(--theme-backgroundColor, #f7fafc) !important;
 }
 
 :fullscreen #app {
@@ -237,7 +307,7 @@ onMounted(async () => {
 
 /* Webkit browsers */
 :-webkit-full-screen {
-  background-color: #f7fafc !important;
+  background-color: var(--theme-backgroundColor, #f7fafc) !important;
 }
 
 :-webkit-full-screen #app {
@@ -252,9 +322,41 @@ onMounted(async () => {
   height: 100vh !important;
 }
 
+.theme-debug {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  z-index: 10000;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.debug-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.debug-item:last-child {
+  margin-bottom: 0;
+}
+
+.color-preview {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
 /* Mozilla browsers */
 :-moz-full-screen {
-  background-color: #f7fafc !important;
+  background-color: var(--theme-backgroundColor, #f7fafc) !important;
 }
 
 :-moz-full-screen #app {
