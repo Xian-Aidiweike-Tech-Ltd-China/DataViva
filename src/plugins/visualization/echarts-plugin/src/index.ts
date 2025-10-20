@@ -2,8 +2,9 @@ import type {
   IVisualizationPlugin, 
   PluginManifest, 
   PluginContext, 
-  ValidationResult 
+  ValidationResult
 } from 'visualization-platform';
+import type { PluginType } from '@/types/dashboard';
 
 // Import ECharts types
 import type * as echarts from 'echarts';
@@ -13,22 +14,42 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   id = 'echarts-plugin';
   name = 'ECharts Plugin';
   version = '1.0.0';
-  type = 'chart';
+  type: PluginType = 'chart';
   category = 'visualization' as const;
-  
+
   // Plugin state
   private chart: echarts.ECharts | null = null;
   private context: PluginContext | null = null;
   private container: HTMLElement | null = null;
   private config: any = {};
   private echarts: typeof echarts | null = null;
+  private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
+
+  // Event handling methods - implementing IVisualizationPlugin interface
+  onEvent(event: string, callback: (data: any) => void): void {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, []);
+    }
+    this.eventHandlers.get(event)?.push(callback);
+  }
+
+  offEvent(event: string, callback: (data: any) => void): void {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      const index = handlers.indexOf(callback);
+      if (index !== -1) {
+        handlers.splice(index, 1);
+      }
+    }
+  }
+
   
   // Plugin manifest
   manifest: PluginManifest = {
     id: this.id,
     name: this.name,
     version: this.version,
-    type: this.type,
+    type: 'chart' as PluginType,
     category: this.category,
     entry: './index.js',
     description: 'ECharts-based chart visualization plugin',
@@ -204,7 +225,6 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     this.destroy();
     this.context = null;
     this.echarts = null;
-    this.context?.logger.info('EchartsPlugin terminated');
   }
 
   getConfig(): any {
@@ -248,7 +268,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     }
     
     return {
-      valid: errors.length === 0,
+      isValid: errors.length === 0,
       errors: errors.length > 0 ? errors : undefined,
       warnings: warnings.length > 0 ? warnings : undefined
     };

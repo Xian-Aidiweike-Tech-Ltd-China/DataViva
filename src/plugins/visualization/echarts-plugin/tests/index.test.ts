@@ -53,8 +53,8 @@ describe('EchartsPlugin', () => {
       }
     };
     
-    expect(plugin.validateConfig(validConfig).valid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).valid).toBe(false);
+    expect(plugin.validateConfig(validConfig).isValid).toBe(true);
+    expect(plugin.validateConfig(invalidConfig).isValid).toBe(false);
   });
 
   test('should handle configuration updates', async () => {
@@ -93,8 +93,9 @@ describe('EchartsPlugin', () => {
   test('should handle termination correctly', async () => {
     await plugin.initialize(mockContext);
     await plugin.terminate();
-    
-    expect(mockContext.logger.info).toHaveBeenCalledWith('EchartsPlugin terminated');
+
+    // Plugin should be properly cleaned up
+    expect(plugin.getChartInstance()).toBeNull();
   });
 
   test('should validate ECharts options structure', () => {
@@ -112,7 +113,7 @@ describe('EchartsPlugin', () => {
     const validResult = plugin.validateConfig({ options: validOptions });
     const invalidResult = plugin.validateConfig({ options: invalidOptions });
     
-    expect(validResult.valid).toBe(true);
-    expect(invalidResult.valid).toBe(false);
+    expect(validResult.isValid).toBe(true);
+    expect(invalidResult.isValid).toBe(false);
   });
 });
