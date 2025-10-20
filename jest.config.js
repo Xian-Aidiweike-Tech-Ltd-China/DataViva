@@ -5,24 +5,39 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: [
     '**/__tests__/**/*.test.ts',
-    '**/?(*.)+(spec|test).ts'
+    '**/__tests__/**/*.test.tsx',
+    '**/?(*.)+(spec|test).ts',
+    '**/?(*.)+(spec|test).tsx'
   ],
   transform: {
-    '^.+\\.ts$': 'ts-jest',
-    '^.+\\.vue$': '@vue/vue3-jest'
+    '^.+\\.tsx?$': 'ts-jest',
+    '^.+\\.vue$': '@vue/vue3-jest',
+    '^.+\\.jsx?$': 'babel-jest'
   },
-  moduleFileExtensions: ['ts', 'js', 'vue', 'json'],
-  moduleNameMapping: {
-    '^@/(.*)$': '<rootDir>/src/$1'
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'vue'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '^\\.(css|less|scss|sass)$': 'identity-obj-proxy'
   },
   collectCoverageFrom: [
-    'src/**/*.{ts,vue}',
+    'src/**/*.{ts,tsx,js,jsx,vue}',
     '!src/**/*.d.ts',
+    '!**/node_modules/**',
+    '!**/vendor/**',
     '!src/main.ts',
     '!src/**/*.test.ts',
     '!src/setupTests.ts'
   ],
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov'],
   testEnvironmentOptions: {
-    customExportConditions: ['node', 'node-addons'],
+    url: 'http://localhost/',
+    customExportConditions: ['node', 'node-addons']
+  },
+  globals: {
+    'ts-jest': {
+      tsconfig: 'tsconfig.json',
+      isolatedModules: true
+    }
   }
 };

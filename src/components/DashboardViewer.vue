@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import GridLayout from '@/components/layout/GridLayout.vue';
 import { eventBus } from '@/core/event-bus';
@@ -61,11 +61,13 @@ watch(() => dashboard.value, (newVal) => {
 }, { immediate: true });
 
 // Handle page navigation events
-eventBus.on('navigateToPage', (pageId: string) => {
+const handlePageNavigation = (pageId: string) => {
   if (dashboard.value?.pages.some(p => p.id === pageId)) {
     currentPageId.value = pageId;
   }
-});
+};
+
+eventBus.on('navigateToPage', handlePageNavigation);
 
 // Layout component mapping
 const getLayoutComponent = (layoutType: string) => {
@@ -119,7 +121,7 @@ const loadExampleDashboard = async () => {
 
 // Cleanup event listeners
 onUnmounted(() => {
-  eventBus.off('navigateToPage');
+  eventBus.off('navigateToPage', handlePageNavigation);
 });
 </script>
 
