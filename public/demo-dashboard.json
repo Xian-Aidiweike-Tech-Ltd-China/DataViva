@@ -89,12 +89,62 @@
             "title": "Today's Production",
             "showHeader": true,
             "backgroundColor": "#ffffff",
-            "content": {
-              "value": "1,320",
-              "unit": "units",
-              "trend": "+12%",
-              "trendType": "positive"
-            }
+            "children": [
+              {
+                "id": "production-gauge",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "gauge",
+                  "series": [
+                    {
+                      "name": "Production",
+                      "type": "gauge",
+                      "min": 0,
+                      "max": 2000,
+                      "splitNumber": 10,
+                      "radius": "80%",
+                      "axisLine": {
+                        "lineStyle": {
+                          "width": 10
+                        }
+                      },
+                      "axisTick": {
+                        "length": 15,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "splitLine": {
+                        "length": 20,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "axisLabel": {
+                        "color": "auto",
+                        "fontSize": 10
+                      },
+                      "title": {
+                        "fontSize": 12,
+                        "color": "#666"
+                      },
+                      "detail": {
+                        "fontSize": 16,
+                        "color": "#333",
+                        "formatter": "{value} units"
+                      },
+                      "data": [
+                        {
+                          "value": 1320,
+                          "name": "Production"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         {
@@ -112,12 +162,67 @@
             "title": "Efficiency Rate",
             "showHeader": true,
             "backgroundColor": "#ffffff",
-            "content": {
-              "value": "94.5%",
-              "unit": "",
-              "trend": "+2.3%",
-              "trendType": "positive"
-            }
+            "children": [
+              {
+                "id": "efficiency-gauge",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "gauge",
+                  "series": [
+                    {
+                      "name": "Efficiency",
+                      "type": "gauge",
+                      "min": 0,
+                      "max": 100,
+                      "splitNumber": 10,
+                      "radius": "80%",
+                      "axisLine": {
+                        "lineStyle": {
+                          "width": 10,
+                          "color": [
+                            [0.3, "#f56565"],
+                            [0.7, "#ed8936"],
+                            [1, "#48bb78"]
+                          ]
+                        }
+                      },
+                      "axisTick": {
+                        "length": 15,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "splitLine": {
+                        "length": 20,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "axisLabel": {
+                        "color": "auto",
+                        "fontSize": 10
+                      },
+                      "title": {
+                        "fontSize": 12,
+                        "color": "#666"
+                      },
+                      "detail": {
+                        "fontSize": 16,
+                        "color": "#333",
+                        "formatter": "{value}%"
+                      },
+                      "data": [
+                        {
+                          "value": 94.5,
+                          "name": "Efficiency"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         {
@@ -211,9 +316,9 @@
       },
       "plugins": [
         {
-          "id": "analytics-chart-1",
-          "type": "chart",
-          "pluginId": "echarts",
+          "id": "analytics-panel-1",
+          "type": "visualization",
+          "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "x": 0,
@@ -222,47 +327,58 @@
             "h": 8
           },
           "config": {
-            "title": "Production by Category",
-            "chartType": "bar",
-            "xAxis": {
-              "type": "category",
-              "data": ["Product A", "Product B", "Product C", "Product D", "Product E"]
-            },
-            "yAxis": {
-              "type": "value"
-            },
-            "series": [
+            "title": "Production Analytics Panel",
+            "showHeader": true,
+            "backgroundColor": "#ffffff",
+            "children": [
               {
-                "name": "Q1",
-                "type": "bar",
-                "data": [320, 302, 301, 334, 390],
-                "itemStyle": {
-                  "color": "#4299e1"
-                }
-              },
-              {
-                "name": "Q2",
-                "type": "bar",
-                "data": [220, 182, 191, 234, 290],
-                "itemStyle": {
-                  "color": "#48bb78"
-                }
-              },
-              {
-                "name": "Q3",
-                "type": "bar",
-                "data": [150, 212, 201, 154, 190],
-                "itemStyle": {
-                  "color": "#ed8936"
+                "id": "production-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Production by Category",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Product A", "Product B", "Product C", "Product D", "Product E"]
+                  },
+                  "yAxis": {
+                    "type": "value"
+                  },
+                  "series": [
+                    {
+                      "name": "Q1",
+                      "type": "bar",
+                      "data": [320, 302, 301, 334, 390],
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      }
+                    },
+                    {
+                      "name": "Q2",
+                      "type": "bar",
+                      "data": [220, 182, 191, 234, 290],
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      }
+                    },
+                    {
+                      "name": "Q3",
+                      "type": "bar",
+                      "data": [150, 212, 201, 154, 190],
+                      "itemStyle": {
+                        "color": "#ed8936"
+                      }
+                    }
+                  ]
                 }
               }
             ]
           }
         },
         {
-          "id": "analytics-chart-2",
-          "type": "chart",
-          "pluginId": "echarts",
+          "id": "analytics-multi-chart-panel",
+          "type": "visualization",
+          "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "x": 6,
@@ -271,24 +387,122 @@
             "h": 8
           },
           "config": {
-            "title": "Quality Metrics",
-            "chartType": "pie",
-            "series": [
+            "title": "Quality & Performance Dashboard",
+            "showHeader": true,
+            "backgroundColor": "#f8fafc",
+            "layout": {
+              "type": "grid",
+              "gridColumns": 2,
+              "gap": 20,
+              "justifyContent": "stretch",
+              "alignItems": "stretch"
+            },
+            "children": [
               {
-                "name": "Quality",
-                "type": "pie",
-                "radius": "50%",
-                "data": [
-                  { "value": 1048, "name": "Passed", "itemStyle": { "color": "#48bb78" } },
-                  { "value": 735, "name": "Minor Issues", "itemStyle": { "color": "#ed8936" } },
-                  { "value": 580, "name": "Rework", "itemStyle": { "color": "#f56565" } },
-                  { "value": 484, "name": "Rejected", "itemStyle": { "color": "#e53e3e" } }
-                ],
-                "emphasis": {
-                  "itemStyle": {
-                    "shadowBlur": 10,
-                    "shadowOffsetX": 0,
-                    "shadowColor": "rgba(0, 0, 0, 0.5)"
+                "id": "quality-pie-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 1,
+                  "h": 1
+                },
+                "config": {
+                  "title": "Quality Distribution",
+                  "chartType": "pie",
+                  "series": [
+                    {
+                      "name": "Quality",
+                      "type": "pie",
+                      "radius": "40%",
+                      "center": ["50%", "50%"],
+                      "data": [
+                        { "value": 1048, "name": "Passed", "itemStyle": { "color": "#48bb78" } },
+                        { "value": 735, "name": "Minor Issues", "itemStyle": { "color": "#ed8936" } },
+                        { "value": 580, "name": "Rework", "itemStyle": { "color": "#f56565" } },
+                        { "value": 484, "name": "Rejected", "itemStyle": { "color": "#e53e3e" } }
+                      ],
+                      "emphasis": {
+                        "itemStyle": {
+                          "shadowBlur": 10,
+                          "shadowOffsetX": 0,
+                          "shadowColor": "rgba(0, 0, 0, 0.5)"
+                        }
+                      },
+                      "label": {
+                        "show": false
+                      },
+                      "labelLine": {
+                        "show": false
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "performance-trend-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "x": 1,
+                  "y": 0,
+                  "w": 1,
+                  "h": 1
+                },
+                "config": {
+                  "title": "Performance Trend",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Week 1", "Week 2", "Week 3", "Week 4"],
+                    "axisLabel": {
+                      "fontSize": 10
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Efficiency %",
+                    "axisLabel": {
+                      "fontSize": 10
+                    }
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  },
+                  "series": [
+                    {
+                      "name": "Line A",
+                      "type": "line",
+                      "data": [92, 94, 96, 94],
+                      "smooth": true,
+                      "itemStyle": { "color": "#4299e1" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Line B",
+                      "type": "line",
+                      "data": [88, 91, 89, 93],
+                      "smooth": true,
+                      "itemStyle": { "color": "#48bb78" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Line C",
+                      "type": "line",
+                      "data": [95, 93, 97, 96],
+                      "smooth": true,
+                      "itemStyle": { "color": "#ed8936" },
+                      "lineStyle": { "width": 2 }
+                    }
+                  ],
+                  "legend": {
+                    "data": ["Line A", "Line B", "Line C"],
+                    "top": "5%",
+                    "textStyle": {
+                      "fontSize": 10
+                    }
                   }
                 }
               }
@@ -310,56 +524,235 @@
       },
       "plugins": [
         {
-          "id": "monitoring-chart-1",
-          "type": "chart",
-          "pluginId": "echarts",
+          "id": "monitoring-multi-panel",
+          "type": "visualization",
+          "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "x": 0,
             "y": 0,
-            "w": 12,
+            "w": 8,
             "h": 8
           },
           "config": {
-            "title": "Equipment Temperature Monitoring",
-            "chartType": "line",
-            "xAxis": {
-              "type": "category",
-              "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"]
+            "title": "Equipment Monitoring Suite",
+            "showHeader": true,
+            "backgroundColor": "#1a202c",
+            "layout": {
+              "type": "flex",
+              "direction": "row",
+              "gap": 24,
+              "justifyContent": "space-between",
+              "alignItems": "stretch"
             },
-            "yAxis": {
-              "type": "value",
-              "name": "Temperature (°C)"
-            },
-            "series": [
+            "children": [
               {
-                "name": "Machine 1",
-                "type": "line",
-                "data": [65, 68, 72, 75, 73, 70, 67],
-                "smooth": true,
-                "itemStyle": { "color": "#4299e1" }
+                "id": "temperature-line-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "w": 2
+                },
+                "config": {
+                  "title": "Temperature Trends",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Temp (°C)",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    },
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    }
+                  },
+                  "grid": {
+                    "left": "8%",
+                    "right": "8%",
+                    "top": "15%",
+                    "bottom": "10%"
+                  },
+                  "legend": {
+                    "data": ["Machine 1", "Machine 2", "Machine 3", "Threshold"],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    },
+                    "top": "5%"
+                  },
+                  "series": [
+                    {
+                      "name": "Machine 1",
+                      "type": "line",
+                      "data": [65, 68, 72, 75, 73, 70, 67],
+                      "smooth": true,
+                      "itemStyle": { "color": "#4299e1" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Machine 2",
+                      "type": "line",
+                      "data": [62, 65, 70, 73, 71, 68, 65],
+                      "smooth": true,
+                      "itemStyle": { "color": "#48bb78" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Machine 3",
+                      "type": "line",
+                      "data": [70, 73, 78, 82, 80, 75, 72],
+                      "smooth": true,
+                      "itemStyle": { "color": "#ed8936" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Threshold",
+                      "type": "line",
+                      "data": [80, 80, 80, 80, 80, 80, 80],
+                      "lineStyle": {
+                        "type": "dashed",
+                        "color": "#f56565",
+                        "width": 2
+                      }
+                    }
+                  ]
+                }
               },
               {
-                "name": "Machine 2",
-                "type": "line",
-                "data": [62, 65, 70, 73, 71, 68, 65],
-                "smooth": true,
-                "itemStyle": { "color": "#48bb78" }
-              },
+                "id": "equipment-status-table",
+                "pluginId": "table",
+                "position": {
+                  "w": 1
+                },
+                "config": {
+                  "title": "Equipment Status",
+                  "columns": [
+                    {
+                      "key": "equipment",
+                      "title": "Equipment",
+                      "sortable": false
+                    },
+                    {
+                      "key": "status",
+                      "title": "Status",
+                      "sortable": false
+                    },
+                    {
+                      "key": "temperature",
+                      "title": "Temp (°C)",
+                      "sortable": true
+                    },
+                    {
+                      "key": "uptime",
+                      "title": "Uptime %",
+                      "sortable": true
+                    }
+                  ],
+                  "data": [
+                    {
+                      "equipment": "Machine 1",
+                      "status": "Running",
+                      "temperature": 67,
+                      "uptime": 98.5
+                    },
+                    {
+                      "equipment": "Machine 2",
+                      "status": "Running",
+                      "temperature": 65,
+                      "uptime": 97.2
+                    },
+                    {
+                      "equipment": "Machine 3",
+                      "status": "Warning",
+                      "temperature": 72,
+                      "uptime": 94.8
+                    },
+                    {
+                      "equipment": "Conveyor A",
+                      "status": "Running",
+                      "temperature": 45,
+                      "uptime": 99.9
+                    }
+                  ],
+                  "pagination": {
+                    "enabled": false
+                  },
+                  "striped": true,
+                  "compact": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "alerts-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 8
+          },
+          "config": {
+            "title": "System Alerts",
+            "showHeader": true,
+            "backgroundColor": "#2d3748",
+            "children": [
               {
-                "name": "Machine 3",
-                "type": "line",
-                "data": [70, 73, 78, 82, 80, 75, 72],
-                "smooth": true,
-                "itemStyle": { "color": "#ed8936" }
-              },
-              {
-                "name": "Threshold",
-                "type": "line",
-                "data": [80, 80, 80, 80, 80, 80, 80],
-                "lineStyle": {
-                  "type": "dashed",
-                  "color": "#f56565"
+                "id": "alerts-bar-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Alert Types (Last 24h)",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Critical", "Warning", "Info"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10,
+                      "rotate": 0
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    }
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "5%",
+                    "top": "20%",
+                    "bottom": "10%"
+                  },
+                  "series": [
+                    {
+                      "name": "Alerts",
+                      "type": "bar",
+                      "data": [3, 12, 8],
+                      "itemStyle": {
+                        "color": "#f56565"
+                      },
+                      "label": {
+                        "show": true,
+                        "position": "top",
+                        "color": "#e2e8f0",
+                        "fontSize": 12,
+                        "fontWeight": "bold"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -377,9 +770,9 @@
       "errorColor": "#f56565",
       "backgroundColor": "#fff",
       "cardBackgroundColor": "#1a202c",
-      "headerBackgroundColor": "#fff",
+      "headerBackgroundColor": "#0a0a0a",
       "navigationBackgroundColor": "#1a1a1a",
-      "contentBackgroundColor": "#fff"
+      "contentBackgroundColor": "#0f1419"
     }
   }
 }
