@@ -362,7 +362,31 @@ onMounted(() => {
   document.addEventListener('mouseup', handleGlobalEvent, true);
   document.addEventListener('wheel', handleGlobalEvent, true);
   document.addEventListener('keydown', handleGlobalEvent, true);
+  
+  // Add global window resize listener to force chart resizing
+  window.addEventListener('resize', handleGlobalWindowResize);
 });
+
+// Global window resize handler to force all charts to resize
+const handleGlobalWindowResize = () => {
+  console.log('[DashboardViewer] Global window resize detected, forcing all charts to resize');
+  
+  // Find all chart containers and force them to resize
+  const chartContainers = document.querySelectorAll('.plugin-renderer');
+  chartContainers.forEach((container, index) => {
+    const pluginRenderer = container as HTMLElement;
+    console.log(`[DashboardViewer] Forcing resize for chart container ${index}`);
+    
+    // Trigger a custom resize event on each container
+    const resizeEvent = new CustomEvent('force-resize', {
+      detail: { timestamp: Date.now() }
+    });
+    pluginRenderer.dispatchEvent(resizeEvent);
+  });
+  
+  // Also emit a global resize event for all plugins
+  eventBus.emit('global:resize', { timestamp: Date.now() });
+};
 
 // Cleanup event listeners
 onUnmounted(() => {
@@ -375,6 +399,9 @@ onUnmounted(() => {
   document.removeEventListener('mouseup', handleGlobalEvent, true);
   document.removeEventListener('wheel', handleGlobalEvent, true);
   document.removeEventListener('keydown', handleGlobalEvent, true);
+  
+  // Remove window resize listener
+  window.removeEventListener('resize', handleGlobalWindowResize);
 });
 </script>
 

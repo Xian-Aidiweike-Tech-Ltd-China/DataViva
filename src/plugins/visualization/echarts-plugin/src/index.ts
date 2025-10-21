@@ -26,6 +26,11 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimeout: number | null = null;
+  private lastWidth: number = 0;
+  private lastHeight: number = 0;
+  private resizeCheckInterval: number | null = null;
+  private forceResizeInterval: number | null = null;
+  private heightMonitorInterval: number | null = null;
 
   // Event handling methods - implementing IVisualizationPlugin interface
   onEvent(event: string, callback: (data: any) => void): void {
@@ -207,7 +212,15 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     console.log('[EChartsPlugin] Resize method called');
     if (this.chart) {
       console.log('[EChartsPlugin] Calling chart.resize()');
-      this.chart.resize();
+      // Get container dimensions
+      if (this.container) {
+        const width = this.container.offsetWidth;
+        const height = this.container.offsetHeight;
+        console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
+        this.chart.resize({ width, height });
+      } else {
+        this.chart.resize();
+      }
       console.log('[EChartsPlugin] Chart resize completed');
     } else {
       console.log('[EChartsPlugin] Chart instance not available for resize');
@@ -230,6 +243,20 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     if (this.resizeTimeout) {
       clearTimeout(this.resizeTimeout);
       this.resizeTimeout = null;
+    }
+
+    // Clean up all intervals
+    if (this.resizeCheckInterval) {
+      clearInterval(this.resizeCheckInterval);
+      this.resizeCheckInterval = null;
+    }
+    if (this.forceResizeInterval) {
+      clearInterval(this.forceResizeInterval);
+      this.forceResizeInterval = null;
+    }
+    if (this.heightMonitorInterval) {
+      clearInterval(this.heightMonitorInterval);
+      this.heightMonitorInterval = null;
     }
     
     // Clean up resize handler
@@ -373,12 +400,22 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   }
 
   private setupResizeHandler(): void {
-    if (!this.container) return;
-    
-    // Clean up existing resize observer
+    // Clean up existing observers and intervals
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
+    }
+    if (this.resizeCheckInterval) {
+      clearInterval(this.resizeCheckInterval);
+      this.resizeCheckInterval = null;
+    }
+    if (this.forceResizeInterval) {
+      clearInterval(this.forceResizeInterval);
+      this.forceResizeInterval = null;
+    }
+    if (this.heightMonitorInterval) {
+      clearInterval(this.heightMonitorInterval);
+      this.heightMonitorInterval = null;
     }
     
     // Use debounced resize to improve performance
@@ -388,23 +425,104 @@ export default class EchartsPlugin implements IVisualizationPlugin {
       }
       this.resizeTimeout = window.setTimeout(() => {
         if (this.chart) {
-          this.chart.resize();
+          console.log('[EChartsPlugin] Resize triggered by handler');
+          this.forceResize();
         }
-      }, 150);
+      }, 50); // Reduced debounce time
     };
-    
     window.addEventListener('resize', handleResize);
     
-    // Also observe container size changes
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(handleResize);
       this.resizeObserver.observe(this.container);
+    }
+    
+    // Add interval-based checking as a fallback
+    this.resizeCheckInterval = window.setInterval(() => {
+      if (this.container && this.chart) {
+        const currentWidth = this.container.offsetWidth;
+        const currentHeight = this.container.offsetHeight;
+        if (currentWidth !== this.lastWidth || currentHeight !== this.lastHeight) {
+          console.log(`[EChartsPlugin] Dimension change detected via interval: ${this.lastWidth}x${this.lastHeight} -> ${currentWidth}x${currentHeight}`);
+          this.forceResize();
+          this.lastWidth = currentWidth;
+          this.lastHeight = currentHeight;
+        }
+      }
+    }, 100); // Even faster checking
+    
+    // Add aggressive height monitoring
+    this.heightMonitorInterval = window.setInterval(() => {
+      if (this.container && this.chart) {
+        const containerHeight = this.container.offsetHeight;
+        const chartHeight = this.chart.getHeight();
+        console.log(`[EChartsPlugin] Height monitoring - Container: ${containerHeight}px, Chart: ${chartHeight}px`);
+        
+        if (Math.abs(containerHeight - chartHeight) > 5) { // 5px tolerance
+          console.log(`[EChartsPlugin] Height mismatch detected, forcing resize`);
+          this.forceResize();
+        }
+      }
+    }, 150);
+    
+    // Add periodic force resize to ensure chart stays in sync
+    this.forceResizeInterval = window.setInterval(() => {
+      if (this.chart) {
+        console.log(`[EChartsPlugin] Periodic force resize`);
+        this.forceResize();
+      }
+    }, 1000); // Force resize every second
+    
+    // Initialize dimensions
+    if (this.container) {
+      this.lastWidth = this.container.offsetWidth;
+      this.lastHeight = this.container.offsetHeight;
+      console.log(`[EChartsPlugin] Initial dimensions set: ${this.lastWidth}x${this.lastHeight}`);
+      this.forceResize();
     }
   }
 
   private handleResize(): void {
     if (this.chart) {
       this.chart.resize();
+    }
+  }
+
+  private forceResize(): void {
+    if (this.chart && this.container) {
+      const width = this.container.offsetWidth;
+      const height = this.container.offsetHeight;
+      console.log(`[EChartsPlugin] Force resize to: ${width}x${height}`);
+      
+      // Force the container to have explicit dimensions
+      this.container.style.width = `${width}px`;
+      this.container.style.height = `${height}px`;
+      
+      // Clear any existing dimensions and force recalculation
+      this.container.style.minHeight = '0';
+      this.container.style.maxHeight = 'none';
+      
+      // Force a reflow to ensure dimensions are applied
+      this.container.offsetHeight;
+      
+      // Resize the chart with explicit dimensions
+      this.chart.resize({ width, height });
+      
+      // Force another resize after a brief delay to ensure it takes effect
+      setTimeout(() => {
+        if (this.chart) {
+          const newWidth = this.container?.offsetWidth || width;
+          const newHeight = this.container?.offsetHeight || height;
+          console.log(`[EChartsPlugin] Secondary resize to: ${newWidth}x${newHeight}`);
+          this.chart.resize({ width: newWidth, height: newHeight });
+        }
+      }, 10);
+      
+      // Update last known dimensions
+      this.lastWidth = width;
+      this.lastHeight = height;
+      
+      console.log(`[EChartsPlugin] Force resize completed`);
     }
   }
 

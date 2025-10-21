@@ -1,5 +1,6 @@
 <template>
-  <div 
+  <div
+    ref="gridRef"
     class="grid-layout"
     :style="gridStyle"
   >
@@ -24,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { eventBus } from '@/core/event-bus';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
@@ -34,13 +35,53 @@ const props = defineProps<{
   theme?: any;
 }>();
 
+const gridRef = ref<HTMLElement | null>(null);
+
+// Watch for grid container size changes and trigger resize for all plugins
+watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
+  if (newWidth !== oldWidth && newWidth && newWidth > 0) {
+    console.log(`[GridLayout] Grid width changed: ${oldWidth} -> ${newWidth}`);
+    // Trigger resize for all plugins in this grid
+    props.page.plugins.forEach(plugin => {
+      eventBus.emit(`plugin:${plugin.id}:resize`, { width: newWidth });
+    });
+  }
+});
+
+watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
+  if (newHeight !== oldHeight && newHeight && newHeight > 0) {
+    console.log(`[GridLayout] Grid height changed: ${oldHeight} -> ${newHeight}`);
+    // Trigger resize for all plugins in this grid
+    props.page.plugins.forEach(plugin => {
+      eventBus.emit(`plugin:${plugin.id}:resize`, { height: newHeight });
+    });
+  }
+});
+
+// Handle window resize
+const handleWindowResize = () => {
+  console.log(`[GridLayout] Window resize for page: ${props.page.id}`);
+  // Trigger resize for all plugins when window resizes
+  props.page.plugins.forEach(plugin => {
+    eventBus.emit(`plugin:${plugin.id}:resize`, {});
+  });
+};
+
+onMounted(() => {
+  window.addEventListener('resize', handleWindowResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleWindowResize);
+});
+
 // Compute grid styles based on layout configuration
 const gridStyle = computed(() => {
   const { layout } = props.page;
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${layout.gridColumns || 12}, 1fr)`,
-    gridTemplateRows: layout.gridRows ? `repeat(${layout.gridRows}, 1fr)` : 'auto',
+    gridTemplateRows: layout.gridRows ? `repeat(${layout.gridRows}, 1fr)` : `repeat(${12}, 1fr)`,
     gap: `${layout.gap || 8}px`,
     height: '100%',
     width: '100%',
@@ -120,7 +161,6 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   pointer-events: none; /* Allow events to pass through to background plugin */
 }
 
-
 .grid-item {
   position: relative;
   background-color: var(--theme-cardBackgroundColor, white);
@@ -130,6 +170,9 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   transition: box-shadow 0.2s ease;
   z-index: 10; /* Ensure items appear above background */
   pointer-events: auto; /* Allow plugins to receive events */
+  height: 100%; /* Ensure full height of grid cell */
+  display: flex; /* Make grid item a flex container */
+  flex-direction: column; /* Arrange children vertically */
 }
 
 .grid-item:hover {
@@ -140,12 +183,13 @@ const handlePluginEvent = (pluginId: string, event: any) => {
 /* Ensure plugin renderer can receive events */
 .grid-item .plugin-renderer {
   pointer-events: auto;
+  flex: 1; /* Allow plugin renderer to take full available space */
+  height: 100%; /* Ensure full height */
 }
 
 .grid-item .plugin-renderer * {
   pointer-events: auto;
 }
-
 
 /* Responsive adjustments */
 @media (max-width: 1024px) {

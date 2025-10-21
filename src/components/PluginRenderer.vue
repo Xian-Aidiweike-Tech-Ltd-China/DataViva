@@ -121,27 +121,38 @@ watch(() => props.config, async (newConfig) => {
   }
 }, { deep: true });
 
-// Watch for container size changes
+// Watch for container size changes with immediate execution
 watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && pluginInstance && pluginInstance.resize) {
     console.log(`[PluginRenderer] Container width changed: ${oldWidth} -> ${newWidth}`);
-    setTimeout(() => pluginInstance.resize(), 50);
+    // Force immediate resize
+    setTimeout(() => pluginInstance.resize(), 0);
   }
-});
+}, { immediate: true });
 
 watch(() => containerRef.value?.offsetHeight, (newHeight, oldHeight) => {
   if (newHeight !== oldHeight && pluginInstance && pluginInstance.resize) {
     console.log(`[PluginRenderer] Container height changed: ${oldHeight} -> ${newHeight}`);
-    setTimeout(() => pluginInstance.resize(), 50);
+    // Force immediate resize
+    setTimeout(() => pluginInstance.resize(), 0);
   }
-});
+}, { immediate: true });
 
-// Handle window resize
+// Handle window resize with immediate execution
 const handleResize = () => {
   console.log(`[PluginRenderer] Window resize event for ${props.pluginId}`);
   if (pluginInstance && pluginInstance.resize) {
-    console.log(`[PluginRenderer] Calling plugin resize for ${props.pluginId}`);
+    // Force immediate resize without debouncing for window resize
+    console.log(`[PluginRenderer] Executing immediate resize for ${props.pluginId}`);
     pluginInstance.resize();
+    
+    // Also force a second resize after a short delay to ensure it takes effect
+    setTimeout(() => {
+      if (pluginInstance && pluginInstance.resize) {
+        console.log(`[PluginRenderer] Executing delayed resize for ${props.pluginId}`);
+        pluginInstance.resize();
+      }
+    }, 50);
   }
 };
 
@@ -149,14 +160,34 @@ const handleResize = () => {
 let resizeObserver: ResizeObserver | null = null;
 let mutationObserver: MutationObserver | null = null;
 
+// Listen for resize events from GridLayout
+const handleGridResize = (data: any) => {
+  console.log(`[PluginRenderer] Received grid resize event for ${props.pluginId}`, data);
+  if (pluginInstance && pluginInstance.resize) {
+    pluginInstance.resize();
+  }
+};
+
 onMounted(async () => {
   console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
+
+  // Listen for grid resize events
+  eventBus.on(`plugin:${props.pluginId}:resize`, handleGridResize);
+  
+  // Listen for global resize events
+  eventBus.on('global:resize', handleResize);
+
   // Small delay to ensure DOM is fully ready
   await new Promise(resolve => setTimeout(resolve, 50));
   await initializePlugin();
   
   // Add window resize listener
   window.addEventListener('resize', handleResize);
+  
+  // Add custom force-resize event listener
+  if (containerRef.value) {
+    containerRef.value.addEventListener('force-resize', handleResize);
+  }
   
   // Add ResizeObserver for container size changes
   if (containerRef.value && typeof ResizeObserver !== 'undefined') {
@@ -216,7 +247,19 @@ let resizeTimeout: number | null = null;
 
 onUnmounted(() => {
   console.log(`[PluginRenderer] Unmounting plugin: ${props.pluginId}`);
+
+  // Remove grid resize event listener
+  eventBus.off(`plugin:${props.pluginId}:resize`, handleGridResize);
+  
+  // Remove global resize event listener
+  eventBus.off('global:resize', handleResize);
+
   window.removeEventListener('resize', handleResize);
+  
+  // Remove custom force-resize event listener
+  if (containerRef.value) {
+    containerRef.value.removeEventListener('force-resize', handleResize);
+  }
   
   // Cleanup ResizeObserver
   if (resizeObserver) {
@@ -252,6 +295,15 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 0; /* Ensure no minimum height override */
+  overflow: hidden; /* Prevent content from overflowing */
+}
+
+/* Ensure chart containers have explicit height */
+.plugin-renderer .echarts-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 200px; /* Minimum height for charts */
 }
 
 /* When allowPointerEvents is true, allow plugin to receive events normally */
@@ -289,18 +341,17 @@ onUnmounted(() => {
 
 .plugin-error {
   color: var(--color-error);
-  background-color: rgba(245, 101, 101, 0.1);
-  border-radius: 4px;
+  background-color: var(--color-error-background);
 }
 
 .spinner {
+  margin-bottom: 1rem;
   width: 32px;
   height: 32px;
-  border: 3px solid var(--color-border);
-  border-top: 3px solid var(--color-primary);
+  border: 4px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 1rem;
 }
 
 @keyframes spin {
