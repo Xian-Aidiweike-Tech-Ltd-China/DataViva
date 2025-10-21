@@ -63,14 +63,46 @@
           class="dashboard-navigation-layout"
           :style="getNavigationStyle(dashboard.navigation)"
         >
-          <button 
-            v-for="page in dashboard.pages" 
-            :key="page.id"
-            @click="currentPageId = page.id"
-            :class="['tab-button', { active: currentPageId === page.id }]"
-          >
-            {{ page.title }}
-          </button>
+          <!-- Debug info -->
+          <div v-if="false" style="color: white; font-size: 12px; margin-bottom: 8px;">
+            Debug: Navigation type = {{ dashboard?.navigation?.type }}, Pages = {{ dashboard?.pages?.length }}
+          </div>
+          <!-- Use Naive UI tabs when navigation type is 'tabs' -->
+          <div v-if="dashboard.navigation.type === 'tabs'" style="width: 100%;">
+            <n-tabs 
+              v-model:value="currentPageId"
+              :type="dashboard.navigation.tabStyle?.type || 'line'"
+              :size="dashboard.navigation.tabStyle?.size || 'medium'"
+              class="nav-tabs"
+              :style="getTabStyle()"
+            >
+              <n-tab-pane 
+                v-for="page in dashboard.pages" 
+                :key="page.id"
+                :name="page.id"
+                :tab="page.title"
+              />
+            </n-tabs>
+          </div>
+          
+          <!-- Use Naive UI buttons when navigation type is 'buttons' -->
+          <template v-else>
+            <n-button 
+              v-for="page in dashboard.pages" 
+              :key="page.id"
+              @click="currentPageId = page.id"
+              :type="getButtonType(page.id)"
+              :size="dashboard.navigation.buttonStyle?.size || 'small'"
+              :round="dashboard.navigation.buttonStyle?.shape === 'round'"
+              :circle="dashboard.navigation.buttonStyle?.shape === 'circle'"
+              :dashed="dashboard.navigation.buttonStyle?.variant === 'dashed'"
+              :text="dashboard.navigation.buttonStyle?.variant === 'text'"
+              :style="getButtonStyle(page.id)"
+              class="nav-button"
+            >
+              {{ page.title }}
+            </n-button>
+          </template>
         </div>
         <!-- Render all panels directly in the same grid -->
         <div
@@ -82,11 +114,11 @@
           <plugin-renderer
             :plugin-id="plugin.pluginId"
             :config="plugin.config"
-            :theme="dashboard?.theme"
+          :theme="dashboard?.theme"
             :allow-pointer-events="true"
             :key="`${plugin.id}-${Date.now()}`"
             @plugin-event="handlePluginEvent"
-          />
+        />
         </div>
       </div>
     </div>
@@ -99,6 +131,7 @@ import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
 import type { DashboardConfig, PageConfig } from '@/types/dashboard';
+import { NButton, NTabs, NTabPane } from 'naive-ui';
 
 const dashboardStore = useDashboardStore();
 const currentPageId = ref<string>('');
@@ -254,6 +287,18 @@ const getHeaderStyle = (headerConfig: any) => {
 const getNavigationStyle = (navigationConfig: any) => {
   const baseStyle = getUnifiedPositionStyle(navigationConfig.position, 10);
   
+  // Apply alignment from config
+  if (navigationConfig.alignment) {
+    baseStyle.justifyContent = navigationConfig.alignment.horizontal || 'center';
+    baseStyle.alignItems = navigationConfig.alignment.vertical || 'center';
+    if (navigationConfig.alignment.gap) {
+      baseStyle.gap = navigationConfig.alignment.gap;
+    }
+    if (navigationConfig.alignment.wrap !== undefined) {
+      baseStyle.flexWrap = navigationConfig.alignment.wrap ? 'wrap' : 'nowrap';
+    }
+  }
+  
   // Apply background from config
   if (navigationConfig.background) {
     baseStyle.backgroundColor = navigationConfig.background.color || 'rgba(247, 250, 252, 0.9)';
@@ -261,7 +306,7 @@ const getNavigationStyle = (navigationConfig: any) => {
       baseStyle.backdropFilter = `blur(${navigationConfig.background.blur}px)`;
     }
   }
-  
+
   // Apply border from config
   if (navigationConfig.border) {
     baseStyle.border = `${navigationConfig.border.width || '1px'} solid ${navigationConfig.border.color || '#e2e8f0'}`;
@@ -269,7 +314,7 @@ const getNavigationStyle = (navigationConfig: any) => {
       baseStyle.borderRadius = `${navigationConfig.border.radius}px`;
     }
   }
-  
+
   // Apply padding from config
   if (navigationConfig.padding) {
     baseStyle.padding = typeof navigationConfig.padding === 'number' 
@@ -278,6 +323,61 @@ const getNavigationStyle = (navigationConfig: any) => {
   }
   
   return baseStyle;
+};
+
+// Button type computation
+const getButtonType = (pageId: string) => {
+  const isActive = currentPageId.value === pageId;
+  const buttonStyle = dashboard.value?.navigation?.buttonStyle;
+  
+  if (isActive) {
+    return buttonStyle?.type || 'primary';
+  }
+  return 'default';
+};
+
+// Button style computation
+const getButtonStyle = (pageId: string) => {
+  const isActive = currentPageId.value === pageId;
+  const buttonStyle = dashboard.value?.navigation?.buttonStyle;
+  
+  if (!buttonStyle) return {};
+  
+  const style: any = {};
+  
+  if (isActive) {
+    if (buttonStyle.activeColor) style.backgroundColor = buttonStyle.activeColor;
+    if (buttonStyle.activeTextColor) style.color = buttonStyle.activeTextColor;
+    if (buttonStyle.activeBorderColor) style.borderColor = buttonStyle.activeBorderColor;
+    if (buttonStyle.activeBoxShadow) style.boxShadow = buttonStyle.activeBoxShadow;
+  } else {
+    if (buttonStyle.color) style.backgroundColor = buttonStyle.color;
+    if (buttonStyle.textColor) style.color = buttonStyle.textColor;
+    if (buttonStyle.borderColor) style.borderColor = buttonStyle.borderColor;
+    if (buttonStyle.boxShadow) style.boxShadow = buttonStyle.boxShadow;
+  }
+  
+  if (buttonStyle.padding) style.padding = buttonStyle.padding;
+  if (buttonStyle.fontSize) style.fontSize = buttonStyle.fontSize;
+  if (buttonStyle.fontWeight) style.fontWeight = buttonStyle.fontWeight;
+  if (buttonStyle.borderRadius) style.borderRadius = buttonStyle.borderRadius;
+  
+  return style;
+};
+
+// Tab style computation
+const getTabStyle = () => {
+  const tabStyle = dashboard.value?.navigation?.tabStyle;
+  
+  if (!tabStyle) return { width: '100%', background: 'rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '8px' };
+  
+  const style: any = { width: '100%' };
+  
+  if (tabStyle.color) style.background = tabStyle.color;
+  if (tabStyle.borderRadius) style.borderRadius = tabStyle.borderRadius;
+  if (tabStyle.padding) style.padding = tabStyle.padding;
+  
+  return style;
 };
 
 // Plugin style computation (same as GridLayout logic)

@@ -26,6 +26,44 @@ export interface NavigationConfig {
   defaultPage: string;
   persistState?: boolean;
   animation?: NavigationAnimation;
+  alignment?: {
+    horizontal?: 'left' | 'center' | 'right' | 'space-between' | 'space-around' | 'space-evenly';
+    vertical?: 'top' | 'center' | 'bottom' | 'stretch';
+    gap?: string;
+    wrap?: boolean;
+  };
+  buttonStyle?: {
+    size?: 'tiny' | 'small' | 'medium' | 'large';
+    type?: 'primary' | 'default' | 'tertiary' | 'info' | 'success' | 'warning' | 'error';
+    variant?: 'default' | 'dashed' | 'text';
+    shape?: 'round' | 'square' | 'circle';
+    color?: string;
+    activeColor?: string;
+    textColor?: string;
+    activeTextColor?: string;
+    borderColor?: string;
+    activeBorderColor?: string;
+    padding?: string;
+    fontSize?: string;
+    fontWeight?: string | number;
+    borderRadius?: string;
+    boxShadow?: string;
+    activeBoxShadow?: string;
+  };
+  tabStyle?: {
+    type?: 'line' | 'card' | 'segment';
+    size?: 'small' | 'medium' | 'large';
+    color?: string;
+    activeColor?: string;
+    textColor?: string;
+    activeTextColor?: string;
+    borderColor?: string;
+    activeBorderColor?: string;
+    padding?: string;
+    fontSize?: string;
+    fontWeight?: string | number;
+    borderRadius?: string;
+  };
   background?: {
     color?: string;
     blur?: number;

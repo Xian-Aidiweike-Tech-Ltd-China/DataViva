@@ -8,20 +8,43 @@
     "tags": ["production", "manufacturing", "real-time", "factory", "3d", "gis"]
   },
   "navigation": {
-    "type": "tabs",
-    "position": "top",
-    "defaultPage": "overview",
-    "persistState": true,
-    "animation": {
-      "type": "slide",
-      "duration": 300
-    },
+    "type": "buttons",
     "position": {
       "x": 4,
       "y": 1,
       "w": 4,
       "h": 1,
       "zIndex": 20
+    },
+    "defaultPage": "overview",
+    "persistState": true,
+    "animation": {
+      "type": "slide",
+      "duration": 300
+    },
+    "alignment": {
+      "horizontal": "center",
+      "vertical": "center",
+      "gap": "0.5rem",
+      "wrap": true
+    },
+    "buttonStyle": {
+      "size": "small",
+      "type": "primary",
+      "variant": "default",
+      "shape": "round",
+      "color": "#4299e1",
+      "activeColor": "#2b6cb0",
+      "textColor": "#ffffff",
+      "activeTextColor": "#ffffff",
+      "borderColor": "rgba(255, 255, 255, 0.2)",
+      "activeBorderColor": "#4299e1",
+      "padding": "8px 16px",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "borderRadius": "6px",
+      "boxShadow": "0 2px 4px rgba(0, 0, 0, 0.1)",
+      "activeBoxShadow": "0 4px 8px rgba(66, 153, 225, 0.3)"
     },
     "background": {
       "color": "rgba(0, 0, 0, 0.7)",
