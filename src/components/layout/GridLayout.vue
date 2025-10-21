@@ -3,20 +3,6 @@
     class="grid-layout"
     :style="gridStyle"
   >
-    <!-- Background layer -->
-    <div 
-      v-if="page.background"
-      class="background-layer"
-      :style="backgroundStyle"
-    >
-      <plugin-renderer
-        :plugin-id="page.background.pluginId"
-        :config="page.background.config"
-        :theme="theme"
-        :key="`${page.id}-background`"
-      />
-    </div>
-    
     <!-- Grid items -->
     <div 
       v-for="plugin in page.plugins" 
@@ -40,7 +26,7 @@
 import { computed } from 'vue';
 import { eventBus } from '@/core/event-bus';
 import PluginRenderer from '@/components/PluginRenderer.vue';
-import type { PageConfig, PluginInstanceConfig, BackgroundConfig } from '@/types/dashboard';
+import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
 
 const props = defineProps<{
   page: PageConfig;
@@ -61,23 +47,6 @@ const gridStyle = computed(() => {
   };
 });
 
-// Compute background styles
-const backgroundStyle = computed(() => {
-  if (!props.page.background) return {};
-  
-  const baseStyle = {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    zIndex: 1,
-    pointerEvents: 'auto', // Enable mouse events for background
-  };
-  
-  // Merge with custom styles from background config
-  return { ...baseStyle, ...props.page.background.styles };
-});
 
 // Compute styles for each grid item
 const getItemStyle = (plugin: PluginInstanceConfig) => {
@@ -116,17 +85,9 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   min-height: 100%;
   box-sizing: border-box;
   position: relative;
+  pointer-events: none; /* Allow events to pass through to GIS plugin */
 }
 
-.background-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  pointer-events: auto; /* Enable mouse events for background */
-}
 
 .grid-item {
   position: relative;
@@ -136,22 +97,42 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   overflow: hidden;
   transition: box-shadow 0.2s ease;
   z-index: 10; /* Ensure items appear above background */
-  pointer-events: auto; /* Ensure panels are interactive */
+  pointer-events: none; /* Allow events to pass through by default */
 }
 
 .grid-item:hover {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 
               0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  pointer-events: auto; /* Enable events when hovering */
 }
 
-/* Ensure proper event handling */
+/* Ensure proper event handling for interactive elements */
 .grid-item * {
-  pointer-events: auto;
+  pointer-events: none; /* Disable events for all child elements by default */
 }
 
-.background-layer * {
-  pointer-events: auto;
+/* Re-enable events only for specific interactive elements when hovering */
+.grid-item:hover button,
+.grid-item:hover input,
+.grid-item:hover select,
+.grid-item:hover textarea,
+.grid-item:hover a,
+.grid-item:hover [role="button"],
+.grid-item:hover [tabindex],
+.grid-item:hover canvas,
+.grid-item:hover svg {
+  pointer-events: auto; /* Enable events for interactive elements when hovering */
 }
+
+/* Ensure grid items don't block events when not hovering */
+.grid-item:not(:hover) {
+  pointer-events: none !important;
+}
+
+.grid-item:not(:hover) * {
+  pointer-events: none !important;
+}
+
 
 /* Responsive adjustments */
 @media (max-width: 1024px) {

@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="plugin-renderer">
+  <div ref="containerRef" class="plugin-renderer" :class="{ 'allow-pointer-events': allowPointerEvents }">
     <div v-if="loading" class="plugin-loading">
       <div class="spinner"></div>
       <p>Loading plugin...</p>
@@ -20,6 +20,7 @@ const props = defineProps<{
   config?: any;
   dataBinding?: any;
   theme?: any;
+  allowPointerEvents?: boolean; // New prop to control pointer events
 }>();
 
 const emit = defineEmits<{
@@ -159,6 +160,23 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+.plugin-renderer.allow-pointer-events {
+  pointer-events: none; /* Allow events to pass through */
+}
+
+.plugin-renderer.allow-pointer-events * {
+  pointer-events: none; /* Ensure all child elements also allow events to pass through */
+}
+
+/* When allowPointerEvents is false, allow plugin to receive events normally */
+.plugin-renderer:not(.allow-pointer-events) {
+  pointer-events: auto;
+}
+
+.plugin-renderer:not(.allow-pointer-events) * {
+  pointer-events: auto;
 }
 
 .plugin-loading,

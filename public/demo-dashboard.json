@@ -37,13 +37,14 @@
         "config": {
           "title": "",
           "showHeader": false,
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
           "initialView": {
             "longitude": 118.7674,
             "latitude": 32.0415,
             "height": 500
           },
           "terrain": {
-            "provider": "ellipsoid"
+            "provider": "cesium-world-terrain"
           },
           "entities": [
             {
@@ -600,13 +601,14 @@
         "config": {
           "title": "",
           "showHeader": false,
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
           "initialView": {
             "longitude": 118.7674,
             "latitude": 32.0415,
             "height": 500
           },
           "terrain": {
-            "provider": "ellipsoid"
+            "provider": "cesium-world-terrain"
           },
           "entities": [
             {
@@ -889,13 +891,14 @@
         "config": {
           "title": "",
           "showHeader": false,
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
           "initialView": {
             "longitude": 118.7674,
             "latitude": 32.0415,
             "height": 500
           },
           "terrain": {
-            "provider": "ellipsoid"
+            "provider": "cesium-world-terrain"
           },
           "entities": [
             {
