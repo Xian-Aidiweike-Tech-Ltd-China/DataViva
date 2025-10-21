@@ -44,42 +44,50 @@
         </div>
       </div>
       
-      <!-- Global header - visible on all pages -->
-      <div 
-        v-if="dashboard?.globalHeader"
-        class="dashboard-header-layout"
-        :style="getHeaderStyle(dashboard.globalHeader)"
-      >
-        <div class="header-content">
-          <h2 v-if="dashboard.globalHeader.showTitle !== false">{{ dashboard.metadata.title }}</h2>
-          <p v-if="dashboard.globalHeader.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
-        </div>
-      </div>
-      
-      <!-- Global navigation - visible on all pages -->
-      <div 
-        v-if="dashboard?.globalNavigation"
-        class="dashboard-navigation-layout"
-        :style="getNavigationStyle(dashboard.globalNavigation)"
-      >
-        <button 
-          v-for="page in dashboard.pages" 
-          :key="page.id"
-          @click="currentPageId = page.id"
-          :class="['tab-button', { active: currentPageId === page.id }]"
-        >
-          {{ page.title }}
-        </button>
-      </div>
-      
       <div class="dashboard-content">
-        <component 
-          v-if="currentPage"
-          :is="getLayoutComponent(currentPage.layout.type)"
-          :page="currentPage"
-          :theme="dashboard?.theme"
-          :key="currentPage.id"
-        />
+        <!-- Global header - visible on all pages -->
+        <div 
+          v-if="dashboard?.globalHeader"
+          class="dashboard-header-layout"
+          :style="getHeaderStyle(dashboard.globalHeader)"
+        >
+          <div class="header-content">
+            <h2 v-if="dashboard.globalHeader.showTitle !== false">{{ dashboard.metadata.title }}</h2>
+            <p v-if="dashboard.globalHeader.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
+          </div>
+        </div>
+        
+        <!-- Global navigation - visible on all pages -->
+        <div 
+          v-if="dashboard?.globalNavigation"
+          class="dashboard-navigation-layout"
+          :style="getNavigationStyle(dashboard.globalNavigation)"
+        >
+          <button 
+            v-for="page in dashboard.pages" 
+            :key="page.id"
+            @click="currentPageId = page.id"
+            :class="['tab-button', { active: currentPageId === page.id }]"
+          >
+            {{ page.title }}
+          </button>
+        </div>
+        <!-- Render all panels directly in the same grid -->
+        <div
+          v-for="plugin in currentPage?.plugins"
+          :key="plugin.id"
+          class="grid-item"
+          :style="getPluginStyle(plugin)"
+        >
+          <plugin-renderer
+            :plugin-id="plugin.pluginId"
+            :config="plugin.config"
+            :theme="dashboard?.theme"
+            :allow-pointer-events="true"
+            :key="`${plugin.id}-${Date.now()}`"
+            @plugin-event="handlePluginEvent"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -88,7 +96,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
-import GridLayout from '@/components/layout/GridLayout.vue';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
 import type { DashboardConfig, PageConfig } from '@/types/dashboard';
@@ -136,9 +143,8 @@ const getPageBackgroundStyle = () => {
 // Unified positioning utility function
 const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
   const baseStyle: any = {
-    position: 'absolute' as const,
-    zIndex: position?.zIndex || defaultZIndex,
-    pointerEvents: 'auto' as const,
+    'z-index': position?.zIndex || defaultZIndex,
+    'pointer-events': 'auto' as const,
   };
 
   // Handle grid-based positioning (preferred)
@@ -146,29 +152,44 @@ const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
     // Use CSS Grid positioning
     if (position.gridColumn) {
       if (position.gridColumn.start) {
-        baseStyle.gridColumnStart = position.gridColumn.start;
+        baseStyle['grid-column-start'] = position.gridColumn.start;
       }
       if (position.gridColumn.end) {
-        baseStyle.gridColumnEnd = position.gridColumn.end;
+        baseStyle['grid-column-end'] = position.gridColumn.end;
       }
       if (position.gridColumn.span) {
-        baseStyle.gridColumn = `span ${position.gridColumn.span}`;
+        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
       }
     }
     
     if (position.gridRow) {
       if (position.gridRow.start) {
-        baseStyle.gridRowStart = position.gridRow.start;
+        baseStyle['grid-row-start'] = position.gridRow.start;
       }
       if (position.gridRow.end) {
-        baseStyle.gridRowEnd = position.gridRow.end;
+        baseStyle['grid-row-end'] = position.gridRow.end;
       }
       if (position.gridRow.span) {
-        baseStyle.gridRow = `span ${position.gridRow.span}`;
+        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
       }
+    }
+  } else if (position?.x !== undefined || position?.y !== undefined) {
+    // Handle x,y,w,h positioning (like panels) - use grid positioning
+    if (position.w !== undefined) {
+      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
+    }
+    if (position.h !== undefined) {
+      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
+    }
+    if (position.x !== undefined) {
+      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
+    }
+    if (position.y !== undefined) {
+      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
     }
   } else {
     // Fallback to pixel-based positioning
+    baseStyle.position = 'absolute' as const;
     if (position?.top !== undefined) {
       baseStyle.top = typeof position.top === 'number' 
         ? `${position.top}px` 
@@ -259,6 +280,96 @@ const getNavigationStyle = (navigationConfig: any) => {
   return baseStyle;
 };
 
+// Plugin style computation (same as GridLayout logic)
+const getPluginStyle = (plugin: any) => {
+  const { position } = plugin;
+  const baseStyle: any = {
+    minWidth: 0, // Prevents content from overflowing
+    minHeight: '100px', // Minimum height for empty items
+    position: 'relative' as const, // Enable z-index stacking
+    'z-index': position?.zIndex || 10, // Ensure items appear above background
+    'pointer-events': 'auto' as const, // Ensure panels are interactive
+  };
+
+  // Handle unified grid positioning (preferred)
+  if (position?.gridColumn || position?.gridRow) {
+    // Use CSS Grid positioning
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle['grid-column-start'] = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle['grid-column-end'] = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+      }
+    }
+    
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle['grid-row-start'] = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle['grid-row-end'] = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+      }
+    }
+  } else if (position?.x !== undefined || position?.y !== undefined) {
+    // Handle x,y,w,h positioning (like panels) - use grid positioning
+    if (position.w !== undefined) {
+      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
+    }
+    if (position.h !== undefined) {
+      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
+    }
+    if (position.x !== undefined) {
+      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
+    }
+    if (position.y !== undefined) {
+      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
+    }
+  } else {
+    // Fallback to pixel-based positioning
+    baseStyle.position = 'absolute' as const;
+    if (position?.top !== undefined) {
+      baseStyle.top = typeof position.top === 'number' 
+        ? `${position.top}px` 
+        : position.top;
+    }
+    if (position?.left !== undefined) {
+      baseStyle.left = typeof position.left === 'number' 
+        ? `${position.left}px` 
+        : position.left;
+    }
+    if (position?.right !== undefined) {
+      baseStyle.right = typeof position.right === 'number' 
+        ? `${position.right}px` 
+        : position.right;
+    }
+    if (position?.width !== undefined) {
+      baseStyle.width = typeof position.width === 'number' 
+        ? `${position.width}px` 
+        : position.width;
+    }
+    if (position?.height !== undefined) {
+      baseStyle.height = typeof position.height === 'number' 
+        ? `${position.height}px` 
+        : position.height;
+    }
+  }
+
+  return baseStyle;
+};
+
+// Plugin event handler
+const handlePluginEvent = (event: any) => {
+  console.log('Plugin event received:', event);
+  // Handle plugin events as needed
+};
+
 // Set the first page as default when dashboard loads
 watch(() => dashboard.value, (newVal) => {
   if (newVal?.pages?.length) {
@@ -303,16 +414,6 @@ const handleGlobalEvent = (event: Event) => {
 
 eventBus.on('navigateToPage', handlePageNavigation);
 
-// Layout component mapping
-const getLayoutComponent = (layoutType: string) => {
-  switch (layoutType) {
-    case 'grid':
-      return GridLayout;
-    // Add more layout types as needed
-    default:
-      return GridLayout; // Default to grid layout
-  }
-};
 
 // Example dashboard loading
 const loadExampleDashboard = async () => {
@@ -540,6 +641,26 @@ onUnmounted(() => {
   position: relative;
   z-index: 5; /* Ensure content appears above background but below header/nav */
   pointer-events: none; /* Allow events to pass through to background */
+  
+  /* Grid layout for header, navigation, and panels */
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 8px;
+}
+
+/* Grid item styles */
+.grid-item {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.grid-item .plugin-renderer {
+  flex: 1;
+  height: 100%;
+  min-height: 200px;
 }
 
 /* Allow events for interactive elements and plugins */
