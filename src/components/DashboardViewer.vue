@@ -51,9 +51,19 @@
           class="dashboard-header-layout"
           :style="getHeaderStyle(dashboard.header)"
         >
-          <div class="header-content">
-            <h2 v-if="dashboard.header.showTitle !== false">{{ dashboard.metadata.title }}</h2>
-            <p v-if="dashboard.header.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
+          <div class="header-content" :style="getHeaderContentStyle(dashboard.header)">
+            <h2 
+              v-if="dashboard.header.showTitle !== false" 
+              :style="getTitleStyle(dashboard.header)"
+            >
+              {{ dashboard.metadata.title }}
+            </h2>
+            <p 
+              v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
+              :style="getDescriptionStyle(dashboard.header)"
+            >
+              {{ dashboard.metadata.description }}
+            </p>
           </div>
         </div>
         
@@ -281,6 +291,82 @@ const getHeaderStyle = (headerConfig: any) => {
   }
   
   return baseStyle;
+};
+
+// Header content alignment style
+const getHeaderContentStyle = (headerConfig: any) => {
+  const style: any = {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+    width: '100%'
+  };
+  
+  if (headerConfig.titleAlignment) {
+    style.justifyContent = headerConfig.titleAlignment.vertical === 'top' ? 'flex-start' :
+                          headerConfig.titleAlignment.vertical === 'bottom' ? 'flex-end' : 'center';
+    style.alignItems = headerConfig.titleAlignment.horizontal === 'left' ? 'flex-start' :
+                      headerConfig.titleAlignment.horizontal === 'right' ? 'flex-end' : 'center';
+  } else {
+    style.justifyContent = 'center';
+    style.alignItems = 'center';
+  }
+  
+  return style;
+};
+
+// Title style computation
+const getTitleStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  if (headerConfig.titleStyle) {
+    const titleStyle = headerConfig.titleStyle;
+    if (titleStyle.fontSize) style.fontSize = titleStyle.fontSize;
+    if (titleStyle.fontWeight) style.fontWeight = titleStyle.fontWeight;
+    if (titleStyle.color) style.color = titleStyle.color;
+    if (titleStyle.textAlign) style.textAlign = titleStyle.textAlign;
+    if (titleStyle.margin) style.margin = titleStyle.margin;
+    if (titleStyle.lineHeight) style.lineHeight = titleStyle.lineHeight;
+    if (titleStyle.fontFamily) style.fontFamily = titleStyle.fontFamily;
+    if (titleStyle.textShadow) style.textShadow = titleStyle.textShadow;
+    if (titleStyle.letterSpacing) style.letterSpacing = titleStyle.letterSpacing;
+  } else {
+    // Default styles
+    style.fontSize = '24px';
+    style.fontWeight = 'bold';
+    style.color = '#ffffff';
+    style.textAlign = 'center';
+    style.margin = '0';
+    style.lineHeight = '1.2';
+  }
+  
+  return style;
+};
+
+// Description style computation
+const getDescriptionStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  if (headerConfig.descriptionStyle) {
+    const descStyle = headerConfig.descriptionStyle;
+    if (descStyle.fontSize) style.fontSize = descStyle.fontSize;
+    if (descStyle.fontWeight) style.fontWeight = descStyle.fontWeight;
+    if (descStyle.color) style.color = descStyle.color;
+    if (descStyle.textAlign) style.textAlign = descStyle.textAlign;
+    if (descStyle.margin) style.margin = descStyle.margin;
+    if (descStyle.lineHeight) style.lineHeight = descStyle.lineHeight;
+    if (descStyle.fontFamily) style.fontFamily = descStyle.fontFamily;
+    if (descStyle.opacity !== undefined) style.opacity = descStyle.opacity;
+  } else {
+    // Default styles
+    style.fontSize = '14px';
+    style.color = '#e2e8f0';
+    style.textAlign = 'center';
+    style.margin = '4px 0 0 0';
+    style.opacity = 0.8;
+  }
+  
+  return style;
 };
 
 // Navigation style computation

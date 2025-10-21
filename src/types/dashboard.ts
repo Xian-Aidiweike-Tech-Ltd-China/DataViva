@@ -130,6 +130,31 @@ export interface HeaderConfig {
   showTitle?: boolean;
   showDescription?: boolean;
   position?: UnifiedPosition;
+  titleAlignment?: {
+    horizontal?: 'left' | 'center' | 'right';
+    vertical?: 'top' | 'center' | 'bottom';
+  };
+  titleStyle?: {
+    fontSize?: string;
+    fontWeight?: string | number;
+    color?: string;
+    textAlign?: 'left' | 'center' | 'right' | 'justify';
+    margin?: string;
+    lineHeight?: string | number;
+    fontFamily?: string;
+    textShadow?: string;
+    letterSpacing?: string;
+  };
+  descriptionStyle?: {
+    fontSize?: string;
+    fontWeight?: string | number;
+    color?: string;
+    textAlign?: 'left' | 'center' | 'right' | 'justify';
+    margin?: string;
+    lineHeight?: string | number;
+    fontFamily?: string;
+    opacity?: number;
+  };
   background?: {
     color?: string;
     blur?: number;
