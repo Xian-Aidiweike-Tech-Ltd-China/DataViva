@@ -502,147 +502,9 @@ export default class TablePlugin implements IVisualizationPlugin {
     };
   }
 
-  private createTableStructure(): void {
-    if (!this.container) return;
-    
-    // Create table element
-    this.tableElement = document.createElement('table');
-    this.tableElement.className = 'data-table';
-    this.tableElement.style.width = '100%';
-    this.tableElement.style.borderCollapse = 'collapse';
-    
-    // Create table header
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    
-    this.config.columns.forEach((column: any) => {
-      const th = document.createElement('th');
-      th.textContent = column.title;
-      th.dataset.key = column.key;
-      
-      // Apply column styles
-      if (column.width) {
-        th.style.width = column.width;
-      }
-      if (column.align) {
-        th.style.textAlign = column.align;
-      }
-      
-      // Add sorting indicator if enabled
-      if (this.config.sorting.enabled && column.sortable !== false) {
-        th.style.cursor = 'pointer';
-        th.addEventListener('click', () => this.handleSort(column.key));
-      }
-      
-      headerRow.appendChild(th);
-    });
-    
-    thead.appendChild(headerRow);
-    this.tableElement.appendChild(thead);
-    
-    // Create table body
-    const tbody = document.createElement('tbody');
-    this.tableElement.appendChild(tbody);
-    
-    this.container.appendChild(this.tableElement);
-  }
 
-  private populateTable(): void {
-    if (!this.tableElement) return;
-    
-    const tbody = this.tableElement.querySelector('tbody');
-    if (!tbody) return;
-    
-    // Clear existing rows
-    tbody.innerHTML = '';
-    
-    // Add data rows
-    this.config.data.forEach((row: any, rowIndex: number) => {
-      const tr = document.createElement('tr');
-      
-      this.config.columns.forEach((column: any) => {
-        const td = document.createElement('td');
-        
-        // Get cell value
-        let value = row[column.key];
-        if (value === undefined || value === null) {
-          value = '';
-        }
-        
-        // Apply formatting if specified
-        if (column.format) {
-          value = this.formatValue(value, column.format);
-        }
-        
-        td.textContent = value;
-        
-        // Apply column alignment
-        if (column.align) {
-          td.style.textAlign = column.align;
-        }
-        
-        tr.appendChild(td);
-      });
-      
-      // Add row event handlers
-      if (this.config.selection.enabled) {
-        tr.style.cursor = 'pointer';
-        tr.addEventListener('click', () => this.handleRowSelect(row, rowIndex));
-      }
-      
-      tbody.appendChild(tr);
-    });
-  }
 
-  private applyStyles(): void {
-    if (!this.tableElement) return;
-    
-    // Apply table styles
-    if (this.config.styles.striped) {
-      this.tableElement.classList.add('table-striped');
-    }
-    if (this.config.styles.bordered) {
-      this.tableElement.classList.add('table-bordered');
-    }
-    if (this.config.styles.hover) {
-      this.tableElement.classList.add('table-hover');
-    }
-    if (this.config.styles.compact) {
-      this.tableElement.classList.add('table-compact');
-    }
-    
-    // Apply theme
-    if (this.config.styles.theme === 'dark') {
-      this.tableElement.classList.add('table-dark');
-    } else if (this.config.styles.theme === 'auto') {
-      // Auto theme based on system preference
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        this.tableElement.classList.add('table-dark');
-      }
-    }
-  }
 
-  private setupEventHandlers(): void {
-    if (!this.tableElement) return;
-    
-    // Set up sorting handlers
-    if (this.config.sorting.enabled) {
-      const headers = this.tableElement.querySelectorAll('th');
-      headers.forEach(header => {
-        const columnKey = header.dataset.key;
-        const columnConfig = this.config.columns.find((col: any) => col.key === columnKey);
-        
-        if (columnConfig && columnConfig.sortable !== false) {
-          header.addEventListener('click', () => this.handleSort(columnKey));
-        }
-      });
-    }
-    
-    // Set up global search if enabled
-    if (this.config.filtering.enabled && this.config.filtering.globalSearch) {
-      this.addGlobalSearch();
-    }
-  }
 
   private addGlobalSearch(): void {
     if (!this.container) return;
@@ -690,36 +552,6 @@ export default class TablePlugin implements IVisualizationPlugin {
     this.container.insertBefore(searchContainer, this.tableElement);
   }
 
-  private handleSort(columnKey: string): void {
-    if (!this.config.sorting.enabled) return;
-    
-    this.context?.logger.info(`Sorting by column: ${columnKey}`);
-    
-    // Sort the data
-    this.config.data.sort((a: any, b: any) => {
-      const aValue = a[columnKey];
-      const bValue = b[columnKey];
-      
-      if (aValue === bValue) return 0;
-      if (aValue === null || aValue === undefined) return 1;
-      if (bValue === null || bValue === undefined) return -1;
-      
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return aValue.localeCompare(bValue);
-      }
-      
-      return aValue > bValue ? 1 : -1;
-    });
-    
-    // Re-render the table
-    this.populateTable();
-    
-    // Emit sort event
-    this.context?.eventBus.emit('table-sorted', {
-      column: columnKey,
-      data: this.config.data
-    });
-  }
 
   private handleSearch(searchTerm: string): void {
     if (!searchTerm.trim()) {
@@ -762,27 +594,6 @@ export default class TablePlugin implements IVisualizationPlugin {
       row,
       rowIndex
     });
-  }
-
-  private inferColumnsFromData(data: any[]): any[] {
-    if (data.length === 0) return [];
-    
-    const firstRow = data[0];
-    return Object.keys(firstRow).map(key => ({
-      key: key,
-      title: this.formatColumnTitle(key),
-      sortable: true,
-      filterable: true,
-      align: 'left'
-    }));
-  }
-
-  private formatColumnTitle(key: string): string {
-    // Convert camelCase to Title Case
-    return key
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .trim();
   }
 
   private formatValue(value: any, format: string): string {

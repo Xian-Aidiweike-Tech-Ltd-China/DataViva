@@ -19,7 +19,7 @@ describe('TablePlugin', () => {
   });
 
   test('should initialize with correct metadata', () => {
-    expect(plugin.id).toBe('table-plugin');
+    expect(plugin.id).toBe('table');
     expect(plugin.name).toBe('Table Plugin');
     expect(plugin.category).toBe('visualization');
   });

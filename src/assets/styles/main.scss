@@ -1,7 +1,7 @@
 /* Main SCSS file for the visualization platform */
 
 /* Import variables and mixins */
-@import 'variables';
+@use 'variables';
 
 /* Global styles */
 * {

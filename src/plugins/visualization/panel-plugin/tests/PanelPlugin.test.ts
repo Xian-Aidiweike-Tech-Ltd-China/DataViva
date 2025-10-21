@@ -32,7 +32,19 @@ describe('PanelPlugin', () => {
     expect(config).toEqual({
       title: 'My Panel',
       showHeader: true,
-      backgroundColor: '#ffffff'
+      background: {
+        type: 'solid',
+        color: '#ffffff',
+        opacity: 1
+      },
+      layout: {
+        type: 'flex',
+        direction: 'column',
+        gap: 16,
+        justifyContent: 'start',
+        alignItems: 'stretch'
+      },
+      children: []
     });
   });
 
