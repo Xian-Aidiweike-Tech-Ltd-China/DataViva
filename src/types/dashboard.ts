@@ -21,12 +21,11 @@ export interface DashboardMetadata {
 }
 
 export interface NavigationConfig {
-  type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none';
-  position: 'top' | 'left' | 'right' | 'bottom';
+  type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons';
+  position: 'top' | 'left' | 'right' | 'bottom' | UnifiedPosition;
   defaultPage: string;
   persistState?: boolean;
   animation?: NavigationAnimation;
-  gridPosition?: UnifiedPosition;
   background?: {
     color?: string;
     blur?: number;

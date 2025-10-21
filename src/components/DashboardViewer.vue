@@ -59,7 +59,7 @@
         
         <!-- Global navigation - visible on all pages -->
         <div 
-          v-if="dashboard?.navigation?.gridPosition"
+          v-if="dashboard?.navigation?.position && typeof dashboard.navigation.position === 'object'"
           class="dashboard-navigation-layout"
           :style="getNavigationStyle(dashboard.navigation)"
         >
@@ -252,7 +252,7 @@ const getHeaderStyle = (headerConfig: any) => {
 
 // Navigation style computation
 const getNavigationStyle = (navigationConfig: any) => {
-  const baseStyle = getUnifiedPositionStyle(navigationConfig.gridPosition, 10);
+  const baseStyle = getUnifiedPositionStyle(navigationConfig.position, 10);
   
   // Apply background from config
   if (navigationConfig.background) {
