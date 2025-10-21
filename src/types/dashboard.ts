@@ -7,8 +7,7 @@ export interface DashboardConfig {
   globalInteractions?: InteractionRule[];
   theme?: ThemeConfig;
   permissions?: PermissionConfig;
-  globalHeader?: HeaderConfig;
-  globalNavigation?: PageNavigationConfig;
+  header?: HeaderConfig;
   globalBackground?: BackgroundConfig;
 }
 
@@ -27,6 +26,17 @@ export interface NavigationConfig {
   defaultPage: string;
   persistState?: boolean;
   animation?: NavigationAnimation;
+  gridPosition?: UnifiedPosition;
+  background?: {
+    color?: string;
+    blur?: number;
+  };
+  border?: {
+    width?: string;
+    color?: string;
+    radius?: number;
+  };
+  padding?: string | number;
 }
 
 export interface NavigationAnimation {

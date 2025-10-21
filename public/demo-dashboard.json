@@ -15,9 +15,26 @@
     "animation": {
       "type": "slide",
       "duration": 300
-    }
+    },
+    "gridPosition": {
+      "x": 4,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "zIndex": 20
+    },
+    "background": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "blur": 10
+    },
+    "border": {
+      "width": "1px",
+      "color": "rgba(255, 255, 255, 0.2)",
+      "radius": 8
+    },
+    "padding": "8px 16px"
   },
-  "globalHeader": {
+  "header": {
     "showTitle": true,
     "showDescription": false,
     "position": {
@@ -37,25 +54,6 @@
       "radius": 8
     },
     "padding": "12px 16px"
-  },
-  "globalNavigation": {
-    "position": {
-      "x": 4,
-      "y": 1,
-      "w": 4,
-      "h": 1,
-      "zIndex": 20
-    },
-    "background": {
-      "color": "rgba(0, 0, 0, 0.7)",
-      "blur": 10
-    },
-    "border": {
-      "width": "1px",
-      "color": "rgba(255, 255, 255, 0.2)",
-      "radius": 8
-    },
-    "padding": "8px 16px"
   },
   "globalBackground": {
     "type": "map",

@@ -47,21 +47,21 @@
       <div class="dashboard-content">
         <!-- Global header - visible on all pages -->
         <div 
-          v-if="dashboard?.globalHeader"
+          v-if="dashboard?.header"
           class="dashboard-header-layout"
-          :style="getHeaderStyle(dashboard.globalHeader)"
+          :style="getHeaderStyle(dashboard.header)"
         >
           <div class="header-content">
-            <h2 v-if="dashboard.globalHeader.showTitle !== false">{{ dashboard.metadata.title }}</h2>
-            <p v-if="dashboard.globalHeader.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
+            <h2 v-if="dashboard.header.showTitle !== false">{{ dashboard.metadata.title }}</h2>
+            <p v-if="dashboard.header.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
           </div>
         </div>
         
         <!-- Global navigation - visible on all pages -->
         <div 
-          v-if="dashboard?.globalNavigation"
+          v-if="dashboard?.navigation?.gridPosition"
           class="dashboard-navigation-layout"
-          :style="getNavigationStyle(dashboard.globalNavigation)"
+          :style="getNavigationStyle(dashboard.navigation)"
         >
           <button 
             v-for="page in dashboard.pages" 
@@ -252,7 +252,7 @@ const getHeaderStyle = (headerConfig: any) => {
 
 // Navigation style computation
 const getNavigationStyle = (navigationConfig: any) => {
-  const baseStyle = getUnifiedPositionStyle(navigationConfig.position, 10);
+  const baseStyle = getUnifiedPositionStyle(navigationConfig.gridPosition, 10);
   
   // Apply background from config
   if (navigationConfig.background) {
