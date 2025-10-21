@@ -121,15 +121,33 @@ watch(() => props.config, async (newConfig) => {
   }
 }, { deep: true });
 
+// Watch for container size changes
+watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {
+  if (newWidth !== oldWidth && pluginInstance && pluginInstance.resize) {
+    console.log(`[PluginRenderer] Container width changed: ${oldWidth} -> ${newWidth}`);
+    setTimeout(() => pluginInstance.resize(), 50);
+  }
+});
+
+watch(() => containerRef.value?.offsetHeight, (newHeight, oldHeight) => {
+  if (newHeight !== oldHeight && pluginInstance && pluginInstance.resize) {
+    console.log(`[PluginRenderer] Container height changed: ${oldHeight} -> ${newHeight}`);
+    setTimeout(() => pluginInstance.resize(), 50);
+  }
+});
+
 // Handle window resize
 const handleResize = () => {
+  console.log(`[PluginRenderer] Window resize event for ${props.pluginId}`);
   if (pluginInstance && pluginInstance.resize) {
+    console.log(`[PluginRenderer] Calling plugin resize for ${props.pluginId}`);
     pluginInstance.resize();
   }
 };
 
 // ResizeObserver for container size changes
 let resizeObserver: ResizeObserver | null = null;
+let mutationObserver: MutationObserver | null = null;
 
 onMounted(async () => {
   console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
@@ -143,8 +161,39 @@ onMounted(async () => {
   // Add ResizeObserver for container size changes
   if (containerRef.value && typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver((entries) => {
+      console.log(`[PluginRenderer] ResizeObserver triggered for ${props.pluginId}`, entries);
       for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        console.log(`[PluginRenderer] Container size changed: ${width}x${height}`);
+        
         // Debounce resize calls to improve performance
+        if (resizeTimeout) {
+          clearTimeout(resizeTimeout);
+        }
+        resizeTimeout = window.setTimeout(() => {
+          console.log(`[PluginRenderer] Calling resize for ${props.pluginId}`);
+          if (pluginInstance && pluginInstance.resize) {
+            pluginInstance.resize();
+          }
+        }, 100);
+      }
+    });
+    resizeObserver.observe(containerRef.value);
+  }
+  
+  // Add MutationObserver to detect style changes
+  if (containerRef.value && typeof MutationObserver !== 'undefined') {
+    mutationObserver = new MutationObserver((mutations) => {
+      console.log(`[PluginRenderer] MutationObserver triggered for ${props.pluginId}`, mutations);
+      // Check if any mutation affects the size
+      const hasSizeChange = mutations.some(mutation => 
+        mutation.type === 'attributes' && 
+        (mutation.attributeName === 'style' || mutation.attributeName === 'class')
+      );
+      
+      if (hasSizeChange) {
+        console.log(`[PluginRenderer] Style change detected, triggering resize for ${props.pluginId}`);
+        // Debounce the resize call
         if (resizeTimeout) {
           clearTimeout(resizeTimeout);
         }
@@ -155,7 +204,11 @@ onMounted(async () => {
         }, 100);
       }
     });
-    resizeObserver.observe(containerRef.value);
+    
+    mutationObserver.observe(containerRef.value, {
+      attributes: true,
+      attributeFilter: ['style', 'class']
+    });
   }
 });
 
@@ -169,6 +222,12 @@ onUnmounted(() => {
   if (resizeObserver) {
     resizeObserver.disconnect();
     resizeObserver = null;
+  }
+  
+  // Cleanup MutationObserver
+  if (mutationObserver) {
+    mutationObserver.disconnect();
+    mutationObserver = null;
   }
   
   // Clear resize timeout

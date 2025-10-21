@@ -204,8 +204,13 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   }
 
   resize(): void {
+    console.log('[EChartsPlugin] Resize method called');
     if (this.chart) {
+      console.log('[EChartsPlugin] Calling chart.resize()');
       this.chart.resize();
+      console.log('[EChartsPlugin] Chart resize completed');
+    } else {
+      console.log('[EChartsPlugin] Chart instance not available for resize');
     }
   }
 
