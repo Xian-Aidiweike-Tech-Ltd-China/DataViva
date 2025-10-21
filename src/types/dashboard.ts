@@ -41,6 +41,7 @@ export interface PageConfig {
   roles?: string[];
   layout: LayoutConfig;
   plugins: PluginInstanceConfig[];
+  background?: BackgroundConfig;
   dataSources?: DataSourceConfig[];
   interactions?: InteractionRule[];
   styles?: StyleConfig;
@@ -215,6 +216,14 @@ export interface StyleConfig {
 export interface PageTransition {
   effect: 'fade' | 'slide-left' | 'slide-right' | 'zoom' | 'none';
   duration: number;
+}
+
+export interface BackgroundConfig {
+  type: 'map' | 'image' | 'video' | 'solid' | 'gradient';
+  pluginId?: string;
+  version?: string;
+  config?: Record<string, any>;
+  styles?: Record<string, any>;
 }
 
 export interface PageCacheConfig {

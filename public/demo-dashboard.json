@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "metadata": {
-    "title": "Factory Production Dashboard",
-    "description": "Real-time monitoring of factory production metrics and performance indicators",
+    "title": "科技风工厂 - 生产监控仪表板",
+    "description": "Technology Wind Factory - Real-time monitoring of production metrics and performance indicators",
     "createdAt": "2024-10-20T00:00:00.000Z",
     "author": "Visualization Platform Team",
-    "tags": ["production", "manufacturing", "real-time"]
+    "tags": ["production", "manufacturing", "real-time", "factory", "3d", "gis"]
   },
   "navigation": {
     "type": "tabs",
@@ -20,346 +20,571 @@
   "pages": [
     {
       "id": "overview",
-      "title": "Production Overview",
+      "title": "生产总览",
       "description": "Overall production metrics and KPIs",
       "icon": "📊",
       "order": 1,
       "layout": {
         "type": "grid",
-        "gridColumns": 12,
+        "gridColumns": 6,
+        "gridRows": 9,
         "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": 118.7674,
+            "latitude": 32.0415,
+            "height": 500
+          },
+          "terrain": {
+            "provider": "ellipsoid"
+          },
+          "entities": [
+            {
+              "id": "factory-building-3d",
+              "type": "model",
+              "position": { 
+                "longitude": 118.7674, 
+                "latitude": 32.0415, 
+                "height": 0 
+              },
+              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
+              "properties": {
+                "name": "科技风工厂",
+                "description": "Technology Wind Factory - Main Production Facility",
+                "scale": 50.0,
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              }
+            },
+            {
+              "id": "factory-ground",
+              "type": "polygon",
+              "positions": [
+                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
+                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
+              ],
+              "properties": {
+                "name": "Factory Ground",
+                "description": "Factory compound area"
+              }
+            },
+            {
+              "id": "access-road-1",
+              "type": "polyline",
+              "positions": [
+                { "longitude": 118.7665, "latitude": 32.0415, "height": 0 },
+                { "longitude": 118.7674, "latitude": 32.0415, "height": 0 },
+                { "longitude": 118.7683, "latitude": 32.0415, "height": 0 }
+              ],
+              "properties": {
+                "name": "Main Access Road",
+                "description": "Primary access route to factory"
+              }
+            },
+            {
+              "id": "access-road-2",
+              "type": "polyline",
+              "positions": [
+                { "longitude": 118.7674, "latitude": 32.0405, "height": 0 },
+                { "longitude": 118.7674, "latitude": 32.0415, "height": 0 },
+                { "longitude": 118.7674, "latitude": 32.0425, "height": 0 }
+              ],
+              "properties": {
+                "name": "Secondary Access Road",
+                "description": "Secondary access route"
+              }
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
       },
       "plugins": [
         {
-          "id": "production-chart-1",
-          "type": "chart",
-          "pluginId": "echarts",
-          "version": "1.0.0",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "w": 8,
-            "h": 6
-          },
-          "config": {
-            "title": "Daily Production Output",
-            "chartType": "line",
-            "xAxis": {
-              "type": "category",
-              "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-            },
-            "yAxis": {
-              "type": "value",
-              "name": "Units"
-            },
-            "series": [
-              {
-                "name": "Production",
-                "type": "line",
-                "data": [820, 932, 901, 934, 1290, 1330, 1320],
-                "smooth": true,
-                "itemStyle": {
-                  "color": "#4299e1"
-                }
-              },
-              {
-                "name": "Target",
-                "type": "line",
-                "data": [1000, 1000, 1000, 1000, 1000, 1000, 1000],
-                "lineStyle": {
-                  "type": "dashed",
-                  "color": "#48bb78"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "production-overview-panel",
+          "id": "energy-consumption-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "x": 0,
-            "y": 6,
-            "w": 8,
-            "h": 6
+            "y": 0,
+            "w": 1,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
           },
           "config": {
-            "title": "Production Overview",
+            "title": "工厂能耗统计",
             "showHeader": true,
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
+            },
             "children": [
               {
-                "id": "overview-stats",
+                "id": "energy-tabs",
                 "pluginId": "echarts",
                 "config": {
-                  "title": "Production Statistics",
+                  "title": "",
                   "chartType": "bar",
                   "xAxis": {
                     "type": "category",
-                    "data": ["Efficiency", "Quality", "Output", "Downtime"]
+                    "data": ["2.03", "2.04", "2.05", "2.06", "2.07"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
                   },
                   "yAxis": {
                     "type": "value",
-                    "name": "Percentage"
+                    "name": "水能耗 (L)",
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    },
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
                   },
                   "series": [
                     {
-                      "name": "Current",
+                      "name": "水能耗",
                       "type": "bar",
-                      "data": [94, 96, 98, 2],
+                      "data": [2.1, 2.2, 2.15, 2.3, 2.25],
                       "itemStyle": {
                         "color": "#4299e1"
                       }
-                    },
-                    {
-                      "name": "Target",
-                      "type": "bar",
-                      "data": [95, 98, 100, 1],
-                      "itemStyle": {
-                        "color": "#48bb78"
-                      }
                     }
-                  ]
+                  ],
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  }
                 }
               }
             ]
           }
         },
         {
-          "id": "kpi-panel-1",
+          "id": "equipment-status-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 8,
-            "y": 0,
-            "w": 4,
-            "h": 3
-          },
-          "config": {
-            "title": "Today's Production",
-            "showHeader": true,
-            "children": [
-              {
-                "id": "production-gauge",
-                "pluginId": "echarts",
-                "config": {
-                  "title": "",
-                  "chartType": "gauge",
-                  "series": [
-                    {
-                      "name": "Production",
-                      "type": "gauge",
-                      "min": 0,
-                      "max": 2000,
-                      "splitNumber": 10,
-                      "radius": "80%",
-                      "axisLine": {
-                        "lineStyle": {
-                          "width": 10
-                        }
-                      },
-                      "axisTick": {
-                        "length": 15,
-                        "lineStyle": {
-                          "color": "auto"
-                        }
-                      },
-                      "splitLine": {
-                        "length": 20,
-                        "lineStyle": {
-                          "color": "auto"
-                        }
-                      },
-                      "axisLabel": {
-                        "color": "auto",
-                        "fontSize": 10
-                      },
-                      "title": {
-                        "fontSize": 12,
-                        "color": "#666"
-                      },
-                      "detail": {
-                        "fontSize": 16,
-                        "color": "#333",
-                        "formatter": "{value} units"
-                      },
-                      "data": [
-                        {
-                          "value": 1320,
-                          "name": "Production"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "kpi-panel-2",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "x": 8,
+            "x": 0,
             "y": 3,
-            "w": 4,
+            "w": 1,
             "h": 3
           },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
+          },
           "config": {
-            "title": "Efficiency Rate",
+            "title": "设备状态监测",
             "showHeader": true,
-            "backgroundColor": "#ffffff",
-            "background": {
-              "theme": "default"
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
             },
             "children": [
               {
-                "id": "efficiency-gauge",
+                "id": "equipment-donut",
                 "pluginId": "echarts",
                 "config": {
                   "title": "",
-                  "chartType": "gauge",
+                  "chartType": "pie",
                   "series": [
                     {
-                      "name": "Efficiency",
-                      "type": "gauge",
-                      "min": 0,
-                      "max": 100,
-                      "splitNumber": 10,
-                      "radius": "80%",
-                      "axisLine": {
-                        "lineStyle": {
-                          "width": 10,
-                          "color": [
-                            [0.3, "#f56565"],
-                            [0.7, "#ed8936"],
-                            [1, "#48bb78"]
-                          ]
-                        }
-                      },
-                      "axisTick": {
-                        "length": 15,
-                        "lineStyle": {
-                          "color": "auto"
-                        }
-                      },
-                      "splitLine": {
-                        "length": 20,
-                        "lineStyle": {
-                          "color": "auto"
-                        }
-                      },
-                      "axisLabel": {
-                        "color": "auto",
-                        "fontSize": 10
-                      },
-                      "title": {
-                        "fontSize": 12,
-                        "color": "#666"
-                      },
-                      "detail": {
-                        "fontSize": 16,
-                        "color": "#333",
-                        "formatter": "{value}%"
-                      },
+                      "name": "设备状态",
+                      "type": "pie",
+                      "radius": ["40%", "70%"],
+                      "center": ["50%", "50%"],
                       "data": [
-                        {
-                          "value": 94.5,
-                          "name": "Efficiency"
-                        }
-                      ]
+                        { "value": 120, "name": "在线", "itemStyle": { "color": "#48bb78" } },
+                        { "value": 90, "name": "离线", "itemStyle": { "color": "#ed8936" } },
+                        { "value": 23, "name": "故障", "itemStyle": { "color": "#f56565" } }
+                      ],
+                      "label": {
+                        "show": false
+                      },
+                      "labelLine": {
+                        "show": false
+                      }
                     }
-                  ]
+                  ],
+                  "legend": {
+                    "data": ["在线", "离线", "故障"],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    },
+                    "bottom": "10%"
+                  }
                 }
               }
             ]
           }
         },
         {
-          "id": "production-table-1",
-          "type": "table",
-          "pluginId": "table",
+          "id": "material-consumption-panel",
+          "type": "visualization",
+          "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "x": 0,
             "y": 6,
-            "w": 12,
-            "h": 6
+            "w": 1,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
           },
           "config": {
-            "title": "Production Lines Status",
-            "columns": [
+            "title": "物料能耗统计",
+            "showHeader": true,
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
+            },
+            "children": [
               {
-                "key": "line",
-                "title": "Production Line",
-                "sortable": true
-              },
-              {
-                "key": "status",
-                "title": "Status",
-                "sortable": true
-              },
-              {
-                "key": "output",
-                "title": "Output (units)",
-                "sortable": true
-              },
-              {
-                "key": "efficiency",
-                "title": "Efficiency",
-                "sortable": true
-              },
-              {
-                "key": "downtime",
-                "title": "Downtime (min)",
-                "sortable": true
+                "id": "material-line-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["2.02", "2.03", "2.04", "2.05", "2.06"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "series": [
+                    {
+                      "name": "物料1",
+                      "type": "line",
+                      "data": [120, 130, 125, 135, 128],
+                      "smooth": true,
+                      "itemStyle": { "color": "#4299e1" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "物料2",
+                      "type": "line",
+                      "data": [220, 180, 190, 235, 285],
+                      "smooth": true,
+                      "itemStyle": { "color": "#48bb78" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "物料3",
+                      "type": "line",
+                      "data": [150, 240, 200, 155, 190],
+                      "smooth": true,
+                      "itemStyle": { "color": "#ed8936" },
+                      "lineStyle": { "width": 2 }
+                    }
+                  ],
+                  "legend": {
+                    "data": ["物料1", "物料2", "物料3"],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    },
+                    "top": "5%"
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  }
+                }
               }
-            ],
-            "data": [
+            ]
+          }
+        },
+        {
+          "id": "environmental-monitoring-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 5,
+            "y": 0,
+            "w": 1,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
+          },
+          "config": {
+            "title": "工厂环境监测",
+            "showHeader": true,
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
+            },
+            "children": [
               {
-                "line": "Line A",
-                "status": "Running",
-                "output": 450,
-                "efficiency": "96%",
-                "downtime": 5
-              },
-              {
-                "line": "Line B",
-                "status": "Running",
-                "output": 420,
-                "efficiency": "92%",
-                "downtime": 12
-              },
-              {
-                "line": "Line C",
-                "status": "Maintenance",
-                "output": 0,
-                "efficiency": "0%",
-                "downtime": 180
-              },
-              {
-                "line": "Line D",
-                "status": "Running",
-                "output": 450,
-                "efficiency": "98%",
-                "downtime": 3
+                "id": "env-metrics",
+                "pluginId": "table",
+                "config": {
+                  "title": "",
+                  "columns": [
+                    {
+                      "key": "metric",
+                      "title": "指标",
+                      "sortable": false,
+                      "width": "50%"
+                    },
+                    {
+                      "key": "value",
+                      "title": "数值",
+                      "sortable": false,
+                      "width": "50%"
+                    }
+                  ],
+                  "data": [
+                    { "metric": "噪声", "value": "23 dB" },
+                    { "metric": "温度", "value": "28°C" },
+                    { "metric": "粉尘浓度", "value": "低" },
+                    { "metric": "震动", "value": "20 mm" },
+                    { "metric": "空气质量", "value": "优" }
+                  ],
+                  "pagination": {
+                    "enabled": false
+                  },
+                  "striped": true,
+                  "compact": true,
+                  "headerStyle": {
+                    "color": "#e2e8f0",
+                    "backgroundColor": "rgba(45, 55, 72, 0.8)"
+                  },
+                  "rowStyle": {
+                    "color": "#e2e8f0"
+                  }
+                }
               }
-            ],
-            "pagination": {
-              "enabled": true,
-              "pageSize": 10
-            }
+            ]
+          }
+        },
+        {
+          "id": "equipment-alarm-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 5,
+            "y": 3,
+            "w": 1,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
+          },
+          "config": {
+            "title": "设备报警列表",
+            "showHeader": true,
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
+            },
+            "children": [
+              {
+                "id": "alarm-table",
+                "pluginId": "table",
+                "config": {
+                  "title": "",
+                  "columns": [
+                    {
+                      "key": "level",
+                      "title": "报警等级",
+                      "sortable": false,
+                      "width": "20%"
+                    },
+                    {
+                      "key": "event",
+                      "title": "事件明细",
+                      "sortable": false,
+                      "width": "40%"
+                    },
+                    {
+                      "key": "status",
+                      "title": "处理情况",
+                      "sortable": false,
+                      "width": "20%"
+                    },
+                    {
+                      "key": "time",
+                      "title": "报警时间",
+                      "sortable": false,
+                      "width": "20%"
+                    }
+                  ],
+                  "data": [
+                    { "level": "高", "event": "设备温度异常", "status": "已处理", "time": "2023.07.06" },
+                    { "level": "中", "event": "压力传感器故障", "status": "未处理", "time": "2023.07.05" },
+                    { "level": "低", "event": "维护提醒", "status": "已处理", "time": "2023.07.04" },
+                    { "level": "高", "event": "电机过载", "status": "未处理", "time": "2023.07.03" }
+                  ],
+                  "pagination": {
+                    "enabled": false
+                  },
+                  "striped": true,
+                  "compact": true,
+                  "headerStyle": {
+                    "color": "#e2e8f0",
+                    "backgroundColor": "rgba(45, 55, 72, 0.8)"
+                  },
+                  "rowStyle": {
+                    "color": "#e2e8f0"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "daily-production-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 5,
+            "y": 6,
+            "w": 1,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10,
+            "backgroundColor": "rgba(26, 32, 44, 0.9)",
+            "borderRadius": "8px",
+            "padding": "16px"
+          },
+          "config": {
+            "title": "当日生产情况",
+            "showHeader": true,
+            "headerStyle": {
+              "color": "#e2e8f0",
+              "fontSize": "16px",
+              "fontWeight": "bold"
+            },
+            "children": [
+              {
+                "id": "production-bar-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["产品1", "产品2"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "series": [
+                    {
+                      "name": "产量",
+                      "type": "bar",
+                      "data": [45, 68],
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      }
+                    }
+                  ],
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  }
+                }
+              }
+            ]
           }
         }
       ]
     },
     {
       "id": "analytics",
-      "title": "Analytics",
+      "title": "数据分析",
       "description": "Detailed production analytics and trends",
       "icon": "📈",
       "order": 2,
@@ -367,6 +592,78 @@
         "type": "grid",
         "gridColumns": 12,
         "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": 118.7674,
+            "latitude": 32.0415,
+            "height": 500
+          },
+          "terrain": {
+            "provider": "ellipsoid"
+          },
+          "entities": [
+            {
+              "id": "factory-building-3d-analytics",
+              "type": "model",
+              "position": { 
+                "longitude": 118.7674, 
+                "latitude": 32.0415, 
+                "height": 0 
+              },
+              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
+              "properties": {
+                "name": "科技风工厂",
+                "description": "Technology Wind Factory - Analytics View",
+                "scale": 50.0,
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              }
+            },
+            {
+              "id": "factory-ground-analytics",
+              "type": "polygon",
+              "positions": [
+                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
+                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
+              ],
+              "properties": {
+                "name": "Factory Ground",
+                "description": "Factory compound area"
+              }
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
       },
       "plugins": [
         {
@@ -379,6 +676,10 @@
             "y": 0,
             "w": 6,
             "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
           },
           "config": {
             "title": "Production Analytics Panel",
@@ -439,11 +740,15 @@
             "w": 6,
             "h": 8
           },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
           "config": {
             "title": "Quality & Performance Dashboard",
             "showHeader": true,
             "background": {
-              "theme": "gradient-primary"
+              "theme": "monitoring-pattern"
             },
             "layout": {
               "type": "grid",
@@ -568,7 +873,7 @@
     },
     {
       "id": "monitoring",
-      "title": "Real-time Monitoring",
+      "title": "实时监控",
       "description": "Live monitoring of production equipment",
       "icon": "🔍",
       "order": 3,
@@ -576,6 +881,78 @@
         "type": "grid",
         "gridColumns": 12,
         "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": 118.7674,
+            "latitude": 32.0415,
+            "height": 500
+          },
+          "terrain": {
+            "provider": "ellipsoid"
+          },
+          "entities": [
+            {
+              "id": "factory-building-3d-monitoring",
+              "type": "model",
+              "position": { 
+                "longitude": 118.7674, 
+                "latitude": 32.0415, 
+                "height": 0 
+              },
+              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
+              "properties": {
+                "name": "科技风工厂",
+                "description": "Technology Wind Factory - Monitoring View",
+                "scale": 50.0,
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              }
+            },
+            {
+              "id": "factory-ground-monitoring",
+              "type": "polygon",
+              "positions": [
+                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
+                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
+                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
+              ],
+              "properties": {
+                "name": "Factory Ground",
+                "description": "Factory compound area"
+              }
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
       },
       "plugins": [
         {
@@ -588,6 +965,10 @@
             "y": 0,
             "w": 8,
             "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
           },
           "config": {
             "title": "Equipment Monitoring Suite",
@@ -760,11 +1141,15 @@
             "w": 4,
             "h": 8
           },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
           "config": {
             "title": "System Alerts",
             "showHeader": true,
             "background": {
-              "theme": "alerts-panel"
+              "theme": "monitoring-pattern"
             },
             "children": [
               {
@@ -827,21 +1212,21 @@
       "successColor": "#48bb78",
       "warningColor": "#ed8936",
       "errorColor": "#f56565",
-      "backgroundColor": "#fff",
+      "backgroundColor": "#0f1419",
       "cardBackgroundColor": "#1a202c",
       "headerBackgroundColor": "#0a0a0a",
       "navigationBackgroundColor": "#1a1a1a",
       "contentBackgroundColor": "#0f1419",
       "panelBackground": {
         "type": "solid",
-        "color": "#ff0000",
-        "opacity": 1
+        "color": "#1a202c",
+        "opacity": 0.85
       }
     },
     "backgrounds": {
       "default": {
         "type": "solid",
-        "color": "#ff0000",
+        "color": "#0f1419",
         "opacity": 1
       },
       "gradient-primary": {
@@ -865,7 +1250,7 @@
           "color": "rgba(255,255,255,0.05)",
           "size": 30
         },
-        "opacity": 1
+        "opacity": 0.9
       },
       "alerts-panel": {
         "type": "solid",
@@ -922,3 +1307,4 @@
     }
   }
 }
+

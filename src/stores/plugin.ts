@@ -63,6 +63,15 @@ export const usePluginStore = defineStore('plugin', () => {
         version: '1.0.0',
         author: 'Visualization Platform Team',
         capabilities: ['panel', 'content-display']
+      },
+      {
+        id: 'gis-plugin',
+        name: 'GIS Plugin',
+        description: 'Advanced GIS and 3D mapping visualization with CesiumJS',
+        type: 'visualization' as const,
+        version: '1.0.0',
+        author: 'Visualization Platform Team',
+        capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive']
       }
     ] as PluginMetadata[];
   });

@@ -67,6 +67,8 @@ const initializePlugin = async () => {
         PluginClass = (await import('@/plugins/visualization/table-plugin/src/index')).default;
       } else if (props.pluginId === 'panel') {
         PluginClass = (await import('@/plugins/visualization/panel-plugin/src/index')).default;
+      } else if (props.pluginId === 'gis-plugin') {
+        PluginClass = (await import('@/plugins/visualization/gis-plugin/src/index')).default;
       } else {
         throw new Error(`Unknown plugin type: ${props.pluginId}`);
       }

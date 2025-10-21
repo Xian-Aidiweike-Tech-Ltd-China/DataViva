@@ -148,11 +148,11 @@ const availablePlugins = ref([
     type: 'echarts'
   },
   {
-    id: 'gis',
+    id: 'gis-plugin',
     name: 'GIS Map',
     description: 'Geographic information system',
     icon: '🗺️',
-    type: 'gis'
+    type: 'map'
   },
   {
     id: 'table',
