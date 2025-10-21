@@ -24,6 +24,8 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   private config: any = {};
   private echarts: typeof echarts | null = null;
   private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
+  private resizeObserver: ResizeObserver | null = null;
+  private resizeTimeout: number | null = null;
 
   // Event handling methods - implementing IVisualizationPlugin interface
   onEvent(event: string, callback: (data: any) => void): void {
@@ -213,6 +215,18 @@ export default class EchartsPlugin implements IVisualizationPlugin {
       this.chart = null;
     }
     
+    // Clean up resize observer
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    
+    // Clean up resize timeout
+    if (this.resizeTimeout) {
+      clearTimeout(this.resizeTimeout);
+      this.resizeTimeout = null;
+    }
+    
     // Clean up resize handler
     if (this.container) {
       window.removeEventListener('resize', this.handleResize.bind(this));
@@ -356,13 +370,18 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   private setupResizeHandler(): void {
     if (!this.container) return;
     
+    // Clean up existing resize observer
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    
     // Use debounced resize to improve performance
-    let resizeTimeout: number;
     const handleResize = () => {
-      if (resizeTimeout) {
-        clearTimeout(resizeTimeout);
+      if (this.resizeTimeout) {
+        clearTimeout(this.resizeTimeout);
       }
-      resizeTimeout = window.setTimeout(() => {
+      this.resizeTimeout = window.setTimeout(() => {
         if (this.chart) {
           this.chart.resize();
         }
@@ -373,8 +392,8 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     
     // Also observe container size changes
     if (typeof ResizeObserver !== 'undefined') {
-      const resizeObserver = new ResizeObserver(handleResize);
-      resizeObserver.observe(this.container);
+      this.resizeObserver = new ResizeObserver(handleResize);
+      this.resizeObserver.observe(this.container);
     }
   }
 

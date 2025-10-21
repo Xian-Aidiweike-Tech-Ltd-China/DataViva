@@ -15,6 +15,7 @@
         :config="plugin.config"
         :data-binding="plugin.dataBinding"
         :theme="theme"
+        :allow-pointer-events="true"
         :key="`${page.id}-${plugin.id}`"
         @plugin-event="handlePluginEvent(plugin.id, $event)"
       />
@@ -48,20 +49,51 @@ const gridStyle = computed(() => {
 });
 
 
-// Compute styles for each grid item
+// Compute styles for each grid item using unified positioning
 const getItemStyle = (plugin: PluginInstanceConfig) => {
   const { position } = plugin;
-  return {
-    gridColumnStart: (position?.x || 0) + 1, // CSS grid is 1-indexed
-    gridColumnEnd: (position?.x || 0) + (position?.w || 1) + 1,
-    gridRowStart: (position?.y || 0) + 1, // CSS grid is 1-indexed
-    gridRowEnd: (position?.y || 0) + (position?.h || 1) + 1,
+  const baseStyle = {
     minWidth: 0, // Prevents content from overflowing
     minHeight: '100px', // Minimum height for empty items
-    position: 'relative', // Enable z-index stacking
-    zIndex: 10, // Ensure items appear above background
-    pointerEvents: 'auto', // Ensure panels are interactive
+    position: 'relative' as const, // Enable z-index stacking
+    zIndex: position?.zIndex || 10, // Ensure items appear above background
+    pointerEvents: 'auto' as const, // Ensure panels are interactive
   };
+
+  // Handle unified grid positioning (preferred)
+  if (position?.gridColumn || position?.gridRow) {
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle.gridColumnStart = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle.gridColumnEnd = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle.gridColumn = `span ${position.gridColumn.span}`;
+      }
+    }
+    
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle.gridRowStart = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle.gridRowEnd = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle.gridRow = `span ${position.gridRow.span}`;
+      }
+    }
+  } else {
+    // Fallback to legacy x,y,w,h positioning
+    baseStyle.gridColumnStart = (position?.x || 0) + 1; // CSS grid is 1-indexed
+    baseStyle.gridColumnEnd = (position?.x || 0) + (position?.w || 1) + 1;
+    baseStyle.gridRowStart = (position?.y || 0) + 1; // CSS grid is 1-indexed
+    baseStyle.gridRowEnd = (position?.y || 0) + (position?.h || 1) + 1;
+  }
+
+  return baseStyle;
 };
 
 // Handle events emitted by plugins
@@ -85,7 +117,7 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   min-height: 100%;
   box-sizing: border-box;
   position: relative;
-  pointer-events: none; /* Allow events to pass through to GIS plugin */
+  pointer-events: none; /* Allow events to pass through to background plugin */
 }
 
 
@@ -97,40 +129,21 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   overflow: hidden;
   transition: box-shadow 0.2s ease;
   z-index: 10; /* Ensure items appear above background */
-  pointer-events: none; /* Allow events to pass through by default */
+  pointer-events: auto; /* Allow plugins to receive events */
 }
 
 .grid-item:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
               0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  pointer-events: auto; /* Enable events when hovering */
 }
 
-/* Ensure proper event handling for interactive elements */
-.grid-item * {
-  pointer-events: none; /* Disable events for all child elements by default */
+/* Ensure plugin renderer can receive events */
+.grid-item .plugin-renderer {
+  pointer-events: auto;
 }
 
-/* Re-enable events only for specific interactive elements when hovering */
-.grid-item:hover button,
-.grid-item:hover input,
-.grid-item:hover select,
-.grid-item:hover textarea,
-.grid-item:hover a,
-.grid-item:hover [role="button"],
-.grid-item:hover [tabindex],
-.grid-item:hover canvas,
-.grid-item:hover svg {
-  pointer-events: auto; /* Enable events for interactive elements when hovering */
-}
-
-/* Ensure grid items don't block events when not hovering */
-.grid-item:not(:hover) {
-  pointer-events: none !important;
-}
-
-.grid-item:not(:hover) * {
-  pointer-events: none !important;
+.grid-item .plugin-renderer * {
+  pointer-events: auto;
 }
 
 

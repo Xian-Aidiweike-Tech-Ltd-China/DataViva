@@ -1,0 +1,6 @@
+{
+  "api": "modern-compiler",
+  "silenceDeprecations": ["legacy-js-api"],
+  "quietDeps": true,
+  "verbose": false
+}

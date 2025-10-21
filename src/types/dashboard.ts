@@ -7,6 +7,9 @@ export interface DashboardConfig {
   globalInteractions?: InteractionRule[];
   theme?: ThemeConfig;
   permissions?: PermissionConfig;
+  globalHeader?: HeaderConfig;
+  globalNavigation?: PageNavigationConfig;
+  globalBackground?: BackgroundConfig;
 }
 
 export interface DashboardMetadata {
@@ -42,11 +45,68 @@ export interface PageConfig {
   layout: LayoutConfig;
   plugins: PluginInstanceConfig[];
   background?: BackgroundConfig;
+  header?: HeaderConfig;
+  navigation?: PageNavigationConfig;
   dataSources?: DataSourceConfig[];
   interactions?: InteractionRule[];
   styles?: StyleConfig;
   transition?: PageTransition;
   cache?: PageCacheConfig;
+}
+
+// Unified positioning interface for all dashboard elements
+export interface UnifiedPosition {
+  // Grid-based positioning (preferred)
+  gridColumn?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  gridRow?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  
+  // Fallback pixel-based positioning
+  top?: string | number;
+  left?: string | number;
+  right?: string | number;
+  width?: string | number;
+  height?: string | number;
+  
+  // Z-index for layering
+  zIndex?: number;
+}
+
+export interface HeaderConfig {
+  showTitle?: boolean;
+  showDescription?: boolean;
+  position?: UnifiedPosition;
+  background?: {
+    color?: string;
+    blur?: number;
+  };
+  border?: {
+    width?: string | number;
+    color?: string;
+    radius?: number;
+  };
+  padding?: string | number;
+}
+
+export interface PageNavigationConfig {
+  position?: UnifiedPosition;
+  background?: {
+    color?: string;
+    blur?: number;
+  };
+  border?: {
+    width?: string | number;
+    color?: string;
+    radius?: number;
+  };
+  padding?: string | number;
 }
 
 export interface LayoutConfig {
@@ -89,10 +149,25 @@ export interface PluginInstanceConfig {
 export type PluginType = 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'static' | 'visualization';
 
 export interface PluginPosition {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+  // Grid-based positioning (preferred)
+  gridColumn?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  gridRow?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  
+  // Legacy grid coordinates (for backward compatibility)
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  
+  // Size constraints
   minW?: number;
   minH?: number;
   maxW?: number;

@@ -17,6 +17,102 @@
       "duration": 300
     }
   },
+  "globalHeader": {
+    "showTitle": true,
+    "showDescription": false,
+    "position": {
+      "gridColumn": {
+        "start": 1,
+        "end": 4,
+        "span": 3
+      },
+      "gridRow": {
+        "start": 1,
+        "end": 2,
+        "span": 1
+      },
+      "zIndex": 10
+    },
+    "background": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "blur": 10
+    },
+    "border": {
+      "width": "1px",
+      "color": "rgba(255, 255, 255, 0.2)",
+      "radius": 8
+    },
+    "padding": "12px 16px"
+  },
+  "globalNavigation": {
+    "position": {
+      "gridColumn": {
+        "start": 4,
+        "end": 7,
+        "span": 3
+      },
+      "gridRow": {
+        "start": 1,
+        "end": 2,
+        "span": 1
+      },
+      "zIndex": 10
+    },
+    "background": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "blur": 10
+    },
+    "border": {
+      "width": "1px",
+      "color": "rgba(255, 255, 255, 0.2)",
+      "radius": 8
+    },
+    "padding": "8px 16px"
+  },
+  "globalBackground": {
+    "type": "map",
+    "pluginId": "gis-plugin",
+    "version": "1.0.0",
+    "config": {
+      "title": "Global Factory Map",
+      "showHeader": false,
+      "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
+      "initialView": {
+        "longitude": 118.7674,
+        "latitude": 32.0415,
+        "height": 1000
+      },
+      "terrain": {
+        "provider": "cesium-world-terrain"
+      },
+      "entities": [
+        {
+          "id": "global-factory-ground",
+          "type": "polygon",
+          "positions": [
+            { "longitude": 118.7674, "latitude": 32.0415 },
+            { "longitude": 118.7684, "latitude": 32.0415 },
+            { "longitude": 118.7684, "latitude": 32.0425 },
+            { "longitude": 118.7674, "latitude": 32.0425 }
+          ],
+          "material": {
+            "color": "rgba(100, 100, 100, 0.3)"
+          }
+        }
+      ],
+      "controls": {
+        "geocoder": false,
+        "homeButton": false,
+        "sceneModePicker": false,
+        "baseLayerPicker": false,
+        "navigationHelpButton": false,
+        "animation": false,
+        "timeline": false,
+        "fullscreenButton": false,
+        "vrButton": false
+      }
+    }
+  },
   "pages": [
     {
       "id": "overview",
@@ -30,105 +126,6 @@
         "gridRows": 9,
         "gap": 8
       },
-      "background": {
-        "type": "map",
-        "pluginId": "gis-plugin",
-        "version": "1.0.0",
-        "config": {
-          "title": "",
-          "showHeader": false,
-          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
-          "initialView": {
-            "longitude": 118.7674,
-            "latitude": 32.0415,
-            "height": 500
-          },
-          "terrain": {
-            "provider": "cesium-world-terrain"
-          },
-          "entities": [
-            {
-              "id": "factory-building-3d",
-              "type": "model",
-              "position": { 
-                "longitude": 118.7674, 
-                "latitude": 32.0415, 
-                "height": 0 
-              },
-              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
-              "properties": {
-                "name": "科技风工厂",
-                "description": "Technology Wind Factory - Main Production Facility",
-                "scale": 50.0,
-                "rotation": {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
-                }
-              }
-            },
-            {
-              "id": "factory-ground",
-              "type": "polygon",
-              "positions": [
-                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
-                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
-              ],
-              "properties": {
-                "name": "Factory Ground",
-                "description": "Factory compound area"
-              }
-            },
-            {
-              "id": "access-road-1",
-              "type": "polyline",
-              "positions": [
-                { "longitude": 118.7665, "latitude": 32.0415, "height": 0 },
-                { "longitude": 118.7674, "latitude": 32.0415, "height": 0 },
-                { "longitude": 118.7683, "latitude": 32.0415, "height": 0 }
-              ],
-              "properties": {
-                "name": "Main Access Road",
-                "description": "Primary access route to factory"
-              }
-            },
-            {
-              "id": "access-road-2",
-              "type": "polyline",
-              "positions": [
-                { "longitude": 118.7674, "latitude": 32.0405, "height": 0 },
-                { "longitude": 118.7674, "latitude": 32.0415, "height": 0 },
-                { "longitude": 118.7674, "latitude": 32.0425, "height": 0 }
-              ],
-              "properties": {
-                "name": "Secondary Access Road",
-                "description": "Secondary access route"
-              }
-            }
-          ],
-          "controls": {
-            "geocoder": false,
-            "homeButton": false,
-            "sceneModePicker": false,
-            "baseLayerPicker": false,
-            "navigationHelpButton": false,
-            "animation": false,
-            "timeline": false,
-            "fullscreenButton": false,
-            "vrButton": false
-          }
-        },
-        "styles": {
-          "position": "absolute",
-          "zIndex": 1,
-          "width": "100%",
-          "height": "100%",
-          "top": 0,
-          "left": 0
-        }
-      },
       "plugins": [
         {
           "id": "energy-consumption-panel",
@@ -136,10 +133,17 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 3
+            "gridColumn": {
+              "start": 1,
+              "end": 2,
+              "span": 1
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 4,
+              "span": 3
+            },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
@@ -209,10 +213,17 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 3,
-            "w": 1,
-            "h": 3
+            "gridColumn": {
+              "start": 1,
+              "end": 2,
+              "span": 1
+            },
+            "gridRow": {
+              "start": 4,
+              "end": 7,
+              "span": 3
+            },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
@@ -367,10 +378,17 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 5,
-            "y": 0,
-            "w": 1,
-            "h": 3
+            "gridColumn": {
+              "start": 5,
+              "end": 6,
+              "span": 1
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 4,
+              "span": 3
+            },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
@@ -594,79 +612,6 @@
         "gridColumns": 12,
         "gap": 8
       },
-      "background": {
-        "type": "map",
-        "pluginId": "gis-plugin",
-        "version": "1.0.0",
-        "config": {
-          "title": "",
-          "showHeader": false,
-          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
-          "initialView": {
-            "longitude": 118.7674,
-            "latitude": 32.0415,
-            "height": 500
-          },
-          "terrain": {
-            "provider": "cesium-world-terrain"
-          },
-          "entities": [
-            {
-              "id": "factory-building-3d-analytics",
-              "type": "model",
-              "position": { 
-                "longitude": 118.7674, 
-                "latitude": 32.0415, 
-                "height": 0 
-              },
-              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
-              "properties": {
-                "name": "科技风工厂",
-                "description": "Technology Wind Factory - Analytics View",
-                "scale": 50.0,
-                "rotation": {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
-                }
-              }
-            },
-            {
-              "id": "factory-ground-analytics",
-              "type": "polygon",
-              "positions": [
-                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
-                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
-              ],
-              "properties": {
-                "name": "Factory Ground",
-                "description": "Factory compound area"
-              }
-            }
-          ],
-          "controls": {
-            "geocoder": false,
-            "homeButton": false,
-            "sceneModePicker": false,
-            "baseLayerPicker": false,
-            "navigationHelpButton": false,
-            "animation": false,
-            "timeline": false,
-            "fullscreenButton": false,
-            "vrButton": false
-          }
-        },
-        "styles": {
-          "position": "absolute",
-          "zIndex": 1,
-          "width": "100%",
-          "height": "100%",
-          "top": 0,
-          "left": 0
-        }
-      },
       "plugins": [
         {
           "id": "analytics-panel-1",
@@ -883,79 +828,6 @@
         "type": "grid",
         "gridColumns": 12,
         "gap": 8
-      },
-      "background": {
-        "type": "map",
-        "pluginId": "gis-plugin",
-        "version": "1.0.0",
-        "config": {
-          "title": "",
-          "showHeader": false,
-          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
-          "initialView": {
-            "longitude": 118.7674,
-            "latitude": 32.0415,
-            "height": 500
-          },
-          "terrain": {
-            "provider": "cesium-world-terrain"
-          },
-          "entities": [
-            {
-              "id": "factory-building-3d-monitoring",
-              "type": "model",
-              "position": { 
-                "longitude": 118.7674, 
-                "latitude": 32.0415, 
-                "height": 0 
-              },
-              "modelUrl": "https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Models/CesiumMilkTruck/CesiumMilkTruck.glb",
-              "properties": {
-                "name": "科技风工厂",
-                "description": "Technology Wind Factory - Monitoring View",
-                "scale": 50.0,
-                "rotation": {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
-                }
-              }
-            },
-            {
-              "id": "factory-ground-monitoring",
-              "type": "polygon",
-              "positions": [
-                { "longitude": 118.7670, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0410, "height": 0 },
-                { "longitude": 118.7678, "latitude": 32.0420, "height": 0 },
-                { "longitude": 118.7670, "latitude": 32.0420, "height": 0 }
-              ],
-              "properties": {
-                "name": "Factory Ground",
-                "description": "Factory compound area"
-              }
-            }
-          ],
-          "controls": {
-            "geocoder": false,
-            "homeButton": false,
-            "sceneModePicker": false,
-            "baseLayerPicker": false,
-            "navigationHelpButton": false,
-            "animation": false,
-            "timeline": false,
-            "fullscreenButton": false,
-            "vrButton": false
-          }
-        },
-        "styles": {
-          "position": "absolute",
-          "zIndex": 1,
-          "width": "100%",
-          "height": "100%",
-          "top": 0,
-          "left": 0
-        }
       },
       "plugins": [
         {

@@ -14,6 +14,8 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { pluginRegistry } from '@/core/plugin-system/registry';
 import { eventBus } from '@/core/event-bus';
+import { pluginRegistry as dynamicPluginRegistry } from '@/config/plugin-registry';
+import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 
 const props = defineProps<{
   pluginId: string;
@@ -59,27 +61,21 @@ const initializePlugin = async () => {
 
     console.log(`[PluginRenderer] Creating fresh plugin instance: ${props.pluginId}`);
 
-    // Create a fresh plugin instance instead of using cached one
-    let PluginClass;
-    try {
-      if (props.pluginId === 'echarts') {
-        PluginClass = (await import('@/plugins/visualization/echarts-plugin/src/index')).default;
-      } else if (props.pluginId === 'table') {
-        PluginClass = (await import('@/plugins/visualization/table-plugin/src/index')).default;
-      } else if (props.pluginId === 'panel') {
-        PluginClass = (await import('@/plugins/visualization/panel-plugin/src/index')).default;
-      } else if (props.pluginId === 'gis-plugin') {
-        PluginClass = (await import('@/plugins/visualization/gis-plugin/src/index')).default;
-      } else {
-        throw new Error(`Unknown plugin type: ${props.pluginId}`);
-      }
+    // Get plugin configuration from dynamic registry
+    const pluginConfig = dynamicPluginRegistry.getPlugin(props.pluginId);
+    if (!pluginConfig) {
+      throw new Error(`Plugin not found in registry: ${props.pluginId}`);
+    }
 
-      pluginInstance = new PluginClass();
-      console.log(`[PluginRenderer] Created fresh instance of ${props.pluginId}`);
-    } catch (err) {
-      console.error(`[PluginRenderer] Failed to import plugin class for ${props.pluginId}:`, err);
+    // Load plugin class using the plugin loader
+    const PluginClass = await pluginLoader.loadPlugin(props.pluginId);
+    if (!PluginClass) {
       throw new Error(`Failed to load plugin class: ${props.pluginId}`);
     }
+
+    // Create plugin instance
+    pluginInstance = new PluginClass();
+    console.log(`[PluginRenderer] Created fresh instance of ${props.pluginId}`);
 
     // Initialize plugin with fresh context
     const context = {
@@ -132,17 +128,54 @@ const handleResize = () => {
   }
 };
 
+// ResizeObserver for container size changes
+let resizeObserver: ResizeObserver | null = null;
+
 onMounted(async () => {
   console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
   // Small delay to ensure DOM is fully ready
   await new Promise(resolve => setTimeout(resolve, 50));
   await initializePlugin();
+  
+  // Add window resize listener
   window.addEventListener('resize', handleResize);
+  
+  // Add ResizeObserver for container size changes
+  if (containerRef.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        // Debounce resize calls to improve performance
+        if (resizeTimeout) {
+          clearTimeout(resizeTimeout);
+        }
+        resizeTimeout = window.setTimeout(() => {
+          if (pluginInstance && pluginInstance.resize) {
+            pluginInstance.resize();
+          }
+        }, 100);
+      }
+    });
+    resizeObserver.observe(containerRef.value);
+  }
 });
+
+let resizeTimeout: number | null = null;
 
 onUnmounted(() => {
   console.log(`[PluginRenderer] Unmounting plugin: ${props.pluginId}`);
   window.removeEventListener('resize', handleResize);
+  
+  // Cleanup ResizeObserver
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+  
+  // Clear resize timeout
+  if (resizeTimeout) {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = null;
+  }
   
   // Cleanup plugin if needed
   if (pluginInstance && pluginInstance.destroy) {
@@ -162,21 +195,22 @@ onUnmounted(() => {
   flex-direction: column;
 }
 
+/* When allowPointerEvents is true, allow plugin to receive events normally */
 .plugin-renderer.allow-pointer-events {
-  pointer-events: none; /* Allow events to pass through */
+  pointer-events: auto;
 }
 
 .plugin-renderer.allow-pointer-events * {
-  pointer-events: none; /* Ensure all child elements also allow events to pass through */
+  pointer-events: auto;
 }
 
-/* When allowPointerEvents is false, allow plugin to receive events normally */
+/* When allowPointerEvents is false, allow events to pass through to background */
 .plugin-renderer:not(.allow-pointer-events) {
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .plugin-renderer:not(.allow-pointer-events) * {
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .plugin-loading,

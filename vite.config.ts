@@ -17,7 +17,12 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        api: 'modern-compiler' // 使用现代 Sass API
+        api: 'modern-compiler', // 使用现代 Sass API
+        silenceDeprecations: ['legacy-js-api'], // 静默弃用警告
+        additionalData: `@use "sass:math";`, // 确保使用现代 Sass 功能
+        quietDeps: true, // 静默依赖警告
+        verbose: false, // 减少详细输出
+        charset: false // 禁用字符集警告
       }
     }
   },

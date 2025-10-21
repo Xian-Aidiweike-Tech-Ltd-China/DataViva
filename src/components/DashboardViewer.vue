@@ -8,30 +8,60 @@
     </div>
     
     <div v-else class="dashboard-container">
-      <!-- Background layer - covers entire dashboard -->
+      <!-- Global background layer - persists across page switches -->
       <div 
-        v-if="currentPage?.background"
-        class="dashboard-background"
-        :style="backgroundStyle"
+        v-if="dashboard?.globalBackground"
+        class="dashboard-global-background"
+        :style="getGlobalBackgroundStyle()"
       >
-        <div class="background-plugin-container">
+        <div class="global-background-plugin-container">
           <plugin-renderer
-            :plugin-id="currentPage.background.pluginId || ''"
-            :config="currentPage.background.config"
+            :plugin-id="dashboard.globalBackground.pluginId || ''"
+            :config="dashboard.globalBackground.config"
             :theme="dashboard?.theme"
-            :allow-pointer-events="false"
-            :key="`${currentPage.id}-background`"
-            @plugin-event="handleBackgroundEvent"
+            :allow-pointer-events="true"
+            :key="`global-background`"
+            @plugin-event="handleGlobalBackgroundEvent"
           />
         </div>
       </div>
       
-      <div class="dashboard-header">
-        <h2>{{ dashboard.metadata.title }}</h2>
-        <p v-if="dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
+      <!-- Page-specific background layer - changes with page -->
+      <div 
+        v-if="currentPage?.background"
+        class="dashboard-page-background"
+        :style="getPageBackgroundStyle()"
+      >
+        <div class="page-background-plugin-container">
+          <plugin-renderer
+            :plugin-id="currentPage.background.pluginId || ''"
+            :config="currentPage.background.config"
+            :theme="dashboard?.theme"
+            :allow-pointer-events="true"
+            :key="`${currentPage.id}-background`"
+            @plugin-event="handlePageBackgroundEvent"
+          />
+        </div>
       </div>
       
-      <div class="dashboard-navigation">
+      <!-- Global header - visible on all pages -->
+      <div 
+        v-if="dashboard?.globalHeader"
+        class="dashboard-header-layout"
+        :style="getHeaderStyle(dashboard.globalHeader)"
+      >
+        <div class="header-content">
+          <h2 v-if="dashboard.globalHeader.showTitle !== false">{{ dashboard.metadata.title }}</h2>
+          <p v-if="dashboard.globalHeader.showDescription !== false && dashboard.metadata.description">{{ dashboard.metadata.description }}</p>
+        </div>
+      </div>
+      
+      <!-- Global navigation - visible on all pages -->
+      <div 
+        v-if="dashboard?.globalNavigation"
+        class="dashboard-navigation-layout"
+        :style="getNavigationStyle(dashboard.globalNavigation)"
+      >
         <button 
           v-for="page in dashboard.pages" 
           :key="page.id"
@@ -73,8 +103,23 @@ const currentPage = computed<PageConfig | undefined>(() => {
          dashboard.value.pages[0];
 });
 
-// Background style for full dashboard coverage
-const backgroundStyle = computed(() => {
+// Global background style - persists across page switches
+const getGlobalBackgroundStyle = () => {
+  if (!dashboard.value?.globalBackground) return {};
+  
+  return {
+    position: 'absolute' as const,
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    zIndex: 1, // Lowest z-index for global background
+    pointerEvents: 'auto' as const,
+  };
+};
+
+// Page-specific background style - changes with page
+const getPageBackgroundStyle = () => {
   if (!currentPage.value?.background) return {};
   
   return {
@@ -83,10 +128,136 @@ const backgroundStyle = computed(() => {
     left: 0,
     width: '100%',
     height: '100%',
-    zIndex: 1,
+    zIndex: 2, // Higher than global background
     pointerEvents: 'auto' as const,
   };
-});
+};
+
+// Unified positioning utility function
+const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
+  const baseStyle: any = {
+    position: 'absolute' as const,
+    zIndex: position?.zIndex || defaultZIndex,
+    pointerEvents: 'auto' as const,
+  };
+
+  // Handle grid-based positioning (preferred)
+  if (position?.gridColumn || position?.gridRow) {
+    // Use CSS Grid positioning
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle.gridColumnStart = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle.gridColumnEnd = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle.gridColumn = `span ${position.gridColumn.span}`;
+      }
+    }
+    
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle.gridRowStart = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle.gridRowEnd = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle.gridRow = `span ${position.gridRow.span}`;
+      }
+    }
+  } else {
+    // Fallback to pixel-based positioning
+    if (position?.top !== undefined) {
+      baseStyle.top = typeof position.top === 'number' 
+        ? `${position.top}px` 
+        : position.top;
+    }
+    if (position?.left !== undefined) {
+      baseStyle.left = typeof position.left === 'number' 
+        ? `${position.left}px` 
+        : position.left;
+    }
+    if (position?.right !== undefined) {
+      baseStyle.right = typeof position.right === 'number' 
+        ? `${position.right}px` 
+        : position.right;
+    }
+    if (position?.width !== undefined) {
+      baseStyle.width = typeof position.width === 'number' 
+        ? `${position.width}px` 
+        : position.width;
+    }
+    if (position?.height !== undefined) {
+      baseStyle.height = typeof position.height === 'number' 
+        ? `${position.height}px` 
+        : position.height;
+    }
+  }
+
+  return baseStyle;
+};
+
+// Header style computation
+const getHeaderStyle = (headerConfig: any) => {
+  const baseStyle = getUnifiedPositionStyle(headerConfig.position, 10);
+  
+  // Apply background from config
+  if (headerConfig.background) {
+    baseStyle.backgroundColor = headerConfig.background.color || 'rgba(255, 255, 255, 0.9)';
+    if (headerConfig.background.blur) {
+      baseStyle.backdropFilter = `blur(${headerConfig.background.blur}px)`;
+    }
+  }
+  
+  // Apply border from config
+  if (headerConfig.border) {
+    baseStyle.border = `${headerConfig.border.width || '1px'} solid ${headerConfig.border.color || '#e2e8f0'}`;
+    if (headerConfig.border.radius) {
+      baseStyle.borderRadius = `${headerConfig.border.radius}px`;
+    }
+  }
+  
+  // Apply padding from config
+  if (headerConfig.padding) {
+    baseStyle.padding = typeof headerConfig.padding === 'number' 
+      ? `${headerConfig.padding}px` 
+      : headerConfig.padding;
+  }
+  
+  return baseStyle;
+};
+
+// Navigation style computation
+const getNavigationStyle = (navigationConfig: any) => {
+  const baseStyle = getUnifiedPositionStyle(navigationConfig.position, 10);
+  
+  // Apply background from config
+  if (navigationConfig.background) {
+    baseStyle.backgroundColor = navigationConfig.background.color || 'rgba(247, 250, 252, 0.9)';
+    if (navigationConfig.background.blur) {
+      baseStyle.backdropFilter = `blur(${navigationConfig.background.blur}px)`;
+    }
+  }
+  
+  // Apply border from config
+  if (navigationConfig.border) {
+    baseStyle.border = `${navigationConfig.border.width || '1px'} solid ${navigationConfig.border.color || '#e2e8f0'}`;
+    if (navigationConfig.border.radius) {
+      baseStyle.borderRadius = `${navigationConfig.border.radius}px`;
+    }
+  }
+  
+  // Apply padding from config
+  if (navigationConfig.padding) {
+    baseStyle.padding = typeof navigationConfig.padding === 'number' 
+      ? `${navigationConfig.padding}px` 
+      : navigationConfig.padding;
+  }
+  
+  return baseStyle;
+};
 
 // Set the first page as default when dashboard loads
 watch(() => dashboard.value, (newVal) => {
@@ -102,10 +273,17 @@ const handlePageNavigation = (pageId: string) => {
   }
 };
 
-const handleBackgroundEvent = (event: any) => {
-  console.log('Background plugin event:', event);
-  // Forward plugin events to the event bus
-  eventBus.emit('background:plugin-event', event);
+// Event handlers for dual background system
+const handleGlobalBackgroundEvent = (event: any) => {
+  console.log('[DashboardViewer] Global background event:', event);
+  // Handle global background events
+  eventBus.emit('global-background:event', event);
+};
+
+const handlePageBackgroundEvent = (event: any) => {
+  console.log('[DashboardViewer] Page background event:', event);
+  // Handle page-specific background events
+  eventBus.emit('page-background:event', event);
 };
 
 // Global event handler to catch events that might need to be forwarded to background
@@ -227,68 +405,80 @@ onUnmounted(() => {
   position: relative; /* Enable absolute positioning for background */
 }
 
-.dashboard-background {
+/* Global background - persists across page switches */
+.dashboard-global-background {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 1; /* Lower than panels */
-  pointer-events: none; /* Allow events to pass through to plugin */
+  z-index: 1; /* Lowest z-index */
+  pointer-events: auto; /* Allow global background plugin to receive events */
 }
 
-.background-plugin-container {
+.global-background-plugin-container {
   width: 100%;
   height: 100%;
   pointer-events: auto; /* Allow plugin to receive events */
-  z-index: 15; /* Higher than panels to ensure it can receive events */
+  z-index: 1; /* Same as global background */
 }
 
-.background-plugin-container * {
+.global-background-plugin-container * {
   pointer-events: auto; /* Ensure plugin can receive events */
 }
 
-.dashboard-header {
-  padding: 0.5rem 1rem;
-  background-color: var(--theme-headerBackgroundColor, rgba(255, 255, 255, 0.9));
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 10; /* Ensure header appears above background */
-  backdrop-filter: blur(10px); /* Add blur effect for better readability */
-  pointer-events: none; /* Allow events to pass through */
+/* Page-specific background - changes with page */
+.dashboard-page-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2; /* Higher than global background */
+  pointer-events: auto; /* Allow page background plugin to receive events */
 }
 
-.dashboard-header * {
+.page-background-plugin-container {
+  width: 100%;
+  height: 100%;
+  pointer-events: auto; /* Allow plugin to receive events */
+  z-index: 2; /* Same as page background */
+}
+
+.page-background-plugin-container * {
+  pointer-events: auto; /* Ensure plugin can receive events */
+}
+
+/* Configurable header layout */
+.dashboard-header-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dashboard-header-layout * {
   pointer-events: auto; /* Re-enable events for interactive elements */
 }
 
-.dashboard-header h2 {
+.header-content h2 {
   margin: 0 0 0.125rem 0;
-  color:rgb(255, 255, 255);
+  color: rgb(255, 255, 255);
   font-size: 1.1rem;
 }
 
-.dashboard-header p {
+.header-content p {
   margin: 0;
   color: #718096;
   font-size: 0.75rem;
 }
 
-.dashboard-navigation {
+/* Configurable navigation layout */
+.dashboard-navigation-layout {
   display: flex;
-  padding: 0 1rem;
-  background-color: var(--theme-navigationBackgroundColor, rgba(247, 250, 252, 0.9));
-  border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 10; /* Ensure navigation appears above background */
-  backdrop-filter: blur(10px); /* Add blur effect for better readability */
-  pointer-events: none; /* Allow events to pass through */
 }
 
-.dashboard-navigation * {
+.dashboard-navigation-layout * {
   pointer-events: auto; /* Re-enable events for interactive elements */
 }
 
@@ -322,18 +512,23 @@ onUnmounted(() => {
   background-color: transparent; /* Make content area transparent to show background */
   position: relative;
   z-index: 5; /* Ensure content appears above background but below header/nav */
-  pointer-events: none; /* Allow events to pass through */
+  pointer-events: none; /* Allow events to pass through to background */
 }
 
-/* Only re-enable events for specific interactive elements, not the grid layout */
+/* Allow events for interactive elements and plugins */
 .dashboard-content button,
 .dashboard-content input,
 .dashboard-content select,
 .dashboard-content textarea,
 .dashboard-content a,
 .dashboard-content [role="button"],
-.dashboard-content [tabindex] {
-  pointer-events: auto; /* Re-enable events for interactive elements */
+.dashboard-content [tabindex],
+.dashboard-content .plugin-renderer {
+  pointer-events: auto; /* Re-enable events for interactive elements and plugins */
+}
+
+.dashboard-content .plugin-renderer * {
+  pointer-events: auto; /* Ensure plugin content can receive events */
 }
 
 .btn {
