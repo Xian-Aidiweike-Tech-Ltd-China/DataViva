@@ -30,7 +30,7 @@
       <div 
         v-if="currentPage?.background"
         class="dashboard-page-background"
-        :style="getPageBackgroundStyle()"
+        :style="getPageBackgroundStyle(currentPage)"
       >
         <div class="page-background-plugin-container">
           <plugin-renderer
@@ -44,7 +44,7 @@
         </div>
       </div>
       
-      <div class="dashboard-content">
+      <div class="dashboard-grid-layout">
         <!-- Global header - visible on all pages -->
         <div 
           v-if="dashboard?.header"
@@ -73,10 +73,6 @@
           class="dashboard-navigation-layout"
           :style="getNavigationStyle(dashboard.navigation)"
         >
-          <!-- Debug info -->
-          <div v-if="false" style="color: white; font-size: 12px; margin-bottom: 8px;">
-            Debug: Navigation type = {{ dashboard?.navigation?.type }}, Pages = {{ dashboard?.pages?.length }}
-          </div>
           <!-- Use Naive UI tabs when navigation type is 'tabs' -->
           <div v-if="dashboard.navigation.type === 'tabs'" style="width: 100%;">
             <n-tabs 
@@ -114,23 +110,26 @@
             </n-button>
           </template>
         </div>
-        <!-- Render all panels directly in the same grid -->
+        
+        <!-- Render plugins for current page only -->
         <div
           v-for="plugin in currentPage?.plugins"
-          :key="plugin.id"
+          :key="`${currentPageId}-${plugin.id}`"
           class="grid-item"
           :style="getPluginStyle(plugin)"
         >
           <plugin-renderer
             :plugin-id="plugin.pluginId"
             :config="plugin.config"
-          :theme="dashboard?.theme"
+            :theme="dashboard?.theme"
             :allow-pointer-events="true"
-            :key="`${plugin.id}-${Date.now()}`"
+            :key="`${plugin.pluginId}-${plugin.id}`"
             @plugin-event="handlePluginEvent"
-        />
+          />
         </div>
       </div>
+      
+      <!-- Note: Removed inactive plugins container to fix render errors. Will implement persistence differently. -->
     </div>
   </div>
 </template>
@@ -169,8 +168,8 @@ const getGlobalBackgroundStyle = () => {
 };
 
 // Page-specific background style - changes with page
-const getPageBackgroundStyle = () => {
-  if (!currentPage.value?.background) return {};
+const getPageBackgroundStyle = (page: any) => {
+  if (!page?.background) return {};
   
   return {
     position: 'absolute' as const,
@@ -180,6 +179,7 @@ const getPageBackgroundStyle = () => {
     height: '100%',
     zIndex: 2, // Higher than global background
     pointerEvents: 'auto' as const,
+    ...page.background
   };
 };
 
@@ -642,6 +642,11 @@ const loadExampleDashboard = async () => {
 
 // Add global event listeners for background interaction
 onMounted(() => {
+  // Initialize current page ID to first page
+  if (dashboard.value?.pages && dashboard.value.pages.length > 0) {
+    currentPageId.value = dashboard.value.pages[0].id;
+  }
+  
   // Add global event listeners to catch events that should be forwarded to background
   document.addEventListener('click', handleGlobalEvent, true);
   document.addEventListener('mousemove', handleGlobalEvent, true);
@@ -819,7 +824,7 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.dashboard-content {
+.dashboard-grid-layout {
   flex: 1;
   overflow: auto;
   padding: 0.75rem 1rem;
@@ -850,18 +855,18 @@ onUnmounted(() => {
 }
 
 /* Allow events for interactive elements and plugins */
-.dashboard-content button,
-.dashboard-content input,
-.dashboard-content select,
-.dashboard-content textarea,
-.dashboard-content a,
-.dashboard-content [role="button"],
-.dashboard-content [tabindex],
-.dashboard-content .plugin-renderer {
+.dashboard-grid-layout button,
+.dashboard-grid-layout input,
+.dashboard-grid-layout select,
+.dashboard-grid-layout textarea,
+.dashboard-grid-layout a,
+.dashboard-grid-layout [role="button"],
+.dashboard-grid-layout [tabindex],
+.dashboard-grid-layout .plugin-renderer {
   pointer-events: auto; /* Re-enable events for interactive elements and plugins */
 }
 
-.dashboard-content .plugin-renderer * {
+.dashboard-grid-layout .plugin-renderer * {
   pointer-events: auto; /* Ensure plugin content can receive events */
 }
 
@@ -881,5 +886,30 @@ onUnmounted(() => {
 
 .btn-primary:hover {
   background-color: #3182ce;
+}
+
+/* Removed plugin visibility system - using separate containers now */
+
+/* Global and page backgrounds */
+.global-background,
+.page-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Page headers and navigation */
+.page-header,
+.page-navigation {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.page-title {
+  margin: 0;
+  padding: 0;
 }
 </style>

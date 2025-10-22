@@ -6,10 +6,10 @@ import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
 // Panel configuration interfaces
 export interface PanelPosition {
-  x?: number;
-  y?: number;
-  w?: number;
-  h?: number;
+    x?: number;
+    y?: number;
+    w?: number;
+    h?: number;
 }
 
 export interface PanelBackground {
@@ -103,7 +103,7 @@ const PanelComponent = {
           backgroundColor: '#f5f5f5'
         }
       }, props.config.title) : null,
-      h('div', {
+      h('div', { 
         class: 'panel-content',
         style: {
           flex: 1,
@@ -202,8 +202,8 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
           }
         },
         contentStyle: {
-          type: 'object',
-          properties: {
+            type: 'object',
+            properties: {
             padding: { type: 'string', default: '16px' },
             background: { type: 'string', default: 'transparent' },
             borderRadius: { type: 'string', default: '0' },
@@ -295,13 +295,13 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       throw new Error('Container element is required');
     }
 
-    this.container = container;
+      this.container = container;
     this.setConfig({ ...this.getConfig(), ...config });
     if (data) {
       this.setData(data);
     }
 
-    container.innerHTML = '';
+      container.innerHTML = '';
 
     // Get configuration with defaults
     const currentConfig = this.getConfig();
@@ -310,26 +310,26 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     const contentStyle = { ...this.defaultConfig().contentStyle, ...currentConfig.contentStyle };
 
     // Create panel structure
-    const panelDiv = document.createElement('div');
+      const panelDiv = document.createElement('div');
     panelDiv.className = 'panel-container';
-    panelDiv.style.cssText = `
-      display: flex;
-      flex-direction: column;
+      panelDiv.style.cssText = `
+        display: flex;
+        flex-direction: column;
       ${this.generateStyleCSS(cardStyle)};
     `;
 
     // Create header if enabled
     if (currentConfig.showHeader) {
       const header = document.createElement('div');
-      header.className = 'panel-header';
+        header.className = 'panel-header';
       header.style.cssText = this.generateStyleCSS(headerStyle);
       header.textContent = currentConfig.title || 'My Panel';
-      panelDiv.appendChild(header);
-    }
+        panelDiv.appendChild(header);
+      }
 
-    // Create content area
-    const contentDiv = document.createElement('div');
-    contentDiv.className = 'panel-content';
+      // Create content area
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'panel-content';
     contentDiv.style.cssText = this.generateStyleCSS(contentStyle);
 
     // Render child plugins
@@ -339,8 +339,8 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       contentDiv.textContent = 'No child plugins configured';
     }
 
-    panelDiv.appendChild(contentDiv);
-    container.appendChild(panelDiv);
+      panelDiv.appendChild(contentDiv);
+      container.appendChild(panelDiv);
 
     console.log(`[${this.metadata.id}] Panel rendered with config:`, this.getConfig());
   }

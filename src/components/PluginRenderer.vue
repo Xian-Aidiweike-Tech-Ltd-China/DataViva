@@ -16,6 +16,7 @@ import { pluginRegistry } from '@/core/plugin-system/registry';
 import { eventBus } from '@/core/event-bus';
 import { pluginRegistry as dynamicPluginRegistry } from '@/config/plugin-registry';
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
+import { usePluginCache } from '@/composables/usePluginCache';
 
 const props = defineProps<{
   pluginId: string;
@@ -33,6 +34,7 @@ const containerRef = ref<HTMLElement | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 let pluginInstance: any = null;
+const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
 
 const initializePlugin = async () => {
   if (!containerRef.value) {
@@ -59,6 +61,34 @@ const initializePlugin = async () => {
     loading.value = true;
     error.value = null;
 
+    // Check if we have a cached instance
+    const cachedPlugin = getCachedPlugin(props.pluginId, props.config);
+    if (cachedPlugin && cachedPlugin.instance) {
+      console.log(`[PluginRenderer] Using cached plugin instance: ${props.pluginId}`);
+      pluginInstance = cachedPlugin.instance;
+      
+      // Update the container reference
+      if (cachedPlugin.container && cachedPlugin.container !== containerRef.value) {
+        // Move the plugin content to the new container
+        if (cachedPlugin.container.children.length > 0) {
+          while (cachedPlugin.container.children.length > 0) {
+            containerRef.value.appendChild(cachedPlugin.container.children[0]);
+          }
+        }
+      }
+      
+      // Update the cached container reference
+      cachedPlugin.container = containerRef.value;
+      
+      // Update plugin with new config if it has changed
+      if (pluginInstance.update && props.config) {
+        await pluginInstance.update(props.dataBinding, props.config);
+      }
+      
+      loading.value = false;
+      return;
+    }
+
     console.log(`[PluginRenderer] Creating fresh plugin instance: ${props.pluginId}`);
 
     // Get plugin configuration from dynamic registry
@@ -79,6 +109,9 @@ const initializePlugin = async () => {
 
     console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);
     await pluginInstance.initialize(props.config);
+
+    // Cache the plugin instance
+    setCachedPlugin(props.pluginId, props.config, pluginInstance, containerRef.value);
 
     // Render the plugin
     if (pluginInstance.render && containerRef.value) {
@@ -272,12 +305,9 @@ onUnmounted(() => {
     resizeTimeout = null;
   }
   
-  // Cleanup plugin if needed
-  if (pluginInstance && pluginInstance.destroy) {
-    console.log(`[PluginRenderer] Destroying plugin instance: ${props.pluginId}`);
-    pluginInstance.destroy();
-    pluginInstance = null; // Clear the reference
-  }
+  // Don't destroy cached instances - they should persist across page switches
+  // Only clear the local reference
+  pluginInstance = null;
 });
 </script>
 
