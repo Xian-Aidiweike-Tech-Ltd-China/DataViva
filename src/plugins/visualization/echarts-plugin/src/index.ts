@@ -1,68 +1,19 @@
-import type { 
-  IVisualizationPlugin, 
-  PluginManifest, 
-  PluginContext, 
-  ValidationResult
-} from 'visualization-platform';
+import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 
 // Import ECharts types
 import type * as echarts from 'echarts';
 
-export default class EchartsPlugin implements IVisualizationPlugin {
-  // Plugin metadata
-  id = 'echarts';
-  name = 'ECharts Plugin';
-  version = '1.0.0';
-  type: PluginType = 'chart';
-  category = 'visualization' as const;
-
-  // Plugin state
-  private chart: echarts.ECharts | null = null;
-  private context: PluginContext | null = null;
-  private container: HTMLElement | null = null;
-  private config: any = {};
-  private echarts: typeof echarts | null = null;
-  private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
-  private resizeObserver: ResizeObserver | null = null;
-  private resizeTimeout: number | null = null;
-  private lastWidth: number = 0;
-  private lastHeight: number = 0;
-  private resizeCheckInterval: number | null = null;
-  private forceResizeInterval: number | null = null;
-  private heightMonitorInterval: number | null = null;
-
-  // Event handling methods - implementing IVisualizationPlugin interface
-  onEvent(event: string, callback: (data: any) => void): void {
-    if (!this.eventHandlers.has(event)) {
-      this.eventHandlers.set(event, []);
-    }
-    this.eventHandlers.get(event)?.push(callback);
-  }
-
-  offEvent(event: string, callback: (data: any) => void): void {
-    const handlers = this.eventHandlers.get(event);
-    if (handlers) {
-      const index = handlers.indexOf(callback);
-      if (index !== -1) {
-        handlers.splice(index, 1);
-      }
-    }
-  }
-
-  
-  // Plugin manifest
-  manifest: PluginManifest = {
-    id: this.id,
-    name: this.name,
-    version: this.version,
+export default class EchartsPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'echarts',
+    name: 'ECharts Plugin',
+    version: '1.0.0',
     type: 'chart' as PluginType,
-    category: this.category,
-    entry: './index.js',
     description: 'ECharts-based chart visualization plugin',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
-    platformVersion: '1.0.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -84,40 +35,42 @@ export default class EchartsPlugin implements IVisualizationPlugin {
           type: 'boolean',
           description: 'Enable responsive chart',
           default: true
-        },
-        events: {
-          type: 'object',
-          description: 'Event handlers configuration',
-          additionalProperties: {
-            type: 'string'
-          }
         }
       },
       required: ['options']
-    },
-    defaultConfig: {
-      options: {},
-      theme: 'default',
-      renderer: 'canvas',
-      responsive: true,
-      events: {}
     }
   };
 
-  async initialize(context: PluginContext, config?: any): Promise<void> {
+  // Plugin state
+  private chart: echarts.ECharts | null = null;
+  private echarts: typeof echarts | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private resizeTimeout: number | null = null;
+  private lastWidth: number = 0;
+  private lastHeight: number = 0;
+  private resizeCheckInterval: number | null = null;
+  private forceResizeInterval: number | null = null;
+  private heightMonitorInterval: number | null = null;
+  private config: any = {};
+  private context: any = null;
+
+  async initialize(context: any, config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+    this.setConfig(config || {});
+    
+    // Store context for logging
     this.context = context;
-    this.config = { ...this.manifest.defaultConfig, ...config };
     
     // Dynamically import ECharts
     try {
       this.echarts = await import('echarts');
-      this.context.logger.info('ECharts loaded successfully');
+      console.log('ECharts loaded successfully');
     } catch (error) {
-      this.context.logger.error('Failed to load ECharts:', error);
+      console.error('Failed to load ECharts:', error);
       throw new Error('ECharts dependency not available');
     }
     
-    this.context.logger.info('EchartsPlugin initialized');
+    console.log('EchartsPlugin initialized');
   }
 
   async render(config: any, container: HTMLElement): Promise<void> {
@@ -130,6 +83,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     }
     
     this.container = container;
+    this.setConfig({ ...this.getConfig(), ...config });
     const echarts = this.echarts;
     
     // Clear container
@@ -139,71 +93,93 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     container.style.width = '100%';
     container.style.height = '100%';
     
+    // Ensure container has dimensions
+    const containerWidth = container.clientWidth || container.offsetWidth || 400;
+    const containerHeight = container.clientHeight || container.offsetHeight || 300;
+    
+    console.log('[EChartsPlugin] Container dimensions:', {
+      clientWidth: container.clientWidth,
+      clientHeight: container.clientHeight,
+      offsetWidth: container.offsetWidth,
+      offsetHeight: container.offsetHeight,
+      finalWidth: containerWidth,
+      finalHeight: containerHeight
+    });
+    
     // Initialize chart
     try {
-      this.chart = echarts.init(
-        container,
-        config.theme || this.config.theme,
-        {
-          renderer: config.renderer || this.config.renderer,
-          width: container.clientWidth,
-          height: container.clientHeight
-        }
-      );
+        const mergedConfig = this.getConfig();
+        this.chart = echarts.init(
+          container,
+          config?.theme || mergedConfig?.theme,
+          {
+            renderer: config?.renderer || mergedConfig?.renderer,
+            width: containerWidth,
+            height: containerHeight
+          }
+        );
       
       // Set chart options
       let chartOptions;
-      if (config.options) {
+      if (config?.options) {
         // Use options directly if provided
         chartOptions = config.options;
+        console.log('[EChartsPlugin] Using direct options:', chartOptions);
       } else {
         // Convert config structure to ECharts options
-        chartOptions = this.convertConfigToOptions(config);
+        chartOptions = this.convertConfigToOptions(config || {});
+        console.log('[EChartsPlugin] Converted config to options:', chartOptions);
       }
       
       if (chartOptions) {
+        console.log('[EChartsPlugin] Setting chart options...');
         this.chart.setOption(chartOptions, true);
+        console.log('[EChartsPlugin] Chart options set successfully');
+      } else {
+        console.warn('[EChartsPlugin] No chart options available');
       }
       
       // Set up event handlers
-      this.setupEventHandlers(config.events || this.config.events);
+      this.setupEventHandlers(config?.events || mergedConfig?.events);
       
       // Set up resize handler if responsive
-      if (config.responsive !== false && this.config.responsive) {
+      if (config?.responsive !== false && mergedConfig?.responsive) {
         this.setupResizeHandler();
       }
       
-      this.context?.logger.info('ECharts chart rendered successfully');
+      console.log('ECharts chart rendered successfully');
     } catch (error) {
-      this.context?.logger.error('Failed to render ECharts chart:', error);
+      console.error('Failed to render ECharts chart:', error);
       throw error;
     }
   }
 
-  async update(data: any): Promise<void> {
+  async update(config: any): Promise<void> {
     if (!this.chart) return;
     
+    this.setConfig({ ...this.getConfig(), ...config });
+    
     try {
-      if (data.options) {
+      if (config.options) {
         // Update chart options
-        const notMerge = data.notMerge !== undefined ? data.notMerge : true;
-        const lazyUpdate = data.lazyUpdate !== undefined ? data.lazyUpdate : false;
+        const notMerge = config.notMerge !== undefined ? config.notMerge : true;
+        const lazyUpdate = config.lazyUpdate !== undefined ? config.lazyUpdate : false;
         
-        this.chart.setOption(data.options, notMerge, lazyUpdate);
+        this.chart.setOption(config.options, notMerge, lazyUpdate);
       }
       
-      if (data.data) {
+      if (config.data) {
         // Update specific data series
-        this.updateChartData(data.data);
+        this.updateChartData(config.data);
       }
       
-      if (data.resize !== false) {
+      if (config.resize !== false) {
         this.chart.resize();
       }
       
-      this.context?.logger.info('ECharts chart updated');
+      console.log('ECharts chart updated');
     } catch (error) {
-      this.context?.logger.error('Failed to update ECharts chart:', error);
+      console.error('Failed to update ECharts chart:', error);
       throw error;
     }
   }
@@ -227,7 +203,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     }
   }
 
-  destroy(): void {
+  async destroy(): Promise<void> {
     if (this.chart) {
       this.chart.dispose();
       this.chart = null;
@@ -265,8 +241,18 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     }
   }
 
+  setTheme(theme: string | object): void {
+    if (this.chart && this.echarts) {
+      if (typeof theme === 'string') {
+        this.chart.setOption({ theme: theme });
+      } else if (typeof theme === 'object') {
+        this.chart.setOption({ theme: theme });
+      }
+    }
+  }
+
   getContainer(): HTMLElement | null {
-    return this.container;
+    return this.container || null;
   }
 
   async execute(data?: any): Promise<any> {
@@ -277,7 +263,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   }
 
   async terminate(): Promise<void> {
-    this.destroy();
+    await this.destroy();
     this.context = null;
     this.echarts = null;
   }
@@ -290,43 +276,40 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     this.config = { ...this.config, ...config };
   }
 
-  validateConfig(config: any): ValidationResult {
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    
+  validateConfig(config: any): boolean {
     if (!config.options) {
-      errors.push('Chart options are required');
-    } else if (typeof config.options !== 'object') {
-      errors.push('Chart options must be an object');
+      return false;
+    }
+    
+    if (typeof config.options !== 'object') {
+      return false;
     }
     
     if (config.theme && typeof config.theme !== 'string') {
-      errors.push('Theme must be a string');
+      return false;
     }
     
     if (config.renderer && !['canvas', 'svg'].includes(config.renderer)) {
-      errors.push('Renderer must be either "canvas" or "svg"');
+      return false;
     }
     
     if (config.responsive !== undefined && typeof config.responsive !== 'boolean') {
-      errors.push('Responsive must be a boolean');
+      return false;
     }
     
     if (config.events && typeof config.events !== 'object') {
-      errors.push('Events must be an object');
+      return false;
     }
     
     // Validate ECharts options structure
     if (config.options) {
       const optionErrors = this.validateEChartsOptions(config.options);
-      errors.push(...optionErrors);
+      if (optionErrors.length > 0) {
+        return false;
+      }
     }
     
-    return {
-      isValid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined
-    };
+    return true;
   }
 
   private convertConfigToOptions(config: any): any {
@@ -386,11 +369,11 @@ export default class EchartsPlugin implements IVisualizationPlugin {
   }
 
   private setupEventHandlers(events: Record<string, string>): void {
-    if (!this.chart || !this.context) return;
+    if (!this.chart || !events) return;
     
     Object.entries(events).forEach(([eventName, handlerName]) => {
       this.chart?.on(eventName, (params: any) => {
-        this.context?.eventBus.emit(handlerName, {
+        this.emit(handlerName, {
           event: eventName,
           params: params,
           chart: this.chart
@@ -432,7 +415,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     };
     window.addEventListener('resize', handleResize);
     
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined' && this.container) {
       this.resizeObserver = new ResizeObserver(handleResize);
       this.resizeObserver.observe(this.container);
     }
@@ -482,7 +465,7 @@ export default class EchartsPlugin implements IVisualizationPlugin {
     }
   }
 
-  private handleResize(): void {
+  protected handleResize(): void {
     if (this.chart) {
       this.chart.resize();
     }
