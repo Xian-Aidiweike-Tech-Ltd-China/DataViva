@@ -1,7 +1,6 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { PluginManifest } from '@/types/plugin-manifest';
 import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
 
 export default class StaticDataPlugin extends BasePlugin {

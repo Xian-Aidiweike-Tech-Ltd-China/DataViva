@@ -1,7 +1,6 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { PluginManifest } from '@/types/plugin-manifest';
 import type { ValidationResult } from '@/types/data-protocol';
 
 // Import Cesium types

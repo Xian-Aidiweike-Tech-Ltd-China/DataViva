@@ -19,7 +19,7 @@ export interface InputConfig {
   showButton?: boolean;
 }
 
-export class InputPlugin extends BaseVisualizationPlugin {
+export default class InputPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'input-plugin',
     name: 'Input Plugin',
@@ -174,5 +174,3 @@ export class InputPlugin extends BaseVisualizationPlugin {
     console.log(`[${this.metadata.id}] Input destroyed`);
   }
 }
-
-export default InputPlugin;
