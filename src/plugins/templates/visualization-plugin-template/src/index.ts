@@ -25,6 +25,7 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
     description: 'A template visualization plugin for the data visualization platform',
     author: 'Your Name',
     capabilities: ['render', 'update', 'resize', 'interactive'], // Add your plugin's capabilities
+    category: 'visualization', // Plugin category
     configSchema: {
       type: 'object',
       properties: {

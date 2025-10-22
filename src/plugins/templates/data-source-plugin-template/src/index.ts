@@ -26,6 +26,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
     description: 'A template data source plugin for the data visualization platform',
     author: 'Your Name',
     capabilities: ['fetch-data', 'transform-data', 'cache-data'], // Add your plugin's capabilities
+    category: 'data-source', // Plugin category
     configSchema: {
       type: 'object',
       properties: {
