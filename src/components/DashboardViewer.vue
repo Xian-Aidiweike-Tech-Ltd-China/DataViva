@@ -96,7 +96,7 @@
             <n-button 
               v-for="page in dashboard.pages" 
               :key="page.id"
-              @click="currentPageId = page.id"
+              @click="switchPage(page.id)"
               :type="getButtonType(page.id)"
               :size="dashboard.navigation.buttonStyle?.size || 'small'"
               :round="dashboard.navigation.buttonStyle?.shape === 'round'"
@@ -111,25 +111,34 @@
           </template>
         </div>
         
-        <!-- Render plugins for current page only -->
+        <!-- Render all pages with their own grid layouts -->
         <div
-          v-for="plugin in currentPage?.plugins"
-          :key="`${currentPageId}-${plugin.id}`"
-          class="grid-item"
-          :style="getPluginStyle(plugin)"
+          v-for="page in dashboard.pages"
+          :key="`page-${page.id}`"
+          class="page-container"
+          :class="{ 'page-visible': page.id === currentPageId, 'page-hidden': page.id !== currentPageId }"
+          :style="getPageBackgroundStyle(page)"
         >
-          <plugin-renderer
-            :plugin-id="plugin.pluginId"
-            :config="plugin.config"
-            :theme="dashboard?.theme"
-            :allow-pointer-events="true"
-            :key="`${plugin.pluginId}-${plugin.id}`"
-            @plugin-event="handlePluginEvent"
-          />
+          <!-- Page plugins in their own grid -->
+          <div class="page-grid" :style="getPageGridStyle(page)">
+            <div
+              v-for="plugin in page.plugins"
+              :key="`${page.id}-${plugin.id}`"
+              class="grid-item"
+              :style="getPluginStyle(plugin)"
+            >
+              <plugin-renderer
+                :plugin-id="plugin.pluginId"
+                :config="plugin.config"
+                :theme="dashboard?.theme"
+                :allow-pointer-events="page.id === currentPageId"
+                :key="`${plugin.pluginId}-${plugin.id}`"
+                @plugin-event="handlePluginEvent"
+              />
+            </div>
+          </div>
         </div>
       </div>
-      
-      <!-- Note: Removed inactive plugins container to fix render errors. Will implement persistence differently. -->
     </div>
   </div>
 </template>
@@ -180,6 +189,33 @@ const getPageBackgroundStyle = (page: any) => {
     zIndex: 2, // Higher than global background
     pointerEvents: 'auto' as const,
     ...page.background
+  };
+};
+
+// Page grid style computation - uses global grid configuration
+const getPageGridStyle = (page: any) => {
+  // Use global grid configuration from dashboard, not page-specific
+  const gridConfig = dashboard.value?.layout?.grid || {};
+  
+  // Convert simple numbers to CSS grid template values
+  const columns = typeof gridConfig.columns === 'number' 
+    ? `repeat(${gridConfig.columns}, 1fr)` 
+    : gridConfig.columns || 'repeat(12, 1fr)';
+  
+  const rows = typeof gridConfig.rows === 'number' 
+    ? `repeat(${gridConfig.rows}, 1fr)` 
+    : gridConfig.rows || 'repeat(6, 1fr)';
+  
+  return {
+    display: 'grid',
+    gridTemplateColumns: columns,
+    gridTemplateRows: rows,
+    gap: gridConfig.gap || '8px',
+    padding: gridConfig.padding || '16px',
+    width: '100%',
+    height: '100%',
+    minHeight: '100vh',
+    boxSizing: 'border-box' as const
   };
 };
 
@@ -464,6 +500,12 @@ const getTabStyle = () => {
   if (tabStyle.padding) style.padding = tabStyle.padding;
   
   return style;
+};
+
+// Page switching method
+const switchPage = (pageId: string) => {
+  console.log(`[DashboardViewer] Switching to page: ${pageId}`);
+  currentPageId.value = pageId;
 };
 
 // Plugin style computation (same as GridLayout logic)
@@ -888,7 +930,33 @@ onUnmounted(() => {
   background-color: #3182ce;
 }
 
-/* Removed plugin visibility system - using separate containers now */
+/* Page visibility system for persistence */
+.page-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+}
+
+.page-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.page-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.page-grid {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
 
 /* Global and page backgrounds */
 .global-background,
