@@ -1,0 +1,217 @@
+/**
+ * Visualization Plugins Configuration
+ * 
+ * This file contains all visualization plugin definitions.
+ * To add a new visualization plugin, add an entry to the plugins array.
+ */
+
+import type { PluginConfig } from '../types';
+
+export const visualizationPlugins: PluginConfig[] = [
+  {
+    id: 'echarts',
+    name: 'ECharts Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/echarts-plugin/src/index',
+    type: 'chart',
+    description: 'ECharts-based chart visualization plugin',
+    capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        options: {
+          type: 'object',
+          description: 'ECharts configuration options'
+        },
+        theme: {
+          type: 'string',
+          description: 'Chart theme name',
+          default: 'default'
+        },
+        renderer: {
+          type: 'string',
+          enum: ['canvas', 'svg'],
+          default: 'canvas'
+        },
+        responsive: {
+          type: 'boolean',
+          description: 'Enable responsive chart',
+          default: true
+        }
+      },
+      required: ['options']
+    }
+  },
+  {
+    id: 'table',
+    name: 'Table Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/table-plugin/src/index',
+    type: 'table',
+    description: 'Data table visualization plugin',
+    capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        columns: {
+          type: 'array',
+          description: 'Table column definitions'
+        },
+        data: {
+          type: 'array',
+          description: 'Table data'
+        },
+        pagination: {
+          type: 'boolean',
+          default: true
+        },
+        sorting: {
+          type: 'boolean',
+          default: true
+        },
+        filtering: {
+          type: 'boolean',
+          default: true
+        },
+        // Styling properties
+        headerStyle: {
+          type: 'object',
+          description: 'Header styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            color: { type: 'string' },
+            fontSize: { type: 'string' },
+            fontWeight: { type: 'string' },
+            padding: { type: 'string' }
+          }
+        },
+        cardStyle: {
+          type: 'object',
+          description: 'Card styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            border: { type: 'string' },
+            borderRadius: { type: 'string' },
+            padding: { type: 'string' },
+            boxShadow: { type: 'string' }
+          }
+        },
+        contentStyle: {
+          type: 'object',
+          description: 'Content styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            color: { type: 'string' },
+            fontSize: { type: 'string' },
+            padding: { type: 'string' }
+          }
+        }
+      }
+    }
+  },
+  {
+    id: 'panel',
+    name: 'Panel Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/panel-plugin/src/index',
+    type: 'container',
+    description: 'Container panel for grouping other plugins',
+    capabilities: ['render', 'update', 'resize', 'layout'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        title: {
+          type: 'string',
+          description: 'Panel title'
+        },
+        layout: {
+          type: 'string',
+          enum: ['flex', 'grid', 'absolute'],
+          default: 'flex'
+        },
+        background: {
+          type: 'string',
+          description: 'Panel background color'
+        },
+        padding: {
+          type: 'string',
+          default: '16px'
+        },
+        // Styling properties
+        headerStyle: {
+          type: 'object',
+          description: 'Header styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            color: { type: 'string' },
+            fontSize: { type: 'string' },
+            fontWeight: { type: 'string' },
+            padding: { type: 'string' },
+            borderBottom: { type: 'string' }
+          }
+        },
+        cardStyle: {
+          type: 'object',
+          description: 'Card styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            border: { type: 'string' },
+            borderRadius: { type: 'string' },
+            padding: { type: 'string' },
+            boxShadow: { type: 'string' }
+          }
+        },
+        contentStyle: {
+          type: 'object',
+          description: 'Content styling configuration',
+          properties: {
+            backgroundColor: { type: 'string' },
+            color: { type: 'string' },
+            fontSize: { type: 'string' },
+            padding: { type: 'string' }
+          }
+        }
+      }
+    }
+  },
+  {
+    id: 'gis-plugin',
+    name: 'GIS Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/gis-plugin/src/index',
+    type: 'map',
+    description: 'CesiumJS-based 3D map visualization plugin',
+    capabilities: ['render', 'update', 'resize', 'interactive', '3d'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        accessToken: {
+          type: 'string',
+          description: 'Cesium Ion access token'
+        },
+        initialView: {
+          type: 'object',
+          properties: {
+            longitude: { type: 'number' },
+            latitude: { type: 'number' },
+            height: { type: 'number' }
+          }
+        },
+        terrain: {
+          type: 'object',
+          properties: {
+            provider: { type: 'string', default: 'cesium-world-terrain' }
+          }
+        },
+        entities: {
+          type: 'array',
+          description: '3D entities to display on the map'
+        },
+        controls: {
+          type: 'object',
+          description: 'Map control configuration'
+        }
+      }
+    }
+  }
+];

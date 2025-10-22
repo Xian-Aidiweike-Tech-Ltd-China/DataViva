@@ -1,12 +1,13 @@
 # Plugin Registration System
 
-This system allows you to register plugins using a JavaScript/TypeScript configuration file instead of modifying the core PluginRenderer component.
+This system allows you to register plugins using organized TypeScript configuration files instead of modifying the core PluginRenderer component.
 
 ## How It Works
 
-1. **Plugin Registry**: All plugins are defined in `/src/config/plugin-registry.ts`
+1. **Plugin Registry**: All plugins are defined in organized files under `/src/config/plugins/`
 2. **Dynamic Loading**: PluginRenderer dynamically loads plugins based on the registry
 3. **No Core Modifications**: Adding new plugins doesn't require changing core files
+4. **Category Organization**: Plugins are organized by category (visualization, data-source, utility)
 
 ## Adding a New Plugin
 
@@ -26,17 +27,56 @@ src/plugins/
 
 ### Step 2: Add to Registry
 
-Add your plugin configuration to `/src/config/plugin-registry.ts`:
+Add your plugin to the appropriate category file:
 
+**For Visualization Plugins** (`src/config/plugins/visualization.ts`):
 ```typescript
 {
   id: 'your-new-plugin',
   name: 'Your New Plugin',
   category: 'visualization',
   importPath: '@/plugins/visualization/your-new-plugin/src/index',
-  type: 'chart',
+  type: 'chart', // or 'table', 'map', 'container'
   description: 'Description of your plugin',
   capabilities: ['render', 'update', 'resize'],
+  configSchema: {
+    type: 'object',
+    properties: {
+      // Your plugin's configuration schema
+    }
+  }
+}
+```
+
+**For Data Source Plugins** (`src/config/plugins/data-source.ts`):
+```typescript
+{
+  id: 'your-data-plugin',
+  name: 'Your Data Plugin',
+  category: 'data-source',
+  importPath: '@/plugins/data-source/your-data-plugin/src/index',
+  type: 'data-source',
+  description: 'Description of your data plugin',
+  capabilities: ['fetch-data', 'transform-data'],
+  configSchema: {
+    type: 'object',
+    properties: {
+      // Your plugin's configuration schema
+    }
+  }
+}
+```
+
+**For Utility Plugins** (`src/config/plugins/utility.ts`):
+```typescript
+{
+  id: 'your-utility-plugin',
+  name: 'Your Utility Plugin',
+  category: 'utility',
+  importPath: '@/plugins/utility/your-utility-plugin/src/index',
+  type: 'utility',
+  description: 'Description of your utility plugin',
+  capabilities: ['transform', 'validate'],
   configSchema: {
     type: 'object',
     properties: {
