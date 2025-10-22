@@ -14,7 +14,7 @@ import 'cesium/Build/Cesium/Widgets/widgets.css';
 // Debug Cesium import
 console.log('[CesiumMap] Cesium imported:', !!Cesium);
 console.log('[CesiumMap] Cesium.Viewer:', !!Cesium?.Viewer);
-console.log('[CesiumMap] Cesium.createWorldTerrainAsync:', !!Cesium?.createWorldTerrainAsync);
+console.log('[CesiumMap] Cesium.createWorldTerrain:', !!Cesium?.createWorldTerrain);
 
 const props = defineProps<{
   config: {
@@ -81,15 +81,15 @@ const initViewer = () => {
     console.log('[CesiumMap] Cesium.Viewer available:', !!Cesium.Viewer);
     
     // Set Cesium Ion access token if provided
-    if ((props.config?.options as any)?.accessToken) {
-      Cesium.Ion.defaultAccessToken = (props.config.options as any).accessToken;
+    if (props.config?.options?.accessToken) {
+      Cesium.Ion.defaultAccessToken = props.config.options.accessToken;
       console.log('[CesiumMap] Cesium Ion access token set');
     } else {
       console.warn('[CesiumMap] No Cesium Ion access token provided');
     }
 
     // Configure default options
-    const options: any = {
+    const options = {
       baseLayerPicker: false,
       geocoder: false,
       homeButton: false,
@@ -125,13 +125,8 @@ const initViewer = () => {
     // This will hide the "Loading Cesium Map..." message
 
     // Disable default event handlers if needed
-    (viewer.value.cesiumWidget.creditContainer as HTMLElement).style.display = 'none';
+    viewer.value.cesiumWidget.creditContainer.style.display = 'none';
     viewer.value.scene.screenSpaceCameraController.enableCollisionDetection = false;
-    
-    // Configure scene for better texture loading
-    viewer.value.scene.globe.enableLighting = true;
-    viewer.value.scene.globe.dynamicAtmosphereLighting = true;
-    viewer.value.scene.globe.atmosphereLightIntensity = 10.0;
 
     // Set up camera
     if (props.config?.options?.camera) {
@@ -160,10 +155,10 @@ const initViewer = () => {
     if (props.config?.options?.terrain) {
       const { url, requestVertexNormals = true, requestWaterMask = true } = props.config.options.terrain;
       viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
-        url: url as any,
+        url,
         requestVertexNormals,
         requestWaterMask,
-      } as any);
+      });
     }
 
     // Add data source for dynamic entities
@@ -183,52 +178,13 @@ const initViewer = () => {
             // Add model load event handler for debugging
             if (entityConfig.type === 'model' && entity.model) {
               console.log('[CesiumMap] Setting up model load handler for:', entityConfig.id);
-              // Use the model's readyPromise instead of ModelGraphics
-              const modelPromise = entity.model.uri ? Cesium.Model.fromGltfAsync({
-                url: entity.model.uri.getValue(),
-                scale: entity.model.scale?.getValue() || 1.0
-              }) : Promise.resolve(null);
-              
-              modelPromise.then((model: any) => {
+              entity.model.readyPromise.then(() => {
                 console.log('[CesiumMap] Model loaded successfully:', entityConfig.id);
-                console.log('[CesiumMap] Model bounding sphere:', model?.boundingSphere);
+                console.log('[CesiumMap] Model bounding sphere:', entity.model?.boundingSphere);
                 console.log('[CesiumMap] Model position:', entity.position);
-                
-                // Log texture information for GLTF models
-                if (entityConfig.modelUrl.endsWith('.gltf') && model) {
-                  console.log('[CesiumMap] GLTF model loaded:', model);
-                  console.log('[CesiumMap] Model materials:', model.materials);
-                  console.log('[CesiumMap] Model textures:', model.textures);
-                  
-                  // Check if textures are loaded
-                  if (model.textures && model.textures.length > 0) {
-                    console.log('[CesiumMap] Textures found:', model.textures.length);
-                    model.textures.forEach((texture: any, index: number) => {
-                      console.log(`[CesiumMap] Texture ${index}:`, texture);
-                    });
-                  } else {
-                    console.warn('[CesiumMap] No textures found in model');
-                  }
-                }
-                
-                // Also check for GLB models
-                if (entityConfig.modelUrl.endsWith('.glb') && model) {
-                  console.log('[CesiumMap] GLB model loaded:', model);
-                  console.log('[CesiumMap] GLB model materials:', model.materials);
-                  console.log('[CesiumMap] GLB model textures:', model.textures);
-                }
               }).catch((error: any) => {
                 console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
-                console.error('[CesiumMap] Error details:', error);
               });
-              
-              // Add a timeout to check model state after 5 seconds
-              setTimeout(() => {
-                if (entity.model) {
-                  console.log('[CesiumMap] Model state after 5s:', entity.model);
-                  console.log('[CesiumMap] Model show:', entity.model.show);
-                }
-              }, 5000);
             }
           }
         } catch (error) {
@@ -319,25 +275,12 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'model':
       if (entityConfig.modelUrl) {
         console.log('[CesiumMap] Creating model entity:', entityConfig.id, 'URL:', entityConfig.modelUrl);
-        
-        // Handle GLTF models with proper base URL for textures
-        const modelOptions: any = {
+        entityOptions.model = {
           uri: entityConfig.modelUrl,
           scale: entityConfig.scale || 1.0,
           minimumPixelSize: 64,
           maximumScale: 20000
         };
-        
-        // For GLTF files, we need to set the base path for texture loading
-        if (entityConfig.modelUrl.endsWith('.gltf')) {
-          const baseUrl = entityConfig.modelUrl.substring(0, entityConfig.modelUrl.lastIndexOf('/'));
-          modelOptions.basePath = baseUrl;
-          // Also set allowPicking to false to avoid issues with texture loading
-          modelOptions.allowPicking = false;
-          console.log('[CesiumMap] GLTF model base path:', baseUrl);
-        }
-        
-        entityOptions.model = modelOptions;
         console.log('[CesiumMap] Model entity options:', entityOptions.model);
       } else {
         console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);
