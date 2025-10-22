@@ -1,4 +1,5 @@
 import type { PluginType } from './dashboard';
+import type { PluginCategory } from './plugin-manifest';
 import type { EventBus } from './event-bus';
 
 export interface PluginManifest {
@@ -49,8 +50,8 @@ export interface IDataSourcePlugin extends IPlugin {
 }
 
 export interface IVisualizationPlugin extends IPlugin {
-  render(config: any, container: HTMLElement): Promise<void>;
-  update(data: any): Promise<void>;
+  render(container: HTMLElement, data: any, config?: any): Promise<void>;
+  update(data: any, config?: any): Promise<void>;
   resize(): void;
   destroy(): void;
   getContainer(): HTMLElement | null;
@@ -66,6 +67,7 @@ export interface PluginMetadata {
   dependencies?: string[];
   configSchema?: any;
   capabilities: string[];
+  category?: PluginCategory;
 }
 
 export interface PluginRegistration {

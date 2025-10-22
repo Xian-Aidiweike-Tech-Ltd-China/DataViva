@@ -12,6 +12,7 @@ export default class HttpApiPlugin extends BasePlugin {
     description: 'Fetches data from HTTP APIs for visualization components',
     author: 'Visualization Platform Team',
     capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
+    category: 'data-source',
     configSchema: {
       type: 'object',
       properties: {
@@ -57,7 +58,7 @@ export default class HttpApiPlugin extends BasePlugin {
     super();
   }
 
-  async initialize(config?: any): Promise<void> {
+  async initialize(context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     

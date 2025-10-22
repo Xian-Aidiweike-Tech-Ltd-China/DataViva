@@ -12,6 +12,7 @@ export default class StaticDataPlugin extends BasePlugin {
     description: 'Provides static data for visualization components',
     author: 'Visualization Platform Team',
     capabilities: ['fetch-data', 'transform-data'],
+    category: 'data-source',
     configSchema: {
       type: 'object',
       properties: {
@@ -32,7 +33,7 @@ export default class StaticDataPlugin extends BasePlugin {
     super();
   }
 
-  async initialize(config?: any): Promise<void> {
+  async initialize(context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.data = this.getConfig().data || {};

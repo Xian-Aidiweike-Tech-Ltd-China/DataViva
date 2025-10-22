@@ -28,6 +28,7 @@ export default class InputPlugin extends BaseVisualizationPlugin {
     description: 'Form input visualization plugin with Naive UI components',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'form-validation'],
+    category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
@@ -56,7 +57,7 @@ export default class InputPlugin extends BaseVisualizationPlugin {
     super();
   }
 
-  async initialize(config?: InputConfig): Promise<void> {
+  async initialize(context?: any, config?: InputConfig): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.currentValue = this.getConfig().value || '';

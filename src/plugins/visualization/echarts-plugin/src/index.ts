@@ -14,6 +14,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     description: 'ECharts-based chart visualization plugin',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
+    category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
@@ -61,7 +62,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     super();
   }
 
-  async initialize(config?: any): Promise<void> {
+  async initialize(context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     

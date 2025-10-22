@@ -15,6 +15,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     description: '3D GIS visualization plugin using Cesium',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis'],
+    category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
@@ -47,7 +48,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     super();
   }
 
-  async initialize(config?: any): Promise<void> {
+  async initialize(context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     

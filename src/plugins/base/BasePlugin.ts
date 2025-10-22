@@ -1,4 +1,6 @@
 import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+import type { PluginCategory, PluginManifest } from '@/types/plugin-manifest';
 import { PluginUtils } from '@/core/plugin-system/plugin-utils';
 import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
 import { PluginEvent } from '@/core/event-bus/typed-events';
@@ -8,9 +10,47 @@ export abstract class BasePlugin {
   protected container?: HTMLElement;
   protected currentData?: UnifiedDataSet;
   protected currentConfig?: any;
+
+  // Implement IPlugin interface properties
+  get id(): string {
+    return this.metadata.id;
+  }
+
+  get name(): string {
+    return this.metadata.name;
+  }
+
+  get version(): string {
+    return this.metadata.version;
+  }
+
+  get type(): PluginType {
+    return this.metadata.type;
+  }
+
+  get category(): PluginCategory {
+    return this.metadata.category || 'visualization';
+  }
+
+  get manifest(): PluginManifest {
+    return {
+      id: this.metadata.id,
+      name: this.metadata.name,
+      version: this.metadata.version,
+      type: this.metadata.type,
+      category: this.metadata.category || 'visualization',
+      entry: `src/index.ts`,
+      description: this.metadata.description,
+      author: this.metadata.author,
+      dependencies: this.metadata.dependencies,
+      configSchema: this.metadata.configSchema,
+      capabilities: this.metadata.capabilities,
+      platformVersion: '1.0.0'
+    };
+  }
   
   // Lifecycle methods
-  abstract initialize(config?: any): Promise<void>;
+  abstract initialize(context?: any, config?: any): Promise<void>;
   abstract render(container: HTMLElement, data: any, config?: any): Promise<void>;
   abstract update(data: any, config?: any): Promise<void>;
   abstract destroy(): Promise<void>;
@@ -99,11 +139,11 @@ export abstract class BasePlugin {
     return this.currentData;
   }
 
-  protected setConfig(config: any): void {
+  setConfig(config: any): void {
     this.currentConfig = config;
   }
 
-  protected getConfig(): any {
+  getConfig(): any {
     return this.currentConfig;
   }
 
@@ -175,5 +215,18 @@ export abstract class BasePlugin {
   validateConfig(config: any): boolean {
     // Basic validation - should be overridden by plugins
     return typeof config === 'object' && config !== null;
+  }
+
+  // Implement missing interface methods for IPlugin
+  async execute(data?: any): Promise<any> {
+    // Default implementation - can be overridden by specific plugins
+    console.log(`[${this.metadata.id}] Execute called with data:`, data);
+    return data;
+  }
+
+  async terminate(): Promise<void> {
+    // Default implementation - cleanup resources
+    console.log(`[${this.metadata.id}] Terminating plugin`);
+    await this.destroy();
   }
 }

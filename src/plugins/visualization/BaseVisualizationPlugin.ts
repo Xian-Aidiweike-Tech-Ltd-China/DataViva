@@ -17,4 +17,5 @@ export abstract class BaseVisualizationPlugin extends BasePlugin {
     console.error(`[${this.metadata.id}] Error:`, error);
     this.emit('error', { error });
   }
+
 }

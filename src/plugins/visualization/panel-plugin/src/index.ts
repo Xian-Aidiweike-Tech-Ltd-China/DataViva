@@ -168,6 +168,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     description: 'Container panel plugin for organizing and managing child plugins',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
+    category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
@@ -283,7 +284,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
   }
 
   // Initialize the plugin
-  async initialize(config?: any): Promise<void> {
+  async initialize(context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     console.log(`[${this.metadata.id}] PanelPlugin initialized`);

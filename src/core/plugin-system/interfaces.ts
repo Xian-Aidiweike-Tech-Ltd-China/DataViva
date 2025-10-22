@@ -73,8 +73,8 @@ export interface IDataSourcePlugin extends IPlugin {
 export interface IVisualizationPlugin extends IPlugin {
   readonly category: 'visualization'; // Fixed category
   
-  render(config: any, container: HTMLElement): Promise<void>;
-  update(data: any): Promise<void>;
+  render(container: HTMLElement, data: any, config?: any): Promise<void>;
+  update(data: any, config?: any): Promise<void>;
   resize(): void;
   destroy(): void;
   getContainer(): HTMLElement | null;

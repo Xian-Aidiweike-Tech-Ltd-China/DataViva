@@ -13,6 +13,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     description: 'Data table visualization plugin with sorting, filtering, and pagination using Naive UI',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
+    category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
@@ -97,8 +98,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     super();
   }
   
-  async initialize(config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+  async initialize(context?: any, config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with context:`, context, 'config:', config);
     this.setConfig(config || {});
     console.log(`[${this.metadata.id}] TablePlugin initialized`);
   }
