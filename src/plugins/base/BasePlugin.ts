@@ -229,4 +229,25 @@ export abstract class BasePlugin {
     console.log(`[${this.metadata.id}] Terminating plugin`);
     await this.destroy();
   }
+
+  // Data source specific methods (for IDataSourcePlugin)
+  onDataUpdate(callback: (data: any) => void): void {
+    // Default implementation - can be overridden by data source plugins
+    console.log(`[${this.metadata.id}] Registering data update callback`);
+    if (!this.dataUpdateCallbacks) {
+      this.dataUpdateCallbacks = new Set();
+    }
+    this.dataUpdateCallbacks.add(callback);
+  }
+
+  offDataUpdate(callback: (data: any) => void): void {
+    // Default implementation - can be overridden by data source plugins
+    console.log(`[${this.metadata.id}] Removing data update callback`);
+    if (this.dataUpdateCallbacks) {
+      this.dataUpdateCallbacks.delete(callback);
+    }
+  }
+
+  // Add dataUpdateCallbacks property
+  protected dataUpdateCallbacks?: Set<(data: any) => void>;
 }
