@@ -327,15 +327,39 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     // Initialize chart
     try {
         const mergedConfig = this.getConfig();
+        
+        // Ensure container has proper dimensions before initializing ECharts
+        // Wait for container to have proper dimensions
+        let attempts = 0;
+        while (attempts < 10 && (container.clientWidth < 100 || container.clientHeight < 100)) {
+          console.log(`[EChartsPlugin] Waiting for container dimensions, attempt ${attempts + 1}`);
+          await new Promise(resolve => setTimeout(resolve, 50));
+          attempts++;
+        }
+        
+        console.log('[EChartsPlugin] Final container dimensions before ECharts init:', {
+          clientWidth: container.clientWidth,
+          clientHeight: container.clientHeight,
+          offsetWidth: container.offsetWidth,
+          offsetHeight: container.offsetHeight
+        });
+        
         this.chart = echarts.init(
           container,
           config?.theme || mergedConfig?.theme,
           {
-            renderer: config?.renderer || mergedConfig?.renderer,
-            width: containerWidth,
-            height: containerHeight
+            renderer: config?.renderer || mergedConfig?.renderer
+            // Don't pass width/height - let ECharts detect container dimensions automatically
           }
         );
+      
+      // Force a resize after initialization to ensure proper dimensions
+      setTimeout(() => {
+        if (this.chart) {
+          console.log('[EChartsPlugin] Forcing resize after initialization');
+          this.chart.resize();
+        }
+      }, 100);
       
       // Set chart options
       let chartOptions;
@@ -481,9 +505,8 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
                   this.container,
                   mergedConfig?.theme,
                   {
-                    renderer: mergedConfig?.renderer,
-                    width: width,
-                    height: height
+                    renderer: mergedConfig?.renderer
+                    // Don't pass width/height - let ECharts detect container dimensions automatically
                   }
                 );
                 
