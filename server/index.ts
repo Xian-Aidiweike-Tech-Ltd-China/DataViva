@@ -2,28 +2,58 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
-// Import with .ts extension - tsx will handle it correctly
+import { ApiGateway } from '../src/core/api-gateway';
 import tableRouter from './api/table.ts';
 import type { Request, Response, NextFunction } from 'express';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Create Express app
-const app = express();
-const PORT = process.env.PORT || 3001;
+// Create API Gateway
+const apiGateway = new ApiGateway({
+  port: parseInt(process.env.PORT || '3001'),
+  cors: {
+    origin: process.env.CORS_ORIGIN || '*',
+    credentials: true
+  },
+  auth: {
+    enabled: process.env.AUTH_ENABLED === 'true',
+    jwtSecret: process.env.JWT_SECRET || 'your-secret-key',
+    sessionSecret: process.env.SESSION_SECRET || 'your-session-secret',
+    providers: ['jwt', 'api-key', 'session']
+  },
+  rateLimit: {
+    enabled: process.env.RATE_LIMIT_ENABLED !== 'false',
+    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW || '900000'), // 15 minutes
+    maxRequests: parseInt(process.env.RATE_LIMIT_MAX || '100'),
+    skipSuccessfulRequests: false
+  },
+  routing: {
+    services: [], // No external services for now
+    loadBalancing: 'round-robin'
+  },
+  monitoring: {
+    enabled: process.env.MONITORING_ENABLED !== 'false',
+    metricsEndpoint: '/api/metrics',
+    healthCheckEndpoint: '/api/health',
+    collectMetrics: true,
+    logLevel: 'info'
+  },
+  security: {
+    helmet: true,
+    compression: true,
+    requestSizeLimit: '10mb'
+  }
+});
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Get Express app from API Gateway
+const app = apiGateway.getApp();
 
-// API Routes
+// Add table router directly to the app
 app.use('/api/table', tableRouter);
 
-// In development, only handle API requests
-if (process.env.NODE_ENV !== 'development') {
-  // In production, serve static files from dist
+// In production, serve static files from dist
+if (process.env.NODE_ENV === 'production') {
   const clientBuildPath = path.join(__dirname, '../../dist');
   app.use(express.static(clientBuildPath));
   
@@ -33,21 +63,19 @@ if (process.env.NODE_ENV !== 'development') {
   });
 }
 
-// Error handling middleware
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  console.error('Server Error:', err);
-  res.status(500).json({
-    error: 'Internal Server Error',
-    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong'
-  });
-});
-
-// Start the server
-app.listen(PORT, () => {
-  console.log(`API Server is running on http://localhost:${PORT}`);
-  if (process.env.NODE_ENV === 'development') {
-    console.log(`Vite dev server should be running on http://localhost:3000`);
+// Start the API Gateway
+async function startServer() {
+  try {
+    await apiGateway.start();
+    console.log(`🚀 API Gateway running on port ${apiGateway.getConfig().port}`);
+    console.log(`📊 Health Check: http://localhost:${apiGateway.getConfig().port}/api/health`);
+    console.log(`📈 Metrics: http://localhost:${apiGateway.getConfig().port}/api/metrics`);
+  } catch (error) {
+    console.error('❌ Failed to start API Gateway:', error);
+    process.exit(1);
   }
-});
+}
+
+startServer();
 
 export default app;
