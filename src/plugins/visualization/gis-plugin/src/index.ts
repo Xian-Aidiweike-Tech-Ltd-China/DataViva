@@ -1,47 +1,50 @@
-import type { 
-  IVisualizationPlugin, 
-  PluginManifest, 
-  PluginContext, 
-  ValidationResult 
-} from 'visualization-platform';
+import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 
 // Import Cesium types
 import type * as Cesium from 'cesium';
 
-export default class GisPlugin implements IVisualizationPlugin {
-  // Plugin metadata
-  id = 'gis-plugin';
-  name = 'GIS Plugin';
-  version = '1.0.0';
-  type: PluginType = 'map';
-  category = 'visualization' as const;
+export default class GisPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'gis-plugin',
+    name: 'GIS Plugin',
+    version: '1.0.0',
+    type: 'map' as PluginType,
+    description: '3D GIS visualization plugin using Cesium',
+    author: 'Visualization Platform Team',
+    capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        center: {
+          type: 'object',
+          properties: {
+            longitude: { type: 'number', default: 0 },
+            latitude: { type: 'number', default: 0 },
+            height: { type: 'number', default: 10000000 }
+          }
+        },
+        zoom: { type: 'number', default: 10 },
+        terrain: { type: 'boolean', default: true },
+        imagery: { type: 'string', default: 'Bing' },
+        entities: {
+          type: 'array',
+          description: '3D entities to display on the map'
+        }
+      }
+    }
+  };
   
   // Plugin state
   private viewer: Cesium.Viewer | null = null;
-  private context: PluginContext | null = null;
-  private container: HTMLElement | null = null;
-  private config: any = {};
   private cesium: typeof Cesium | null = null;
   private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
-  
-  // Event handling methods - implementing IVisualizationPlugin interface
-  onEvent(event: string, callback: (data: any) => void): void {
-    if (!this.eventHandlers.has(event)) {
-      this.eventHandlers.set(event, []);
-    }
-    this.eventHandlers.get(event)?.push(callback);
-  }
 
-  offEvent(event: string, callback: (data: any) => void): void {
-    const handlers = this.eventHandlers.get(event);
-    if (handlers) {
-      const index = handlers.indexOf(callback);
-      if (index !== -1) {
-        handlers.splice(index, 1);
-      }
-    }
+  constructor() {
+    super();
   }
+  
   
   // Plugin manifest
   manifest: PluginManifest = {
@@ -139,24 +142,24 @@ export default class GisPlugin implements IVisualizationPlugin {
     }
   };
 
-  async initialize(context: PluginContext, config?: any): Promise<void> {
-    this.context = context;
-    this.config = { ...this.manifest.defaultConfig, ...config };
+  async initialize(config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+    this.setConfig(config || {});
     
     // Dynamically import Cesium
     try {
       this.cesium = await import('cesium');
-      this.context.logger.info('CesiumJS loaded successfully');
+      console.log(`[${this.metadata.id}] CesiumJS loaded successfully`);
     } catch (error) {
-      this.context.logger.error('Failed to load CesiumJS:', error);
+      console.error(`[${this.metadata.id}] Failed to load CesiumJS:`, error);
       throw new Error('CesiumJS dependency not available');
     }
     
-    this.context.logger.info('GisPlugin initialized');
+    console.log(`[${this.metadata.id}] GisPlugin initialized`);
   }
 
-  async render(config: any, container: HTMLElement): Promise<void> {
-    console.log('[GisPlugin] Render method called with config:', config);
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Render method called with config:`, config);
     
     if (!container) {
       throw new Error('Container element is required');
@@ -167,6 +170,12 @@ export default class GisPlugin implements IVisualizationPlugin {
     }
     
     this.container = container;
+    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Use data parameter to avoid unused variable warning
+    if (data) {
+      this.setData(data);
+    }
     
     // Clear container
     container.innerHTML = '';
@@ -222,8 +231,12 @@ export default class GisPlugin implements IVisualizationPlugin {
           onMapReady: (viewer: any) => {
             console.log('[GisPlugin] Map ready callback triggered');
             this.viewer = viewer;
-            this.setupEventHandlers();
-            this.context?.logger.info('GIS map rendered successfully');
+            try {
+              this.setupEventHandlers();
+            } catch (error) {
+              console.error('[GisPlugin] Error setting up event handlers:', error);
+            }
+            console.log(`[${this.metadata.id}] GIS map rendered successfully`);
           },
           onEntitySelected: (entity: any) => {
             console.log('[GisPlugin] Entity selected:', entity);
@@ -235,7 +248,7 @@ export default class GisPlugin implements IVisualizationPlugin {
           },
           onMapError: (error: any) => {
             console.error('[GisPlugin] Map error:', error);
-            this.context?.logger.error('GIS map error:', error);
+            console.error(`[${this.metadata.id}] GIS map error:`, error);
           }
         });
       }
@@ -244,11 +257,17 @@ export default class GisPlugin implements IVisualizationPlugin {
     // Mount the app
     app.mount(container);
     
-    this.context?.logger.info('GIS map component mounted');
+    console.log(`[${this.metadata.id}] GIS map component mounted`);
   }
 
-  async update(data: any): Promise<void> {
+  async update(data: any, config?: any): Promise<void> {
     if (!this.viewer || !this.cesium) return;
+    
+    this.setConfig({ ...this.getConfig(), ...config });
+    
+    if (data) {
+      this.setData(data);
+    }
     
     const Cesium = this.cesium;
     
@@ -256,17 +275,17 @@ export default class GisPlugin implements IVisualizationPlugin {
     this.viewer.entities.removeAll();
     
     // Update camera if provided
-    if (data.camera) {
+    if (data?.camera) {
       this.setCameraPosition(data.camera);
     }
     
     // Add new entities
-    if (data.entities && Array.isArray(data.entities)) {
+    if (data?.entities && Array.isArray(data.entities)) {
       this.addEntities(data.entities);
     }
     
     // Update terrain if provided
-    if (data.terrain) {
+    if (data?.terrain) {
       if (data.terrain.provider === 'cesium-world-terrain') {
         this.viewer.terrainProvider = await Cesium.createWorldTerrainAsync();
       } else if (data.terrain.provider === 'ellipsoid') {
@@ -274,20 +293,41 @@ export default class GisPlugin implements IVisualizationPlugin {
       }
     }
     
-    this.context?.logger.info('GIS map updated');
+    console.log(`[${this.metadata.id}] GIS map updated`);
   }
 
   resize(): void {
     if (this.viewer) {
       this.viewer.resize();
     }
+    
+    if (this.container) {
+      this.handleResize({ 
+        width: this.container.clientWidth, 
+        height: this.container.clientHeight, 
+        x: this.container.offsetLeft, 
+        y: this.container.offsetTop 
+      });
+    }
   }
 
-  destroy(): void {
+  setTheme(theme: string | object): void {
+    // Theme handling can be implemented here
+    console.log(`[${this.metadata.id}] Setting theme:`, theme);
+  }
+
+  async destroy(): Promise<void> {
     if (this.viewer) {
       this.viewer.destroy();
       this.viewer = null;
     }
+    
+    if (this.container) {
+      this.container.innerHTML = '';
+    }
+    
+    this.cesium = null;
+    console.log(`[${this.metadata.id}] GIS plugin destroyed`);
   }
 
   getContainer(): HTMLElement | null {
@@ -303,7 +343,6 @@ export default class GisPlugin implements IVisualizationPlugin {
 
   async terminate(): Promise<void> {
     this.destroy();
-    this.context = null;
     this.cesium = null;
   }
 
@@ -321,7 +360,7 @@ export default class GisPlugin implements IVisualizationPlugin {
     if (handlers) {
       handlers.forEach(handler => handler(data));
     }
-    this.context?.eventBus.emit(event, data);
+    this.emit(event, data);
   }
 
   private handleDataUpdate(data: any): void {
@@ -406,7 +445,7 @@ export default class GisPlugin implements IVisualizationPlugin {
         const entity = this.createEntity(entityConfig);
         this.viewer?.entities.add(entity);
       } catch (error) {
-        this.context?.logger.error(`Failed to create entity ${entityConfig.id}:`, error);
+        console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig.id}:`, error);
       }
     });
   }
@@ -478,13 +517,13 @@ export default class GisPlugin implements IVisualizationPlugin {
   }
 
   private setupEventHandlers(): void {
-    if (!this.viewer || !this.context) return;
+    if (!this.viewer) return;
     
     // Handle entity clicks
     this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
       const pickedObject = this.viewer?.scene.pick(movement.position);
       if (pickedObject && pickedObject.id) {
-        this.context?.eventBus.emit('entity-clicked', {
+        this.emit('entity-clicked', {
           entity: pickedObject.id,
           position: movement.position
         });
@@ -493,7 +532,7 @@ export default class GisPlugin implements IVisualizationPlugin {
     
     // Handle camera changes
     this.viewer.camera.changed.addEventListener(() => {
-      this.context?.eventBus.emit('camera-changed', {
+      this.emit('camera-changed', {
         position: this.getCameraPosition()
       });
     });

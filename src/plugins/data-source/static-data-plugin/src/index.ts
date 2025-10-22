@@ -1,25 +1,34 @@
-import type { 
-  IDataSourcePlugin, 
-  PluginManifest, 
-  PluginContext, 
-  UnifiedDataResponse, 
-  DataSchema, 
-  FieldSchema, 
-  ValidationResult 
-} from '../../../../index';
+import { BasePlugin } from '../../../base/BasePlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
 
-export default class StaticDataPlugin implements IDataSourcePlugin {
-  // Plugin metadata
-  id = 'static-data-plugin';
-  name = 'Static Data Plugin';
-  version = '1.0.0';
-  type = 'static';
-  category = 'data-source' as const;
+export default class StaticDataPlugin extends BasePlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'static-data-plugin',
+    name: 'Static Data Plugin',
+    version: '1.0.0',
+    type: 'control' as PluginType,
+    description: 'Provides static data for visualization components',
+    author: 'Visualization Platform Team',
+    capabilities: ['fetch-data', 'transform-data'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        data: {
+          type: 'object',
+          description: 'Static data to be served by this plugin'
+        }
+      },
+      required: ['data']
+    }
+  };
   
   // Plugin state
   private data: any = {};
-  private context: PluginContext | null = null;
-  private config: any = {};
+
+  constructor() {
+    super();
+  }
   
   // Plugin manifest
   manifest: PluginManifest = {
@@ -32,7 +41,6 @@ export default class StaticDataPlugin implements IDataSourcePlugin {
     description: 'Provides static data for visualization components',
     author: 'Visualization Platform Team',
     capabilities: ['fetch-data', 'transform-data'],
-    platformVersion: '1.0.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -48,12 +56,17 @@ export default class StaticDataPlugin implements IDataSourcePlugin {
     }
   };
 
-  async initialize(context: PluginContext, config?: any): Promise<void> {
-    this.context = context;
-    this.config = { ...this.manifest.defaultConfig, ...config };
-    this.data = this.config.data || {};
+  async initialize(config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+    this.setConfig(config || {});
+    this.data = this.getConfig().data || {};
     
-    this.context.logger.info(`StaticDataPlugin initialized with ${Object.keys(this.data).length} data keys`);
+    console.log(`[${this.metadata.id}] StaticDataPlugin initialized with ${Object.keys(this.data).length} data keys`);
+  }
+
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    // Data source plugins don't render UI
+    console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
 
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
@@ -305,5 +318,18 @@ export default class StaticDataPlugin implements IDataSourcePlugin {
 
   private getNestedValue(obj: any, path: string): any {
     return path.split('.').reduce((current, key) => current?.[key], obj);
+  }
+
+  async update(data: any, config?: any): Promise<void> {
+    this.setConfig({ ...this.getConfig(), ...config });
+    if (data) {
+      this.data = data;
+    }
+    console.log(`[${this.metadata.id}] StaticDataPlugin updated`);
+  }
+
+  async destroy(): Promise<void> {
+    this.data = {};
+    console.log(`[${this.metadata.id}] StaticDataPlugin destroyed`);
   }
 }

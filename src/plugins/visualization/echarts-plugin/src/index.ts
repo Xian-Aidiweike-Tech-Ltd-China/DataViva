@@ -52,30 +52,59 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   private forceResizeInterval: number | null = null;
   private heightMonitorInterval: number | null = null;
   private config: any = {};
-  private context: any = null;
 
-  async initialize(context: any, config?: any): Promise<void> {
+  constructor() {
+    super();
+  }
+
+  async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     
-    // Store context for logging
-    this.context = context;
-    
-    // Dynamically import ECharts
+    // Dynamically import ECharts with better error handling
     try {
-      this.echarts = await import('echarts');
-      console.log('ECharts loaded successfully');
+      console.log('[EChartsPlugin] Attempting to import ECharts...');
+      
+      // Try different import strategies
+      let echartsModule;
+      try {
+        // First try: standard dynamic import
+        echartsModule = await import('echarts');
+      } catch (firstError) {
+        console.warn('[EChartsPlugin] Standard import failed, trying alternative...', firstError);
+        // Second try: import with explicit path
+        echartsModule = await import('echarts/lib/echarts');
+      }
+      
+      this.echarts = echartsModule.default || echartsModule;
+      console.log('[EChartsPlugin] ECharts loaded successfully:', this.echarts);
+      
+      // Verify ECharts has required methods
+      if (!this.echarts || typeof this.echarts.init !== 'function') {
+        throw new Error('ECharts module is invalid - missing init method');
+      }
+      
     } catch (error) {
-      console.error('Failed to load ECharts:', error);
-      throw new Error('ECharts dependency not available');
+      console.error('[EChartsPlugin] Failed to load ECharts:', error);
+      const errorObj = error as Error;
+      console.error('[EChartsPlugin] Error details:', {
+        name: errorObj.name,
+        message: errorObj.message,
+        stack: errorObj.stack
+      });
+      throw new Error(`ECharts dependency not available: ${errorObj.message}`);
     }
     
     console.log('EchartsPlugin initialized');
   }
 
-  async render(config: any, container: HTMLElement): Promise<void> {
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     if (!container) {
       throw new Error('Container element is required');
+    }
+    
+    if (!(container instanceof HTMLElement)) {
+      throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
     
     if (!this.echarts) {
@@ -84,6 +113,12 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     
     this.container = container;
     this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Use data parameter to avoid unused variable warning
+    if (data) {
+      this.setData(data);
+    }
+    
     const echarts = this.echarts;
     
     // Clear container
@@ -154,29 +189,33 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     }
   }
 
-  async update(config: any): Promise<void> {
+  async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
     this.setConfig({ ...this.getConfig(), ...config });
     
+    if (data) {
+      this.setData(data);
+    }
+    
     try {
-      if (config.options) {
+      if (config?.options) {
         // Update chart options
         const notMerge = config.notMerge !== undefined ? config.notMerge : true;
         const lazyUpdate = config.lazyUpdate !== undefined ? config.lazyUpdate : false;
-        
+
         this.chart.setOption(config.options, notMerge, lazyUpdate);
       }
-      
-      if (config.data) {
+
+      if (config?.data) {
         // Update specific data series
         this.updateChartData(config.data);
       }
-      
-      if (config.resize !== false) {
+
+      if (config?.resize !== false) {
         this.chart.resize();
       }
-      
+
       console.log('ECharts chart updated');
     } catch (error) {
       console.error('Failed to update ECharts chart:', error);
@@ -264,7 +303,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
 
   async terminate(): Promise<void> {
     await this.destroy();
-    this.context = null;
     this.echarts = null;
   }
 

@@ -311,10 +311,14 @@ export const geospatialTransformation: DataTransformation = {
 
 // Register all built-in transformations
 export function registerBuiltInTransformations(): void {
-  const { DataTransformer } = require('./transformer');
+  // Import DataTransformer dynamically to avoid circular dependencies
+  import('./transformer').then(({ DataTransformer }) => {
   
-  DataTransformer.registerTransformation(csvTransformation);
-  DataTransformer.registerTransformation(jsonTransformation);
-  DataTransformer.registerTransformation(timeSeriesTransformation);
-  DataTransformer.registerTransformation(geospatialTransformation);
+    DataTransformer.registerTransformation(csvTransformation);
+    DataTransformer.registerTransformation(jsonTransformation);
+    DataTransformer.registerTransformation(timeSeriesTransformation);
+    DataTransformer.registerTransformation(geospatialTransformation);
+  }).catch((error) => {
+    console.error('Failed to register built-in transformations:', error);
+  });
 }

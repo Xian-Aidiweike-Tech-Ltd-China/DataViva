@@ -77,26 +77,19 @@ const initializePlugin = async () => {
     pluginInstance = new PluginClass();
     console.log(`[PluginRenderer] Created fresh instance of ${props.pluginId}`);
 
-    // Initialize plugin with fresh context
-    const context = {
-      eventBus,
-      logger: {
-        info: (...args: any[]) => console.log(`[${props.pluginId}]`, ...args),
-        warn: (...args: any[]) => console.warn(`[${props.pluginId}]`, ...args),
-        error: (...args: any[]) => console.error(`[${props.pluginId}]`, ...args),
-        debug: (...args: any[]) => console.debug(`[${props.pluginId}]`, ...args)
-      },
-      config: props.config || {},
-      theme: props.theme
-    };
-
     console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);
-    await pluginInstance.initialize(context, props.config);
+    await pluginInstance.initialize(props.config);
 
     // Render the plugin
     if (pluginInstance.render && containerRef.value) {
       console.log(`[PluginRenderer] Rendering plugin: ${props.pluginId}`);
-      await pluginInstance.render(props.config || {}, containerRef.value);
+      
+      // Validate container is a proper DOM element
+      if (!(containerRef.value instanceof HTMLElement)) {
+        throw new Error(`Container is not a valid HTMLElement: ${typeof containerRef.value}`);
+      }
+      
+      await pluginInstance.render(containerRef.value, props.dataBinding, props.config);
       console.log(`[PluginRenderer] Plugin rendered successfully: ${props.pluginId}`);
     } else {
       console.warn(`[PluginRenderer] Plugin ${props.pluginId} has no render method`);
@@ -114,7 +107,7 @@ const initializePlugin = async () => {
 watch(() => props.config, async (newConfig) => {
   if (pluginInstance && pluginInstance.update) {
     try {
-      await pluginInstance.update(newConfig);
+      await pluginInstance.update(props.dataBinding, newConfig);
     } catch (err) {
       console.error(`Error updating plugin ${props.pluginId}:`, err);
     }

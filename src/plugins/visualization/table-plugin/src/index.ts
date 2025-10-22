@@ -1,38 +1,18 @@
-import type { 
-  IVisualizationPlugin, 
-  PluginManifest, 
-  PluginContext, 
-  ValidationResult 
-} from 'visualization-platform';
+import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+import { h, createApp } from 'vue';
+import { NDataTable, NButton, NInput, NSpace } from 'naive-ui';
 
-export default class TablePlugin implements IVisualizationPlugin {
-  // Plugin metadata
-  id = 'table';
-  name = 'Table Plugin';
-  version = '1.0.0';
-  type = 'table' as const;
-  category = 'visualization' as const;
-  
-  // Plugin state
-  private context: PluginContext | null = null;
-  private container: HTMLElement | null = null;
-  private config: any = {};
-  private tableElement: HTMLTableElement | null = null;
-  private data: any[] = [];
-  private columns: string[] = [];
-  
-  // Plugin manifest
-  manifest: PluginManifest = {
-    id: this.id,
-    name: this.name,
-    version: this.version,
-    type: this.type,
-    category: this.category,
-    entry: './index.js',
+export default class TablePlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'table',
+    name: 'Table Plugin',
+    version: '1.0.0',
+    type: 'table' as PluginType,
     description: 'Data table visualization plugin with sorting, filtering, and pagination',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
-    platformVersion: '1.0.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -48,11 +28,11 @@ export default class TablePlugin implements IVisualizationPlugin {
             properties: {
               key: { type: 'string' },
               title: { type: 'string' },
-              width: { type: 'string' },
+              type: { type: 'string', enum: ['text', 'number', 'date', 'boolean'] },
               sortable: { type: 'boolean', default: true },
               filterable: { type: 'boolean', default: true },
-              align: { type: 'string', enum: ['left', 'center', 'right'], default: 'left' },
-              format: { type: 'string' }
+              width: { type: 'number' },
+              align: { type: 'string', enum: ['left', 'center', 'right'] }
             },
             required: ['key', 'title']
           }
@@ -60,23 +40,9 @@ export default class TablePlugin implements IVisualizationPlugin {
         pagination: {
           type: 'object',
           properties: {
-            enabled: { type: 'boolean', default: false },
+            enabled: { type: 'boolean', default: true },
             pageSize: { type: 'number', default: 10 },
             pageSizes: { type: 'array', items: { type: 'number' }, default: [10, 25, 50, 100] }
-          }
-        },
-        sorting: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: true },
-            multiSort: { type: 'boolean', default: false }
-          }
-        },
-        filtering: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: true },
-            globalSearch: { type: 'boolean', default: true }
           }
         },
         styles: {
@@ -85,82 +51,49 @@ export default class TablePlugin implements IVisualizationPlugin {
             striped: { type: 'boolean', default: true },
             bordered: { type: 'boolean', default: false },
             hover: { type: 'boolean', default: true },
-            compact: { type: 'boolean', default: false },
-            theme: { type: 'string', enum: ['light', 'dark', 'auto'], default: 'auto' }
-          }
-        },
-        selection: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: false },
-            mode: { type: 'string', enum: ['single', 'multiple'], default: 'single' }
-          }
-        },
-        export: {
-          type: 'object',
-          properties: {
-            csv: { type: 'boolean', default: true },
-            excel: { type: 'boolean', default: false },
-            print: { type: 'boolean', default: true }
+            compact: { type: 'boolean', default: false }
           }
         }
       },
       required: ['data']
-    },
-    defaultConfig: {
-      data: [],
-      columns: [],
-      pagination: {
-        enabled: false,
-        pageSize: 10,
-        pageSizes: [10, 25, 50, 100]
-      },
-      sorting: {
-        enabled: true,
-        multiSort: false
-      },
-      filtering: {
-        enabled: true,
-        globalSearch: true
-      },
-      styles: {
-        striped: true,
-        bordered: false,
-        hover: true,
-        compact: false,
-        theme: 'auto'
-      },
-      selection: {
-        enabled: false,
-        mode: 'single'
-      },
-      export: {
-        csv: true,
-        excel: false,
-        print: true
-      }
     }
   };
+  
+  // Plugin state
+  private tableElement: HTMLTableElement | null = null;
+  private data: any[] = [];
+  private columns: string[] = [];
 
-  async initialize(context: PluginContext, config?: any): Promise<void> {
-    this.context = context;
-    this.config = { ...this.manifest.defaultConfig, ...config };
+  constructor() {
+    super();
+  }
+  
+
+  async initialize(config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+    this.setConfig(config || {});
     
     // Extract columns from data if not provided
-    if (this.config.data.length > 0 && this.config.columns.length === 0) {
+    if (this.config.data && Array.isArray(this.config.data) && this.config.data.length > 0 && 
+        (!this.config.columns || this.config.columns.length === 0)) {
       this.config.columns = this.inferColumnsFromData(this.config.data);
     }
     
-    this.context.logger.info('TablePlugin initialized');
+    console.log(`[${this.metadata.id}] TablePlugin initialized`);
   }
 
-  async render(config: any, container: HTMLElement): Promise<void> {
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     if (!container) {
       throw new Error('Container element is required');
     }
     
     this.container = container;
-    this.config = { ...this.config, ...config };
+    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Use data parameter to avoid unused variable warning
+    if (data) {
+      this.setData(data);
+    }
     
     // Clear container
     container.innerHTML = '';
@@ -183,40 +116,41 @@ export default class TablePlugin implements IVisualizationPlugin {
       // Set up event handlers
       this.setupEventHandlers();
       
-      this.context?.logger.info('Table rendered successfully');
+      console.log(`[${this.metadata.id}] Table rendered successfully`);
     } catch (error) {
-      this.context?.logger.error('Failed to render table:', error);
+      console.error(`[${this.metadata.id}] Failed to render table:`, error);
       throw error;
     }
   }
 
-  async update(data: any): Promise<void> {
+  async update(data: any, config?: any): Promise<void> {
     if (!this.container) return;
     
+    this.setConfig({ ...this.getConfig(), ...config });
+    
     try {
-      if (data.data) {
-        this.config.data = data.data;
+      if (data?.data) {
+        this.setData(data.data);
+        this.data = data.data;
         
         // Update columns if data structure changed
-        if (data.data.length > 0 && this.config.columns.length === 0) {
-          this.config.columns = this.inferColumnsFromData(data.data);
+        if (data.data.length > 0 && this.getConfig().columns.length === 0) {
+          const newConfig = { ...this.getConfig(), columns: this.inferColumnsFromData(data.data) };
+          this.setConfig(newConfig);
         }
       }
       
-      if (data.columns) {
-        this.config.columns = data.columns;
-      }
-      
-      if (data.config) {
-        this.config = { ...this.config, ...data.config };
+      if (data?.columns) {
+        const newConfig = { ...this.getConfig(), columns: data.columns };
+        this.setConfig(newConfig);
       }
       
       // Re-render the table
-      await this.render({}, this.container);
+      await this.render(this.container, data, config);
       
-      this.context?.logger.info('Table updated successfully');
+      console.log('Table updated successfully');
     } catch (error) {
-      this.context?.logger.error('Failed to update table:', error);
+      console.error('Failed to update table:', error);
       throw error;
     }
   }
@@ -225,13 +159,34 @@ export default class TablePlugin implements IVisualizationPlugin {
     if (this.tableElement) {
       this.tableElement.style.width = '100%';
     }
+    if (this.container) {
+      this.handleResize({ 
+        width: this.container.clientWidth, 
+        height: this.container.clientHeight, 
+        x: this.container.offsetLeft, 
+        y: this.container.offsetTop 
+      });
+    }
   }
 
-  destroy(): void {
+  setTheme(theme: string | object): void {
+    // Theme handling can be implemented here
+    console.log(`[${this.metadata.id}] Setting theme:`, theme);
+  }
+
+  async destroy(): Promise<void> {
     if (this.tableElement) {
       this.tableElement.remove();
       this.tableElement = null;
     }
+    
+    if (this.container) {
+      this.container.innerHTML = '';
+    }
+    
+    this.data = [];
+    this.columns = [];
+    console.log(`[${this.metadata.id}] Table plugin destroyed`);
   }
 
   getContainer(): HTMLElement | null {
@@ -245,11 +200,6 @@ export default class TablePlugin implements IVisualizationPlugin {
     return this.tableElement;
   }
 
-  async terminate(): Promise<void> {
-    this.context?.logger.info('TablePlugin terminated');
-    this.destroy();
-    this.context = null;
-  }
 
   private inferColumnsFromData(data: any[]): any[] {
     if (!data || data.length === 0) return [];
@@ -571,7 +521,7 @@ export default class TablePlugin implements IVisualizationPlugin {
     const tempConfig = { ...this.config, data: filteredData };
     this.populateTableWithConfig(tempConfig);
     
-    this.context?.eventBus.emit('table-searched', {
+    this.emit('table-searched', {
       searchTerm,
       results: filteredData.length
     });
@@ -590,7 +540,7 @@ export default class TablePlugin implements IVisualizationPlugin {
       selectedRow.classList.add('selected');
     }
     
-    this.context?.eventBus.emit('row-selected', {
+    this.emit('row-selected', {
       row,
       rowIndex
     });

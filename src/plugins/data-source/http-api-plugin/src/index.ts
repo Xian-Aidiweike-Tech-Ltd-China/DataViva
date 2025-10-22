@@ -1,30 +1,59 @@
-import type { PluginManifest } from '@/types/plugin-manifest';
-import type { PluginContext } from '@/types/plugin-context';
-import type { UnifiedDataResponse, PluginType } from '@/types/dashboard';
-import type { 
-  IDataSourcePlugin, 
-  DataSchema, 
-  FieldSchema,
-  ValidationResult
-} from '../../../../index';
+import { BasePlugin } from '../../../base/BasePlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
 
-export default class HttpApiPlugin implements IDataSourcePlugin {
-  // Plugin metadata
-  id = 'http-api-plugin';
-  name = 'HTTP API Plugin';
-  version = '1.0.0';
-  type: PluginType = 'control';
-  category = 'data-source' as const;
+export default class HttpApiPlugin extends BasePlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'http-api-plugin',
+    name: 'HTTP API Plugin',
+    version: '1.0.0',
+    type: 'control' as PluginType,
+    description: 'Fetches data from HTTP APIs for visualization components',
+    author: 'Visualization Platform Team',
+    capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        endpoints: {
+          type: 'object',
+          description: 'API endpoints configuration',
+          additionalProperties: { type: 'string' }
+        },
+        cacheTTL: {
+          type: 'number',
+          description: 'Cache time-to-live in milliseconds',
+          default: 300000
+        },
+        pollingInterval: {
+          type: 'number',
+          description: 'Polling interval in milliseconds',
+          default: 0
+        },
+        headers: {
+          type: 'object',
+          description: 'Default HTTP headers',
+          additionalProperties: { type: 'string' }
+        },
+        timeout: {
+          type: 'number',
+          description: 'Request timeout in milliseconds',
+          default: 10000
+        }
+      }
+    }
+  };
   // 'control' is a valid PluginType in dashboard.ts
   // which includes: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
   
   // Plugin state
-  private context: PluginContext | null = null;
-  private config: any = {};
   private endpoints: Map<string, string> = new Map();
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
   private eventCallbacks: Set<(data: any) => void> = new Set();
   private pollingIntervals: Map<string, number> = new Map();
+
+  constructor() {
+    super();
+  }
   
   // Plugin manifest
   manifest: PluginManifest = {
@@ -37,7 +66,6 @@ export default class HttpApiPlugin implements IDataSourcePlugin {
     description: 'Fetches data from HTTP APIs for visualization components',
     author: 'Visualization Platform Team',
     capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
-    platformVersion: '1.0.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -111,23 +139,29 @@ export default class HttpApiPlugin implements IDataSourcePlugin {
     }
   };
 
-  async initialize(context: PluginContext, config?: any): Promise<void> {
-    this.context = context;
-    this.config = { ...this.manifest.defaultConfig, ...config };
+  async initialize(config?: any): Promise<void> {
+    console.log(`[${this.metadata.id}] Initializing with config:`, config);
+    this.setConfig(config || {});
     
     // Set up endpoints
-    if (this.config.endpoints) {
-      for (const [key, url] of Object.entries(this.config.endpoints)) {
+    const currentConfig = this.getConfig();
+    if (currentConfig.endpoints) {
+      for (const [key, url] of Object.entries(currentConfig.endpoints)) {
         this.endpoints.set(key, url as string);
       }
     }
     
     // Start polling if enabled
-    if (this.config.polling?.enabled) {
+    if (currentConfig.polling?.enabled) {
       this.startPolling();
     }
     
-    this.context.logger.info(`HttpApiPlugin initialized with ${this.endpoints.size} endpoints`);
+    console.log(`[${this.metadata.id}] HttpApiPlugin initialized with ${this.endpoints.size} endpoints`);
+  }
+
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    // Data source plugins don't render UI
+    console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
 
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
@@ -743,5 +777,24 @@ export default class HttpApiPlugin implements IDataSourcePlugin {
       if (current === null || current === undefined) return undefined;
       return current[key];
     }, obj);
+  }
+
+  async update(data: any, config?: any): Promise<void> {
+    this.setConfig({ ...this.getConfig(), ...config });
+    console.log(`[${this.metadata.id}] Data source plugin updated`);
+  }
+
+  async destroy(): Promise<void> {
+    // Clear polling intervals
+    this.pollingIntervals.forEach(interval => clearInterval(interval));
+    this.pollingIntervals.clear();
+    
+    // Clear cache
+    this.cache.clear();
+    
+    // Clear endpoints
+    this.endpoints.clear();
+    
+    console.log(`[${this.metadata.id}] HttpApiPlugin destroyed`);
   }
 }
