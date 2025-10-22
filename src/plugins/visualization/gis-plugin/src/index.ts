@@ -4,6 +4,7 @@ import type {
   PluginContext, 
   ValidationResult 
 } from 'visualization-platform';
+import type { PluginType } from '@/types/dashboard';
 
 // Import Cesium types
 import type * as Cesium from 'cesium';
@@ -13,7 +14,7 @@ export default class GisPlugin implements IVisualizationPlugin {
   id = 'gis-plugin';
   name = 'GIS Plugin';
   version = '1.0.0';
-  type = 'map';
+  type: PluginType = 'map';
   category = 'visualization' as const;
   
   // Plugin state
@@ -22,13 +23,32 @@ export default class GisPlugin implements IVisualizationPlugin {
   private container: HTMLElement | null = null;
   private config: any = {};
   private cesium: typeof Cesium | null = null;
+  private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
+  
+  // Event handling methods - implementing IVisualizationPlugin interface
+  onEvent(event: string, callback: (data: any) => void): void {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, []);
+    }
+    this.eventHandlers.get(event)?.push(callback);
+  }
+
+  offEvent(event: string, callback: (data: any) => void): void {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      const index = handlers.indexOf(callback);
+      if (index !== -1) {
+        handlers.splice(index, 1);
+      }
+    }
+  }
   
   // Plugin manifest
   manifest: PluginManifest = {
     id: this.id,
     name: this.name,
     version: this.version,
-    type: this.type,
+    type: 'map' as PluginType,
     category: this.category,
     entry: './index.js',
     description: 'Advanced GIS and 3D mapping visualization with CesiumJS',
@@ -136,6 +156,8 @@ export default class GisPlugin implements IVisualizationPlugin {
   }
 
   async render(config: any, container: HTMLElement): Promise<void> {
+    console.log('[GisPlugin] Render method called with config:', config);
+    
     if (!container) {
       throw new Error('Container element is required');
     }
@@ -145,37 +167,84 @@ export default class GisPlugin implements IVisualizationPlugin {
     }
     
     this.container = container;
-    const Cesium = this.cesium;
     
-    // Set Cesium ion access token if provided
-    if (this.config.accessToken) {
-      Cesium.Ion.defaultAccessToken = this.config.accessToken;
+    // Clear container
+    container.innerHTML = '';
+    
+    // Set container dimensions
+    container.style.width = '100%';
+    container.style.height = '100%';
+    
+    console.log('[GisPlugin] Container dimensions:', {
+      width: container.clientWidth,
+      height: container.clientHeight
+    });
+    
+    // Create a Vue app with CesiumMap component
+    const { createApp, h } = await import('vue');
+    const CesiumMap = await import('./CesiumMap.vue');
+    
+    // Merge config with default config
+    const mergedConfig = { ...this.config, ...config };
+    console.log('[GisPlugin] Merged config:', mergedConfig);
+    
+    // Prepare terrain provider
+    let terrainProvider = undefined;
+    if (mergedConfig.terrain?.provider === 'cesium-world-terrain') {
+      terrainProvider = await this.cesium!.createWorldTerrainAsync();
     }
+
+    // Create Vue app
+    const app = createApp({
+      render() {
+        return h(CesiumMap.default, {
+          config: {
+            options: {
+              accessToken: mergedConfig.accessToken,
+              terrainProvider: terrainProvider,
+              camera: {
+                position: {
+                  lng: mergedConfig.initialView?.longitude,
+                  lat: mergedConfig.initialView?.latitude,
+                  height: mergedConfig.initialView?.height
+                }
+              },
+              entities: mergedConfig.entities || [],
+              ...mergedConfig.controls
+            }
+          },
+          dataBinding: {
+            sourceId: 'gis-data',
+            onUpdate: (viewer: any, data: any) => {
+              this.handleDataUpdate(data);
+            }
+          },
+          onMapReady: (viewer: any) => {
+            console.log('[GisPlugin] Map ready callback triggered');
+            this.viewer = viewer;
+            this.setupEventHandlers();
+            this.context?.logger.info('GIS map rendered successfully');
+          },
+          onEntitySelected: (entity: any) => {
+            console.log('[GisPlugin] Entity selected:', entity);
+            this.emitEvent('entity-selected', { entity });
+          },
+          onMapClick: (position: any) => {
+            console.log('[GisPlugin] Map clicked:', position);
+            this.emitEvent('map-click', { position });
+          },
+          onMapError: (error: any) => {
+            console.error('[GisPlugin] Map error:', error);
+            this.context?.logger.error('GIS map error:', error);
+          }
+        });
+      }
+    });
     
-    // Create viewer with configuration
-    const viewerOptions: any = {
-      ...this.config.controls
-    };
+    // Mount the app
+    app.mount(container);
     
-    // Configure terrain
-    if (this.config.terrain.provider === 'cesium-world-terrain') {
-      viewerOptions.terrainProvider = await Cesium.createWorldTerrainAsync();
-    }
-    
-    this.viewer = new Cesium.Viewer(container, viewerOptions);
-    
-    // Set initial camera position
-    this.setCameraPosition(this.config.initialView);
-    
-    // Add entities if configured
-    if (this.config.entities && Array.isArray(this.config.entities)) {
-      this.addEntities(this.config.entities);
-    }
-    
-    // Set up event handlers
-    this.setupEventHandlers();
-    
-    this.context?.logger.info('GIS map rendered successfully');
+    this.context?.logger.info('GIS map component mounted');
   }
 
   async update(data: any): Promise<void> {
@@ -233,7 +302,6 @@ export default class GisPlugin implements IVisualizationPlugin {
   }
 
   async terminate(): Promise<void> {
-    this.context?.logger.info('GisPlugin terminated');
     this.destroy();
     this.context = null;
     this.cesium = null;
@@ -246,6 +314,23 @@ export default class GisPlugin implements IVisualizationPlugin {
   setConfig(config: any): void {
     this.config = { ...this.config, ...config };
   }
+
+  // Helper methods
+  private emitEvent(event: string, data: any): void {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      handlers.forEach(handler => handler(data));
+    }
+    this.context?.eventBus.emit(event, data);
+  }
+
+  private handleDataUpdate(data: any): void {
+    // Handle data updates from the Vue component
+    if (data && Array.isArray(data)) {
+      this.addEntities(data);
+    }
+  }
+
 
   validateConfig(config: any): ValidationResult {
     const errors: string[] = [];
