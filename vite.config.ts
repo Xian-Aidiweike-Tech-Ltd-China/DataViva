@@ -32,8 +32,8 @@ export default defineConfig({
     }
   },
   server: {
-    port: 3000,
-    strictPort: true,
+    port: 3002,
+    strictPort: false,
     cors: true,
     proxy: {
       '/api': {
@@ -44,6 +44,7 @@ export default defineConfig({
       },
     },
   },
+  publicDir: 'public',
   build: {
     target: 'esnext',
     minify: 'esbuild',
