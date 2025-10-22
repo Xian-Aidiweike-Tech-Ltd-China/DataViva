@@ -182,7 +182,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
             borderBottom: { type: 'string', default: 'none' },
             fontWeight: { type: 'string', default: '600' },
             fontSize: { type: 'string', default: '14px' },
-            color: { type: 'string', default: '#5b5b5b' },
+            color: { type: 'string', default: 'rgb(31, 34, 37)' },
             textAlign: { type: 'string', default: 'left' },
             borderRadius: { type: 'string', default: '0' }
           }
@@ -208,7 +208,8 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
             background: { type: 'string', default: 'transparent' },
             borderRadius: { type: 'string', default: '0' },
             overflow: { type: 'string', default: 'auto' },
-            flex: { type: 'string', default: '1' }
+            flex: { type: 'string', default: '1' },
+            color: { type: 'string', default: 'rgb(31, 34, 37)' }
           }
         },
         background: { type: 'object' },
@@ -237,7 +238,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         borderBottom: 'none',
         fontWeight: '600',
         fontSize: '14px',
-        color: '#5b5b5b',
+        color: 'rgb(31, 34, 37)',
         textAlign: 'left',
         borderRadius: '0'
       },
@@ -257,7 +258,8 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         background: 'transparent',
         borderRadius: '0',
         overflow: 'auto',
-        flex: '1'
+        flex: '1',
+        color: 'rgb(31, 34, 37)'
       },
       background: {
         type: 'solid',
@@ -303,9 +305,9 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
     // Get configuration with defaults
     const currentConfig = this.getConfig();
-    const headerStyle = currentConfig.headerStyle || this.defaultConfig().headerStyle;
-    const cardStyle = currentConfig.cardStyle || this.defaultConfig().cardStyle;
-    const contentStyle = currentConfig.contentStyle || this.defaultConfig().contentStyle;
+    const headerStyle = { ...this.defaultConfig().headerStyle, ...currentConfig.headerStyle };
+    const cardStyle = { ...this.defaultConfig().cardStyle, ...currentConfig.cardStyle };
+    const contentStyle = { ...this.defaultConfig().contentStyle, ...currentConfig.contentStyle };
 
     // Create panel structure
     const panelDiv = document.createElement('div');

@@ -177,7 +177,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "#5b5b5b",
+              "color": "rgba(255, 255, 255, 0.9)",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -197,7 +197,8 @@
               "background": "transparent",
               "borderRadius": "0",
               "overflow": "auto",
-              "flex": "1"
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -269,9 +270,34 @@
             "title": "设备状态监测",
             "showHeader": true,
             "headerStyle": {
-              "color": "#e2e8f0",
-              "fontSize": "16px",
-              "fontWeight": "bold"
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -335,9 +361,34 @@
             "title": "物料能耗统计",
             "showHeader": true,
             "headerStyle": {
-              "color": "#e2e8f0",
-              "fontSize": "16px",
-              "fontWeight": "bold"
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -429,9 +480,34 @@
             "title": "工厂环境监测",
             "showHeader": true,
             "headerStyle": {
-              "color": "#e2e8f0",
-              "fontSize": "16px",
-              "fontWeight": "bold"
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -500,9 +576,34 @@
             "title": "设备报警列表",
             "showHeader": true,
             "headerStyle": {
-              "color": "#e2e8f0",
-              "fontSize": "16px",
-              "fontWeight": "bold"
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -582,9 +683,34 @@
             "title": "当日生产情况",
             "showHeader": true,
             "headerStyle": {
-              "color": "#e2e8f0",
-              "fontSize": "16px",
-              "fontWeight": "bold"
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -733,6 +859,25 @@
               "gap": 20,
               "justifyContent": "stretch",
               "alignItems": "stretch"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -887,6 +1032,25 @@
               "gap": 24,
               "justifyContent": "space-between",
               "alignItems": "stretch"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
@@ -1055,6 +1219,25 @@
             "showHeader": true,
             "background": {
               "theme": "monitoring-pattern"
+            },
+            "cardStyle": {
+              "background": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
             },
             "children": [
               {
