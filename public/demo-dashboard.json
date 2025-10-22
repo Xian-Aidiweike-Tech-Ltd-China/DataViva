@@ -542,11 +542,11 @@
                   "striped": true,
                   "compact": true,
                   "headerStyle": {
-                    "color": "#e2e8f0",
+                    "color": "rgba(255, 255, 255, 0.9)",
                     "backgroundColor": "rgba(45, 55, 72, 0.8)"
                   },
                   "rowStyle": {
-                    "color": "#e2e8f0"
+                    "color": "rgba(255, 255, 255, 0.9)"
                   }
                 }
               }
@@ -649,11 +649,11 @@
                   "striped": true,
                   "compact": true,
                   "headerStyle": {
-                    "color": "#e2e8f0",
+                    "color": "rgba(255, 255, 255, 0.9)",
                     "backgroundColor": "rgba(45, 55, 72, 0.8)"
                   },
                   "rowStyle": {
-                    "color": "#e2e8f0"
+                    "color": "rgba(255, 255, 255, 0.9)"
                   }
                 }
               }
@@ -1193,7 +1193,14 @@
                     "enabled": false
                   },
                   "striped": true,
-                  "compact": true
+                  "compact": true,
+                  "headerStyle": {
+                    "color": "rgba(255, 255, 255, 0.9)",
+                    "backgroundColor": "rgba(45, 55, 72, 0.8)"
+                  },
+                  "rowStyle": {
+                    "color": "rgba(255, 255, 255, 0.9)"
+                  }
                 }
               }
             ]

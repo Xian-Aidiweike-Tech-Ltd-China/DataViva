@@ -143,31 +143,141 @@ export default class TablePlugin extends BaseVisualizationPlugin {
           },
           handleSort: (sortInfo: any) => {
             pluginInstance.handleInteraction('click', 'table', { type: 'sort-change', ...sortInfo });
-          }
+          },
         },
         render() {
           const currentConfig = pluginInstance.getConfig();
           
-          return h(NDataTable, {
-            columns: this.tableColumns,
-            data: currentConfig.data || [],
-            pagination: this.paginationConfig,
-            striped: currentConfig.styles?.striped !== false,
-            bordered: currentConfig.styles?.bordered === true,
-            hover: currentConfig.styles?.hover !== false,
-            compact: currentConfig.styles?.compact === true,
-            maxHeight: currentConfig.styles?.maxHeight,
-            rowKey: (row: any) => row.id || row.key || JSON.stringify(row),
-            onRowClick: (row: any, index: number) => this.handleRowClick(row, index),
-            onUpdateSorter: (sortInfo: any) => this.handleSort(sortInfo),
-            style: { width: '100%', height: '100%' }
-          });
+          // Apply custom CSS variables for styling
+          const customStyle = {
+            width: '100%',
+            height: '100%',
+            '--table-header-color': currentConfig.headerStyle?.color || 'rgba(255, 255, 255, 0.9)',
+            '--table-header-bg': currentConfig.headerStyle?.backgroundColor || 'rgba(45, 55, 72, 0.8)',
+            '--table-row-color': currentConfig.rowStyle?.color || 'rgba(255, 255, 255, 0.9)',
+            '--table-border-color': 'rgba(255, 255, 255, 0.2)',
+            '--table-body-bg': 'transparent'
+          };
+          
+          return h('div', {
+            class: 'custom-table-container',
+            style: customStyle
+          }, [
+            h(NDataTable, {
+              columns: this.tableColumns,
+              data: currentConfig.data || [],
+              pagination: this.paginationConfig,
+              striped: currentConfig.styles?.striped !== false,
+              bordered: currentConfig.styles?.bordered === true,
+              hover: currentConfig.styles?.hover !== false,
+              compact: currentConfig.styles?.compact === true,
+              maxHeight: currentConfig.styles?.maxHeight,
+              rowKey: (row: any) => row.id || row.key || JSON.stringify(row),
+              onRowClick: (row: any, index: number) => this.handleRowClick(row, index),
+              onUpdateSorter: (sortInfo: any) => this.handleSort(sortInfo),
+              style: { width: '100%', height: '100%' }
+            })
+          ]);
         }
       });
 
       // Use Naive UI
       const naive = await import('naive-ui');
       this.app.use(naive.default);
+
+      // Add custom CSS for table styling
+      const styleElement = document.createElement('style');
+      styleElement.textContent = `
+        .custom-table-container {
+          --table-header-color: rgba(255, 255, 255, 0.9);
+          --table-header-bg: rgba(45, 55, 72, 0.8);
+          --table-row-color: rgba(255, 255, 255, 0.9);
+          --table-border-color: rgba(255, 255, 255, 0.2);
+          --table-body-bg: transparent;
+        }
+        
+        .custom-table-container .n-data-table {
+          background: var(--table-body-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-th {
+          color: var(--table-header-color) !important;
+          background-color: var(--table-header-bg) !important;
+          border-color: var(--table-border-color) !important;
+        }
+        
+        .custom-table-container .n-data-table-td {
+          color: var(--table-row-color) !important;
+          border-color: var(--table-border-color) !important;
+          background-color: var(--table-body-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-tr {
+          color: var(--table-row-color) !important;
+          background-color: var(--table-body-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-thead {
+          background-color: var(--table-header-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-thead .n-data-table-tr {
+          background-color: var(--table-header-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody {
+          background-color: var(--table-body-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody .n-data-table-tr {
+          background-color: var(--table-body-bg) !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody .n-data-table-tr:nth-child(even) {
+          background-color: rgba(255, 255, 255, 0.05) !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody .n-data-table-tr:hover {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        /* Override any Naive UI default backgrounds */
+        .custom-table-container .n-data-table .n-data-table-tbody .n-data-table-tr .n-data-table-td {
+          background-color: inherit !important;
+        }
+        
+        /* Ensure table container itself has proper background */
+        .custom-table-container {
+          background-color: var(--table-body-bg) !important;
+        }
+        
+        /* Additional overrides for Naive UI default styling */
+        .custom-table-container * {
+          background-color: inherit !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody .n-data-table-tr .n-data-table-td {
+          background-color: transparent !important;
+        }
+        
+        .custom-table-container .n-data-table-tbody .n-data-table-tr:nth-child(odd) {
+          background-color: transparent !important;
+        }
+        
+        /* Force override any grey backgrounds */
+        .custom-table-container .n-data-table-tbody,
+        .custom-table-container .n-data-table-tbody .n-data-table-tr,
+        .custom-table-container .n-data-table-tbody .n-data-table-tr .n-data-table-td {
+          background-color: transparent !important;
+          background: transparent !important;
+        }
+      `;
+      
+      // Add the style to the document head if not already present
+      if (!document.querySelector('#custom-table-styles')) {
+        styleElement.id = 'custom-table-styles';
+        document.head.appendChild(styleElement);
+      }
 
       // Mount the app
       this.app.mount(container);
