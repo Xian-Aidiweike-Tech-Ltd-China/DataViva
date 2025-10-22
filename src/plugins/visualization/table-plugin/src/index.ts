@@ -1,9 +1,8 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { ValidationResult } from '@/types/data-protocol';
 import { h, createApp } from 'vue';
-import { NDataTable, NButton, NInput, NSpace } from 'naive-ui';
+import { NDataTable } from 'naive-ui';
 
 export default class TablePlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
@@ -11,7 +10,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     name: 'Table Plugin',
     version: '1.0.0',
     type: 'table' as PluginType,
-    description: 'Data table visualization plugin with sorting, filtering, and pagination',
+    description: 'Data table visualization plugin with sorting, filtering, and pagination using Naive UI',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
     configSchema: {
@@ -31,9 +30,9 @@ export default class TablePlugin extends BaseVisualizationPlugin {
               title: { type: 'string' },
               type: { type: 'string', enum: ['text', 'number', 'date', 'boolean'] },
               sortable: { type: 'boolean', default: true },
-              filterable: { type: 'boolean', default: true },
               width: { type: 'number' },
-              align: { type: 'string', enum: ['left', 'center', 'right'] }
+              align: { type: 'string', enum: ['left', 'center', 'right'] },
+              ellipsis: { type: 'boolean', default: false }
             },
             required: ['key', 'title']
           }
@@ -52,7 +51,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
             striped: { type: 'boolean', default: true },
             bordered: { type: 'boolean', default: false },
             hover: { type: 'boolean', default: true },
-            compact: { type: 'boolean', default: false }
+            compact: { type: 'boolean', default: false },
+            maxHeight: { type: 'number' }
           }
         }
       },
@@ -61,26 +61,15 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   };
   
   // Plugin state
-  private tableElement: HTMLTableElement | null = null;
-  private data: any[] = [];
-  private columns: string[] = [];
-  private config: any = {};
+  private app: any = null;
 
   constructor() {
     super();
   }
   
-
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
-    
-    // Extract columns from data if not provided
-    if (this.getConfig().data && Array.isArray(this.getConfig().data) && this.getConfig().data.length > 0 && 
-        (!this.getConfig().columns || this.getConfig().columns.length === 0)) {
-      this.setConfig({ ...this.getConfig(), columns: this.inferColumnsFromData(this.getConfig().data) });
-    }
-    
     console.log(`[${this.metadata.id}] TablePlugin initialized`);
   }
 
@@ -100,25 +89,90 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     // Clear container
     container.innerHTML = '';
     
-    // Set container styles
-    container.style.width = '100%';
-    container.style.height = '100%';
-    container.style.overflow = 'auto';
-    
     try {
-      // Create table structure
-      this.createTableStructure();
+      // Extract columns from data if not provided
+      if (this.getConfig().data && Array.isArray(this.getConfig().data) && this.getConfig().data.length > 0 && 
+          (!this.getConfig().columns || this.getConfig().columns.length === 0)) {
+        this.setConfig({ ...this.getConfig(), columns: this.inferColumnsFromData(this.getConfig().data) });
+      }
+
+      // Create Vue app with Naive UI DataTable
+      const pluginInstance = this; // Store reference to plugin instance
       
-      // Populate table with data
-      this.populateTable();
+      this.app = createApp({
+        computed: {
+          tableColumns() {
+            const columns = pluginInstance.getConfig().columns || [];
+            return columns.map((col: any) => ({
+              key: col.key,
+              title: col.title,
+              sortable: col.sortable !== false,
+              width: col.width,
+              align: col.align || 'left',
+              ellipsis: col.ellipsis ? { tooltip: true } : false,
+              render: (row: any) => {
+                const value = row[col.key];
+                if (col.type === 'boolean') {
+                  return value ? '✓' : '✗';
+                }
+                if (col.type === 'date' && value) {
+                  return new Date(value).toLocaleDateString();
+                }
+                return value;
+              }
+            }));
+          },
+          paginationConfig() {
+            if (!pluginInstance.getConfig().pagination?.enabled) return false;
+            
+            return {
+              pageSize: pluginInstance.getConfig().pagination.pageSize || 10,
+              pageSizes: pluginInstance.getConfig().pagination.pageSizes || [10, 25, 50, 100],
+              onUpdatePage: (page: number) => {
+                pluginInstance.handleInteraction('click', 'table', { type: 'page-change', page });
+              },
+              onUpdatePageSize: (pageSize: number) => {
+                pluginInstance.handleInteraction('click', 'table', { type: 'page-size-change', pageSize });
+              }
+            };
+          }
+        },
+        methods: {
+          handleRowClick: (row: any, index: number) => {
+            pluginInstance.handleInteraction('click', 'table-row', { row, index });
+          },
+          handleSort: (sortInfo: any) => {
+            pluginInstance.handleInteraction('click', 'table', { type: 'sort-change', ...sortInfo });
+          }
+        },
+        render() {
+          const currentConfig = pluginInstance.getConfig();
+          
+          return h(NDataTable, {
+            columns: this.tableColumns,
+            data: currentConfig.data || [],
+            pagination: this.paginationConfig,
+            striped: currentConfig.styles?.striped !== false,
+            bordered: currentConfig.styles?.bordered === true,
+            hover: currentConfig.styles?.hover !== false,
+            compact: currentConfig.styles?.compact === true,
+            maxHeight: currentConfig.styles?.maxHeight,
+            rowKey: (row: any) => row.id || row.key || JSON.stringify(row),
+            onRowClick: (row: any, index: number) => this.handleRowClick(row, index),
+            onUpdateSorter: (sortInfo: any) => this.handleSort(sortInfo),
+            style: { width: '100%', height: '100%' }
+          });
+        }
+      });
+
+      // Use Naive UI
+      const naive = await import('naive-ui');
+      this.app.use(naive.default);
+
+      // Mount the app
+      this.app.mount(container);
       
-      // Apply styles
-      this.applyStyles();
-      
-      // Set up event handlers
-      this.setupEventHandlers();
-      
-      console.log(`[${this.metadata.id}] Table rendered successfully`);
+      console.log(`[${this.metadata.id}] Table rendered successfully with Naive UI`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to render table:`, error);
       throw error;
@@ -133,7 +187,6 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     try {
       if (data?.data) {
         this.setData(data.data);
-        this.data = data.data;
         
         // Update columns if data structure changed
         if (data.data.length > 0 && this.getConfig().columns.length === 0) {
@@ -147,7 +200,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         this.setConfig(newConfig);
       }
       
-      // Re-render the table
+      // Re-render the table with updated data
       await this.render(this.container, data, config);
       
       console.log('Table updated successfully');
@@ -158,9 +211,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   resize(): void {
-    if (this.tableElement) {
-      this.tableElement.style.width = '100%';
-    }
+    // Naive UI DataTable handles resize automatically
     if (this.container) {
       this.handleResize({ 
         width: this.container.clientWidth, 
@@ -177,29 +228,27 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   async destroy(): Promise<void> {
-    if (this.tableElement) {
-      this.tableElement.remove();
-      this.tableElement = null;
+    if (this.app) {
+      this.app.unmount();
+      this.app = null;
     }
     
     if (this.container) {
       this.container.innerHTML = '';
     }
     
-    this.data = [];
-    this.columns = [];
     console.log(`[${this.metadata.id}] Table plugin destroyed`);
   }
 
   getContainer(): HTMLElement | null {
-    return this.container;
+    return this.container || null;
   }
 
   async execute(data?: any): Promise<any> {
     if (data) {
       await this.update(data);
     }
-    return this.tableElement;
+    return this.container;
   }
 
 
@@ -209,19 +258,49 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     // Get all unique keys from the data objects
     const allKeys = new Set<string>();
     data.forEach(item => {
-      if (item && typeof item === 'object') {
+      if (typeof item === 'object' && item !== null) {
         Object.keys(item).forEach(key => allKeys.add(key));
       }
     });
     
-    // Create column definitions
+    // Convert keys to column definitions
     return Array.from(allKeys).map(key => ({
       key,
       title: this.formatColumnTitle(key),
+      type: this.inferColumnType(data, key),
       sortable: true,
       filterable: true,
       align: 'left'
     }));
+  }
+  
+  private inferColumnType(data: any[], key: string): string {
+    const sampleValues = data
+      .map(item => item[key])
+      .filter(value => value !== null && value !== undefined)
+      .slice(0, 10); // Sample first 10 values
+    
+    if (sampleValues.length === 0) return 'text';
+    
+    const hasNumbers = sampleValues.every(value => 
+      typeof value === 'number' || !isNaN(Number(value))
+    );
+    
+    if (hasNumbers) return 'number';
+    
+    const hasBooleans = sampleValues.every(value => 
+      typeof value === 'boolean' || value === 'true' || value === 'false'
+    );
+    
+    if (hasBooleans) return 'boolean';
+    
+    const hasDates = sampleValues.every(value => 
+      value instanceof Date || !isNaN(Date.parse(String(value)))
+    );
+    
+    if (hasDates) return 'date';
+    
+    return 'text';
   }
   
   private formatColumnTitle(key: string): string {
@@ -231,445 +310,20 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       .replace(/^./, str => str.toUpperCase())
       .trim();
   }
-  
-  private createTableStructure(): void {
-    if (!this.container) return;
-    
-    // Create table element
-    this.tableElement = document.createElement('table');
-    this.tableElement.style.width = '100%';
-    this.tableElement.style.borderCollapse = 'collapse';
-    
-    // Create table header
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    
-    this.getConfig().columns.forEach((column: any) => {
-      const th = document.createElement('th');
-      th.textContent = column.title || column.key;
-      th.style.padding = '8px 12px';
-      th.style.textAlign = column.align || 'left';
-      th.style.borderBottom = '1px solid #ddd';
-      headerRow.appendChild(th);
-    });
-    
-    thead.appendChild(headerRow);
-    this.tableElement.appendChild(thead);
-    
-    // Create table body
-    const tbody = document.createElement('tbody');
-    this.tableElement.appendChild(tbody);
-    
-    // Append table to container
-    this.container.appendChild(this.tableElement);
-  }
-  
-  private populateTable(): void {
-    if (!this.tableElement) return;
-    
-    const tbody = this.tableElement.querySelector('tbody');
-    if (!tbody) return;
-    
-    // Clear existing rows
-    tbody.innerHTML = '';
-    
-    // Add data rows
-    this.getConfig().data.forEach((rowData: any) => {
-      const row = document.createElement('tr');
-      
-      this.getConfig().columns.forEach((column: any) => {
-        const cell = document.createElement('td');
-        cell.style.padding = '8px 12px';
-        cell.style.borderBottom = '1px solid #eee';
-        cell.style.textAlign = column.align || 'left';
-        
-        // Handle nested properties with dot notation (e.g., 'user.name')
-        const value = column.key.split('.').reduce((obj: any, key: string) => 
-          obj && obj[key] !== undefined ? obj[key] : '', rowData);
-          
-        cell.textContent = value !== undefined && value !== null ? String(value) : '';
-        row.appendChild(cell);
-      });
-      
-      tbody.appendChild(row);
-    });
-  }
-  
-  private applyStyles(): void {
-    if (!this.tableElement) return;
-    
-    const { styles } = this.config;
-    
-    // Apply striped rows
-    if (styles?.striped) {
-      const rows = this.tableElement.querySelectorAll('tbody tr:nth-child(even)');
-      rows.forEach(row => {
-        (row as HTMLElement).style.backgroundColor = 'rgba(0, 0, 0, 0.02)';
-      });
-    }
-    
-    // Apply hover effect
-    if (styles?.hover) {
-      this.tableElement.style.setProperty('--hover-bg', 'rgba(0, 0, 0, 0.04)');
-      const style = document.createElement('style');
-      style.textContent = `
-        table tr:hover {
-          background-color: var(--hover-bg);
-          transition: background-color 0.2s;
-        }
-      `;
-      this.tableElement.appendChild(style);
-    }
-    
-    // Apply compact mode
-    if (styles?.compact) {
-      const cells = this.tableElement.querySelectorAll('th, td');
-      cells.forEach(cell => {
-        (cell as HTMLElement).style.padding = '4px 8px';
-      });
-    }
-    
-    // Apply bordered style
-    if (styles?.bordered) {
-      this.tableElement.style.border = '1px solid #ddd';
-      const cells = this.tableElement.querySelectorAll('th, td');
-      cells.forEach(cell => {
-        (cell as HTMLElement).style.border = '1px solid #ddd';
-      });
-    }
-  }
-  
-  private setupEventHandlers(): void {
-    if (!this.tableElement) return;
-    
-    // Add sort handler to header cells
-    const headers = this.tableElement.querySelectorAll('th');
-    headers.forEach((header, index) => {
-      const column = this.getConfig().columns[index];
-      if (column?.sortable) {
-        header.style.cursor = 'pointer';
-        header.addEventListener('click', () => this.handleSort(column.key));
-      }
-    });
-  }
-  
-  private handleSort(columnKey: string): void {
-    if (!this.getConfig().data || this.getConfig().data.length === 0) return;
-    
-    // Toggle sort order if clicking the same column
-    const isSameColumn = this.getConfig().sortField === columnKey;
-    const sortOrder = isSameColumn && this.getConfig().sortOrder === 'asc' ? 'desc' : 'asc';
-    
-    // Update sort configuration
-    this.getConfig().sortField = columnKey;
-    this.getConfig().sortOrder = sortOrder;
-    
-    // Sort the data
-    this.getConfig().data.sort((a: any, b: any) => {
-      const aValue = a[columnKey];
-      const bValue = b[columnKey];
-      
-      if (aValue === bValue) return 0;
-      if (aValue == null) return sortOrder === 'asc' ? -1 : 1;
-      if (bValue == null) return sortOrder === 'asc' ? 1 : -1;
-      
-      return sortOrder === 'asc' 
-        ? aValue < bValue ? -1 : 1 
-        : aValue > bValue ? -1 : 1;
-    });
-    
-    // Re-render the table
-    this.populateTable();
-    
-    // Update sort indicators
-    this.updateSortIndicators();
-  }
-  
-  private updateSortIndicators(): void {
-    if (!this.tableElement) return;
-    
-    const headers = this.tableElement.querySelectorAll('th');
-    headers.forEach((header, index) => {
-      const column = this.getConfig().columns[index];
-      if (!column) return;
-      
-      // Clear previous indicators
-      header.textContent = header.textContent?.replace(/ [▼▲]$/, '') || '';
-      
-      // Add new indicator if this is the sorted column
-      if (column.key === this.getConfig().sortField) {
-        const indicator = document.createElement('span');
-        indicator.textContent = this.getConfig().sortOrder === 'asc' ? ' ▲' : ' ▼';
-        header.appendChild(indicator);
-      }
-    });
-  }
 
-  getConfig(): any {
-    return this.config;
-  }
-
-  setConfig(config: any): void {
-    this.config = { ...this.config, ...config };
-  }
-
-  validateConfig(config: any): ValidationResult {
-    const errors: string[] = [];
-    const warnings: string[] = [];
+  validateConfig(config: any): boolean {
+    if (!config.data) return false;
+    if (!Array.isArray(config.data)) return false;
+    if (config.columns && !Array.isArray(config.columns)) return false;
+    if (config.pagination?.enabled && config.pagination?.pageSize <= 0) return false;
     
-    if (!config.data) {
-      errors.push('Data property is required');
-    } else if (!Array.isArray(config.data)) {
-      errors.push('Data must be an array');
-    }
-    
-    if (config.columns && !Array.isArray(config.columns)) {
-      errors.push('Columns must be an array');
-    }
-    
-    if (config.pagination) {
-      if (config.pagination.enabled && (!config.pagination.pageSize || config.pagination.pageSize <= 0)) {
-        errors.push('Page size must be a positive number when pagination is enabled');
+    if (config.columns) {
+      for (const column of config.columns) {
+        if (!column.key || !column.title) return false;
+        if (column.align && !['left', 'center', 'right'].includes(column.align)) return false;
       }
     }
     
-    if (config.columns && Array.isArray(config.columns)) {
-      config.columns.forEach((column: any, index: number) => {
-        if (!column.key) {
-          errors.push(`Column at index ${index} must have a key`);
-        }
-        if (!column.title) {
-          errors.push(`Column at index ${index} must have a title`);
-        }
-        if (column.align && !['left', 'center', 'right'].includes(column.align)) {
-          errors.push(`Column ${column.key} align must be left, center, or right`);
-        }
-      });
-    }
-    
-    return {
-      isValid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined
-    };
-  }
-
-
-
-
-
-  private addGlobalSearch(): void {
-    if (!this.container) return;
-    
-    // Create search container
-    const searchContainer = document.createElement('div');
-    searchContainer.style.marginBottom = '10px';
-    searchContainer.style.display = 'flex';
-    searchContainer.style.alignItems = 'center';
-    
-    // Create search input
-    const searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.placeholder = 'Search...';
-    searchInput.style.flex = '1';
-    searchInput.style.padding = '8px';
-    searchInput.style.border = '1px solid #ccc';
-    searchInput.style.borderRadius = '4px';
-    
-    // Create search button
-    const searchButton = document.createElement('button');
-    searchButton.textContent = 'Search';
-    searchButton.style.marginLeft = '8px';
-    searchButton.style.padding = '8px 16px';
-    searchButton.style.border = '1px solid #007acc';
-    searchButton.style.backgroundColor = '#007acc';
-    searchButton.style.color = 'white';
-    searchButton.style.borderRadius = '4px';
-    searchButton.style.cursor = 'pointer';
-    
-    searchButton.addEventListener('click', () => {
-      this.handleSearch(searchInput.value);
-    });
-    
-    searchInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        this.handleSearch(searchInput.value);
-      }
-    });
-    
-    searchContainer.appendChild(searchInput);
-    searchContainer.appendChild(searchButton);
-    
-    // Insert search before table
-    this.container.insertBefore(searchContainer, this.tableElement);
-  }
-
-
-  private handleSearch(searchTerm: string): void {
-    if (!searchTerm.trim()) {
-      // Reset to original data if search is empty
-      this.populateTable();
-      return;
-    }
-    
-    const filteredData = this.getConfig().data.filter((row: any) => {
-      return Object.values(row).some(value => {
-        if (value === null || value === undefined) return false;
-        return String(value).toLowerCase().includes(searchTerm.toLowerCase());
-      });
-    });
-    
-    // Create a temporary config with filtered data
-    const tempConfig = { ...this.config, data: filteredData };
-    this.populateTableWithConfig(tempConfig);
-    
-    this.emit('table-searched', {
-      searchTerm,
-      results: filteredData.length
-    });
-  }
-
-  private handleRowSelect(row: any, rowIndex: number): void {
-    if (!this.getConfig().selection.enabled) return;
-    
-    // Clear previous selections
-    const rows = this.tableElement?.querySelectorAll('tbody tr');
-    rows?.forEach(r => r.classList.remove('selected'));
-    
-    // Select current row
-    const selectedRow = rows?.[rowIndex];
-    if (selectedRow) {
-      selectedRow.classList.add('selected');
-    }
-    
-    this.emit('row-selected', {
-      row,
-      rowIndex
-    });
-  }
-
-  private formatValue(value: any, format: string): string {
-    switch (format) {
-      case 'number':
-        return new Intl.NumberFormat().format(Number(value));
-      case 'currency':
-        return new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: 'USD'
-        }).format(Number(value));
-      case 'percent':
-        return new Intl.NumberFormat('en-US', {
-          style: 'percent',
-          minimumFractionDigits: 2
-        }).format(Number(value) / 100);
-      case 'date':
-        return new Intl.DateTimeFormat('en-US').format(new Date(value));
-      default:
-        return String(value);
-    }
-  }
-
-  private populateTableWithConfig(config: any): void {
-    if (!this.tableElement) return;
-    
-    const tbody = this.tableElement.querySelector('tbody');
-    if (!tbody) return;
-    
-    tbody.innerHTML = '';
-    
-    config.data.forEach((row: any, rowIndex: number) => {
-      const tr = document.createElement('tr');
-      
-      config.columns.forEach((column: any) => {
-        const td = document.createElement('td');
-        let value = row[column.key] ?? '';
-        
-        if (column.format) {
-          value = this.formatValue(value, column.format);
-        }
-        
-        td.textContent = value;
-        
-        if (column.align) {
-          td.style.textAlign = column.align;
-        }
-        
-        tr.appendChild(td);
-      });
-      
-      if (config.selection.enabled) {
-        tr.style.cursor = 'pointer';
-        tr.addEventListener('click', () => this.handleRowSelect(row, rowIndex));
-      }
-      
-      tbody.appendChild(tr);
-    });
-  }
-
-  // Public methods for table interaction
-  public getTableData(): any[] {
-    return this.getConfig().data;
-  }
-
-  public getSelectedRows(): any[] {
-    if (!this.tableElement) return [];
-    
-    const selectedRows = this.tableElement.querySelectorAll('tr.selected');
-    return Array.from(selectedRows).map(row => {
-      const rowIndex = Array.from(row.parentNode?.children || []).indexOf(row);
-      return this.getConfig().data[rowIndex];
-    });
-  }
-
-  public exportToCSV(filename: string = 'data.csv'): void {
-    if (this.getConfig().data.length === 0) return;
-    
-    const headers = this.getConfig().columns.map(col => col.title);
-    const csvContent = [
-      headers.join(','),
-      ...this.getConfig().data.map(row =>
-        this.getConfig().columns.map(col => {
-          let value = row[col.key] ?? '';
-          // Escape quotes and wrap in quotes if contains commas
-          if (String(value).includes(',')) {
-            return `"${String(value).replace(/"/g, '""')}"`;
-          }
-          return value;
-        }).join(',')
-      )
-    ].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    link.click();
-  }
-
-  public printTable(): void {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-    
-    const printContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Table Print</title>
-        <style>
-          body { font-family: Arial, sans-serif; }
-          table { width: 100%; border-collapse: collapse; }
-          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-          th { background-color: #f5f5f5; }
-        </style>
-      </head>
-      <body>
-        ${this.tableElement?.outerHTML || ''}
-      </body>
-      </html>
-    `;
-    
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.print();
+    return true;
   }
 }
