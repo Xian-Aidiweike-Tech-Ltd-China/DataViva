@@ -115,6 +115,50 @@ const PanelComponent = {
   }
 };
 
+/**
+ * Panel Plugin - Container for organizing and managing child plugins
+ * 
+ * This plugin provides a flexible container system with comprehensive styling options.
+ * All visual aspects of the panel can be customized through JSON configuration.
+ * 
+ * @example
+ * ```json
+ * {
+ *   "title": "My Panel",
+ *   "showHeader": true,
+ *   "headerStyle": {
+ *     "padding": "12px 16px",
+ *     "paddingBottom": "0",
+ *     "background": "transparent",
+ *     "borderBottom": "none",
+ *     "fontWeight": "600",
+ *     "fontSize": "14px",
+ *     "color": "#5b5b5b",
+ *     "textAlign": "left",
+ *     "borderRadius": "0"
+ *   },
+ *   "cardStyle": {
+ *     "background": "#ffffff",
+ *     "borderRadius": "4px",
+ *     "border": "none",
+ *     "boxShadow": "none",
+ *     "padding": "0",
+ *     "margin": "0",
+ *     "width": "100%",
+ *     "height": "100%",
+ *     "overflow": "hidden"
+ *   },
+ *   "contentStyle": {
+ *     "padding": "16px",
+ *     "background": "transparent",
+ *     "borderRadius": "0",
+ *     "overflow": "auto",
+ *     "flex": "1"
+ *   },
+ *   "children": []
+ * }
+ * ```
+ */
 export default class PanelPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'panel-plugin',
@@ -129,6 +173,44 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       properties: {
         title: { type: 'string', default: 'My Panel' },
         showHeader: { type: 'boolean', default: true },
+        headerStyle: {
+          type: 'object',
+          properties: {
+            padding: { type: 'string', default: '12px 16px' },
+            paddingBottom: { type: 'string', default: '0' },
+            background: { type: 'string', default: 'transparent' },
+            borderBottom: { type: 'string', default: 'none' },
+            fontWeight: { type: 'string', default: '600' },
+            fontSize: { type: 'string', default: '14px' },
+            color: { type: 'string', default: '#5b5b5b' },
+            textAlign: { type: 'string', default: 'left' },
+            borderRadius: { type: 'string', default: '0' }
+          }
+        },
+        cardStyle: {
+          type: 'object',
+          properties: {
+            background: { type: 'string', default: '#ffffff' },
+            borderRadius: { type: 'string', default: '4px' },
+            border: { type: 'string', default: 'none' },
+            boxShadow: { type: 'string', default: 'none' },
+            padding: { type: 'string', default: '0' },
+            margin: { type: 'string', default: '0' },
+            width: { type: 'string', default: '100%' },
+            height: { type: 'string', default: '100%' },
+            overflow: { type: 'string', default: 'hidden' }
+          }
+        },
+        contentStyle: {
+          type: 'object',
+          properties: {
+            padding: { type: 'string', default: '16px' },
+            background: { type: 'string', default: 'transparent' },
+            borderRadius: { type: 'string', default: '0' },
+            overflow: { type: 'string', default: 'auto' },
+            flex: { type: 'string', default: '1' }
+          }
+        },
         background: { type: 'object' },
         layout: { type: 'object' },
         children: { type: 'array' }
@@ -148,6 +230,35 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     return {
       title: 'My Panel',
       showHeader: true,
+      headerStyle: {
+        padding: '12px 16px',
+        paddingBottom: '0',
+        background: 'transparent',
+        borderBottom: 'none',
+        fontWeight: '600',
+        fontSize: '14px',
+        color: '#5b5b5b',
+        textAlign: 'left',
+        borderRadius: '0'
+      },
+      cardStyle: {
+        background: '#ffffff',
+        borderRadius: '4px',
+        border: 'none',
+        boxShadow: 'none',
+        padding: '0',
+        margin: '0',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden'
+      },
+      contentStyle: {
+        padding: '16px',
+        background: 'transparent',
+        borderRadius: '0',
+        overflow: 'auto',
+        flex: '1'
+      },
       background: {
         type: 'solid',
         color: '#ffffff',
@@ -190,45 +301,37 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
     container.innerHTML = '';
 
+    // Get configuration with defaults
+    const currentConfig = this.getConfig();
+    const headerStyle = currentConfig.headerStyle || this.defaultConfig().headerStyle;
+    const cardStyle = currentConfig.cardStyle || this.defaultConfig().cardStyle;
+    const contentStyle = currentConfig.contentStyle || this.defaultConfig().contentStyle;
+
     // Create panel structure
     const panelDiv = document.createElement('div');
     panelDiv.className = 'panel-container';
     panelDiv.style.cssText = `
-      width: 100%;
-      height: 100%;
       display: flex;
       flex-direction: column;
-      background: ${this.generateBackgroundCSS(this.getConfig().background || { type: 'solid', color: '#ffffff', opacity: 1 })};
-      border-radius: 4px;
-      overflow: hidden;
+      ${this.generateStyleCSS(cardStyle)};
     `;
 
     // Create header if enabled
-    if (this.getConfig().showHeader) {
+    if (currentConfig.showHeader) {
       const header = document.createElement('div');
       header.className = 'panel-header';
-      header.style.cssText = `
-        padding: 12px 16px;
-        background: #f5f5f5;
-        border-bottom: 1px solid #e0e0e0;
-        font-weight: 600;
-        font-size: 14px;
-      `;
-      header.textContent = this.getConfig().title || 'My Panel';
+      header.style.cssText = this.generateStyleCSS(headerStyle);
+      header.textContent = currentConfig.title || 'My Panel';
       panelDiv.appendChild(header);
     }
 
     // Create content area
     const contentDiv = document.createElement('div');
     contentDiv.className = 'panel-content';
-    contentDiv.style.cssText = `
-      flex: 1;
-      padding: 16px;
-      overflow: auto;
-    `;
+    contentDiv.style.cssText = this.generateStyleCSS(contentStyle);
 
     // Render child plugins
-    if (this.getConfig().children && this.getConfig().children.length > 0) {
+    if (currentConfig.children && currentConfig.children.length > 0) {
       await this.renderChildPlugins(contentDiv);
     } else {
       contentDiv.textContent = 'No child plugins configured';
@@ -362,6 +465,19 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         container.appendChild(errorDiv);
       }
     }
+  }
+
+  // Generate CSS from style object
+  private generateStyleCSS(styleObj: any): string {
+    if (!styleObj) return '';
+    
+    return Object.entries(styleObj)
+      .map(([key, value]) => {
+        // Convert camelCase to kebab-case
+        const cssProperty = key.replace(/([A-Z])/g, '-$1').toLowerCase();
+        return `${cssProperty}: ${value}`;
+      })
+      .join('; ');
   }
 
   // Generate background CSS
