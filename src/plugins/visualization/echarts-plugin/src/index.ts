@@ -52,6 +52,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   private forceResizeInterval: number | null = null;
   private heightMonitorInterval: number | null = null;
   private config: any = {};
+  private resizeDebounceTimeout: number | null = null;
 
   constructor() {
     super();
@@ -73,10 +74,10 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       } catch (firstError) {
         console.warn('[EChartsPlugin] Standard import failed, trying alternative...', firstError);
         // Second try: import with explicit path
-        echartsModule = await import('echarts/lib/echarts');
+        echartsModule = await import('echarts');
       }
       
-      this.echarts = echartsModule.default || echartsModule;
+      this.echarts = echartsModule;
       console.log('[EChartsPlugin] ECharts loaded successfully:', this.echarts);
       
       // Verify ECharts has required methods
@@ -127,10 +128,28 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     // Set container dimensions
     container.style.width = '100%';
     container.style.height = '100%';
+    container.style.minHeight = '200px'; // Ensure minimum height
+    container.style.minWidth = '200px'; // Ensure minimum width
     
-    // Ensure container has dimensions
-    const containerWidth = container.clientWidth || container.offsetWidth || 400;
-    const containerHeight = container.clientHeight || container.offsetHeight || 300;
+    // Ensure container has dimensions - try multiple methods
+    let containerWidth = container.clientWidth || container.offsetWidth;
+    let containerHeight = container.clientHeight || container.offsetHeight;
+    
+    // If container doesn't have dimensions, try to get them from parent
+    if (!containerWidth || !containerHeight) {
+      const parent = container.parentElement;
+      if (parent) {
+        containerWidth = parent.clientWidth || parent.offsetWidth || 400;
+        containerHeight = parent.clientHeight || parent.offsetHeight || 300;
+      } else {
+        containerWidth = containerWidth || 400;
+        containerHeight = containerHeight || 300;
+      }
+    }
+    
+    // Ensure minimum dimensions
+    containerWidth = Math.max(containerWidth || 400, 200);
+    containerHeight = Math.max(containerHeight || 300, 200);
     
     console.log('[EChartsPlugin] Container dimensions:', {
       clientWidth: container.clientWidth,
@@ -225,15 +244,65 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
 
   resize(): void {
     console.log('[EChartsPlugin] Resize method called');
+    
+    // Debounce resize calls to prevent excessive updates
+    if (this.resizeDebounceTimeout) {
+      clearTimeout(this.resizeDebounceTimeout);
+    }
+    
+    this.resizeDebounceTimeout = window.setTimeout(() => {
+      this.performResize();
+    }, 50);
+  }
+
+  private performResize(): void {
+    console.log('[EChartsPlugin] Performing resize');
+    console.log('[EChartsPlugin] Chart instance available:', !!this.chart);
+    console.log('[EChartsPlugin] Container available:', !!this.container);
+    
+    if (this.container) {
+      console.log('[EChartsPlugin] Container current dimensions:', {
+        clientWidth: this.container.clientWidth,
+        clientHeight: this.container.clientHeight,
+        offsetWidth: this.container.offsetWidth,
+        offsetHeight: this.container.offsetHeight,
+        scrollWidth: this.container.scrollWidth,
+        scrollHeight: this.container.scrollHeight
+      });
+    }
+    
     if (this.chart) {
       console.log('[EChartsPlugin] Calling chart.resize()');
       // Get container dimensions
       if (this.container) {
         const width = this.container.offsetWidth;
         const height = this.container.offsetHeight;
-        console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
-        this.chart.resize({ width, height });
+        const x = this.container.offsetLeft;
+        const y = this.container.offsetTop;
+        console.log(`[EChartsPlugin] Container dimensions: ${width}x${height} at (${x}, ${y})`);
+        
+        // Note: handleResize method call removed due to TypeScript signature mismatch
+        // The base class method signature may need to be updated
+        
+        // Check if dimensions are valid
+        if (width > 0 && height > 0) {
+          console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
+          // Force the container to have explicit dimensions
+          this.container.style.width = `${width}px`;
+          this.container.style.height = `${height}px`;
+          this.chart.resize({ width, height });
+        } else {
+          console.warn('[EChartsPlugin] Invalid container dimensions, using default resize');
+          // Try to get dimensions from parent or use a fallback
+          const parentWidth = this.container.parentElement?.offsetWidth || 400;
+          const parentHeight = this.container.parentElement?.offsetHeight || 300;
+          console.log(`[EChartsPlugin] Using parent dimensions as fallback: ${parentWidth}x${parentHeight}`);
+          this.container.style.width = `${parentWidth}px`;
+          this.container.style.height = `${parentHeight}px`;
+          this.chart.resize({ width: parentWidth, height: parentHeight });
+        }
       } else {
+        console.log('[EChartsPlugin] No container available, using default resize');
         this.chart.resize();
       }
       console.log('[EChartsPlugin] Chart resize completed');
@@ -258,6 +327,12 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     if (this.resizeTimeout) {
       clearTimeout(this.resizeTimeout);
       this.resizeTimeout = null;
+    }
+    
+    // Clean up resize debounce timeout
+    if (this.resizeDebounceTimeout) {
+      clearTimeout(this.resizeDebounceTimeout);
+      this.resizeDebounceTimeout = null;
     }
 
     // Clean up all intervals
