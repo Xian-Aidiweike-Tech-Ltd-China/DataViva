@@ -263,7 +263,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Resize the panel
   resize(): void {
-    this.handleResize();
+    this.handleResize({ width: this.container?.clientWidth || 0, height: this.container?.clientHeight || 0, x: this.container?.offsetLeft || 0, y: this.container?.offsetTop || 0 });
     console.log(`[${this.metadata.id}] Panel resized`);
   }
 

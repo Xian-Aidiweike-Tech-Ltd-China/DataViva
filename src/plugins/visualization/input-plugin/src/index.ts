@@ -81,13 +81,13 @@ export class InputPlugin extends BaseVisualizationPlugin {
         };
       },
       methods: {
-        handleInput(value: string) {
+        handleInput: (value: string) => {
           this.inputValue = value;
           this.currentValue = value; // Update internal state
           this.getConfig().onChange?.(value);
           this.handleInteraction('input-change', 'input-field', { value });
         },
-        handleButtonClick() {
+        handleButtonClick: () => {
           this.getConfig().buttonAction?.();
           this.handleInteraction('button-click', 'action-button');
         }
@@ -111,13 +111,13 @@ export class InputPlugin extends BaseVisualizationPlugin {
                 placeholder: currentConfig.placeholder,
                 value: this.currentValue,
                 disabled: currentConfig.disabled,
-                onUpdateValue: this.handleInput
+                onUpdateValue: (value: string) => this.handleInput(value)
               })
             }),
             currentConfig.showButton && h(NSpace, null, {
               default: () => h(NButton, {
                 type: 'primary',
-                onClick: this.handleButtonClick
+                onClick: () => this.handleButtonClick()
               }, { default: () => currentConfig.buttonText || 'Submit' })
             })
           ]

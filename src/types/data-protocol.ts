@@ -70,3 +70,41 @@ export interface DataValidationResult {
   warnings: string[];
   metrics: DataQualityMetrics;
 }
+
+// Additional types needed for plugins
+export interface UnifiedDataResponse {
+  data: any;
+  metadata: {
+    source: string;
+    timestamp: number;
+    cached?: boolean;
+    headers?: Record<string, string>;
+    status?: number;
+    url?: string;
+    query?: any;
+  };
+  errors?: string[];
+}
+
+export interface DataSchema {
+  fields: FieldSchema[];
+  metadata: {
+    source: string;
+    inferred: boolean;
+    sampleSize?: number;
+    timestamp: number;
+  };
+}
+
+export interface FieldSchema {
+  name: string;
+  type: 'string' | 'number' | 'boolean' | 'date' | 'object' | 'array';
+  nullable: boolean;
+  description?: string;
+}
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors?: string[];
+  warnings?: string[];
+}

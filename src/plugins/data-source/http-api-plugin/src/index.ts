@@ -1,6 +1,8 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import type { PluginManifest } from '@/types/plugin-manifest';
+import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
 
 export default class HttpApiPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
@@ -50,94 +52,11 @@ export default class HttpApiPlugin extends BasePlugin {
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
   private eventCallbacks: Set<(data: any) => void> = new Set();
   private pollingIntervals: Map<string, number> = new Map();
+  private config: any = {};
 
   constructor() {
     super();
   }
-  
-  // Plugin manifest
-  manifest: PluginManifest = {
-    id: this.id,
-    name: this.name,
-    version: this.version,
-    type: this.type,
-    category: this.category,
-    entry: './index.js',
-    description: 'Fetches data from HTTP APIs for visualization components',
-    author: 'Visualization Platform Team',
-    capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
-    configSchema: {
-      type: 'object',
-      properties: {
-        endpoints: {
-          type: 'object',
-          description: 'API endpoints configuration',
-          additionalProperties: { type: 'string' }
-        },
-        cacheTTL: {
-          type: 'number',
-          description: 'Cache time-to-live in milliseconds',
-          default: 30000
-        },
-        authentication: {
-          type: 'object',
-          properties: {
-            type: { 
-              type: 'string', 
-              enum: ['bearer', 'basic', 'apiKey', 'none'],
-              default: 'none'
-            },
-            token: { type: 'string' },
-            username: { type: 'string' },
-            password: { type: 'string' },
-            apiKey: { type: 'string' },
-            header: { type: 'string', default: 'X-API-Key' }
-          }
-        },
-        headers: {
-          type: 'object',
-          additionalProperties: { type: 'string' },
-          default: {
-            'Content-Type': 'application/json'
-          }
-        },
-        retry: {
-          type: 'object',
-          properties: {
-            attempts: { type: 'number', default: 3 },
-            delay: { type: 'number', default: 1000 }
-          },
-          default: {
-            attempts: 3,
-            delay: 1000
-          }
-        },
-        polling: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: false },
-            interval: { type: 'number', default: 5000 }
-          }
-        }
-      },
-      required: ['endpoints']
-    },
-    defaultConfig: {
-      endpoints: {},
-      cacheTTL: 30000,
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      retry: {
-        attempts: 3,
-        delay: 1000
-      },
-      polling: {
-        enabled: false,
-        interval: 5000
-      }
-    }
-  };
 
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
@@ -183,7 +102,7 @@ export default class HttpApiPlugin extends BasePlugin {
     const cacheKey = this.getCacheKey(endpointKey, query);
     const cached = this.cache.get(cacheKey);
     
-    if (cached && Date.now() - cached.timestamp < this.config.cacheTTL) {
+    if (cached && Date.now() - cached.timestamp < this.getConfig().cacheTTL) {
       return {
         data: cached.data,
         metadata: {
@@ -224,7 +143,7 @@ export default class HttpApiPlugin extends BasePlugin {
         }
       };
     } catch (error) {
-      this.context?.logger.error(`Failed to fetch data from ${endpointUrl}:`, error);
+      console.error(`Failed to fetch data from ${endpointUrl}:`, error);
       
       return {
         data: [],
@@ -267,7 +186,7 @@ export default class HttpApiPlugin extends BasePlugin {
         return this.inferSchema(sampleData.data);
       }
     } catch (error) {
-      this.context?.logger.warn('Failed to infer schema from sample data:', error);
+      console.warn('Failed to infer schema from sample data:', error);
     }
     
     // Return empty schema if inference fails
@@ -309,15 +228,15 @@ export default class HttpApiPlugin extends BasePlugin {
     this.cache.clear();
     this.eventCallbacks.clear();
     this.stopAllPolling();
-    this.context?.logger.info('HttpApiPlugin terminated');
+    console.log('HttpApiPlugin terminated');
   }
 
   getConfig(): any {
-    return this.config;
+    return this.currentConfig;
   }
 
   setConfig(config: any): void {
-    this.config = { ...this.config, ...config };
+    this.currentConfig = { ...this.currentConfig, ...config };
     
     // Update endpoints if provided
     if (config.endpoints) {
@@ -384,7 +303,7 @@ export default class HttpApiPlugin extends BasePlugin {
 
   // Start polling for all endpoints
   private startPolling(): void {
-    if (!this.config.polling?.enabled) return;
+    if (!this.getConfig().polling?.enabled) return;
     
     for (const [endpointKey, endpointUrl] of this.endpoints.entries()) {
       this.startEndpointPolling(endpointKey, endpointUrl);
@@ -404,9 +323,9 @@ export default class HttpApiPlugin extends BasePlugin {
           this.notifySubscribers(response.data);
         }
       } catch (error) {
-        this.context?.logger.error(`Polling error for endpoint ${endpointKey}:`, error);
+        console.error(`Polling error for endpoint ${endpointKey}:`, error);
       }
-    }, this.config.polling.interval);
+    }, this.getConfig().polling.interval);
     
     this.pollingIntervals.set(endpointKey, interval as unknown as number);
   }
@@ -453,12 +372,12 @@ export default class HttpApiPlugin extends BasePlugin {
 
   private buildHeaders(): HeadersInit {
     const headers: Record<string, string> = {
-      ...this.config.headers
+      ...this.getConfig().headers
     };
     
     // Add authentication headers
-    if (this.config.authentication) {
-      const auth = this.config.authentication;
+    if (this.getConfig().authentication) {
+      const auth = this.getConfig().authentication;
       
       switch (auth.type) {
         case 'bearer':
@@ -494,8 +413,8 @@ export default class HttpApiPlugin extends BasePlugin {
     }
     
     let lastError: Error | null = null;
-    const maxAttempts = this.config.retry?.attempts || 3;
-    const delay = this.config.retry?.delay || 1000;
+    const maxAttempts = this.getConfig().retry?.attempts || 3;
+    const delay = this.getConfig().retry?.delay || 1000;
     
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -515,7 +434,7 @@ export default class HttpApiPlugin extends BasePlugin {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       } catch (error) {
         lastError = error as Error;
-        this.context?.logger.warn(`Request attempt ${attempt}/${maxAttempts} failed:`, error);
+        console.warn(`Request attempt ${attempt}/${maxAttempts} failed:`, error);
         
         // If this is the last attempt, rethrow the error
         if (attempt === maxAttempts) {
@@ -540,7 +459,7 @@ export default class HttpApiPlugin extends BasePlugin {
       try {
         callback(data);
       } catch (error) {
-        this.context?.logger.error('Error in data update callback:', error);
+        console.error('Error in data update callback:', error);
       }
     }
   }
@@ -607,7 +526,7 @@ export default class HttpApiPlugin extends BasePlugin {
       case 'select':
         return this.selectFields(data, transformation.config);
       default:
-        this.context?.logger.warn(`Unknown transformation type: ${transformation.type}`);
+        console.warn(`Unknown transformation type: ${transformation.type}`);
         return data;
     }
   }

@@ -1,6 +1,8 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import type { PluginManifest } from '@/types/plugin-manifest';
+import type { ValidationResult } from '@/types/data-protocol';
 
 // Import Cesium types
 import type * as Cesium from 'cesium';
@@ -40,107 +42,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   private viewer: Cesium.Viewer | null = null;
   private cesium: typeof Cesium | null = null;
   private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
+  private config: any = {};
 
   constructor() {
     super();
   }
-  
-  
-  // Plugin manifest
-  manifest: PluginManifest = {
-    id: this.id,
-    name: this.name,
-    version: this.version,
-    type: 'map' as PluginType,
-    category: this.category,
-    entry: './index.js',
-    description: 'Advanced GIS and 3D mapping visualization with CesiumJS',
-    author: 'Visualization Platform Team',
-    capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive'],
-    platformVersion: '1.0.0',
-    configSchema: {
-      type: 'object',
-      properties: {
-        accessToken: {
-          type: 'string',
-          description: 'Cesium Ion access token for terrain and imagery'
-        },
-        initialView: {
-          type: 'object',
-          properties: {
-            longitude: { 'type': 'number', 'default': -75.59777 },
-            latitude: { 'type': 'number', 'default': 40.03883 },
-            height: { 'type': 'number', 'default': 100000 }
-          }
-        },
-        terrain: {
-          type: 'object',
-          properties: {
-            provider: {
-              type: 'string',
-              enum: ['cesium-world-terrain', 'ellipsoid', 'none'],
-              default: 'cesium-world-terrain'
-            }
-          }
-        },
-        controls: {
-          type: 'object',
-          properties: {
-            animation: { 'type': 'boolean', 'default': false },
-            timeline: { 'type': 'boolean', 'default': false },
-            geocoder: { 'type': 'boolean', 'default': true },
-            homeButton: { 'type': 'boolean', 'default': true },
-            sceneModePicker: { 'type': 'boolean', 'default': true },
-            baseLayerPicker: { 'type': 'boolean', 'default': true },
-            fullscreenButton: { 'type': 'boolean', 'default': true }
-          }
-        },
-        entities: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id: { 'type': 'string' },
-              type: {
-                type: 'string',
-                enum: ['point', 'polyline', 'polygon', 'model']
-              },
-              position: {
-                type: 'object',
-                properties: {
-                  longitude: { 'type': 'number' },
-                  latitude: { 'type': 'number' },
-                  height: { 'type': 'number', 'default': 0 }
-                }
-              },
-              properties: { 'type': 'object' }
-            }
-          }
-        }
-      }
-    },
-    defaultConfig: {
-      accessToken: '',
-      initialView: {
-        longitude: -75.59777,
-        latitude: 40.03883,
-        height: 100000
-      },
-      terrain: {
-        provider: 'cesium-world-terrain'
-      },
-      controls: {
-        animation: false,
-        timeline: false,
-        geocoder: true,
-        homeButton: true,
-        sceneModePicker: true,
-        baseLayerPicker: true,
-        fullscreenButton: true
-      },
-      entities: []
-    }
-  };
 
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);

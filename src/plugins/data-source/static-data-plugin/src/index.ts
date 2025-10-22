@@ -1,6 +1,8 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import type { PluginManifest } from '@/types/plugin-manifest';
+import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
 
 export default class StaticDataPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
@@ -25,36 +27,11 @@ export default class StaticDataPlugin extends BasePlugin {
   
   // Plugin state
   private data: any = {};
+  private config: any = {};
 
   constructor() {
     super();
   }
-  
-  // Plugin manifest
-  manifest: PluginManifest = {
-    id: this.id,
-    name: this.name,
-    version: this.version,
-    type: this.type,
-    category: this.category,
-    entry: './index.js',
-    description: 'Provides static data for visualization components',
-    author: 'Visualization Platform Team',
-    capabilities: ['fetch-data', 'transform-data'],
-    configSchema: {
-      type: 'object',
-      properties: {
-        data: {
-          type: 'object',
-          description: 'Static data to be served by this plugin'
-        }
-      },
-      required: ['data']
-    },
-    defaultConfig: {
-      data: {}
-    }
-  };
 
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);

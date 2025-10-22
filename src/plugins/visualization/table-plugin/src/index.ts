@@ -1,6 +1,7 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import type { ValidationResult } from '@/types/data-protocol';
 import { h, createApp } from 'vue';
 import { NDataTable, NButton, NInput, NSpace } from 'naive-ui';
 
@@ -63,6 +64,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   private tableElement: HTMLTableElement | null = null;
   private data: any[] = [];
   private columns: string[] = [];
+  private config: any = {};
 
   constructor() {
     super();
@@ -74,9 +76,9 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     this.setConfig(config || {});
     
     // Extract columns from data if not provided
-    if (this.config.data && Array.isArray(this.config.data) && this.config.data.length > 0 && 
-        (!this.config.columns || this.config.columns.length === 0)) {
-      this.config.columns = this.inferColumnsFromData(this.config.data);
+    if (this.getConfig().data && Array.isArray(this.getConfig().data) && this.getConfig().data.length > 0 && 
+        (!this.getConfig().columns || this.getConfig().columns.length === 0)) {
+      this.setConfig({ ...this.getConfig(), columns: this.inferColumnsFromData(this.getConfig().data) });
     }
     
     console.log(`[${this.metadata.id}] TablePlugin initialized`);
@@ -242,7 +244,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
     
-    this.config.columns.forEach((column: any) => {
+    this.getConfig().columns.forEach((column: any) => {
       const th = document.createElement('th');
       th.textContent = column.title || column.key;
       th.style.padding = '8px 12px';
@@ -272,10 +274,10 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     tbody.innerHTML = '';
     
     // Add data rows
-    this.config.data.forEach((rowData: any) => {
+    this.getConfig().data.forEach((rowData: any) => {
       const row = document.createElement('tr');
       
-      this.config.columns.forEach((column: any) => {
+      this.getConfig().columns.forEach((column: any) => {
         const cell = document.createElement('td');
         cell.style.padding = '8px 12px';
         cell.style.borderBottom = '1px solid #eee';
@@ -343,7 +345,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     // Add sort handler to header cells
     const headers = this.tableElement.querySelectorAll('th');
     headers.forEach((header, index) => {
-      const column = this.config.columns[index];
+      const column = this.getConfig().columns[index];
       if (column?.sortable) {
         header.style.cursor = 'pointer';
         header.addEventListener('click', () => this.handleSort(column.key));
@@ -352,18 +354,18 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
   
   private handleSort(columnKey: string): void {
-    if (!this.config.data || this.config.data.length === 0) return;
+    if (!this.getConfig().data || this.getConfig().data.length === 0) return;
     
     // Toggle sort order if clicking the same column
-    const isSameColumn = this.config.sortField === columnKey;
-    const sortOrder = isSameColumn && this.config.sortOrder === 'asc' ? 'desc' : 'asc';
+    const isSameColumn = this.getConfig().sortField === columnKey;
+    const sortOrder = isSameColumn && this.getConfig().sortOrder === 'asc' ? 'desc' : 'asc';
     
     // Update sort configuration
-    this.config.sortField = columnKey;
-    this.config.sortOrder = sortOrder;
+    this.getConfig().sortField = columnKey;
+    this.getConfig().sortOrder = sortOrder;
     
     // Sort the data
-    this.config.data.sort((a: any, b: any) => {
+    this.getConfig().data.sort((a: any, b: any) => {
       const aValue = a[columnKey];
       const bValue = b[columnKey];
       
@@ -388,16 +390,16 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     
     const headers = this.tableElement.querySelectorAll('th');
     headers.forEach((header, index) => {
-      const column = this.config.columns[index];
+      const column = this.getConfig().columns[index];
       if (!column) return;
       
       // Clear previous indicators
       header.textContent = header.textContent?.replace(/ [▼▲]$/, '') || '';
       
       // Add new indicator if this is the sorted column
-      if (column.key === this.config.sortField) {
+      if (column.key === this.getConfig().sortField) {
         const indicator = document.createElement('span');
-        indicator.textContent = this.config.sortOrder === 'asc' ? ' ▲' : ' ▼';
+        indicator.textContent = this.getConfig().sortOrder === 'asc' ? ' ▲' : ' ▼';
         header.appendChild(indicator);
       }
     });
@@ -510,7 +512,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       return;
     }
     
-    const filteredData = this.config.data.filter((row: any) => {
+    const filteredData = this.getConfig().data.filter((row: any) => {
       return Object.values(row).some(value => {
         if (value === null || value === undefined) return false;
         return String(value).toLowerCase().includes(searchTerm.toLowerCase());
@@ -528,7 +530,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   private handleRowSelect(row: any, rowIndex: number): void {
-    if (!this.config.selection.enabled) return;
+    if (!this.getConfig().selection.enabled) return;
     
     // Clear previous selections
     const rows = this.tableElement?.querySelectorAll('tbody tr');
@@ -606,7 +608,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
 
   // Public methods for table interaction
   public getTableData(): any[] {
-    return this.config.data;
+    return this.getConfig().data;
   }
 
   public getSelectedRows(): any[] {
@@ -615,18 +617,18 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     const selectedRows = this.tableElement.querySelectorAll('tr.selected');
     return Array.from(selectedRows).map(row => {
       const rowIndex = Array.from(row.parentNode?.children || []).indexOf(row);
-      return this.config.data[rowIndex];
+      return this.getConfig().data[rowIndex];
     });
   }
 
   public exportToCSV(filename: string = 'data.csv'): void {
-    if (this.config.data.length === 0) return;
+    if (this.getConfig().data.length === 0) return;
     
-    const headers = this.config.columns.map(col => col.title);
+    const headers = this.getConfig().columns.map(col => col.title);
     const csvContent = [
       headers.join(','),
-      ...this.config.data.map(row =>
-        this.config.columns.map(col => {
+      ...this.getConfig().data.map(row =>
+        this.getConfig().columns.map(col => {
           let value = row[col.key] ?? '';
           // Escape quotes and wrap in quotes if contains commas
           if (String(value).includes(',')) {
