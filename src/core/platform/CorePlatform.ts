@@ -2,6 +2,9 @@ import { eventBus } from '@/core/event-bus';
 import { pluginLoader } from '@/core/plugin-system';
 import { usePluginStore } from '@/stores/plugin';
 import { hotReloader } from '@/core/hot-reload/HotReloader';
+import { DataTransformer } from '@/core/data/transformer';
+import { registerBuiltInTransformations } from '@/core/data/transformations';
+import { pluginCommunicator } from '@/core/plugin-system/communication';
 
 export interface CorePlatformConfig {
   enableHotReload?: boolean;
@@ -35,6 +38,12 @@ export class CorePlatform {
     try {
       console.log('🚀 Initializing Core Platform...');
 
+      // Initialize data transformation system
+      await this.initializeDataTransformation();
+
+      // Initialize plugin communication system
+      await this.initializePluginCommunication();
+
       // Initialize plugin system
       await this.initializePluginSystem();
 
@@ -65,6 +74,32 @@ export class CorePlatform {
       console.error('❌ Failed to initialize Core Platform:', error);
       return false;
     }
+  }
+
+  /**
+   * Initialize data transformation system
+   */
+  private async initializeDataTransformation(): Promise<void> {
+    console.log('🔄 Initializing data transformation system...');
+
+    // Register built-in transformations
+    registerBuiltInTransformations();
+
+    console.log('✅ Data transformation system initialized');
+  }
+
+  /**
+   * Initialize plugin communication system
+   */
+  private async initializePluginCommunication(): Promise<void> {
+    console.log('📡 Initializing plugin communication system...');
+
+    // Plugin communicator is a singleton, so it's already initialized
+    // Just verify it's working
+    const pendingCount = pluginCommunicator.getPendingRequestsCount();
+    console.log(`📊 Plugin communicator ready (${pendingCount} pending requests)`);
+
+    console.log('✅ Plugin communication system initialized');
   }
 
   /**

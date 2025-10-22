@@ -1,0 +1,227 @@
+/**
+ * Plugin Communication Protocol
+ * 
+ * This module defines standard communication patterns between plugins
+ * and provides utilities for message passing and coordination.
+ */
+
+import { eventBus } from '../event-bus';
+import { PluginEvent } from '../event-bus/typed-events';
+
+export interface PluginMessage {
+  type: 'request' | 'response' | 'event' | 'broadcast';
+  source: string;
+  target?: string;
+  payload: any;
+  timestamp: number;
+  correlationId?: string;
+  priority?: 'low' | 'normal' | 'high' | 'critical';
+  ttl?: number; // Time to live in milliseconds
+}
+
+export interface PluginRequest extends PluginMessage {
+  type: 'request';
+  target: string;
+  method: string;
+  parameters?: any[];
+  timeout?: number;
+}
+
+export interface PluginResponse extends PluginMessage {
+  type: 'response';
+  target: string;
+  success: boolean;
+  result?: any;
+  error?: string;
+}
+
+export interface PluginBroadcast extends PluginMessage {
+  type: 'broadcast';
+  topic: string;
+  scope?: 'page' | 'dashboard' | 'global';
+}
+
+export class PluginCommunicator {
+  private static instance: PluginCommunicator;
+  private pendingRequests: Map<string, {
+    resolve: (value: any) => void;
+    reject: (reason: any) => void;
+    timeout: NodeJS.Timeout;
+  }> = new Map();
+  
+  private constructor() {
+    // Listen for responses
+    eventBus.on('plugin:response', this.handleResponse.bind(this));
+  }
+  
+  static getInstance(): PluginCommunicator {
+    if (!this.instance) {
+      this.instance = new PluginCommunicator();
+    }
+    return this.instance;
+  }
+  
+  /**
+   * Send a request to another plugin
+   */
+  async request<T = any>(
+    targetPluginId: string,
+    method: string,
+    parameters?: any[],
+    options?: {
+      timeout?: number;
+      priority?: 'low' | 'normal' | 'high' | 'critical';
+    }
+  ): Promise<T> {
+    const correlationId = this.generateCorrelationId();
+    const timeout = options?.timeout || 5000;
+    
+    return new Promise((resolve, reject) => {
+      // Set up timeout
+      const timeoutHandle = setTimeout(() => {
+        this.pendingRequests.delete(correlationId);
+        reject(new Error(`Request to ${targetPluginId}.${method} timed out after ${timeout}ms`));
+      }, timeout);
+      
+      // Store pending request
+      this.pendingRequests.set(correlationId, {
+        resolve,
+        reject,
+        timeout: timeoutHandle
+      });
+      
+      // Send request
+      const request: PluginRequest = {
+        type: 'request',
+        source: 'system',
+        target: targetPluginId,
+        payload: { method, parameters },
+        timestamp: Date.now(),
+        correlationId,
+        priority: options?.priority || 'normal',
+        ttl: timeout
+      };
+      
+      eventBus.emit('plugin:request', request);
+    });
+  }
+  
+  /**
+   * Send a response back to the requesting plugin
+   */
+  respond(
+    correlationId: string,
+    success: boolean,
+    result?: any,
+    error?: string
+  ): void {
+    const response: PluginResponse = {
+      type: 'response',
+      source: 'system',
+      target: 'requesting-plugin',
+      payload: { result, error },
+      timestamp: Date.now(),
+      correlationId,
+      success
+    };
+    
+    eventBus.emit('plugin:response', response);
+  }
+  
+  /**
+   * Broadcast a message to multiple plugins
+   */
+  broadcast(
+    topic: string,
+    payload: any,
+    options?: {
+      scope?: 'page' | 'dashboard' | 'global';
+      priority?: 'low' | 'normal' | 'high' | 'critical';
+      ttl?: number;
+    }
+  ): void {
+    const broadcast: PluginBroadcast = {
+      type: 'broadcast',
+      source: 'system',
+      payload,
+      timestamp: Date.now(),
+      topic,
+      scope: options?.scope || 'global',
+      priority: options?.priority || 'normal',
+      ttl: options?.ttl || 60000 // 1 minute default
+    };
+    
+    eventBus.emit('plugin:broadcast', broadcast);
+  }
+  
+  /**
+   * Subscribe to broadcast messages
+   */
+  subscribe(
+    topic: string,
+    callback: (payload: any, message: PluginBroadcast) => void,
+    options?: {
+      scope?: 'page' | 'dashboard' | 'global';
+    }
+  ): () => void {
+    const handler = (message: PluginBroadcast) => {
+      if (message.topic === topic) {
+        if (!options?.scope || message.scope === options.scope || message.scope === 'global') {
+          callback(message.payload, message);
+        }
+      }
+    };
+    
+    eventBus.on('plugin:broadcast', handler);
+    
+    // Return unsubscribe function
+    return () => {
+      eventBus.off('plugin:broadcast', handler);
+    };
+  }
+  
+  /**
+   * Handle incoming responses
+   */
+  private handleResponse(response: PluginResponse): void {
+    const pending = this.pendingRequests.get(response.correlationId);
+    if (pending) {
+      clearTimeout(pending.timeout);
+      this.pendingRequests.delete(response.correlationId);
+      
+      if (response.success) {
+        pending.resolve(response.result);
+      } else {
+        pending.reject(new Error(response.error || 'Unknown error'));
+      }
+    }
+  }
+  
+  /**
+   * Generate unique correlation ID
+   */
+  private generateCorrelationId(): string {
+    return `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+  
+  /**
+   * Get pending requests count
+   */
+  getPendingRequestsCount(): number {
+    return this.pendingRequests.size;
+  }
+  
+  /**
+   * Clear all pending requests
+   */
+  clearPendingRequests(): void {
+    this.pendingRequests.forEach(({ timeout, reject }) => {
+      clearTimeout(timeout);
+      reject(new Error('Request cancelled'));
+    });
+    this.pendingRequests.clear();
+  }
+}
+
+// Export singleton instance
+export const pluginCommunicator = PluginCommunicator.getInstance();
