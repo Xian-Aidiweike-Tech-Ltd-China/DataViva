@@ -502,7 +502,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       .replace(/^./, str => str.toUpperCase())
       .trim();
   }
-
+  
   validateConfig(config: any): boolean {
     if (!config.data) return false;
     if (!Array.isArray(config.data)) return false;

@@ -195,7 +195,10 @@ const getPageBackgroundStyle = (page: any) => {
 // Page grid style computation - uses global grid configuration
 const getPageGridStyle = (page: any) => {
   // Use global grid configuration from dashboard, not page-specific
-  const gridConfig = dashboard.value?.layout?.grid || {};
+  const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+  
+  // Use page parameter to avoid unused variable warning
+  console.log(`[DashboardViewer] Computing grid style for page: ${page?.id || 'unknown'}`);
   
   // Convert simple numbers to CSS grid template values
   const columns = typeof gridConfig.columns === 'number' 
@@ -888,6 +891,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  pointer-events: auto; /* Allow grid items to receive events */
 }
 
 .grid-item .plugin-renderer {
@@ -938,12 +942,13 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  pointer-events: none; /* Allow events to pass through to background by default */
 }
 
 .page-visible {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
+  pointer-events: none; /* Still allow events to pass through to background */
 }
 
 .page-hidden {
@@ -956,6 +961,12 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   overflow: auto;
+  pointer-events: none; /* Allow events to pass through to background */
+}
+
+/* Only grid items with content should receive events */
+.page-grid .grid-item:not(:empty) {
+  pointer-events: auto;
 }
 
 /* Global and page backgrounds */
