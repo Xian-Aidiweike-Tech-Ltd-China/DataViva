@@ -289,7 +289,10 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 0; /* Ensure no minimum height override */
+  min-width: 0; /* Ensure no minimum width override */
   overflow: hidden; /* Prevent content from overflowing */
+  box-sizing: border-box; /* Include padding and border in sizing */
+  flex: 1; /* Take all available space in flex container */
 }
 
 /* Ensure chart containers have explicit height */

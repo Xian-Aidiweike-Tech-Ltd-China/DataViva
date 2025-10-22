@@ -155,7 +155,8 @@ const handlePluginEvent = (pluginId: string, event: any) => {
 <style scoped>
 .grid-layout {
   width: 100%;
-  min-height: 100%;
+  height: 100vh; /* Use viewport height to ensure proper sizing */
+  min-height: 100vh; /* Fallback for older browsers */
   box-sizing: border-box;
   position: relative;
   pointer-events: none; /* Allow events to pass through to background plugin */
@@ -171,8 +172,12 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   z-index: 10; /* Ensure items appear above background */
   pointer-events: auto; /* Allow plugins to receive events */
   height: 100%; /* Ensure full height of grid cell */
+  width: 100%; /* Ensure full width of grid cell */
+  min-height: 200px; /* Ensure minimum height for content */
+  min-width: 200px; /* Ensure minimum width for content */
   display: flex; /* Make grid item a flex container */
   flex-direction: column; /* Arrange children vertically */
+  box-sizing: border-box; /* Include padding and border in sizing */
 }
 
 .grid-item:hover {

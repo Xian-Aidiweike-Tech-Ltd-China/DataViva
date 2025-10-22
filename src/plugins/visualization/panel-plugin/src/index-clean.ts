@@ -307,11 +307,16 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         childContainer.className = 'child-plugin-container';
         childContainer.style.cssText = `
           width: 100%;
-          height: 200px;
+          height: 100%;
+          min-width: 200px;
+          min-height: 200px;
           margin-bottom: 16px;
           border: 1px solid #e0e0e0;
           border-radius: 4px;
           overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-sizing: border-box;
         `;
 
         // Load and instantiate child plugin
