@@ -54,7 +54,37 @@ export default class TablePlugin extends BaseVisualizationPlugin {
             compact: { type: 'boolean', default: false },
             maxHeight: { type: 'number' }
           }
-        }
+        },
+        scrolling: {
+          type: 'object',
+          properties: {
+            enabled: { type: 'boolean', default: true },
+            maxHeight: { type: 'number' },
+            maxWidth: { type: 'number' },
+            stickyHeader: { type: 'boolean', default: true },
+            showScrollbars: { type: 'boolean', default: true }
+          }
+        },
+        headerStyle: {
+          type: 'object',
+          properties: {
+            color: { type: 'string' },
+            backgroundColor: { type: 'string' }
+          }
+        },
+        rowStyle: {
+          type: 'object',
+          properties: {
+            color: { type: 'string' }
+          }
+        },
+               borderColor: { type: 'string' },
+               backgroundColor: { type: 'string' },
+               hoverBackgroundColor: { type: 'string' },
+               stripedBackgroundColor: { type: 'string' },
+               scrollbarTrackColor: { type: 'string' },
+               scrollbarThumbColor: { type: 'string' },
+               scrollbarThumbHoverColor: { type: 'string' }
       },
       required: ['data']
     }
@@ -148,20 +178,35 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         render() {
           const currentConfig = pluginInstance.getConfig();
           
-          // Apply custom CSS variables for styling
+          // Apply custom CSS variables for styling from JSON configuration
           const customStyle = {
             width: '100%',
             height: '100%',
-            '--table-header-color': currentConfig.headerStyle?.color || 'rgba(255, 255, 255, 0.9)',
-            '--table-header-bg': currentConfig.headerStyle?.backgroundColor || 'rgba(45, 55, 72, 0.8)',
-            '--table-row-color': currentConfig.rowStyle?.color || 'rgba(255, 255, 255, 0.9)',
-            '--table-border-color': 'rgba(255, 255, 255, 0.2)',
-            '--table-body-bg': 'transparent'
+            '--table-header-color': currentConfig.headerStyle?.color || 'inherit',
+            '--table-header-bg': currentConfig.headerStyle?.backgroundColor || 'inherit',
+            '--table-row-color': currentConfig.rowStyle?.color || 'inherit',
+            '--table-border-color': currentConfig.borderColor || 'inherit',
+            '--table-body-bg': currentConfig.backgroundColor || 'transparent',
+            '--table-hover-bg': currentConfig.hoverBackgroundColor || 'inherit',
+            '--table-striped-bg': currentConfig.stripedBackgroundColor || 'inherit',
+            '--scrollbar-track-bg': currentConfig.scrollbarTrackColor || 'inherit',
+            '--scrollbar-thumb-bg': currentConfig.scrollbarThumbColor || 'inherit',
+            '--scrollbar-thumb-hover-bg': currentConfig.scrollbarThumbHoverColor || 'inherit'
+          };
+          
+          // Apply scrolling configuration
+          const scrollingConfig = currentConfig.scrolling || {};
+          const containerStyle = {
+            ...customStyle,
+            overflow: scrollingConfig.enabled !== false ? 'auto' : 'visible',
+            maxHeight: scrollingConfig.maxHeight || scrollingConfig.enabled !== false ? '100%' : 'none',
+            maxWidth: scrollingConfig.maxWidth || scrollingConfig.enabled !== false ? '100%' : 'none',
+            position: 'relative'
           };
           
           return h('div', {
             class: 'custom-table-container',
-            style: customStyle
+            style: containerStyle
           }, [
             h(NDataTable, {
               columns: this.tableColumns,
@@ -185,17 +230,53 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       const naive = await import('naive-ui');
       this.app.use(naive.default);
 
-      // Add custom CSS for table styling
+      // Add custom CSS for table styling - only add base styles, not hardcoded colors
       const styleElement = document.createElement('style');
       styleElement.textContent = `
         .custom-table-container {
-          --table-header-color: rgba(255, 255, 255, 0.9);
-          --table-header-bg: rgba(45, 55, 72, 0.8);
-          --table-row-color: rgba(255, 255, 255, 0.9);
-          --table-border-color: rgba(255, 255, 255, 0.2);
-          --table-body-bg: transparent;
+          /* Enable scrolling */
+          overflow: auto;
+          max-height: 100%;
+          max-width: 100%;
         }
         
+        .custom-table-container .n-data-table {
+          min-width: 100%;
+        }
+        
+        /* Custom scrollbar styling - configurable via CSS variables */
+        .custom-table-container::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        
+        .custom-table-container::-webkit-scrollbar-track {
+          background: var(--scrollbar-track-bg);
+          border-radius: 4px;
+        }
+        
+        .custom-table-container::-webkit-scrollbar-thumb {
+          background: var(--scrollbar-thumb-bg);
+          border-radius: 4px;
+        }
+        
+        .custom-table-container::-webkit-scrollbar-thumb:hover {
+          background: var(--scrollbar-thumb-hover-bg);
+        }
+        
+        /* Ensure table doesn't break out of container */
+        .custom-table-container .n-data-table {
+          overflow: visible;
+        }
+        
+        /* Sticky header when scrolling */
+        .custom-table-container .n-data-table-thead {
+          position: sticky;
+          top: 0;
+          z-index: 10;
+        }
+        
+        /* Dynamic styling using CSS variables from JSON config */
         .custom-table-container .n-data-table {
           background: var(--table-body-bg) !important;
         }
@@ -234,11 +315,11 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         }
         
         .custom-table-container .n-data-table-tbody .n-data-table-tr:nth-child(even) {
-          background-color: rgba(255, 255, 255, 0.05) !important;
+          background-color: var(--table-striped-bg) !important;
         }
         
         .custom-table-container .n-data-table-tbody .n-data-table-tr:hover {
-          background-color: rgba(255, 255, 255, 0.1) !important;
+          background-color: var(--table-hover-bg) !important;
         }
         
         /* Override any Naive UI default backgrounds */

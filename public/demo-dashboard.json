@@ -547,7 +547,13 @@
                   },
                   "rowStyle": {
                     "color": "rgba(255, 255, 255, 0.9)"
-                  }
+                  },
+                  "backgroundColor": "transparent",
+                  "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+                  "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+                  "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+                  "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+                  "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)"
                 }
               }
             ]
@@ -654,7 +660,13 @@
                   },
                   "rowStyle": {
                     "color": "rgba(255, 255, 255, 0.9)"
-                  }
+                  },
+                  "backgroundColor": "transparent",
+                  "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+                  "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+                  "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+                  "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+                  "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)"
                 }
               }
             ]
@@ -1200,7 +1212,13 @@
                   },
                   "rowStyle": {
                     "color": "rgba(255, 255, 255, 0.9)"
-                  }
+                  },
+                  "backgroundColor": "transparent",
+                  "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+                  "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+                  "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+                  "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+                  "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)"
                 }
               }
             ]
