@@ -201,29 +201,6 @@ const initViewer = () => {
           console.log('[CesiumMap] Target position:', bellTowerPosition);
           console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
           
-          // Add a simple test marker to verify coordinates
-          viewer.value.entities.add({
-            id: 'test-bell-tower',
-            position: Cesium.Cartesian3.fromDegrees(108.942633, 34.261083, 0),
-            point: {
-              pixelSize: 20,
-              color: Cesium.Color.YELLOW,
-              outlineColor: Cesium.Color.BLACK,
-              outlineWidth: 2,
-              heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
-            },
-            label: {
-              text: 'Xi\'an Bell Tower',
-              font: '14pt sans-serif',
-              pixelOffset: new Cesium.Cartesian2(0, -40),
-              fillColor: Cesium.Color.WHITE,
-              outlineColor: Cesium.Color.BLACK,
-              outlineWidth: 2,
-              style: Cesium.LabelStyle.FILL_AND_OUTLINE
-            }
-          });
-          
-          console.log('[CesiumMap] Added test marker at Bell Tower coordinates');
         } catch (error) {
           console.error('[CesiumMap] Error setting camera position:', error);
         }
@@ -398,35 +375,28 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   
   console.log(`[CesiumMap] Creating entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
   
-  // For Bell Tower marker, use exact WGS84 coordinates
-  if (entityConfig.id === 'bell-tower-marker') {
-    longitude = 108.942633;
-    latitude = 34.261083;
-    console.log(`[CesiumMap] BELL TOWER MARKER: Using exact WGS84 coordinates: ${longitude}, ${latitude}`);
-  } else {
-    // Apply coordinate transformation for other entities if needed
-    if (coordinateSystem === 'GCJ02') {
-      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
-      try {
-        const coordtransform = require('coordtransform');
-        const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-        longitude = wgs84Lng;
-        latitude = wgs84Lat;
-        console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
-      } catch (error) {
-        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-      }
-    } else if (coordinateSystem === 'BD09') {
-      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
-      try {
-        const coordtransform = require('coordtransform');
-        const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-        longitude = wgs84Lng;
-        latitude = wgs84Lat;
-        console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
-      } catch (error) {
-        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-      }
+  // Apply coordinate transformation for entities if needed
+  if (coordinateSystem === 'GCJ02') {
+    console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
+    try {
+      const coordtransform = require('coordtransform');
+      const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+      longitude = wgs84Lng;
+      latitude = wgs84Lat;
+      console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+    } catch (error) {
+      console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
+    }
+  } else if (coordinateSystem === 'BD09') {
+    console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
+    try {
+      const coordtransform = require('coordtransform');
+      const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+      longitude = wgs84Lng;
+      latitude = wgs84Lat;
+      console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+    } catch (error) {
+      console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
     }
   }
   

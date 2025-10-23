@@ -214,35 +214,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                 })()
               },
               entities: [
-                // Add a test marker at Xi'an Bell Tower coordinates (WGS84)
-                {
-                  id: 'bell-tower-marker',
-                  type: 'point',
-                  position: {
-                    longitude: 108.942633,
-                    latitude: 34.261083,
-                    height: 0,
-                    coordinateSystem: 'WGS84'
-                  },
-                  point: {
-                    pixelSize: 20,
-                    color: 'YELLOW',
-                    outlineColor: 'BLACK',
-                    outlineWidth: 2,
-                    heightReference: 'CLAMP_TO_GROUND'
-                  },
-                  label: {
-                    text: 'Xi\'an Bell Tower',
-                    font: '12pt sans-serif',
-                    fillColor: 'WHITE',
-                    outlineColor: 'BLACK',
-                    outlineWidth: 2,
-                    style: 'FILL_AND_OUTLINE',
-                    pixelOffset: { x: 0, y: -40 },
-                    horizontalOrigin: 'CENTER',
-                    verticalOrigin: 'BOTTOM'
-                  }
-                },
                 ...(mergedConfig.entities || [])
               ],
               ...mergedConfig.controls
@@ -665,10 +636,10 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     switch (entityConfig.type) {
       case 'point':
         entityOptions.point = {
-          pixelSize: 10,
-          color: Cesium.Color.YELLOW,
-          outlineColor: Cesium.Color.BLACK,
-          outlineWidth: 2
+          pixelSize: entityConfig.point?.pixelSize || 10,
+          color: entityConfig.point?.color ? (Cesium.Color as any)[entityConfig.point.color] : Cesium.Color.RED,
+          outlineColor: entityConfig.point?.outlineColor ? (Cesium.Color as any)[entityConfig.point.outlineColor] : Cesium.Color.WHITE,
+          outlineWidth: entityConfig.point?.outlineWidth || 2
         };
         break;
         
