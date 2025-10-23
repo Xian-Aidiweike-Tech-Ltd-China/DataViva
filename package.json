@@ -11,14 +11,17 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "validate-plugins": "tsx tools/plugin-validator.ts",
+    "validate-dashboard": "tsx tools/dashboard-validator.ts",
     "create-plugin": "tsx tools/create-plugin.ts",
-    "build:validate": "npm run validate-plugins && npm run build",
+    "build:validate": "npm run validate-plugins && npm run validate-dashboard && npm run build",
     "server": "NODE_ENV=development tsx server/index.ts",
     "server:dev": "NODE_ENV=development nodemon --watch 'server/**/*.ts' --exec 'tsx' server/index.ts",
     "dev:all": "concurrently \"yarn dev\" \"yarn server:dev\""
   },
   "dependencies": {
     "@types/express-rate-limit": "^6.0.2",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^2.1.1",
     "axios": "^1.5.0",
     "bcryptjs": "^2.4.3",
     "cesium": "^1.107.0",

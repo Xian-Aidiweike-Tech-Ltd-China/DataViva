@@ -103,8 +103,8 @@
         "latitude": 34.261083,
         "height": 1000,
         "heading": 0,
-        "pitch": -30,
-        "roll": 0,
+        "pitch": -45,
+        "range": 1500,
         "coordinateSystem": "WGS84"
       },
       "terrain": {

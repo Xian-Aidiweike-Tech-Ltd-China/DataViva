@@ -38,6 +38,27 @@ export const GIS_PLUGIN_SCHEMA = {
           enum: ["WGS84", "GCJ02", "BD09"],
           default: "GCJ02",
           description: "Coordinate system for initial view position (default: GCJ02 for China)"
+        },
+        heading: {
+          type: "number",
+          minimum: 0,
+          maximum: 360,
+          default: 0,
+          description: "Camera heading in degrees (0 = North)"
+        },
+        pitch: {
+          type: "number",
+          minimum: -90,
+          maximum: 90,
+          default: -45,
+          description: "Camera pitch in degrees (-45 = looking down at 45-degree angle)"
+        },
+        range: {
+          type: "number",
+          minimum: 100,
+          maximum: 10000,
+          default: 1500,
+          description: "Camera distance from target in meters"
         }
       },
       required: ["longitude", "latitude"]

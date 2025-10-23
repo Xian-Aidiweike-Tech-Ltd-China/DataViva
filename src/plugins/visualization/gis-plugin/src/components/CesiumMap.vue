@@ -43,6 +43,7 @@ const props = defineProps<{
         heading?: number;
         pitch?: number;
         roll?: number;
+        range?: number;
       };
       entities?: any[];
       terrain?: {
@@ -181,17 +182,23 @@ const initViewer = () => {
         }
         
         try {
-          // Use setView for reliable positioning - no lookAt with origin
-          viewer.value.camera.setView({
-            destination: destination,
-            orientation: {
-              heading: 0,
-              pitch: Cesium.Math.toRadians(-30), // Better viewing angle
-              roll: 0
-            }
-          });
+          // Use lookAt for precise camera positioning with heading, pitch, and range
+          const bellTowerPosition = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+          const heading = props.config?.options?.camera?.heading || 0;
+          const pitch = props.config?.options?.camera?.pitch || -45;
+          const range = props.config?.options?.camera?.range || 1500;
           
-          console.log('[CesiumMap] Camera position set immediately');
+          viewer.value.camera.lookAt(
+            bellTowerPosition, // Target position
+            new Cesium.HeadingPitchRange(
+              Cesium.Math.toRadians(heading),    // Heading from config
+              Cesium.Math.toRadians(pitch),      // Pitch from config
+              range                              // Range from config
+            )
+          );
+          
+          console.log('[CesiumMap] Camera positioned using lookAt');
+          console.log('[CesiumMap] Target position:', bellTowerPosition);
           console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
           
           // Add a simple test marker to verify coordinates
@@ -347,17 +354,23 @@ const initViewer = () => {
       }
       
       try {
-        // Use setView for reliable positioning - no lookAt with origin
-        viewer.value.camera.setView({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
-            roll: 0
-          }
-        });
+        // Use lookAt for precise final camera positioning
+        const bellTowerPosition = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+        const heading = props.config?.options?.camera?.heading || 0;
+        const pitch = props.config?.options?.camera?.pitch || -45;
+        const range = props.config?.options?.camera?.range || 1500;
         
-        console.log('[CesiumMap] Final camera position set to Bell Tower');
+        viewer.value.camera.lookAt(
+          bellTowerPosition, // Target position
+          new Cesium.HeadingPitchRange(
+            Cesium.Math.toRadians(heading),    // Heading from config
+            Cesium.Math.toRadians(pitch),      // Pitch from config
+            range                              // Range from config
+          )
+        );
+        
+        console.log('[CesiumMap] Final camera position set using lookAt');
+        console.log('[CesiumMap] Final target position:', bellTowerPosition);
         console.log('[CesiumMap] Final current camera position:', viewer.value.camera.position);
       } catch (error) {
         console.error('[CesiumMap] Final positioning - Error setting camera position:', error);

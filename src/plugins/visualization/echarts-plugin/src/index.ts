@@ -69,11 +69,11 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     if (!this.echarts) {
       throw new Error('ECharts not initialized');
     }
-
+    
     if (!(container instanceof HTMLElement)) {
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
-
+    
     this.container = container;
     this.setConfig({ ...this.getConfig(), ...config });
     
@@ -81,7 +81,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     if (data) {
       this.setData(data);
     }
-
+    
     // Set container dimensions
     container.style.width = '100%';
     container.style.height = '100%';
@@ -89,13 +89,13 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     container.style.minWidth = '200px';
 
     try {
-      const mergedConfig = this.getConfig();
-      
+        const mergedConfig = this.getConfig();
+        
       // Calculate optimal dimensions
       const dimensions = calculateOptimalDimensions(container);
       
       this.chart = this.echarts.init(
-        container,
+          container,
         mergedConfig?.theme || this.config.theme,
         {
           renderer: mergedConfig?.renderer || this.config.renderer,
@@ -116,7 +116,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       // Set up resize handler if responsive
       if (config?.responsive !== false && this.config.responsive) {
-        this.setupResizeHandler();
+      this.setupResizeHandler();
       }
       
       this.isRendered = true;
@@ -129,13 +129,13 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
 
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
-
+    
     this.setConfig({ ...this.getConfig(), ...config });
     
     if (data) {
       this.setData(data);
     }
-
+    
     try {
       if (config?.options) {
         const notMerge = config.notMerge !== undefined ? config.notMerge : true;
@@ -164,10 +164,10 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
 
   resize(): void {
     if (this.chart && this.container) {
-      const width = this.container.offsetWidth;
-      const height = this.container.offsetHeight;
-      console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
-      this.chart.resize({ width, height });
+        const width = this.container.offsetWidth;
+        const height = this.container.offsetHeight;
+          console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
+                this.chart.resize({ width, height });
     }
   }
 
@@ -176,12 +176,12 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       this.chart.dispose();
       this.chart = null;
     }
-
+    
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
     }
-
+    
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
@@ -239,7 +239,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(this.resizeHandler);
       if (this.container) {
-        this.resizeObserver.observe(this.container);
+      this.resizeObserver.observe(this.container);
       }
     }
   }
