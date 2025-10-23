@@ -1,11 +1,13 @@
 /**
  * Coordinate System Transformation Utilities
  * 
- * Supports transformations between:
+ * Uses the coordtransform package for accurate coordinate transformations between:
  * - WGS84: World Geodetic System 1984 (GPS coordinates)
  * - GCJ-02: Mars coordinate system (used in China)
  * - BD-09: Baidu coordinate system (used by Baidu Maps)
  */
+
+import * as coordtransform from 'coordtransform';
 
 export interface Coordinate {
   longitude: number;
@@ -26,8 +28,6 @@ export interface TransformOptions {
 
 export class CoordinateTransformer {
   private static readonly EARTH_RADIUS = 6378137.0; // Earth radius in meters
-  private static readonly EE = 0.00669342162296594323; // Eccentricity squared
-  private static readonly A = 6378245.0; // Semi-major axis
   private static readonly PI = Math.PI;
 
   /**
@@ -138,21 +138,8 @@ export class CoordinateTransformer {
       return { longitude, latitude };
     }
 
-    let dLat = this.transformLat(longitude - 105.0, latitude - 35.0);
-    let dLon = this.transformLon(longitude - 105.0, latitude - 35.0);
-    
-    const radLat = latitude / 180.0 * this.PI;
-    let magic = Math.sin(radLat);
-    magic = 1 - this.EE * magic * magic;
-    const sqrtMagic = Math.sqrt(magic);
-    
-    dLat = (dLat * 180.0) / ((this.A * (1 - this.EE)) / (magic * sqrtMagic) * this.PI);
-    dLon = (dLon * 180.0) / (this.A / sqrtMagic * Math.cos(radLat) * this.PI);
-    
-    return {
-      longitude: longitude + dLon,
-      latitude: latitude + dLat
-    };
+    const [lng, lat] = coordtransform.wgs84togcj02(longitude, latitude);
+    return { longitude: lng, latitude: lat };
   }
 
   /**
@@ -165,21 +152,8 @@ export class CoordinateTransformer {
       return { longitude, latitude };
     }
 
-    let dLat = this.transformLat(longitude - 105.0, latitude - 35.0);
-    let dLon = this.transformLon(longitude - 105.0, latitude - 35.0);
-    
-    const radLat = latitude / 180.0 * this.PI;
-    let magic = Math.sin(radLat);
-    magic = 1 - this.EE * magic * magic;
-    const sqrtMagic = Math.sqrt(magic);
-    
-    dLat = (dLat * 180.0) / ((this.A * (1 - this.EE)) / (magic * sqrtMagic) * this.PI);
-    dLon = (dLon * 180.0) / (this.A / sqrtMagic * Math.cos(radLat) * this.PI);
-    
-    return {
-      longitude: longitude - dLon,
-      latitude: latitude - dLat
-    };
+    const [lng, lat] = coordtransform.gcj02towgs84(longitude, latitude);
+    return { longitude: lng, latitude: lat };
   }
 
   /**
@@ -205,13 +179,8 @@ export class CoordinateTransformer {
    */
   private static gcj02ToBd09(coordinate: Coordinate): Coordinate {
     const { longitude, latitude } = coordinate;
-    const z = Math.sqrt(longitude * longitude + latitude * latitude) + 0.00002 * Math.sin(latitude * this.PI * 3000.0 / 180.0);
-    const theta = Math.atan2(latitude, longitude) + 0.000003 * Math.cos(longitude * this.PI * 3000.0 / 180.0);
-    
-    return {
-      longitude: z * Math.cos(theta) + 0.0065,
-      latitude: z * Math.sin(theta) + 0.006
-    };
+    const [lng, lat] = coordtransform.gcj02tobd09(longitude, latitude);
+    return { longitude: lng, latitude: lat };
   }
 
   /**
@@ -219,38 +188,10 @@ export class CoordinateTransformer {
    */
   private static bd09ToGcj02(coordinate: Coordinate): Coordinate {
     const { longitude, latitude } = coordinate;
-    const x = longitude - 0.0065;
-    const y = latitude - 0.006;
-    const z = Math.sqrt(x * x + y * y) - 0.00002 * Math.sin(y * this.PI * 3000.0 / 180.0);
-    const theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * this.PI * 3000.0 / 180.0);
-    
-    return {
-      longitude: z * Math.cos(theta),
-      latitude: z * Math.sin(theta)
-    };
+    const [lng, lat] = coordtransform.bd09togcj02(longitude, latitude);
+    return { longitude: lng, latitude: lat };
   }
 
-  /**
-   * Transform latitude offset
-   */
-  private static transformLat(lon: number, lat: number): number {
-    let ret = -100.0 + 2.0 * lon + 3.0 * lat + 0.2 * lat * lat + 0.1 * lon * lat + 0.2 * Math.sqrt(Math.abs(lon));
-    ret += (20.0 * Math.sin(6.0 * lon * this.PI) + 20.0 * Math.sin(2.0 * lon * this.PI)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(lat * this.PI) + 40.0 * Math.sin(lat / 3.0 * this.PI)) * 2.0 / 3.0;
-    ret += (160.0 * Math.sin(lat / 12.0 * this.PI) + 320 * Math.sin(lat * this.PI / 30.0)) * 2.0 / 3.0;
-    return ret;
-  }
-
-  /**
-   * Transform longitude offset
-   */
-  private static transformLon(lon: number, lat: number): number {
-    let ret = 300.0 + lon + 2.0 * lat + 0.1 * lon * lon + 0.1 * lon * lat + 0.1 * Math.sqrt(Math.abs(lon));
-    ret += (20.0 * Math.sin(6.0 * lon * this.PI) + 20.0 * Math.sin(2.0 * lon * this.PI)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(lon * this.PI) + 40.0 * Math.sin(lon / 3.0 * this.PI)) * 2.0 / 3.0;
-    ret += (150.0 * Math.sin(lon / 12.0 * this.PI) + 300.0 * Math.sin(lon / 30.0 * this.PI)) * 2.0 / 3.0;
-    return ret;
-  }
 
   /**
    * Check if coordinates are outside China

@@ -17,24 +17,27 @@ export const GIS_PLUGIN_SCHEMA = {
           type: "number", 
           minimum: -180, 
           maximum: 180,
-          description: "Longitude in decimal degrees"
+          default: 108.95,
+          description: "Longitude in decimal degrees (default: Xi'an Bell Tower)"
         },
         latitude: { 
           type: "number", 
           minimum: -90, 
           maximum: 90,
-          description: "Latitude in decimal degrees"
+          default: 34.26,
+          description: "Latitude in decimal degrees (default: Xi'an Bell Tower)"
         },
         height: { 
           type: "number", 
           minimum: 0,
+          default: 1000,
           description: "Height in meters"
         },
         coordinateSystem: {
           type: "string",
           enum: ["WGS84", "GCJ02", "BD09"],
-          default: "WGS84",
-          description: "Coordinate system for initial view position"
+          default: "GCJ02",
+          description: "Coordinate system for initial view position (default: GCJ02 for China)"
         }
       },
       required: ["longitude", "latitude"]
@@ -48,18 +51,18 @@ export const GIS_PLUGIN_SCHEMA = {
         input: { 
           type: "string", 
           enum: ["WGS84", "GCJ02", "BD09"],
-          default: "WGS84",
-          description: "Input coordinate system for all entities"
+          default: "GCJ02",
+          description: "Input coordinate system for all entities (default: GCJ02 for China)"
         },
         output: { 
           type: "string", 
           enum: ["WGS84", "GCJ02", "BD09"],
           default: "WGS84",
-          description: "Output coordinate system for rendering"
+          description: "Output coordinate system for rendering (Cesium uses WGS84)"
         },
         autoDetect: { 
           type: "boolean", 
-          default: false,
+          default: true,
           description: "Automatically detect input coordinate system"
         },
         transformOptions: {

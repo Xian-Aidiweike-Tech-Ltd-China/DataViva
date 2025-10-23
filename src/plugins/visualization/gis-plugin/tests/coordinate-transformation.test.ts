@@ -195,7 +195,7 @@ describe('Coordinate System Detector', () => {
       
       expect(result.detected).toBe('WGS84');
       expect(result.confidence).toBeGreaterThan(0.5);
-      expect(result.reasoning).toContain('Coordinates are outside China region');
+      expect(result.reasoning).toContain('Coordinates outside China region');
     });
 
     test('should detect GCJ-02 for coordinates in China', () => {
@@ -203,7 +203,7 @@ describe('Coordinate System Detector', () => {
       
       expect(['GCJ02', 'BD09']).toContain(result.detected);
       expect(result.confidence).toBeGreaterThan(0.5);
-      expect(result.reasoning).toContain('Coordinates are within China region');
+      expect(result.reasoning).toContain('Coordinates in China region');
     });
 
     test('should detect BD-09 with Baidu context', () => {

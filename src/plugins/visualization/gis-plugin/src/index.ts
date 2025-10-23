@@ -44,7 +44,46 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
-    this.setConfig(config || {});
+    console.log(`[${this.metadata.id}] Default config will be applied:`, {
+      initialView: {
+        longitude: 108.95,
+        latitude: 34.26,
+        height: 1000,
+        coordinateSystem: 'GCJ02'
+      }
+    });
+    
+    // Set default configuration with Xi'an Bell Tower as center
+    const defaultConfig = {
+      initialView: {
+        longitude: 108.95,
+        latitude: 34.26,
+        height: 1000,
+        coordinateSystem: 'GCJ02'
+      },
+      coordinateSystem: {
+        input: 'GCJ02',
+        output: 'WGS84',
+        autoDetect: true
+      },
+      terrain: {
+        provider: 'cesium-world-terrain'
+      },
+      controls: {
+        geocoder: false,
+        homeButton: true,
+        sceneModePicker: true,
+        baseLayerPicker: true,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: true,
+        vrButton: false
+      },
+      entities: []
+    };
+    
+    this.setConfig({ ...defaultConfig, ...config });
     
     // Dynamically import Cesium
     try {
@@ -65,6 +104,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Render method called with config:`, config);
+    console.log(`[${this.metadata.id}] Current plugin config:`, this.getConfig());
     
     if (!container) {
       throw new Error('Container element is required');
@@ -89,6 +129,12 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     container.style.width = '100%';
     container.style.height = '100%';
     
+    console.log('[GisPlugin] Container prepared:', {
+      width: container.clientWidth,
+      height: container.clientHeight,
+      innerHTML: container.innerHTML
+    });
+    
     console.log('[GisPlugin] Container dimensions:', {
       width: container.clientWidth,
       height: container.clientHeight
@@ -110,21 +156,89 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
     // Create Vue app with proper context binding
     const self = this; // Capture 'this' context
+    console.log('[GisPlugin] Creating Vue app with CesiumMap component');
     const app = createApp({
       render() {
+        console.log('[GisPlugin] Vue render function called');
         return h(CesiumMap.default, {
           config: {
             options: {
               accessToken: mergedConfig.accessToken,
               terrainProvider: terrainProvider,
               camera: {
-                position: {
-                  lng: mergedConfig.initialView?.longitude,
-                  lat: mergedConfig.initialView?.latitude,
-                  height: mergedConfig.initialView?.height
-                }
+                position: (() => {
+                  const initialView = mergedConfig.initialView;
+                  if (!initialView) return { lng: 108.95, lat: 34.26, height: 1000 };
+                  
+                  // Transform coordinates if needed
+                  let { longitude, latitude, height } = initialView;
+                  const coordinateSystem = initialView.coordinateSystem || 'GCJ02';
+                  
+                  console.log('[GisPlugin] Original coordinates:', { longitude, latitude, height, coordinateSystem });
+                  
+                  if (coordinateSystem === 'GCJ02' && this.cesium) {
+                    // Convert GCJ-02 to WGS84 for Cesium
+                    const transformed = self.transformCoordinates(
+                      { longitude, latitude },
+                      'GCJ02',
+                      'WGS84'
+                    );
+                    console.log('[GisPlugin] Transformed GCJ02->WGS84:', transformed);
+                    longitude = transformed.longitude;
+                    latitude = transformed.latitude;
+                  } else if (coordinateSystem === 'BD09' && this.cesium) {
+                    // Convert BD-09 to WGS84 for Cesium
+                    const transformed = self.transformCoordinates(
+                      { longitude, latitude },
+                      'BD09',
+                      'WGS84'
+                    );
+                    console.log('[GisPlugin] Transformed BD09->WGS84:', transformed);
+                    longitude = transformed.longitude;
+                    latitude = transformed.latitude;
+                  }
+                  
+                  const finalPosition = {
+                    lng: longitude,
+                    lat: latitude,
+                    height: height || 1000
+                  };
+                  console.log('[GisPlugin] Final camera position:', finalPosition);
+                  return finalPosition;
+                })()
               },
-              entities: mergedConfig.entities || [],
+              entities: [
+                // Add a test marker at Xi'an Bell Tower coordinates
+                {
+                  id: 'bell-tower-marker',
+                  type: 'point',
+                  position: {
+                    longitude: 108.95,
+                    latitude: 34.26,
+                    height: 0,
+                    coordinateSystem: 'GCJ02'
+                  },
+                  point: {
+                    pixelSize: 20,
+                    color: 'YELLOW',
+                    outlineColor: 'BLACK',
+                    outlineWidth: 2,
+                    heightReference: 'CLAMP_TO_GROUND'
+                  },
+                  label: {
+                    text: 'Xi\'an Bell Tower',
+                    font: '12pt sans-serif',
+                    fillColor: 'WHITE',
+                    outlineColor: 'BLACK',
+                    outlineWidth: 2,
+                    style: 'FILL_AND_OUTLINE',
+                    pixelOffset: { x: 0, y: -40 },
+                    horizontalOrigin: 'CENTER',
+                    verticalOrigin: 'BOTTOM'
+                  }
+                },
+                ...(mergedConfig.entities || [])
+              ],
               ...mergedConfig.controls
             }
           },
@@ -163,9 +277,14 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     });
     
     // Mount the app
+    console.log('[GisPlugin] Mounting Vue app to container:', container);
     app.mount(container);
     
     console.log(`[${this.metadata.id}] GIS map component mounted`);
+    console.log('[GisPlugin] Container after mount:', {
+      innerHTML: container.innerHTML,
+      children: container.children.length
+    });
   }
 
   async update(data: any, config?: any): Promise<void> {

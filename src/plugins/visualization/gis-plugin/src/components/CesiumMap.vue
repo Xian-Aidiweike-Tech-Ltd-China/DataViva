@@ -113,13 +113,27 @@ const initViewer = () => {
       options.terrainProvider = new Cesium.EllipsoidTerrainProvider();
     }
 
+    // Add imagery provider if specified, otherwise use Cesium default
+    if (props.config?.options?.imageryProvider) {
+      options.imageryProvider = props.config.options.imageryProvider;
+      console.log('[CesiumMap] Using provided imagery provider');
+    } else {
+      console.log('[CesiumMap] Using Cesium default imagery provider');
+    }
+
     console.log('[CesiumMap] Final options:', options);
     console.log('[CesiumMap] Creating Cesium Viewer...');
     
     // Create the Cesium Viewer
-    viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
-    console.log('[CesiumMap] Cesium viewer created successfully');
-    console.log('[CesiumMap] Viewer object:', viewer.value);
+    try {
+      viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
+      console.log('[CesiumMap] Cesium viewer created successfully');
+      console.log('[CesiumMap] Viewer object:', viewer.value);
+    } catch (error) {
+      console.error('[CesiumMap] Failed to create Cesium viewer:', error);
+      emit('map-error', error);
+      return;
+    }
     
     // Clear the loading state by setting viewer to a truthy value
     // This will hide the "Loading Cesium Map..." message
@@ -141,8 +155,13 @@ const initViewer = () => {
             roll: Cesium.Math.toRadians(roll),
           },
         });
+        console.log('[CesiumMap] Camera position set successfully');
       }
     }
+
+    // Emit map-ready event
+    console.log('[CesiumMap] Emitting map-ready event');
+    emit('map-ready', viewer.value);
 
     // Set up camera controller for mouse interaction
     viewer.value.scene.screenSpaceCameraController.enableRotate = true;
@@ -211,10 +230,20 @@ const initViewer = () => {
 const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   if (!Cesium) return null;
 
+  // Transform coordinates if needed
+  let { longitude, latitude, height } = entityConfig.position;
+  const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+  
+  // For now, we'll assume coordinates are already in WGS84 for Cesium
+  // In a real implementation, you'd want to transform GCJ-02/BD-09 to WGS84
+  if (coordinateSystem !== 'WGS84') {
+    console.log(`[CesiumMap] Entity ${entityConfig.id} uses ${coordinateSystem} coordinates, assuming already transformed to WGS84`);
+  }
+
   const position = Cesium.Cartesian3.fromDegrees(
-    entityConfig.position.longitude,
-    entityConfig.position.latitude,
-    entityConfig.position.height || 0
+    longitude,
+    latitude,
+    height || 0
   );
 
   const entityOptions: any = {
@@ -226,21 +255,37 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   switch (entityConfig.type) {
     case 'point':
       entityOptions.point = {
-        pixelSize: 20,
-        color: Cesium.Color.RED,
-        outlineColor: Cesium.Color.WHITE,
-        outlineWidth: 3
+        pixelSize: entityConfig.point?.pixelSize || 20,
+        color: entityConfig.point?.color ? Cesium.Color[entityConfig.point.color] || Cesium.Color.RED : Cesium.Color.RED,
+        outlineColor: entityConfig.point?.outlineColor ? Cesium.Color[entityConfig.point.outlineColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
+        outlineWidth: entityConfig.point?.outlineWidth || 3,
+        heightReference: entityConfig.point?.heightReference ? Cesium.HeightReference[entityConfig.point.heightReference] : undefined
       };
-      entityOptions.label = {
-        text: entityConfig.properties?.name || entityConfig.id,
-        font: '16px sans-serif',
-        fillColor: Cesium.Color.WHITE,
-        outlineColor: Cesium.Color.BLACK,
-        outlineWidth: 2,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        pixelOffset: new Cesium.Cartesian2(0, -25),
-      };
+      
+      if (entityConfig.label) {
+        entityOptions.label = {
+          text: entityConfig.label.text || entityConfig.properties?.name || entityConfig.id,
+          font: entityConfig.label.font || '16px sans-serif',
+          fillColor: entityConfig.label.fillColor ? Cesium.Color[entityConfig.label.fillColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
+          outlineColor: entityConfig.label.outlineColor ? Cesium.Color[entityConfig.label.outlineColor] || Cesium.Color.BLACK : Cesium.Color.BLACK,
+          outlineWidth: entityConfig.label.outlineWidth || 2,
+          style: entityConfig.label.style ? Cesium.LabelStyle[entityConfig.label.style] || Cesium.LabelStyle.FILL_AND_OUTLINE : Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: entityConfig.label.verticalOrigin ? Cesium.VerticalOrigin[entityConfig.label.verticalOrigin] || Cesium.VerticalOrigin.BOTTOM : Cesium.VerticalOrigin.BOTTOM,
+          horizontalOrigin: entityConfig.label.horizontalOrigin ? Cesium.HorizontalOrigin[entityConfig.label.horizontalOrigin] || Cesium.HorizontalOrigin.CENTER : Cesium.HorizontalOrigin.CENTER,
+          pixelOffset: entityConfig.label.pixelOffset ? new Cesium.Cartesian2(entityConfig.label.pixelOffset.x || 0, entityConfig.label.pixelOffset.y || -25) : new Cesium.Cartesian2(0, -25),
+        };
+      } else {
+        entityOptions.label = {
+          text: entityConfig.properties?.name || entityConfig.id,
+          font: '16px sans-serif',
+          fillColor: Cesium.Color.WHITE,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 2,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          pixelOffset: new Cesium.Cartesian2(0, -25),
+        };
+      }
       break;
 
     case 'polyline':

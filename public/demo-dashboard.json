@@ -99,12 +99,13 @@
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
       "initialView": {
-        "longitude": 118.7679,
-        "latitude": 32.0420,
-        "height": 100,
+        "longitude": 108.95,
+        "latitude": 34.26,
+        "height": 1000,
         "heading": 0,
         "pitch": -30,
-        "roll": 0
+        "roll": 0,
+        "coordinateSystem": "GCJ02"
       },
       "terrain": {
         "provider": "cesium-world-terrain"
@@ -114,10 +115,10 @@
           "id": "global-factory-ground",
           "type": "polygon",
           "positions": [
-            { "longitude": 118.7674, "latitude": 32.0415 },
-            { "longitude": 118.7684, "latitude": 32.0415 },
-            { "longitude": 118.7684, "latitude": 32.0425 },
-            { "longitude": 118.7674, "latitude": 32.0425 }
+            { "longitude": 108.94, "latitude": 34.25, "coordinateSystem": "GCJ02" },
+            { "longitude": 108.96, "latitude": 34.25, "coordinateSystem": "GCJ02" },
+            { "longitude": 108.96, "latitude": 34.27, "coordinateSystem": "GCJ02" },
+            { "longitude": 108.94, "latitude": 34.27, "coordinateSystem": "GCJ02" }
           ],
           "material": {
             "color": "rgba(100, 100, 100, 0.3)"
@@ -127,9 +128,10 @@
           "id": "home-building",
           "type": "model",
           "position": {
-            "longitude": 118.7679,
-            "latitude": 32.0420,
-            "height": 0
+            "longitude": 108.95,
+            "latitude": 34.26,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
           },
           "modelUrl": "/models/home_2.glb",
           "scale": 10.0,
@@ -144,9 +146,10 @@
           "id": "home-building-marker",
           "type": "point",
           "position": {
-            "longitude": 118.7679,
-            "latitude": 32.0420,
-            "height": 0
+            "longitude": 108.95,
+            "latitude": 34.26,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
           },
           "properties": {
             "name": "Home Building Marker",
