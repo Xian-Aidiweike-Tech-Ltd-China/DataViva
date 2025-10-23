@@ -1,7 +1,7 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
+import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 
 /**
  * Template for creating a new data source plugin
@@ -55,8 +55,8 @@ export default class MyDataSourcePlugin extends BasePlugin {
   };
 
   // Plugin state - add your private properties here
-  private config: any = {};
-  private isInitialized: boolean = false;
+  // private _config: any = {};
+  // private _isInitialized: boolean = false;
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
 
   constructor() {
@@ -70,7 +70,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
-    this.isInitialized = true;
+    // this.isInitialized = true;
     
     // Add your initialization logic here
     // e.g., establish connections, validate configuration, etc.
@@ -82,7 +82,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
    * Render the plugin (data source plugins typically don't render UI)
    * Called when the plugin needs to be displayed
    */
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins typically don't render UI
     console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
@@ -91,7 +91,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
    * Update the plugin with new configuration
    * Called when configuration changes
    */
-  async update(data: any, config?: any): Promise<void> {
+  async update(_data: any, config?: any): Promise<void> {
     this.setConfig({ ...this.getConfig(), ...config });
     
     console.log(`[${this.metadata.id}] Data source plugin updated`);
@@ -107,7 +107,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
       // e.g., close connections, clear cache, etc.
       
       this.cache.clear();
-      this.isInitialized = false;
+      // this.isInitialized = false;
       
       console.log(`[${this.metadata.id}] Data source plugin destroyed`);
     } catch (error) {
@@ -213,7 +213,20 @@ export default class MyDataSourcePlugin extends BasePlugin {
    * Transform data using the provided transformations
    * Optional method for data transformation
    */
-  transformData(data: any, transformations: any[]): any {
+  async transformData(
+    rawData: any,
+    sourceType: string,
+    options?: {
+      dataId?: string;
+      dataName?: string;
+      source?: string;
+      version?: string;
+    }
+  ): Promise<any> {
+    return super.transformData(rawData, sourceType, options);
+  }
+
+  applyTransformations(data: any, transformations: any[]): any {
     try {
       // Add your data transformation logic here
       // e.g., filter, sort, aggregate, map, etc.
@@ -238,7 +251,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
    * Validate the plugin configuration
    * Override this method to add custom validation
    */
-  validateConfig(config: any): ValidationResult {
+  validateConfig(config: any): boolean {
     const errors: string[] = [];
     const warnings: string[] = [];
     
@@ -251,11 +264,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
       warnings.push('Host should be specified for connection');
     }
     
-    return {
-      isValid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined
-    };
+    return errors.length === 0;
   }
 
   /**

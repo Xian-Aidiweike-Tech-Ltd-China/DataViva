@@ -1,7 +1,7 @@
 import { ref, computed, watch } from 'vue';
 import { pluginRegistry } from '@/core/plugin-system/registry';
 import type { PluginInstanceConfig } from '@/types/dashboard';
-import type { IPlugin } from '@/types/plugin';
+// import type { IPlugin } from '@/types/plugin';
 
 interface PluginResponse {
   data: any[];
@@ -26,16 +26,6 @@ interface ServerTableOptions {
   autoLoad?: boolean;
 }
 
-interface PluginResponse {
-  data: any[];
-  meta?: {
-    totalItems?: number;
-    total?: number;
-    [key: string]: any;
-  };
-  [key: string]: any;
-}
-
 const DEFAULT_PLUGIN_ID = 'http-api-plugin';
 
 export function useServerTable(options: ServerTableOptions) {
@@ -49,7 +39,7 @@ export function useServerTable(options: ServerTableOptions) {
   const pageSize = ref(options.pageSize || 10);
   const sortField = ref(options.sortField || '');
   const sortOrder = ref<'asc' | 'desc'>(options.sortOrder || 'asc');
-  const filters = ref<Record<string, any>>(options.filters || {});
+  // const _filters = ref<Record<string, any>>(options.filters || {});
   const selectedRows = ref<Set<any>>(new Set());
   
   // Computed
@@ -108,9 +98,7 @@ export function useServerTable(options: ServerTableOptions) {
       const meta = response?.meta || {};
 
       // Apply transformations if any (simplified for now)
-      const transformedData = options.transformations && typeof plugin.transform === 'function'
-        ? plugin.transform(responseData, options.transformations)
-        : responseData;
+      const transformedData = responseData;
 
       // Update state
       data.value = transformedData;
@@ -128,7 +116,9 @@ export function useServerTable(options: ServerTableOptions) {
     }
   }
 
-  const refresh = (): Promise<void> => fetchData();
+  const refresh = async (): Promise<void> => {
+    await fetchData();
+  };
 
   const goToPage = (page: number): void => {
     if (page >= 1 && page <= totalPages.value) {

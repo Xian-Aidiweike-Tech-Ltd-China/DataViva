@@ -7,7 +7,7 @@
 
 import { BasePlugin } from '@/plugins/base/BasePlugin';
 import { PluginMetadata } from '@/types/plugin';
-import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { PluginEvent } from '@/core/event-bus/typed-events';
 
 // Example: A data source plugin that fetches and transforms data
@@ -16,13 +16,15 @@ export class DataSourcePlugin extends BasePlugin {
     id: 'data-source-example',
     name: 'Example Data Source',
     version: '1.0.0',
-    type: 'data-source',
-    description: 'Example data source plugin demonstrating the new architecture'
+    type: 'control' as const,
+    description: 'Example data source plugin demonstrating the new architecture',
+    author: 'Platform Team',
+    capabilities: ['fetch-data', 'transform-data']
   };
 
   private unsubscribeFunctions: (() => void)[] = [];
 
-  async initialize(config?: any): Promise<void> {
+  async initialize(_config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing...`);
     
     // Set up event listeners for typed events
@@ -38,10 +40,10 @@ export class DataSourcePlugin extends BasePlugin {
     });
     this.unsubscribeFunctions.push(unsubscribe);
 
-    this.setConfig(config);
+    this.setConfig(_config);
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, data: any, _config?: any): Promise<void> {
     this.container = container;
     
     // Transform incoming data to unified format
@@ -78,7 +80,7 @@ export class DataSourcePlugin extends BasePlugin {
     }
   }
 
-  async update(data: any, config?: any): Promise<void> {
+  async update(data: any, _config?: any): Promise<void> {
     if (data) {
       const unifiedData = await this.transformData(data, 'api');
       this.setData(unifiedData);
@@ -161,8 +163,10 @@ export class VisualizationPlugin extends BasePlugin {
     id: 'visualization-example',
     name: 'Example Visualization',
     version: '1.0.0',
-    type: 'visualization',
-    description: 'Example visualization plugin demonstrating data consumption'
+    type: 'chart' as const,
+    description: 'Example visualization plugin demonstrating data consumption',
+    author: 'Platform Team',
+    capabilities: ['render', 'update', 'resize']
   };
 
   private unsubscribeFunctions: (() => void)[] = [];
@@ -186,7 +190,7 @@ export class VisualizationPlugin extends BasePlugin {
     this.setConfig(config);
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, data: any, _config?: any): Promise<void> {
     this.container = container;
     
     container.innerHTML = `
@@ -218,7 +222,7 @@ export class VisualizationPlugin extends BasePlugin {
     }
   }
 
-  async update(data: any, config?: any): Promise<void> {
+  async update(data: any, _config?: any): Promise<void> {
     if (data) {
       this.handleDataUpdate(data);
     }
@@ -300,8 +304,10 @@ export class PanelPlugin extends BasePlugin {
     id: 'panel-example',
     name: 'Example Panel',
     version: '1.0.0',
-    type: 'panel',
-    description: 'Example panel plugin demonstrating coordination'
+    type: 'control' as const,
+    description: 'Example panel plugin demonstrating coordination',
+    author: 'Platform Team',
+    capabilities: ['render', 'update', 'coordinate']
   };
 
   private childPlugins: Map<string, any> = new Map();
@@ -318,7 +324,7 @@ export class PanelPlugin extends BasePlugin {
     this.setConfig(config);
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, _data: any, _config?: any): Promise<void> {
     this.container = container;
     
     container.innerHTML = `

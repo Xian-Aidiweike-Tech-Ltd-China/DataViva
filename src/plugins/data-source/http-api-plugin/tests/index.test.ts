@@ -37,8 +37,8 @@ describe('HttpApiPlugin', () => {
       endpoints: {}
     };
     
-    expect(plugin.validateConfig(validConfig).isValid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).isValid).toBe(false);
+    expect(plugin.validateConfig(validConfig)).toBe(true);
+    expect(plugin.validateConfig(invalidConfig)).toBe(false);
   });
 
   test('should fetch data successfully', async () => {
@@ -84,7 +84,7 @@ describe('HttpApiPlugin', () => {
       { name: 'Bob', age: 25 }
     ];
     
-    const transformed = plugin.transformData(mockData, [
+    const transformed = plugin.applyTransformations(mockData, [
       {
         type: 'filter',
         config: {

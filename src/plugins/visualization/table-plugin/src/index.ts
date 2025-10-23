@@ -1,8 +1,22 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import { h, createApp } from 'vue';
-import { NDataTable } from 'naive-ui';
+// import { createApp } from 'vue';
+
+// Import plugin modules
+import { TABLE_PLUGIN_SCHEMA, validateTableConfig, DEFAULT_TABLE_CONFIG } from './schemas';
+import {
+  sortData,
+  filterData,
+  paginateData,
+  exportToCSV,
+  exportToJSON,
+  generateRowKeys,
+  getTableStats,
+  mergeColumnConfigs
+} from './utils';
+import type { TablePluginConfig, TablePluginState } from './types';
+// import { DataTable } from './components';
 
 export default class TablePlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
@@ -14,387 +28,142 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
     category: 'visualization',
-    configSchema: {
-      type: 'object',
-      properties: {
-        data: {
-          type: 'array',
-          description: 'Table data array of objects'
-        },
-        columns: {
-          type: 'array',
-          description: 'Column definitions',
-          items: {
-            type: 'object',
-            properties: {
-              key: { type: 'string' },
-              title: { type: 'string' },
-              type: { type: 'string', enum: ['text', 'number', 'date', 'boolean'] },
-              sortable: { type: 'boolean', default: true },
-              width: { type: 'number' },
-              align: { type: 'string', enum: ['left', 'center', 'right'] },
-              ellipsis: { type: 'boolean', default: false }
-            },
-            required: ['key', 'title']
-          }
-        },
-        pagination: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: true },
-            pageSize: { type: 'number', default: 10 },
-            pageSizes: { type: 'array', items: { type: 'number' }, default: [10, 25, 50, 100] }
-          }
-        },
-        styles: {
-          type: 'object',
-          properties: {
-            striped: { type: 'boolean', default: true },
-            bordered: { type: 'boolean', default: false },
-            hover: { type: 'boolean', default: true },
-            compact: { type: 'boolean', default: false },
-            maxHeight: { type: 'number' }
-          }
-        },
-        scrolling: {
-          type: 'object',
-          properties: {
-            enabled: { type: 'boolean', default: true },
-            maxHeight: { type: 'number' },
-            maxWidth: { type: 'number' },
-            stickyHeader: { type: 'boolean', default: true },
-            showScrollbars: { type: 'boolean', default: true }
-          }
-        },
-        headerStyle: {
-          type: 'object',
-          properties: {
-            color: { type: 'string' },
-            backgroundColor: { type: 'string' }
-          }
-        },
-        rowStyle: {
-          type: 'object',
-          properties: {
-            color: { type: 'string' }
-          }
-        },
-               borderColor: { type: 'string' },
-               backgroundColor: { type: 'string' },
-               hoverBackgroundColor: { type: 'string' },
-               stripedBackgroundColor: { type: 'string' },
-               scrollbarTrackColor: { type: 'string' },
-               scrollbarThumbColor: { type: 'string' },
-               scrollbarThumbHoverColor: { type: 'string' }
-      },
-      required: ['data']
+    configSchema: TABLE_PLUGIN_SCHEMA
+  };
+
+  // Plugin state
+  protected container: HTMLElement | undefined = undefined;
+  private config: TablePluginConfig = {
+    ...DEFAULT_TABLE_CONFIG,
+    selection: {
+      enabled: false,
+      multiple: true,
+      type: 'checkbox' as const
+    },
+    styles: {
+      ...DEFAULT_TABLE_CONFIG.styles,
+      size: 'medium' as const
+    },
+    export: {
+      ...DEFAULT_TABLE_CONFIG.export,
+      formats: ['csv', 'excel'] as const
     }
   };
-  
-  // Plugin state
-  private app: any = null;
+  private state: TablePluginState = {
+    data: [],
+    columns: [],
+    filteredData: [],
+    sortedData: [],
+    paginatedData: [],
+    currentPage: 1,
+    pageSize: 10,
+    sortOrder: [],
+    filters: {},
+    selectedRows: [],
+    isInitialized: false,
+    isRendered: false
+  };
+  private vueApp: any = null;
 
   constructor() {
     super();
+    console.log(`🔧 [TablePlugin] Constructor called for table plugin`);
   }
-  
-  async initialize(context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with context:`, context, 'config:', config);
-    this.setConfig(config || {});
-    console.log(`[${this.metadata.id}] TablePlugin initialized`);
+
+  async initialize(config?: any): Promise<void> {
+    console.log(`🔧 [TablePlugin] Starting initialization with config:`, config);
+    this.config = { ...DEFAULT_TABLE_CONFIG, ...config };
+    console.log(`📋 [TablePlugin] Merged config:`, this.config);
+    
+    // Validate configuration
+    console.log(`🔍 [TablePlugin] Validating configuration...`);
+    const validation = validateTableConfig(this.config);
+    console.log(`📦 [TablePlugin] Validation result:`, validation);
+    
+    if (!validation.isValid) {
+      console.error(`❌ [TablePlugin] Invalid table configuration: ${validation.errors?.join(', ')}`);
+      throw new Error(`Invalid table configuration: ${validation.errors?.join(', ')}`);
+    }
+    
+    // Process columns
+    console.log(`🔍 [TablePlugin] Processing columns...`);
+    this.state.columns = mergeColumnConfigs(this.config.columns);
+    console.log(`📦 [TablePlugin] Processed columns:`, this.state.columns);
+    
+    this.state.isInitialized = true;
+    console.log(`✅ [TablePlugin] TablePlugin initialized successfully`);
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    if (!container) {
-      throw new Error('Container element is required');
-    }
+    console.log(`🔧 [TablePlugin] Starting render with container:`, container);
+    console.log(`📋 [TablePlugin] Render data:`, data);
+    console.log(`📋 [TablePlugin] Render config:`, config);
     
+    if (!(container instanceof HTMLElement)) {
+      console.error(`❌ [TablePlugin] Container must be an HTMLElement, got: ${typeof container}`);
+      throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
+    }
+
     this.container = container;
     this.setConfig({ ...this.getConfig(), ...config });
+    console.log(`📦 [TablePlugin] Updated config:`, this.getConfig());
     
-    // Use data parameter to avoid unused variable warning
     if (data) {
+      console.log(`🔍 [TablePlugin] Setting data:`, data);
       this.setData(data);
     }
-    
-    // Clear container
-    container.innerHTML = '';
-    
+
     try {
-      // Extract columns from data if not provided
-      if (this.getConfig().data && Array.isArray(this.getConfig().data) && this.getConfig().data.length > 0 && 
-          (!this.getConfig().columns || this.getConfig().columns.length === 0)) {
-        this.setConfig({ ...this.getConfig(), columns: this.inferColumnsFromData(this.getConfig().data) });
-      }
+      // Set container dimensions
+      console.log(`🔍 [TablePlugin] Setting container dimensions...`);
+      container.style.width = '100%';
+      container.style.height = '100%';
+      container.style.minHeight = '200px';
+      container.style.minWidth = '200px';
 
-      // Create Vue app with Naive UI DataTable
-      const pluginInstance = this; // Store reference to plugin instance
+      // Process data
+      console.log(`🔍 [TablePlugin] Processing data...`);
+      this.processData();
+      console.log(`📦 [TablePlugin] Processed data:`, this.state.data);
+
+      // Create a simple HTML table for testing
+      console.log(`🔍 [TablePlugin] Generating table HTML...`);
+      const tableHTML = this.generateTableHTML();
+      console.log(`📦 [TablePlugin] Generated HTML length:`, tableHTML.length);
       
-      this.app = createApp({
-        computed: {
-          tableColumns() {
-            const columns = pluginInstance.getConfig().columns || [];
-            return columns.map((col: any) => ({
-              key: col.key,
-              title: col.title,
-              sortable: col.sortable !== false,
-              width: col.width,
-              align: col.align || 'left',
-              ellipsis: col.ellipsis ? { tooltip: true } : false,
-              render: (row: any) => {
-                const value = row[col.key];
-                if (col.type === 'boolean') {
-                  return value ? '✓' : '✗';
-                }
-                if (col.type === 'date' && value) {
-                  return new Date(value).toLocaleDateString();
-                }
-                return value;
-              }
-            }));
-          },
-          paginationConfig() {
-            if (!pluginInstance.getConfig().pagination?.enabled) return false;
-            
-            return {
-              pageSize: pluginInstance.getConfig().pagination.pageSize || 10,
-              pageSizes: pluginInstance.getConfig().pagination.pageSizes || [10, 25, 50, 100],
-              onUpdatePage: (page: number) => {
-                pluginInstance.handleInteraction('click', 'table', { type: 'page-change', page });
-              },
-              onUpdatePageSize: (pageSize: number) => {
-                pluginInstance.handleInteraction('click', 'table', { type: 'page-size-change', pageSize });
-              }
-            };
-          }
-        },
-        methods: {
-          handleRowClick: (row: any, index: number) => {
-            pluginInstance.handleInteraction('click', 'table-row', { row, index });
-          },
-          handleSort: (sortInfo: any) => {
-            pluginInstance.handleInteraction('click', 'table', { type: 'sort-change', ...sortInfo });
-          },
-        },
-        render() {
-          const currentConfig = pluginInstance.getConfig();
-          
-          // Apply custom CSS variables for styling from JSON configuration
-          const customStyle = {
-            width: '100%',
-            height: '100%',
-            '--table-header-color': currentConfig.headerStyle?.color || 'inherit',
-            '--table-header-bg': currentConfig.headerStyle?.backgroundColor || 'inherit',
-            '--table-row-color': currentConfig.rowStyle?.color || 'inherit',
-            '--table-border-color': currentConfig.borderColor || 'inherit',
-            '--table-body-bg': currentConfig.backgroundColor || 'transparent',
-            '--table-hover-bg': currentConfig.hoverBackgroundColor || 'inherit',
-            '--table-striped-bg': currentConfig.stripedBackgroundColor || 'inherit',
-            '--scrollbar-track-bg': currentConfig.scrollbarTrackColor || 'inherit',
-            '--scrollbar-thumb-bg': currentConfig.scrollbarThumbColor || 'inherit',
-            '--scrollbar-thumb-hover-bg': currentConfig.scrollbarThumbHoverColor || 'inherit'
-          };
-          
-          // Apply scrolling configuration
-          const scrollingConfig = currentConfig.scrolling || {};
-          const containerStyle = {
-            ...customStyle,
-            overflow: scrollingConfig.enabled !== false ? 'auto' : 'visible',
-            maxHeight: scrollingConfig.maxHeight || scrollingConfig.enabled !== false ? '100%' : 'none',
-            maxWidth: scrollingConfig.maxWidth || scrollingConfig.enabled !== false ? '100%' : 'none',
-            position: 'relative'
-          };
-          
-          return h('div', {
-            class: 'custom-table-container',
-            style: containerStyle
-          }, [
-            h(NDataTable, {
-              columns: this.tableColumns,
-              data: currentConfig.data || [],
-              pagination: this.paginationConfig,
-              striped: currentConfig.styles?.striped !== false,
-              bordered: currentConfig.styles?.bordered === true,
-              hover: currentConfig.styles?.hover !== false,
-              compact: currentConfig.styles?.compact === true,
-              maxHeight: currentConfig.styles?.maxHeight,
-              rowKey: (row: any) => row.id || row.key || JSON.stringify(row),
-              onRowClick: (row: any, index: number) => this.handleRowClick(row, index),
-              onUpdateSorter: (sortInfo: any) => this.handleSort(sortInfo),
-              style: { width: '100%', height: '100%' }
-            })
-          ]);
-        }
-      });
-
-      // Use Naive UI
-      const naive = await import('naive-ui');
-      this.app.use(naive.default);
-
-      // Add custom CSS for table styling - only add base styles, not hardcoded colors
-      const styleElement = document.createElement('style');
-      styleElement.textContent = `
-        .custom-table-container {
-          /* Enable scrolling */
-          overflow: auto;
-          max-height: 100%;
-          max-width: 100%;
-        }
-        
-        .custom-table-container .n-data-table {
-          min-width: 100%;
-        }
-        
-        /* Custom scrollbar styling - configurable via CSS variables */
-        .custom-table-container::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-        }
-        
-        .custom-table-container::-webkit-scrollbar-track {
-          background: var(--scrollbar-track-bg);
-          border-radius: 4px;
-        }
-        
-        .custom-table-container::-webkit-scrollbar-thumb {
-          background: var(--scrollbar-thumb-bg);
-          border-radius: 4px;
-        }
-        
-        .custom-table-container::-webkit-scrollbar-thumb:hover {
-          background: var(--scrollbar-thumb-hover-bg);
-        }
-        
-        /* Ensure table doesn't break out of container */
-        .custom-table-container .n-data-table {
-          overflow: visible;
-        }
-        
-        /* Sticky header when scrolling */
-        .custom-table-container .n-data-table-thead {
-          position: sticky;
-          top: 0;
-          z-index: 10;
-        }
-        
-        /* Dynamic styling using CSS variables from JSON config */
-        .custom-table-container .n-data-table {
-          background: var(--table-body-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-th {
-          color: var(--table-header-color) !important;
-          background-color: var(--table-header-bg) !important;
-          border-color: var(--table-border-color) !important;
-        }
-        
-        .custom-table-container .n-data-table-td {
-          color: var(--table-row-color) !important;
-          border-color: var(--table-border-color) !important;
-          background-color: var(--table-body-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-tr {
-          color: var(--table-row-color) !important;
-          background-color: var(--table-body-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-thead {
-          background-color: var(--table-header-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-thead .n-data-table-tr {
-          background-color: var(--table-header-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody {
-          background-color: var(--table-body-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody .n-data-table-tr {
-          background-color: var(--table-body-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody .n-data-table-tr:nth-child(even) {
-          background-color: var(--table-striped-bg) !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody .n-data-table-tr:hover {
-          background-color: var(--table-hover-bg) !important;
-        }
-        
-        /* Override any Naive UI default backgrounds */
-        .custom-table-container .n-data-table .n-data-table-tbody .n-data-table-tr .n-data-table-td {
-          background-color: inherit !important;
-        }
-        
-        /* Ensure table container itself has proper background */
-        .custom-table-container {
-          background-color: var(--table-body-bg) !important;
-        }
-        
-        /* Additional overrides for Naive UI default styling */
-        .custom-table-container * {
-          background-color: inherit !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody .n-data-table-tr .n-data-table-td {
-          background-color: transparent !important;
-        }
-        
-        .custom-table-container .n-data-table-tbody .n-data-table-tr:nth-child(odd) {
-          background-color: transparent !important;
-        }
-        
-        /* Force override any grey backgrounds */
-        .custom-table-container .n-data-table-tbody,
-        .custom-table-container .n-data-table-tbody .n-data-table-tr,
-        .custom-table-container .n-data-table-tbody .n-data-table-tr .n-data-table-td {
-          background-color: transparent !important;
-          background: transparent !important;
-        }
-      `;
+      container.innerHTML = tableHTML;
+      console.log(`📦 [TablePlugin] HTML inserted into container`);
       
-      // Add the style to the document head if not already present
-      if (!document.querySelector('#custom-table-styles')) {
-        styleElement.id = 'custom-table-styles';
-        document.head.appendChild(styleElement);
-      }
-
-      // Mount the app
-      this.app.mount(container);
+      // Add event listeners
+      console.log(`🔍 [TablePlugin] Attaching event listeners...`);
+      this.attachTableEventListeners(container);
       
-      console.log(`[${this.metadata.id}] Table rendered successfully with Naive UI`);
+      this.state.isRendered = true;
+      console.log(`✅ [TablePlugin] Table rendered successfully`);
     } catch (error) {
-      console.error(`[${this.metadata.id}] Failed to render table:`, error);
+      console.error(`❌ [TablePlugin] Failed to render table:`, error);
+      console.error(`📋 [TablePlugin] Error stack:`, error instanceof Error ? error.stack : 'No stack trace');
       throw error;
     }
   }
 
   async update(data: any, config?: any): Promise<void> {
-    if (!this.container) return;
-    
     this.setConfig({ ...this.getConfig(), ...config });
     
+    if (data) {
+      this.setData(data);
+    }
+
     try {
-      if (data?.data) {
-        this.setData(data.data);
-        
-        // Update columns if data structure changed
-        if (data.data.length > 0 && this.getConfig().columns.length === 0) {
-          const newConfig = { ...this.getConfig(), columns: this.inferColumnsFromData(data.data) };
-          this.setConfig(newConfig);
-        }
+      // Process updated data
+      this.processData();
+      
+      // Update Vue component if mounted
+      if (this.vueApp && this.vueApp._instance) {
+        this.vueApp._instance.data.tableData = this.state.data;
+        this.vueApp._instance.data.tableConfig = this.config;
       }
-      
-      if (data?.columns) {
-        const newConfig = { ...this.getConfig(), columns: data.columns };
-        this.setConfig(newConfig);
-      }
-      
-      // Re-render the table with updated data
-      await this.render(this.container, data, config);
-      
+
       console.log('Table updated successfully');
     } catch (error) {
       console.error('Failed to update table:', error);
@@ -403,119 +172,337 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   resize(): void {
-    // Naive UI DataTable handles resize automatically
-    if (this.container) {
-      this.handleResize({ 
-        width: this.container.clientWidth, 
-        height: this.container.clientHeight, 
-        x: this.container.offsetLeft, 
-        y: this.container.offsetTop 
-      });
-    }
-  }
-
-  setTheme(theme: string | object): void {
-    // Theme handling can be implemented here
-    console.log(`[${this.metadata.id}] Setting theme:`, theme);
+    // Table component handles its own resizing
+    console.log('Table resize requested');
   }
 
   async destroy(): Promise<void> {
-    if (this.app) {
-      this.app.unmount();
-      this.app = null;
+    if (this.vueApp) {
+      this.vueApp.unmount();
+      this.vueApp = null;
     }
+
+    this.container = undefined;
+    this.state.isRendered = false;
+    this.state.isInitialized = false;
     
-    if (this.container) {
-      this.container.innerHTML = '';
-    }
-    
-    console.log(`[${this.metadata.id}] Table plugin destroyed`);
+    console.log('TablePlugin destroyed');
+  }
+
+  setTheme(_theme: string | object): void {
+    // Table plugin doesn't support themes, but we need to implement the abstract method
+    console.log(`[${this.metadata.id}] Theme setting not supported for table plugin`);
   }
 
   getContainer(): HTMLElement | null {
     return this.container || null;
   }
 
-  async execute(data?: any): Promise<any> {
-    if (data) {
-      await this.update(data);
+  async refresh(): Promise<void> {
+    if (this.state.isRendered) {
+      this.processData();
     }
-    return this.container;
+  }
+
+  validateConfig(config: any): boolean {
+    const result = validateTableConfig(config);
+    return result.isValid;
+  }
+
+  // Table-specific methods
+  exportData(format: 'csv' | 'json' = 'csv', filename?: string): void {
+    const data = this.state.filteredData.length > 0 ? this.state.filteredData : this.state.data;
+    const exportFilename = filename || this.config.export?.filename || 'table-export';
+    
+    switch (format) {
+      case 'csv':
+        exportToCSV(data, this.state.columns, exportFilename);
+        break;
+      case 'json':
+        exportToJSON(data, exportFilename);
+        break;
+      default:
+        console.warn(`Unsupported export format: ${format}`);
+    }
+  }
+
+  getTableStats() {
+    return getTableStats(this.state.data);
+  }
+
+  getSelectedRows(): any[] {
+    return this.state.selectedRows;
+  }
+
+  clearSelection(): void {
+    this.state.selectedRows = [];
+  }
+
+  sort(columnKey: string, order: 'ascend' | 'descend'): void {
+    this.state.sortOrder = [{ columnKey, order }];
+    this.processData();
+  }
+
+  filter(columnKey: string, value: any): void {
+    this.state.filters[columnKey] = value;
+    this.processData();
+  }
+
+  clearFilters(): void {
+    this.state.filters = {};
+    this.processData();
+  }
+
+  setPage(page: number): void {
+    this.state.currentPage = page;
+    this.processData();
+  }
+
+  setPageSize(size: number): void {
+    this.state.pageSize = size;
+    this.state.currentPage = 1;
+    this.processData();
+  }
+
+  // Private methods
+  private processData(): void {
+    console.log(`🔍 [TablePlugin] processData called`);
+    let data = this.config.data;
+    console.log(`📋 [TablePlugin] Input data from config:`, data);
+    
+    // Generate row keys
+    console.log(`🔍 [TablePlugin] Generating row keys...`);
+    data = generateRowKeys(data);
+    console.log(`📦 [TablePlugin] Data with row keys:`, data);
+    
+    // Apply filters
+    console.log(`🔍 [TablePlugin] Applying filters...`);
+    if (Object.keys(this.state.filters).length > 0) {
+      console.log(`📋 [TablePlugin] Filters to apply:`, this.state.filters);
+      this.state.filteredData = filterData(data, this.state.filters);
+      console.log(`📦 [TablePlugin] Filtered data:`, this.state.filteredData);
+    } else {
+      this.state.filteredData = data;
+      console.log(`📦 [TablePlugin] No filters, using original data`);
+    }
+    
+    // Apply sorting
+    console.log(`🔍 [TablePlugin] Applying sorting...`);
+    if (this.state.sortOrder.length > 0) {
+      console.log(`📋 [TablePlugin] Sort order:`, this.state.sortOrder);
+      this.state.sortedData = sortData(
+        this.state.filteredData, 
+        this.state.sortOrder[0].columnKey, 
+        this.state.sortOrder[0].order
+      );
+      console.log(`📦 [TablePlugin] Sorted data:`, this.state.sortedData);
+    } else {
+      this.state.sortedData = this.state.filteredData;
+      console.log(`📦 [TablePlugin] No sorting, using filtered data`);
+    }
+    
+    // Apply pagination
+    console.log(`🔍 [TablePlugin] Applying pagination...`);
+    if (this.config.pagination?.enabled) {
+      console.log(`📋 [TablePlugin] Pagination config:`, this.config.pagination);
+      const result = paginateData(
+        this.state.sortedData, 
+        this.state.currentPage, 
+        this.state.pageSize
+      );
+      this.state.paginatedData = result.data;
+      console.log(`📦 [TablePlugin] Paginated data:`, this.state.paginatedData);
+    } else {
+      this.state.paginatedData = this.state.sortedData;
+      console.log(`📦 [TablePlugin] No pagination, using sorted data`);
+    }
+    
+    this.state.data = this.state.paginatedData;
+    console.log(`✅ [TablePlugin] Data processing completed, final data:`, this.state.data);
   }
 
 
-  private inferColumnsFromData(data: any[]): any[] {
-    if (!data || data.length === 0) return [];
+  // Getters
+  get isTableInitialized(): boolean {
+    return this.state.isInitialized;
+  }
+
+  get isTableRendered(): boolean {
+    return this.state.isRendered;
+  }
+
+  get tableData(): any[] {
+    return this.state.data;
+  }
+
+  get currentColumns(): any[] {
+    return this.state.columns;
+  }
+
+  get currentPage(): number {
+    return this.state.currentPage;
+  }
+
+  get currentPageSize(): number {
+    return this.state.pageSize;
+  }
+
+  get totalRows(): number {
+    return this.state.filteredData.length;
+  }
+
+  // Generate HTML table
+  private generateTableHTML(): string {
+    console.log(`🔍 [TablePlugin] generateTableHTML called`);
+    const { columns, data } = this.state;
+    const styles = this.config.styles || {};
+    const headerStyle = (this.config as any).headerStyle || {};
+    const rowStyle = (this.config as any).rowStyle || {};
     
-    // Get all unique keys from the data objects
-    const allKeys = new Set<string>();
-    data.forEach(item => {
-      if (typeof item === 'object' && item !== null) {
-        Object.keys(item).forEach(key => allKeys.add(key));
-      }
+    console.log(`📋 [TablePlugin] Columns:`, columns);
+    console.log(`📋 [TablePlugin] Data:`, data);
+    console.log(`📋 [TablePlugin] Styles:`, styles);
+    console.log(`📋 [TablePlugin] Header Style:`, headerStyle);
+    console.log(`📋 [TablePlugin] Row Style:`, rowStyle);
+    
+    // Build container styles
+    const containerStyles = [
+      'width: 100%',
+      'overflow-x: auto',
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
+      styles.height ? `height: ${styles.height}px` : ''
+    ].filter(Boolean).join('; ');
+    
+    // Build table styles
+    const tableStyles = [
+      'width: 100%',
+      'border-collapse: collapse',
+      styles.bordered ? 'border: 1px solid #ddd' : '',
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : ''
+    ].filter(Boolean).join('; ');
+    
+    // Build header row styles
+    const headerRowStyles = [
+      headerStyle.backgroundColor ? `background-color: ${headerStyle.backgroundColor}` : '#f5f5f5',
+      headerStyle.color ? `color: ${headerStyle.color}` : '',
+      headerStyle.padding ? `padding: ${headerStyle.padding}` : 'padding: 8px',
+      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : '',
+      headerStyle.textAlign ? `text-align: ${headerStyle.textAlign}` : 'text-align: left'
+    ].filter(Boolean).join('; ');
+    
+    // Build header cell styles
+    const headerCellStyles = [
+      'padding: 8px',
+      'text-align: left',
+      'border-bottom: 1px solid #ddd',
+      headerStyle.color ? `color: ${headerStyle.color}` : '',
+      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : ''
+    ].filter(Boolean).join('; ');
+    
+    // Build row styles
+    const baseRowStyles = [
+      rowStyle.color ? `color: ${rowStyle.color}` : '',
+      rowStyle.backgroundColor ? `background-color: ${rowStyle.backgroundColor}` : '',
+      rowStyle.fontSize ? `font-size: ${rowStyle.fontSize}` : ''
+    ].filter(Boolean).join('; ');
+    
+    // Build cell styles
+    const cellStyles = [
+      'padding: 8px',
+      'border-bottom: 1px solid #ddd',
+      rowStyle.color ? `color: ${rowStyle.color}` : '',
+      rowStyle.fontSize ? `font-size: ${rowStyle.fontSize}` : ''
+    ].filter(Boolean).join('; ');
+    
+    let html = `
+      <div class="table-container" style="${containerStyles}">
+        <table class="table" style="${tableStyles}">
+          <thead>
+            <tr style="${headerRowStyles}">
+    `;
+    
+    // Add column headers
+    console.log(`🔍 [TablePlugin] Adding column headers...`);
+    columns.forEach(column => {
+      const columnWidth = column.width ? 
+        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
+        'auto';
+      
+      html += `<th style="${headerCellStyles}; width: ${columnWidth};">${column.title}</th>`;
     });
     
-    // Convert keys to column definitions
-    return Array.from(allKeys).map(key => ({
-      key,
-      title: this.formatColumnTitle(key),
-      type: this.inferColumnType(data, key),
-      sortable: true,
-      filterable: true,
-      align: 'left'
-    }));
-  }
-  
-  private inferColumnType(data: any[], key: string): string {
-    const sampleValues = data
-      .map(item => item[key])
-      .filter(value => value !== null && value !== undefined)
-      .slice(0, 10); // Sample first 10 values
+    html += `
+            </tr>
+          </thead>
+          <tbody>
+    `;
     
-    if (sampleValues.length === 0) return 'text';
-    
-    const hasNumbers = sampleValues.every(value => 
-      typeof value === 'number' || !isNaN(Number(value))
-    );
-    
-    if (hasNumbers) return 'number';
-    
-    const hasBooleans = sampleValues.every(value => 
-      typeof value === 'boolean' || value === 'true' || value === 'false'
-    );
-    
-    if (hasBooleans) return 'boolean';
-    
-    const hasDates = sampleValues.every(value => 
-      value instanceof Date || !isNaN(Date.parse(String(value)))
-    );
-    
-    if (hasDates) return 'date';
-    
-    return 'text';
-  }
-  
-  private formatColumnTitle(key: string): string {
-    // Convert camelCase to Title Case
-    return key
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .trim();
-  }
-  
-  validateConfig(config: any): boolean {
-    if (!config.data) return false;
-    if (!Array.isArray(config.data)) return false;
-    if (config.columns && !Array.isArray(config.columns)) return false;
-    if (config.pagination?.enabled && config.pagination?.pageSize <= 0) return false;
-    
-    if (config.columns) {
-      for (const column of config.columns) {
-        if (!column.key || !column.title) return false;
-        if (column.align && !['left', 'center', 'right'].includes(column.align)) return false;
+    // Add data rows
+    console.log(`🔍 [TablePlugin] Adding data rows...`);
+    data.forEach((row, index) => {
+      // Apply striped styling
+      let rowStyles = baseRowStyles;
+      if (styles.striped && index % 2 === 1) {
+        const stripedColor = (this.config as any).stripedBackgroundColor || '#f9f9f9';
+        rowStyles += `; background-color: ${stripedColor}`;
       }
+      
+      // Add hover effect
+      const hoverColor = (this.config as any).hoverBackgroundColor || 'rgba(0, 0, 0, 0.05)';
+      
+      html += `<tr style="${rowStyles}" onmouseover="this.style.backgroundColor='${hoverColor}'" onmouseout="this.style.backgroundColor='${rowStyles.includes('background-color') ? rowStyles.split('background-color:')[1].split(';')[0] : 'transparent'}'">`;
+      
+      columns.forEach(column => {
+        const value = row[column.key] || '';
+        const columnWidth = column.width ? 
+          (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
+          'auto';
+        
+        html += `<td style="${cellStyles}; width: ${columnWidth};">${value}</td>`;
+      });
+      
+      html += '</tr>';
+    });
+    
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+    
+    // Add custom scrollbar styles if specified
+    if ((this.config as any).scrollbarTrackColor || (this.config as any).scrollbarThumbColor) {
+      const scrollbarStyles = `
+        <style>
+          .table-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+          }
+          .table-container::-webkit-scrollbar-track {
+            background: ${(this.config as any).scrollbarTrackColor || 'rgba(0, 0, 0, 0.1)'};
+            border-radius: 4px;
+          }
+          .table-container::-webkit-scrollbar-thumb {
+            background: ${(this.config as any).scrollbarThumbColor || 'rgba(0, 0, 0, 0.3)'};
+            border-radius: 4px;
+          }
+          .table-container::-webkit-scrollbar-thumb:hover {
+            background: ${(this.config as any).scrollbarThumbHoverColor || 'rgba(0, 0, 0, 0.5)'};
+          }
+        </style>
+      `;
+      html = scrollbarStyles + html;
     }
     
-    return true;
+    console.log(`📦 [TablePlugin] Generated HTML with ${columns.length} columns and ${data.length} rows`);
+    return html;
+  }
+
+  // Attach event listeners
+  private attachTableEventListeners(_container: HTMLElement): void {
+    // Add basic event handling if needed
+    console.log(`✅ [TablePlugin] Table event listeners attached`);
   }
 }

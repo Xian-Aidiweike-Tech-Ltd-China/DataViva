@@ -91,7 +91,7 @@ export class ApiMonitor {
       // Override res.end to capture response metrics
       const originalEnd = res.end;
       const monitor = this; // Capture this context
-      res.end = function(chunk?: any, encoding?: any) {
+      res.end = function(chunk?: any, encoding?: any, cb?: () => void) {
         const responseTime = Date.now() - startTime;
         
         // Record request
@@ -106,7 +106,7 @@ export class ApiMonitor {
         });
 
         // Call original end
-        originalEnd.call(this, chunk, encoding);
+        return originalEnd.call(this, chunk, encoding, cb);
       };
 
       next();

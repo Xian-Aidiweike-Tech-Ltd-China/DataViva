@@ -1,7 +1,7 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
+import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 
 export default class HttpApiPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
@@ -52,13 +52,13 @@ export default class HttpApiPlugin extends BasePlugin {
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
   private eventCallbacks: Set<(data: any) => void> = new Set();
   private pollingIntervals: Map<string, number> = new Map();
-  private config: any = {};
+  // private _config: any = {};
 
   constructor() {
     super();
   }
 
-  async initialize(context?: any, config?: any): Promise<void> {
+  async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     
@@ -78,7 +78,7 @@ export default class HttpApiPlugin extends BasePlugin {
     console.log(`[${this.metadata.id}] HttpApiPlugin initialized with ${this.endpoints.size} endpoints`);
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins don't render UI
     console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
@@ -194,12 +194,26 @@ export default class HttpApiPlugin extends BasePlugin {
       fields: [],
       metadata: {
         source: 'http-api',
-        inferred: false
+        inferred: false,
+        timestamp: Date.now()
       }
     };
   }
 
-  transformData(data: any, transformations: any[]): any {
+  async transformData(
+    rawData: any,
+    sourceType: string,
+    options?: {
+      dataId?: string;
+      dataName?: string;
+      source?: string;
+      version?: string;
+    }
+  ): Promise<any> {
+    return super.transformData(rawData, sourceType, options);
+  }
+
+  applyTransformations(data: any, transformations: any[]): any {
     let transformed = data;
     
     if (transformations && Array.isArray(transformations)) {
@@ -255,7 +269,7 @@ export default class HttpApiPlugin extends BasePlugin {
     }
   }
 
-  validateConfig(config: any): ValidationResult {
+  validateConfig(config: any): boolean {
     const errors: string[] = [];
     const warnings: string[] = [];
     
@@ -294,11 +308,7 @@ export default class HttpApiPlugin extends BasePlugin {
       warnings.push('Polling interval should be at least 1000ms for performance considerations');
     }
     
-    return {
-      isValid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined
-    };
+    return errors.length === 0;
   }
 
   // Start polling for all endpoints
@@ -311,7 +321,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   // Start polling for a specific endpoint
-  private startEndpointPolling(endpointKey: string, endpointUrl: string): void {
+  private startEndpointPolling(endpointKey: string, _endpointUrl: string): void {
     if (this.pollingIntervals.has(endpointKey)) {
       this.stopEndpointPolling(endpointKey);
     }
@@ -341,7 +351,7 @@ export default class HttpApiPlugin extends BasePlugin {
 
   // Stop all polling
   private stopAllPolling(): void {
-    for (const [endpointKey, interval] of this.pollingIntervals.entries()) {
+    for (const [, interval] of this.pollingIntervals.entries()) {
       clearInterval(interval);
     }
     this.pollingIntervals.clear();
@@ -698,7 +708,7 @@ export default class HttpApiPlugin extends BasePlugin {
     }, obj);
   }
 
-  async update(data: any, config?: any): Promise<void> {
+  async update(_data: any, config?: any): Promise<void> {
     this.setConfig({ ...this.getConfig(), ...config });
     console.log(`[${this.metadata.id}] Data source plugin updated`);
   }

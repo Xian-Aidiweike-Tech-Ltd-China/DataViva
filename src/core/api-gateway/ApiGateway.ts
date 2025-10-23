@@ -23,7 +23,7 @@ export interface ApiGatewayConfig {
   };
   auth: {
     enabled: boolean;
-    jwtSecret?: string;
+    jwtSecret: string;
     sessionSecret?: string;
     providers: string[];
   };
@@ -41,6 +41,8 @@ export interface ApiGatewayConfig {
     enabled: boolean;
     metricsEndpoint: string;
     healthCheckEndpoint: string;
+    collectMetrics: boolean;
+    logLevel: 'debug' | 'info' | 'warn' | 'error';
   };
   security: {
     helmet: boolean;
@@ -205,7 +207,7 @@ export class ApiGateway {
     }
 
     if (this.config.security.compression) {
-      this.app.use(compression());
+      this.app.use(compression as any);
     }
 
     // Request size limit
@@ -228,13 +230,7 @@ export class ApiGateway {
 
     // Apply custom middleware
     for (const middleware of this.middleware) {
-      this.app.use((req: Request, res: Response, next: NextFunction) => {
-        if (!middleware.condition || middleware.condition(req)) {
-          middleware.handler(req, res, next);
-        } else {
-          next();
-        }
-      });
+      this.app.use(middleware.handler);
     }
   }
 
@@ -304,13 +300,13 @@ export class ApiGateway {
    */
   private async setupMonitoring(): Promise<void> {
     // Metrics endpoint
-    this.app.get(this.config.monitoring.metricsEndpoint, (req: Request, res: Response) => {
+    this.app.get(this.config.monitoring.metricsEndpoint, (_req: Request, res: Response) => {
       const metrics = this.monitor.getMetrics();
       res.json(metrics);
     });
 
     // Health check endpoint
-    this.app.get(this.config.monitoring.healthCheckEndpoint, async (req: Request, res: Response) => {
+    this.app.get(this.config.monitoring.healthCheckEndpoint, async (_req: Request, res: Response) => {
       try {
         console.log('🏥 Health check requested');
         const health = await this.monitor.getHealthStatus();
@@ -344,7 +340,7 @@ export class ApiGateway {
     });
 
     // Global error handler
-    this.app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
+    this.app.use((error: Error, req: Request, res: Response, _next: NextFunction) => {
       console.error('API Gateway Error:', {
         error: error.message,
         stack: error.stack,

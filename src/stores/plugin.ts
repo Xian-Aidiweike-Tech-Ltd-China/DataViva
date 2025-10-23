@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { pluginLoader, pluginRegistry } from '@/core/plugin-system/loader';
+import { pluginLoader } from '@/core/plugin-system/plugin-loader';
+import { pluginRegistry } from '@/core/plugin-system/registry';
 import type { PluginMetadata } from '@/types/plugin';
+import type { PluginCategory } from '@/types/plugin-manifest';
 
 interface PluginState {
   [key: string]: {
@@ -44,7 +46,10 @@ export const usePluginStore = defineStore('plugin', () => {
         type: 'visualization' as const,
         version: '5.4.0',
         author: 'Apache ECharts',
-        capabilities: ['chart', 'map']
+        category: 'visualization' as const,
+        entry: 'echarts.plugin',
+        capabilities: ['chart', 'map'],
+        platformVersion: '1.0.0'
       },
       {
         id: 'table',
@@ -53,7 +58,10 @@ export const usePluginStore = defineStore('plugin', () => {
         type: 'visualization' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        capabilities: ['table', 'data-display']
+        category: 'visualization' as const,
+        entry: 'table.plugin',
+        capabilities: ['table', 'data-display'],
+        platformVersion: '1.0.0'
       },
       {
         id: 'panel',
@@ -62,7 +70,10 @@ export const usePluginStore = defineStore('plugin', () => {
         type: 'visualization' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        capabilities: ['panel', 'content-display']
+        category: 'visualization' as const,
+        entry: 'panel.plugin',
+        capabilities: ['panel', 'content-display'],
+        platformVersion: '1.0.0'
       },
       {
         id: 'gis-plugin',
@@ -71,14 +82,20 @@ export const usePluginStore = defineStore('plugin', () => {
         type: 'visualization' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive']
+        category: 'visualization' as const,
+        entry: 'gis-plugin.plugin',
+        capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive'],
+        platformVersion: '1.0.0'
       }
     ] as PluginMetadata[];
   });
 
   // Actions
   async function loadPlugin(pluginId: string) {
+    console.log(`🔍 [PluginStore] Starting loadPlugin for: ${pluginId}`);
+    
     if (plugins.value[pluginId]?.loaded) {
+      console.log(`✅ [PluginStore] Plugin ${pluginId} already loaded`);
       return true;
     }
 
@@ -86,46 +103,52 @@ export const usePluginStore = defineStore('plugin', () => {
     error.value[pluginId] = null;
 
     try {
+      console.log(`🔍 [PluginStore] Looking for plugin metadata: ${pluginId}`);
       const pluginMeta = availablePlugins.value.find((p: PluginMetadata) => p.id === pluginId);
       if (!pluginMeta) {
+        console.error(`❌ [PluginStore] Plugin ${pluginId} not found in availablePlugins`);
+        console.log(`📋 [PluginStore] Available plugins:`, availablePlugins.value.map(p => p.id));
         throw new Error(`Plugin ${pluginId} not found`);
       }
+      console.log(`✅ [PluginStore] Found plugin metadata:`, pluginMeta);
 
-      // Create a plugin package that matches what the loader expects
-      const pluginPackage = {
-        manifest: {
-          id: pluginMeta.id,
-          name: pluginMeta.name,
-          version: pluginMeta.version,
-          type: pluginMeta.type,
-          description: pluginMeta.description,
-          author: pluginMeta.author,
-          entry: `${pluginId}.plugin`,
-          capabilities: pluginMeta.capabilities,
-          platformVersion: '1.0.0'
-        },
-        assets: {},
-        scripts: [],
-        styles: []
-      };
-
-      const loaded = await pluginLoader.loadPlugin(pluginPackage);
-      if (loaded) {
-        const instance = pluginRegistry.getPlugin(pluginId);
-        if (instance) {
+      // Load the plugin class directly
+      console.log(`🔍 [PluginStore] Loading plugin class for: ${pluginId}`);
+      const PluginClass = await pluginLoader.loadPlugin(pluginId);
+      console.log(`📦 [PluginStore] Plugin class result:`, typeof PluginClass, PluginClass);
+      
+      if (PluginClass) {
+        console.log(`🔍 [PluginStore] Creating plugin instance for: ${pluginId}`);
+        const instance = new PluginClass();
+        console.log(`📦 [PluginStore] Plugin instance created:`, typeof instance, instance);
+        
+        // Register the plugin in the registry
+        console.log(`🔍 [PluginStore] Registering plugin in registry: ${pluginId}`);
+        console.log(`📋 [PluginStore] Plugin metadata for registration:`, pluginMeta);
+        const registered = await pluginRegistry.register(pluginMeta, () => Promise.resolve(instance));
+        console.log(`📦 [PluginStore] Plugin registration result:`, registered);
+        
+        if (registered) {
           plugins.value[pluginId] = {
             instance,
             metadata: pluginMeta,
             loaded: true,
             error: null
           };
+          console.log(`✅ [PluginStore] Plugin ${pluginId} loaded and registered successfully`);
+          return true;
+        } else {
+          console.error(`❌ [PluginStore] Plugin ${pluginId} registration failed`);
         }
+      } else {
+        console.error(`❌ [PluginStore] Failed to load plugin class for: ${pluginId}`);
       }
-      return loaded;
+      return false;
     } catch (err) {
       const errorMsg = err instanceof Error ? err : new Error('Failed to load plugin');
       error.value[pluginId] = errorMsg;
-      console.error(`Error loading plugin ${pluginId}:`, errorMsg);
+      console.error(`❌ [PluginStore] Error loading plugin ${pluginId}:`, errorMsg);
+      console.error(`📋 [PluginStore] Error stack:`, errorMsg.stack);
       return false;
     } finally {
       loading.value[pluginId] = false;
@@ -136,7 +159,7 @@ export const usePluginStore = defineStore('plugin', () => {
     if (!plugins.value[pluginId]) return false;
 
     try {
-      await pluginLoader.unloadPlugin(pluginId);
+      await pluginRegistry.unregister(pluginId);
       delete plugins.value[pluginId];
       return true;
     } catch (err) {

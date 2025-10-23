@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue';
+// import { ref, type Ref } from 'vue';
 import type { IPlugin, ValidationResult } from './interfaces';
 import type { PluginManifest, PluginCategory } from '@/types/plugin-manifest';
 
@@ -10,23 +10,34 @@ export class PluginRegistry {
   
   // Register a new plugin
   async register(manifest: PluginManifest, factory: () => Promise<IPlugin>): Promise<boolean> {
+    console.log(`🔍 [PluginRegistry] Starting registration for: ${manifest.id}`);
+    console.log(`📋 [PluginRegistry] Manifest:`, manifest);
+    
     try {
       // Validate manifest
+      console.log(`🔍 [PluginRegistry] Validating manifest for: ${manifest.id}`);
       const validation = this.validateManifest(manifest);
+      console.log(`📦 [PluginRegistry] Validation result:`, validation);
+      
       if (!validation.isValid) {
+        console.error(`❌ [PluginRegistry] Invalid plugin manifest: ${validation.errors?.join(', ')}`);
         throw new Error(`Invalid plugin manifest: ${validation.errors?.join(', ')}`);
       }
       
       // Check dependencies
       if (manifest.dependencies) {
+        console.log(`🔍 [PluginRegistry] Checking dependencies for: ${manifest.id}`);
         const missingDeps = await this.checkDependencies(manifest.dependencies);
         if (missingDeps.length > 0) {
+          console.error(`❌ [PluginRegistry] Missing dependencies: ${missingDeps.join(', ')}`);
           throw new Error(`Missing dependencies: ${missingDeps.join(', ')}`);
         }
       }
       
       // Create plugin instance
+      console.log(`🔍 [PluginRegistry] Creating plugin instance for: ${manifest.id}`);
       const plugin = await factory();
+      console.log(`📦 [PluginRegistry] Plugin instance created:`, typeof plugin, plugin);
       
       // Store plugin and manifest
       this.plugins.set(manifest.id, plugin);
@@ -35,10 +46,11 @@ export class PluginRegistry {
       // Update dependency graph
       this.updateDependencyGraph(manifest.id, manifest.dependencies);
       
-      console.log(`Plugin registered: ${manifest.name} v${manifest.version}`);
+      console.log(`✅ [PluginRegistry] Plugin registered: ${manifest.name} v${manifest.version}`);
       return true;
     } catch (error) {
-      console.error(`Failed to register plugin ${manifest.id}:`, error);
+      console.error(`❌ [PluginRegistry] Failed to register plugin ${manifest.id}:`, error);
+      console.error(`📋 [PluginRegistry] Error stack:`, error instanceof Error ? error.stack : 'No stack trace');
       return false;
     }
   }

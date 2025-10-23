@@ -42,7 +42,7 @@ export abstract class BasePlugin {
       entry: `src/index.ts`,
       description: this.metadata.description,
       author: this.metadata.author,
-      dependencies: this.metadata.dependencies,
+      dependencies: this.metadata.dependencies ? Object.fromEntries(this.metadata.dependencies.map(dep => [dep, 'latest'])) : undefined,
       configSchema: this.metadata.configSchema,
       capabilities: this.metadata.capabilities,
       platformVersion: '1.0.0'

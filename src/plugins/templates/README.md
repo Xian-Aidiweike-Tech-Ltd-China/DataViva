@@ -87,7 +87,15 @@ Data source plugins fetch and provide data to visualization plugins. They extend
 ```
 my-plugin/
 ├── src/
-│   └── index.ts          # Main plugin file
+│   ├── index.ts          # Main plugin file
+│   ├── components/       # Vue components (for visualization plugins)
+│   │   └── index.ts      # Component exports
+│   ├── utils/            # Utility functions
+│   │   └── index.ts      # Utility exports
+│   ├── types/            # TypeScript type definitions
+│   │   └── index.ts      # Type exports
+│   └── schemas/          # JSON Schema definitions
+│       └── index.ts      # Schema exports
 ├── tests/
 │   └── index.test.ts     # Plugin tests
 ├── package.json          # Plugin metadata
@@ -132,7 +140,7 @@ Located at: `src/plugins/templates/data-source-plugin-template/`
 
 ### 1. Plugin Metadata
 
-Define your plugin's metadata:
+Define your plugin's metadata with all required fields:
 
 ```typescript
 readonly metadata: PluginMetadata = {
@@ -142,7 +150,9 @@ readonly metadata: PluginMetadata = {
   type: 'chart' as PluginType,
   description: 'Plugin description',
   author: 'Your Name',
+  category: 'visualization' as const,
   capabilities: ['render', 'update', 'resize'],
+  platformVersion: '1.0.0',
   configSchema: {
     type: 'object',
     properties: {
@@ -152,12 +162,25 @@ readonly metadata: PluginMetadata = {
 };
 ```
 
+**Required Fields:**
+- `id`: Unique plugin identifier (lowercase, hyphens only)
+- `name`: Display name
+- `version`: Semantic version (e.g., "1.0.0")
+- `type`: Plugin type (chart, map, table, etc.)
+- `description`: Plugin description
+- `author`: Plugin author
+- `category`: Plugin category (visualization, data-source, utility)
+- `capabilities`: Array of supported capabilities
+- `platformVersion`: Platform version compatibility
+- `configSchema`: JSON Schema for configuration validation
+
 ### 2. Configuration Schema
 
-Define your plugin's configuration using JSON Schema:
+Define your plugin's configuration using JSON Schema with proper validation:
 
 ```typescript
-configSchema: {
+// In schemas/MyPluginSchema.ts
+export const MY_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
     title: {
@@ -167,10 +190,37 @@ configSchema: {
     },
     data: {
       type: 'array',
-      description: 'Data to display'
+      description: 'Data to display',
+      items: {
+        type: 'object',
+        additionalProperties: true
+      }
+    },
+    styles: {
+      type: 'object',
+      properties: {
+        backgroundColor: { type: 'string' },
+        color: { type: 'string' },
+        fontSize: { type: 'string' }
+      }
     }
   },
-  required: ['data']
+  required: ['data'],
+  additionalProperties: false
+};
+
+// Validation function
+export function validateMyPluginConfig(config: any): { isValid: boolean; errors?: string[] } {
+  const errors: string[] = [];
+  
+  if (!config.data || !Array.isArray(config.data)) {
+    errors.push('Data must be an array');
+  }
+  
+  return {
+    isValid: errors.length === 0,
+    errors: errors.length > 0 ? errors : undefined
+  };
 }
 ```
 
@@ -182,27 +232,86 @@ Add private properties for plugin state:
 private container?: HTMLElement;
 private config: any = {};
 private isInitialized: boolean = false;
+private isRendered: boolean = false;
+private currentData?: any;
 ```
+
+**State Management:**
+- Use `this.container` to store the DOM container
+- Use `this.config` to store the current configuration
+- Use `this.currentData` to store the current data
+- Use boolean flags to track plugin state
 
 ### 4. Method Implementation
 
-Implement all required methods:
+Implement all required methods with proper error handling:
 
 ```typescript
 async initialize(config?: any): Promise<void> {
-  // Initialize plugin
+  try {
+    this.config = { ...this.getDefaultConfig(), ...config };
+    this.isInitialized = true;
+    console.log(`[${this.metadata.id}] Plugin initialized`);
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Initialization failed:`, error);
+    throw error;
+  }
 }
 
 async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-  // Render plugin UI
+  try {
+    if (!container) {
+      throw new Error('Container element is required');
+    }
+    
+    this.container = container;
+    this.setConfig({ ...this.getConfig(), ...config });
+    this.setData(data);
+    
+    // Clear container
+    container.innerHTML = '';
+    
+    // Render your plugin UI here
+    // For Vue components, use createApp and mount
+    // For HTML, use container.innerHTML
+    
+    this.isRendered = true;
+    console.log(`[${this.metadata.id}] Plugin rendered`);
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Render failed:`, error);
+    throw error;
+  }
 }
 
 async update(data: any, config?: any): Promise<void> {
-  // Update plugin with new data/config
+  try {
+    if (config) {
+      this.setConfig({ ...this.getConfig(), ...config });
+    }
+    if (data) {
+      this.setData(data);
+    }
+    
+    // Update your plugin UI here
+    console.log(`[${this.metadata.id}] Plugin updated`);
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Update failed:`, error);
+    throw error;
+  }
 }
 
 async destroy(): Promise<void> {
-  // Clean up resources
+  try {
+    if (this.container) {
+      this.container.innerHTML = '';
+    }
+    this.isRendered = false;
+    this.isInitialized = false;
+    console.log(`[${this.metadata.id}] Plugin destroyed`);
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Destroy failed:`, error);
+    throw error;
+  }
 }
 ```
 
@@ -283,9 +392,30 @@ Package your plugin as an npm package:
 
 ### 1. Code Organization
 
+**Structured Plugin Organization:**
+```
+src/
+├── index.ts              # Main plugin file
+├── components/           # Vue components
+│   ├── MyComponent.vue   # Vue component
+│   └── index.ts          # Component exports
+├── utils/                # Utility functions
+│   ├── MyUtils.ts        # Utility functions
+│   └── index.ts          # Utility exports
+├── types/                # TypeScript types
+│   ├── MyTypes.ts        # Type definitions
+│   └── index.ts          # Type exports
+└── schemas/              # JSON Schema definitions
+    ├── MySchema.ts       # Schema definitions
+    └── index.ts          # Schema exports
+```
+
+**Best Practices:**
 - Keep your plugin focused on a single responsibility
 - Use TypeScript for type safety
 - Follow the platform's coding conventions
+- Organize code into logical modules
+- Export everything through index.ts files
 
 ### 2. Performance
 
@@ -305,11 +435,86 @@ Package your plugin as an npm package:
 - Validate configuration input
 - Document all configuration options
 
-### 5. Accessibility
+### 5. Vue Component Integration
+
+**For Visualization Plugins with Vue Components:**
+
+```typescript
+// In render method
+async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  const { createApp, h } = await import('vue');
+  const MyComponent = await import('./components/MyComponent.vue');
+  
+  // Create Vue app with proper context binding
+  const self = this;
+  const app = createApp({
+    render() {
+      return h(MyComponent.default, {
+        config: self.getConfig(),
+        data: data,
+        onEvent: (eventData: any) => {
+          self.handleEvent(eventData);
+        }
+      });
+    }
+  });
+  
+  app.mount(container);
+}
+```
+
+**Component Structure:**
+```vue
+<!-- MyComponent.vue -->
+<template>
+  <div class="my-component">
+    <!-- Your component template -->
+  </div>
+</template>
+
+<script setup lang="ts">
+import { defineProps, defineEmits } from 'vue';
+
+const props = defineProps<{
+  config: any;
+  data: any;
+}>();
+
+const emit = defineEmits<{
+  event: [data: any];
+}>();
+
+// Component logic here
+</script>
+```
+
+### 6. Accessibility
 
 - Support keyboard navigation
 - Provide ARIA labels
 - Ensure color contrast
+
+## Recent Updates & Fixes
+
+### Plugin System Improvements (v1.1.0)
+
+**Fixed Issues:**
+- ✅ Plugin loading errors ("Plugin package must contain a manifest")
+- ✅ Table plugin width validation (now supports both numeric and percentage values)
+- ✅ GIS plugin context binding issues in Vue components
+- ✅ Vue template compilation issues
+- ✅ Plugin metadata validation errors
+
+**New Features:**
+- ✅ Enhanced table styling with full dashboard theme support
+- ✅ Improved error handling and debugging
+- ✅ Better TypeScript type safety
+- ✅ Structured plugin organization (components/, utils/, types/, schemas/)
+
+**Breaking Changes:**
+- Plugin metadata now requires `category` and `platformVersion` fields
+- Configuration validation is now stricter
+- Plugin structure follows new organized pattern
 
 ## Troubleshooting
 
@@ -319,16 +524,24 @@ Package your plugin as an npm package:
 - Check that all required methods are implemented
 - Verify the plugin extends the correct base class
 - Ensure proper error handling
+- Verify metadata includes `category` and `platformVersion` fields
 
 **Type errors:**
 - Import all required types
 - Use proper TypeScript syntax
 - Check type definitions
+- Ensure proper type assertions for dynamic properties
 
 **Runtime errors:**
 - Add proper error handling
 - Check for null/undefined values
 - Validate input parameters
+- Use proper context binding in Vue components
+
+**Configuration validation errors:**
+- Ensure all required fields are provided
+- Check data types match schema definitions
+- Use proper validation functions
 
 ### Debugging
 

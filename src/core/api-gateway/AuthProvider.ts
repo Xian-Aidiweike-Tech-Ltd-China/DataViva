@@ -5,13 +5,13 @@
  * and API key authentication.
  */
 
-import { Request, Response } from 'express';
+import { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
 export interface AuthConfig {
   enabled: boolean;
-  jwtSecret?: string;
+  jwtSecret: string;
   sessionSecret?: string;
   providers: string[];
   jwtExpiry?: string;
@@ -156,17 +156,17 @@ export class AuthProvider implements AuthProvider {
       throw new Error('JWT secret not configured');
     }
 
-    return jwt.sign(
-      {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        roles: user.roles,
-        permissions: user.permissions
-      },
-      this.config.jwtSecret,
-      { expiresIn: this.config.jwtExpiry || '24h' }
-    );
+    const payload = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      roles: user.roles,
+      permissions: user.permissions
+    };
+    
+    return (jwt.sign as any)(payload, this.config.jwtSecret, { 
+      expiresIn: this.config.jwtExpiry || '24h' 
+    });
   }
 
   /**
@@ -209,11 +209,11 @@ export class AuthProvider implements AuthProvider {
    * Create session for user
    */
   createSession(user: User): string {
-    const sessionId = this.generateSessionId();
+    const _sessionId = this.generateSessionId();
     const expires = Date.now() + (this.config.sessionExpiry || 24 * 60 * 60 * 1000);
     
-    this.sessions.set(sessionId, { user, expires });
-    return sessionId;
+    this.sessions.set(_sessionId, { user, expires });
+    return _sessionId;
   }
 
   /**
@@ -239,7 +239,7 @@ export class AuthProvider implements AuthProvider {
     }
 
     const token = this.generateToken(user);
-    const sessionId = this.createSession(user);
+    this.createSession(user);
 
     return {
       success: true,

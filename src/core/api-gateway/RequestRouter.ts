@@ -50,7 +50,7 @@ export class RequestRouter {
   private config: RoutingConfig;
   private services: Map<string, ServiceConfig> = new Map();
   private serviceStatus: Map<string, ServiceStatus> = new Map();
-  private roundRobinIndex: Map<string, number> = new Map();
+  // private roundRobinIndex: Map<string, number> = new Map();
   private httpClients: Map<string, AxiosInstance> = new Map();
   private initialized = false;
 

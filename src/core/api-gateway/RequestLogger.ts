@@ -92,16 +92,17 @@ export class RequestLogger {
 
       // Override res.end to capture response data
       const originalEnd = res.end;
-      res.end = function(chunk?: any, encoding?: any) {
+      const self = this;
+      res.end = function(chunk?: any, encoding?: any, cb?: () => void) {
         logEntry.statusCode = res.statusCode;
         logEntry.responseTime = Date.now() - startTime;
 
         // Log the entry
-        this.logEntry(logEntry);
+        self.logEntry(logEntry);
 
         // Call original end
-        originalEnd.call(this, chunk, encoding);
-      }.bind(this);
+        return originalEnd.call(this, chunk, encoding, cb);
+      };
 
       next();
     };

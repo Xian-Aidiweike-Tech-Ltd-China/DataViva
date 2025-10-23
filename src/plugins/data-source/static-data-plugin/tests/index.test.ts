@@ -17,8 +17,8 @@ describe('StaticDataPlugin', () => {
     const validConfig = { data: { test: 'value' } };
     const invalidConfig = { data: null };
     
-    expect(plugin.validateConfig(validConfig).isValid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).isValid).toBe(false);
+    expect(plugin.validateConfig(validConfig)).toBe(true);
+    expect(plugin.validateConfig(invalidConfig)).toBe(false);
   });
 
   test('should fetch data correctly', async () => {

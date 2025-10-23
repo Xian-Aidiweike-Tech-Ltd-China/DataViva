@@ -31,7 +31,7 @@ export interface ModelLoadOptions {
 export class HybridModelLoader {
   private cesium: typeof Cesium | null = null;
   private loaders: Map<string, any> = new Map();
-  private dracoLoader: DRACOLoader;
+  private dracoLoader!: DRACOLoader;
 
   // Supported formats
   private cesiumFormats = ['gltf', 'glb'];
@@ -263,7 +263,7 @@ export class HybridModelLoader {
   private convertMeshToCesiumGeometry(mesh: THREE.Mesh, cesium: typeof Cesium): any {
     const geometry = mesh.geometry;
     const position = mesh.position;
-    const rotation = mesh.rotation;
+    // const _rotation = mesh.rotation;
     const scale = mesh.scale;
 
     if (!geometry.attributes.position) {
@@ -293,7 +293,7 @@ export class HybridModelLoader {
           componentsPerAttribute: 3,
           values: new Float64Array(cesiumPositions)
         })
-      },
+      } as any,
       indices: indices ? new Uint32Array(indices) : undefined,
       primitiveType: cesium.PrimitiveType.TRIANGLES,
       boundingSphere: cesium.BoundingSphere.fromPoints(
@@ -340,7 +340,7 @@ export class HybridModelLoader {
     renderer.render(scene, camera);
     
     // Create Cesium billboard with the rendered texture
-    const texture = new cesium.Texture({
+    const texture = new (cesium as any).Texture({
       source: canvas
     });
     

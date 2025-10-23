@@ -108,7 +108,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       terrainProvider = await this.cesium!.createWorldTerrainAsync();
     }
 
-    // Create Vue app
+    // Create Vue app with proper context binding
+    const self = this; // Capture 'this' context
     const app = createApp({
       render() {
         return h(CesiumMap.default, {
@@ -130,30 +131,32 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           dataBinding: {
             sourceId: 'gis-data',
             onUpdate: (viewer: any, data: any) => {
-              this.handleDataUpdate(data);
+              self.handleDataUpdate(data);
             }
           },
           onMapReady: (viewer: any) => {
             console.log('[GisPlugin] Map ready callback triggered');
-            this.viewer = viewer;
+            self.viewer = viewer;
             try {
-              this.setupEventHandlers();
+              self.setupEventHandlers();
+              console.log(`[${self.metadata.id}] GIS map rendered successfully`);
             } catch (error) {
               console.error('[GisPlugin] Error setting up event handlers:', error);
+              self.emit('map-error', { error });
             }
-            console.log(`[${this.metadata.id}] GIS map rendered successfully`);
           },
           onEntitySelected: (entity: any) => {
             console.log('[GisPlugin] Entity selected:', entity);
-            this.emitEvent('entity-selected', { entity });
+            self.emit('entity-selected', { entity });
           },
           onMapClick: (position: any) => {
             console.log('[GisPlugin] Map clicked:', position);
-            this.emitEvent('map-click', { position });
+            self.emit('map-click', { position });
           },
           onMapError: (error: any) => {
             console.error('[GisPlugin] Map error:', error);
-            console.error(`[${this.metadata.id}] GIS map error:`, error);
+            console.error(`[${self.metadata.id}] GIS map error:`, error);
+            self.emit('map-error', { error });
           }
         });
       }
@@ -394,12 +397,43 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   }
 
   // Helper methods
-  private emitEvent(event: string, data: any): void {
-    const handlers = this.eventHandlers.get(event);
-    if (handlers) {
-      handlers.forEach(handler => handler(data));
-    }
-    this.emit(event, data);
+  private setupEventHandlers(): void {
+    if (!this.viewer) return;
+    
+    // Set up map click handler
+    this.viewer.cesiumWidget.screenSpaceEventHandler.setInputAction((event: any) => {
+      const pickedPosition = this.viewer.camera.pickEllipsoid(event.position, this.viewer.scene.globe.ellipsoid);
+      if (pickedPosition) {
+        const cartographic = this.cesium.Cartographic.fromCartesian(pickedPosition);
+        const longitude = this.cesium.Math.toDegrees(cartographic.longitude);
+        const latitude = this.cesium.Math.toDegrees(cartographic.latitude);
+        
+        this.emit('map-click', { 
+          position: { longitude, latitude },
+          cartesian: pickedPosition
+        });
+      }
+    }, this.cesium.ScreenSpaceEventType.LEFT_CLICK);
+    
+    // Handle entity clicks
+    this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
+      const pickedObject = this.viewer?.scene.pick(movement.position);
+      if (pickedObject && pickedObject.id) {
+        this.emit('entity-clicked', {
+          entity: pickedObject.id,
+          position: movement.position
+        });
+      }
+    }, this.cesium!.ScreenSpaceEventType.LEFT_CLICK);
+    
+    // Handle camera changes
+    this.viewer.camera.changed.addEventListener(() => {
+      this.emit('camera-changed', {
+        position: this.getCameraPosition()
+      });
+    });
+    
+    console.log(`[${this.metadata.id}] Event handlers setup complete`);
   }
 
   private handleDataUpdate(data: any): void {
@@ -597,27 +631,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     return new Cesium.Entity(entityOptions);
   }
 
-  private setupEventHandlers(): void {
-    if (!this.viewer) return;
-    
-    // Handle entity clicks
-    this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
-      const pickedObject = this.viewer?.scene.pick(movement.position);
-      if (pickedObject && pickedObject.id) {
-        this.emit('entity-clicked', {
-          entity: pickedObject.id,
-          position: movement.position
-        });
-      }
-    }, this.cesium!.ScreenSpaceEventType.LEFT_CLICK);
-    
-    // Handle camera changes
-    this.viewer.camera.changed.addEventListener(() => {
-      this.emit('camera-changed', {
-        position: this.getCameraPosition()
-      });
-    });
-  }
 
   private getCameraPosition(): any {
     if (!this.viewer || !this.cesium) return null;

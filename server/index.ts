@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { ApiGateway } from '../src/core/api-gateway';
+import { ApiGateway } from '../src/core/api-gateway/ApiGateway';
 import tableRouter from './api/table.ts';
 import type { Request, Response, NextFunction } from 'express';
 
@@ -18,8 +18,8 @@ const apiGateway = new ApiGateway({
   },
   auth: {
     enabled: process.env.AUTH_ENABLED === 'true',
-    jwtSecret: process.env.JWT_SECRET || 'your-secret-key',
-    sessionSecret: process.env.SESSION_SECRET || 'your-session-secret',
+    jwtSecret: process.env.JWT_SECRET ?? 'your-secret-key',
+    sessionSecret: process.env.SESSION_SECRET ?? 'your-session-secret',
     providers: ['jwt', 'api-key', 'session']
   },
   rateLimit: {
@@ -37,7 +37,7 @@ const apiGateway = new ApiGateway({
     metricsEndpoint: '/api/metrics',
     healthCheckEndpoint: '/api/health',
     collectMetrics: true,
-    logLevel: 'info'
+    logLevel: 'info' as const
   },
   security: {
     helmet: true,

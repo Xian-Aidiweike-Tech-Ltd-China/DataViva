@@ -103,7 +103,7 @@ export class HotReloader {
       this.reloadPlugin(pluginId);
     }, this.config.debounceMs);
 
-    this.reloadQueue.set(pluginId, timeout);
+    this.reloadQueue.set(pluginId, timeout as any);
   }
 
   /**

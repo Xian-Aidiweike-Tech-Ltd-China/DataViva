@@ -1,8 +1,8 @@
 import { eventBus } from '@/core/event-bus';
-import { pluginLoader } from '@/core/plugin-system';
+// import { pluginLoader } from '@/core/plugin-system';
 import { usePluginStore } from '@/stores/plugin';
 import { hotReloader } from '@/core/hot-reload/HotReloader';
-import { DataTransformer } from '@/core/data/transformer';
+// import { DataTransformer } from '@/core/data/transformer';
 import { registerBuiltInTransformations } from '@/core/data/transformations';
 import { pluginCommunicator } from '@/core/plugin-system/communication';
 
@@ -172,7 +172,7 @@ export class CorePlatform {
     // Monitor plugin health every 30 seconds
     this.monitoringInterval = setInterval(() => {
       this.performHealthCheck();
-    }, 30000);
+    }, 30000) as any;
 
     console.log('✅ Monitoring initialized');
   }

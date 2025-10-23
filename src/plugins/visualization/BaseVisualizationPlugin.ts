@@ -1,5 +1,5 @@
 import { BasePlugin } from '../base/BasePlugin';
-import type { PluginMetadata } from '@/types/plugin';
+// import type { PluginMetadata } from '@/types/plugin';
 
 export abstract class BaseVisualizationPlugin extends BasePlugin {
   // Common visualization-specific methods

@@ -1,7 +1,7 @@
 import { BasePlugin } from '../../../base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { UnifiedDataResponse, DataSchema, FieldSchema, ValidationResult } from '@/types/data-protocol';
+import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 
 export default class StaticDataPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
@@ -33,7 +33,7 @@ export default class StaticDataPlugin extends BasePlugin {
     super();
   }
 
-  async initialize(context?: any, config?: any): Promise<void> {
+  async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.data = this.getConfig().data || {};
@@ -41,7 +41,7 @@ export default class StaticDataPlugin extends BasePlugin {
     console.log(`[${this.metadata.id}] StaticDataPlugin initialized with ${Object.keys(this.data).length} data keys`);
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins don't render UI
     console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
@@ -99,12 +99,26 @@ export default class StaticDataPlugin extends BasePlugin {
       fields,
       metadata: {
         source: 'static',
-        generatedAt: Date.now()
+        inferred: false,
+        timestamp: Date.now()
       }
     };
   }
 
-  transformData(data: any, transformations: any[]): any {
+  async transformData(
+    rawData: any,
+    sourceType: string,
+    options?: {
+      dataId?: string;
+      dataName?: string;
+      source?: string;
+      version?: string;
+    }
+  ): Promise<any> {
+    return super.transformData(rawData, sourceType, options);
+  }
+
+  applyTransformations(data: any, transformations: any[]): any {
     let transformed = data;
     
     if (transformations) {
@@ -116,11 +130,11 @@ export default class StaticDataPlugin extends BasePlugin {
     return transformed;
   }
 
-  onDataUpdate(callback: (data: any) => void): void {
+  onDataUpdate(_callback: (data: any) => void): void {
     // Static data doesn't update, so this is a no-op
   }
 
-  offDataUpdate(callback: (data: any) => void): void {
+  offDataUpdate(_callback: (data: any) => void): void {
     // Static data doesn't update, so this is a no-op
   }
 
@@ -130,8 +144,7 @@ export default class StaticDataPlugin extends BasePlugin {
 
   async terminate(): Promise<void> {
     this.data = {};
-    this.context = null;
-    this.context?.logger.info('StaticDataPlugin terminated');
+    console.log('StaticDataPlugin terminated');
   }
 
   getConfig(): any {
@@ -145,7 +158,7 @@ export default class StaticDataPlugin extends BasePlugin {
     }
   }
 
-  validateConfig(config: any): ValidationResult {
+  validateConfig(config: any): boolean {
     const errors: string[] = [];
     
     if (config.data === undefined) {
@@ -154,10 +167,7 @@ export default class StaticDataPlugin extends BasePlugin {
       errors.push('Data must be an object');
     }
     
-    return {
-      isValid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined
-    };
+    return errors.length === 0;
   }
 
   private inferType(value: any): FieldSchema['type'] {
@@ -248,15 +258,15 @@ export default class StaticDataPlugin extends BasePlugin {
       const aggregated: any = { group: groupKey };
       
       for (const aggregation of config.aggregations || []) {
-        const values = groupItems.map(item => this.getNestedValue(item, aggregation.field));
+        const values = groupItems.map((item: any) => this.getNestedValue(item, aggregation.field));
         
         switch (aggregation.type) {
           case 'sum':
             aggregated[aggregation.as || `${aggregation.field}_sum`] = 
-              values.reduce((sum, val) => sum + (val || 0), 0);
+              values.reduce((sum: any, val: any) => sum + (val || 0), 0);
             break;
           case 'average':
-            const sum = values.reduce((total, val) => total + (val || 0), 0);
+            const sum = values.reduce((total: any, val: any) => total + (val || 0), 0);
             aggregated[aggregation.as || `${aggregation.field}_avg`] = sum / values.length;
             break;
           case 'count':

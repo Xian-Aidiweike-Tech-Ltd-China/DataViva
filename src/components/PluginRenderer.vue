@@ -92,14 +92,22 @@ const initializePlugin = async () => {
     console.log(`[PluginRenderer] Creating fresh plugin instance: ${props.pluginId}`);
 
     // Get plugin configuration from dynamic registry
+    console.log(`🔍 [PluginRenderer] Getting plugin config for: ${props.pluginId}`);
     const pluginConfig = dynamicPluginRegistry.getPlugin(props.pluginId);
+    console.log(`📋 [PluginRenderer] Plugin config:`, pluginConfig);
+    
     if (!pluginConfig) {
+      console.error(`❌ [PluginRenderer] Plugin not found in registry: ${props.pluginId}`);
       throw new Error(`Plugin not found in registry: ${props.pluginId}`);
     }
 
     // Load plugin class using the plugin loader
+    console.log(`🔍 [PluginRenderer] Loading plugin class for: ${props.pluginId}`);
     const PluginClass = await pluginLoader.loadPlugin(props.pluginId);
+    console.log(`📦 [PluginRenderer] Plugin class result:`, typeof PluginClass, PluginClass);
+    
     if (!PluginClass) {
+      console.error(`❌ [PluginRenderer] Failed to load plugin class: ${props.pluginId}`);
       throw new Error(`Failed to load plugin class: ${props.pluginId}`);
     }
 

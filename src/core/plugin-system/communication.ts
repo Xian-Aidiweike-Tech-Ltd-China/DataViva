@@ -6,7 +6,7 @@
  */
 
 import { eventBus } from '../event-bus';
-import { PluginEvent } from '../event-bus/typed-events';
+// import { PluginEvent } from '../event-bus/typed-events';
 
 export interface PluginMessage {
   type: 'request' | 'response' | 'event' | 'broadcast';
@@ -95,6 +95,7 @@ export class PluginCommunicator {
         type: 'request',
         source: 'system',
         target: targetPluginId,
+        method,
         payload: { method, parameters },
         timestamp: Date.now(),
         correlationId,
@@ -184,6 +185,8 @@ export class PluginCommunicator {
    * Handle incoming responses
    */
   private handleResponse(response: PluginResponse): void {
+    if (!response.correlationId) return;
+    
     const pending = this.pendingRequests.get(response.correlationId);
     if (pending) {
       clearTimeout(pending.timeout);

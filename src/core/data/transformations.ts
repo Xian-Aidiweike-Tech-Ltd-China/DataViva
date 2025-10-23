@@ -32,15 +32,18 @@ export const csvTransformation: DataTransformation = {
         
         // Try to parse as number
         if (!isNaN(Number(value)) && value !== '') {
-          value = Number(value);
+          // Keep as string for now, can be converted later if needed
+          // value = Number(value);
         }
         // Try to parse as boolean
         else if (value.toLowerCase() === 'true' || value.toLowerCase() === 'false') {
-          value = value.toLowerCase() === 'true';
+          // Keep as string for now, can be converted later if needed
+          // value = value.toLowerCase() === 'true';
         }
         // Try to parse as date
         else if (!isNaN(Date.parse(value))) {
-          value = new Date(value);
+          // Keep as string for now, can be converted later if needed
+          // value = new Date(value);
         }
         
         rowData[header] = value;

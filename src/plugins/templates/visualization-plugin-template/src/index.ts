@@ -1,4 +1,4 @@
-import { BaseVisualizationPlugin } from '../../../BaseVisualizationPlugin';
+import { BaseVisualizationPlugin } from '../../../visualization/BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 
@@ -49,9 +49,9 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
   };
 
   // Plugin state - add your private properties here
-  private container?: HTMLElement;
-  private config: any = {};
-  private isInitialized: boolean = false;
+  // protected container?: HTMLElement;
+  // private _config: any = {};
+  // private isInitialized: boolean = false;
 
   constructor() {
     super();
@@ -64,7 +64,7 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
   async initialize(config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
-    this.isInitialized = true;
+    // this.isInitialized = true;
     
     // Add your initialization logic here
     // e.g., load external libraries, set up event listeners, etc.
@@ -189,7 +189,7 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
         this.container.innerHTML = '';
       }
       
-      this.isInitialized = false;
+      // this.isInitialized = false;
       
       console.log(`[${this.metadata.id}] Plugin destroyed`);
     } catch (error) {

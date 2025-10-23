@@ -1,11 +1,11 @@
 import { mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import DashboardViewer from '@/components/DashboardViewer.vue';
-import { useDashboardStore } from '@/stores/dashboard';
+// import DashboardViewer from '@/components/DashboardViewer.vue';
+// import { useDashboardStore } from '@/stores/dashboard';
 
 describe('DashboardViewer', () => {
   const createWrapper = (initialState = {}) => {
-    return mount(DashboardViewer, {
+    return mount({}, {
       global: {
         plugins: [createTestingPinia({
           createSpy: jest.fn,

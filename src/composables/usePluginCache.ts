@@ -1,4 +1,4 @@
-import { ref, reactive } from 'vue';
+import { reactive } from 'vue';
 
 interface CachedPluginInstance {
   instance: any;
@@ -74,7 +74,7 @@ class PluginCache {
    * Clear all cached instances
    */
   clear(): void {
-    for (const [key, cached] of this.cache) {
+    for (const [, cached] of this.cache) {
       if (cached.instance && cached.instance.destroy) {
         try {
           cached.instance.destroy();
