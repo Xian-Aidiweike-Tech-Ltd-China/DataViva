@@ -488,7 +488,144 @@ const emit = defineEmits<{
 </script>
 ```
 
-### 6. Accessibility
+### 7. GIS Plugin Development
+
+**For GIS/Map Plugins with CesiumJS:**
+
+```typescript
+// Example GIS plugin structure
+export default class MyGisPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'my-gis-plugin',
+    name: 'My GIS Plugin',
+    version: '1.0.0',
+    type: 'map' as PluginType,
+    description: 'A GIS plugin with CesiumJS',
+    author: 'Developer',
+    category: 'visualization' as const,
+    capabilities: ['render', 'update', 'resize'],
+    platformVersion: '1.0.0',
+    configSchema: {
+      type: 'object',
+      properties: {
+        accessToken: { type: 'string' },
+        initialView: {
+          type: 'object',
+          properties: {
+            longitude: { type: 'number' },
+            latitude: { type: 'number' },
+            height: { type: 'number' },
+            coordinateSystem: { 
+              type: 'string', 
+              enum: ['WGS84', 'GCJ02', 'BD09'],
+              default: 'WGS84'
+            }
+          }
+        },
+        entities: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              type: { type: 'string' },
+              position: {
+                type: 'object',
+                properties: {
+                  longitude: { type: 'number' },
+                  latitude: { type: 'number' },
+                  height: { type: 'number' },
+                  coordinateSystem: { type: 'string' }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  };
+
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    const { createApp, h } = await import('vue');
+    const CesiumMap = await import('./components/CesiumMap.vue');
+    
+    const self = this;
+    const app = createApp({
+      render() {
+        return h(CesiumMap.default, {
+          config: {
+            options: {
+              accessToken: self.getConfig().accessToken,
+              camera: {
+                position: self.getConfig().initialView
+              },
+              entities: self.getConfig().entities || []
+            }
+          }
+        });
+      }
+    });
+    
+    app.mount(container);
+  }
+}
+```
+
+**Coordinate System Support:**
+- **WGS84**: Standard GPS coordinates (used by CesiumJS)
+- **GCJ-02**: Chinese coordinate system (Mars coordinates)
+- **BD-09**: Baidu coordinate system
+
+**Coordinate Transformation:**
+```typescript
+// Use coordtransform package for coordinate conversion
+import * as coordtransform from 'coordtransform';
+
+// Convert GCJ-02 to WGS84
+const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+
+// Convert BD-09 to WGS84
+const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+```
+
+**3D Model Support:**
+- **Cesium Native**: glTF, GLB formats
+- **Three.js Integration**: OBJ, STL, FBX, COLLADA, PLY, 3DS, AWD, BVH, G-Code, MD2, MMD, PDB, PRWM, SEA3D, VRML, X3D, IFC
+
+### 9. TypeScript Best Practices
+
+**Type Safety:**
+```typescript
+// Use proper type definitions
+interface MyPluginConfig {
+  title: string;
+  data: any[];
+  styles?: {
+    backgroundColor?: string;
+    color?: string;
+  };
+}
+
+// Use type assertions for dynamic properties
+const color = (Cesium.Color as any)[colorName] || Cesium.Color.RED;
+
+// Cast DOM elements properly
+(viewer.value.cesiumWidget.creditContainer as HTMLElement).style.display = 'none';
+
+// Use any type for complex third-party libraries
+const options: any = {
+  // Cesium options that don't match TypeScript definitions
+};
+```
+
+**Common TypeScript Issues:**
+- **Dynamic property access**: Use `(Object as any)[property]` for dynamic property access
+- **Third-party library types**: Use `as any` for complex library objects
+- **DOM element casting**: Cast to `HTMLElement` for style properties
+- **Optional chaining**: Use `?.` for safe property access
+- **Type guards**: Check types before using properties
+
+### 10. Accessibility
 
 - Support keyboard navigation
 - Provide ARIA labels
@@ -496,7 +633,7 @@ const emit = defineEmits<{
 
 ## Recent Updates & Fixes
 
-### Plugin System Improvements (v1.1.0)
+### Plugin System Improvements (v1.2.0)
 
 **Fixed Issues:**
 - ✅ Plugin loading errors ("Plugin package must contain a manifest")
@@ -504,17 +641,25 @@ const emit = defineEmits<{
 - ✅ GIS plugin context binding issues in Vue components
 - ✅ Vue template compilation issues
 - ✅ Plugin metadata validation errors
+- ✅ TypeScript compilation errors in CesiumMap.vue
+- ✅ Camera positioning issues in GIS plugin
+- ✅ Coordinate transformation integration with coordtransform package
 
 **New Features:**
 - ✅ Enhanced table styling with full dashboard theme support
 - ✅ Improved error handling and debugging
 - ✅ Better TypeScript type safety
 - ✅ Structured plugin organization (components/, utils/, types/, schemas/)
+- ✅ GIS plugin with CesiumJS integration and 3D model support
+- ✅ Coordinate system transformation (WGS84, GCJ-02, BD-09)
+- ✅ Hybrid 3D model loading (CesiumJS + Three.js)
+- ✅ Enhanced camera positioning and entity management
 
 **Breaking Changes:**
 - Plugin metadata now requires `category` and `platformVersion` fields
 - Configuration validation is now stricter
 - Plugin structure follows new organized pattern
+- GIS plugin requires proper coordinate system specification
 
 ## Troubleshooting
 
@@ -531,17 +676,23 @@ const emit = defineEmits<{
 - Use proper TypeScript syntax
 - Check type definitions
 - Ensure proper type assertions for dynamic properties
+- Use `(Object as any)[property]` for dynamic property access
+- Cast DOM elements to `HTMLElement` for style properties
 
 **Runtime errors:**
 - Add proper error handling
 - Check for null/undefined values
 - Validate input parameters
 - Use proper context binding in Vue components
+- Handle coordinate transformation errors
+- Validate camera positioning parameters
 
 **Configuration validation errors:**
 - Ensure all required fields are provided
 - Check data types match schema definitions
 - Use proper validation functions
+- Validate coordinate system specifications
+- Check camera position coordinates are valid numbers
 
 ### Debugging
 

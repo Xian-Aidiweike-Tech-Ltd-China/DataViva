@@ -39,8 +39,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       enabled: false,
       multiple: true,
       type: 'checkbox' as const
-    },
-    styles: {
+        },
+        styles: {
       ...DEFAULT_TABLE_CONFIG.styles,
       size: 'medium' as const
     },
@@ -103,7 +103,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       console.error(`❌ [TablePlugin] Container must be an HTMLElement, got: ${typeof container}`);
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
-
+    
     this.container = container;
     this.setConfig({ ...this.getConfig(), ...config });
     console.log(`📦 [TablePlugin] Updated config:`, this.getConfig());
@@ -163,7 +163,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         this.vueApp._instance.data.tableData = this.state.data;
         this.vueApp._instance.data.tableConfig = this.config;
       }
-
+      
       console.log('Table updated successfully');
     } catch (error) {
       console.error('Failed to update table:', error);
