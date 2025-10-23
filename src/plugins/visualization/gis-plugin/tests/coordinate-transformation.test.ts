@@ -1,5 +1,4 @@
 import { CoordinateTransformer } from '../src/utils';
-import type { CoordinateSystem } from '../src/utils';
 import { CoordinateSystemDetector } from '../src/utils';
 
 describe('Coordinate Transformer', () => {

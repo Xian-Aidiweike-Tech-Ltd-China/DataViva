@@ -1,8 +1,8 @@
-import { h, createApp } from 'vue';
+import { h } from 'vue';
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
+// import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
 // Panel configuration interfaces
 export interface PanelPosition {
@@ -284,7 +284,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
   }
 
   // Initialize the plugin
-  async initialize(context?: any, config?: any): Promise<void> {
+  async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     console.log(`[${this.metadata.id}] PanelPlugin initialized`);
@@ -484,41 +484,41 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
   }
 
   // Generate background CSS
-  private generateBackgroundCSS(background: PanelBackground): string {
-    if (!background || background.type === 'solid') {
-      const color = background?.color || '#ffffff';
-      const opacity = background?.opacity || 1;
-      return `rgba(${this.hexToRgb(color)}, ${opacity})`;
-    }
-    
-    if (background.type === 'gradient' && background.gradient) {
-      const { type, colors, angle } = background.gradient;
-      const colorStops = colors?.join(', ') || '#ffffff, #f0f0f0';
-      
-      if (type === 'linear') {
-        return `linear-gradient(${angle || 0}deg, ${colorStops})`;
-      } else {
-        return `radial-gradient(circle, ${colorStops})`;
-      }
-    }
-    
-    if (background.type === 'image' && background.image) {
-      const { url, size, position, repeat, opacity } = background.image;
-      return `url(${url}) ${position || 'center'} / ${size || 'cover'} ${repeat || 'no-repeat'}`;
-    }
-    
-    return '#ffffff';
-  }
+  // private generateBackgroundCSS(background: PanelBackground): string {
+  //   if (!background || background.type === 'solid') {
+  //     const color = background?.color || '#ffffff';
+  //     const opacity = background?.opacity || 1;
+  //     return `rgba(${this.hexToRgb(color)}, ${opacity})`;
+  //   }
+  //   
+  //   if (background.type === 'gradient' && background.gradient) {
+  //     const { type, colors, angle } = background.gradient;
+  //     const colorStops = colors?.join(', ') || '#ffffff, #f0f0f0';
+  //     
+  //     if (type === 'linear') {
+  //       return `linear-gradient(${angle || 0}deg, ${colorStops})`;
+  //     } else {
+  //       return `radial-gradient(circle, ${colorStops})`;
+  //     }
+  //   }
+  //   
+  //   if (background.type === 'image' && background.image) {
+  //     const { url, size, position, repeat, opacity } = background.image;
+  //     return `url(${url}) ${position || 'center'} / ${size || 'cover'} ${repeat || 'no-repeat'}`;
+  //   }
+  //   
+  //   return '#ffffff';
+  // }
 
   // Convert hex to RGB
-  private hexToRgb(hex: string): string {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    if (result) {
-      const r = parseInt(result[1], 16);
-      const g = parseInt(result[2], 16);
-      const b = parseInt(result[3], 16);
-      return `${r}, ${g}, ${b}`;
-    }
-    return '255, 255, 255';
-  }
+  // private hexToRgb(hex: string): string {
+  //   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  //   if (result) {
+  //     const r = parseInt(result[1], 16);
+  //     const g = parseInt(result[2], 16);
+  //     const b = parseInt(result[3], 16);
+  //     return `${r}, ${g}, ${b}`;
+  //   }
+  //   return '255, 255, 255';
+  // }
 }

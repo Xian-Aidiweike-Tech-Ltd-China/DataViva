@@ -52,18 +52,27 @@ export default class InputPlugin extends BaseVisualizationPlugin {
 
   private app: any = null;
   private currentValue: string = '';
+  
+  // Add missing properties
+  get inputValue(): string {
+    return this.currentValue;
+  }
+  
+  set inputValue(value: string) {
+    this.currentValue = value;
+  }
 
   constructor() {
     super();
   }
 
-  async initialize(context?: any, config?: InputConfig): Promise<void> {
+  async initialize(_context?: any, config?: InputConfig): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.currentValue = this.getConfig().value || '';
   }
 
-  async render(container: HTMLElement, data: any, config?: InputConfig): Promise<void> {
+  async render(container: HTMLElement, _data: any, config?: InputConfig): Promise<void> {
     if (!container) {
       throw new Error('Container element is required');
     }
@@ -173,5 +182,18 @@ export default class InputPlugin extends BaseVisualizationPlugin {
       this.container.innerHTML = '';
     }
     console.log(`[${this.metadata.id}] Input destroyed`);
+  }
+
+  // Add missing methods
+  handleInput(value: string): void {
+    this.inputValue = value;
+    this.currentValue = value;
+    this.getConfig().onChange?.(value);
+    this.handleInteraction('input-change', 'input-field', { value });
+  }
+
+  handleButtonClick(): void {
+    this.getConfig().buttonAction?.();
+    this.handleInteraction('button-click', 'action-button');
   }
 }

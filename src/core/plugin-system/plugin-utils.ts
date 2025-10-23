@@ -163,7 +163,7 @@ export class PluginUtils {
    */
   static createInteractionEvent(
     pluginId: string,
-    interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan',
+    interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan' | 'input-change' | 'button-click',
     elementId?: string,
     data?: any,
     coordinates?: { x: number; y: number }

@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { pluginRegistry } from '@/core/plugin-system/registry';
 import type { PluginMetadata } from '@/types/plugin';
-import type { PluginCategory } from '@/types/plugin-manifest';
+// import type { PluginCategory } from '@/types/plugin-manifest';
 
 interface PluginState {
   [key: string]: {
@@ -47,9 +47,9 @@ export const usePluginStore = defineStore('plugin', () => {
         version: '5.4.0',
         author: 'Apache ECharts',
         category: 'visualization' as const,
-        entry: 'echarts.plugin',
+        // entry: 'echarts.plugin',
         capabilities: ['chart', 'map'],
-        platformVersion: '1.0.0'
+        // platformVersion: '1.0.0'
       },
       {
         id: 'table',
@@ -59,9 +59,9 @@ export const usePluginStore = defineStore('plugin', () => {
         version: '1.0.0',
         author: 'Visualization Platform Team',
         category: 'visualization' as const,
-        entry: 'table.plugin',
+        // entry: 'table.plugin',
         capabilities: ['table', 'data-display'],
-        platformVersion: '1.0.0'
+        // platformVersion: '1.0.0'
       },
       {
         id: 'panel',
@@ -71,9 +71,9 @@ export const usePluginStore = defineStore('plugin', () => {
         version: '1.0.0',
         author: 'Visualization Platform Team',
         category: 'visualization' as const,
-        entry: 'panel.plugin',
+        // entry: 'panel.plugin',
         capabilities: ['panel', 'content-display'],
-        platformVersion: '1.0.0'
+        // platformVersion: '1.0.0'
       },
       {
         id: 'gis-plugin',
@@ -83,9 +83,9 @@ export const usePluginStore = defineStore('plugin', () => {
         version: '1.0.0',
         author: 'Visualization Platform Team',
         category: 'visualization' as const,
-        entry: 'gis-plugin.plugin',
+        // entry: 'gis-plugin.plugin',
         capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive'],
-        platformVersion: '1.0.0'
+        // platformVersion: '1.0.0'
       }
     ] as PluginMetadata[];
   });
@@ -125,7 +125,17 @@ export const usePluginStore = defineStore('plugin', () => {
         // Register the plugin in the registry
         console.log(`🔍 [PluginStore] Registering plugin in registry: ${pluginId}`);
         console.log(`📋 [PluginStore] Plugin metadata for registration:`, pluginMeta);
-        const registered = await pluginRegistry.register(pluginMeta, () => Promise.resolve(instance));
+        // Convert PluginMetadata to PluginManifest
+        const manifest = {
+          ...pluginMeta,
+          entry: `${pluginId}.plugin`, // Add required entry field
+          platformVersion: '1.0.0', // Add required platformVersion field
+          category: pluginMeta.category || 'visualization' as const, // Ensure category is defined
+          dependencies: pluginMeta.dependencies ? 
+            Object.fromEntries(pluginMeta.dependencies.map(dep => [dep, 'latest'])) : 
+            undefined
+        };
+        const registered = await pluginRegistry.register(manifest, () => Promise.resolve(instance));
         console.log(`📦 [PluginStore] Plugin registration result:`, registered);
         
         if (registered) {

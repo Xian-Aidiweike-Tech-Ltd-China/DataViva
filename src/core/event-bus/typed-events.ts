@@ -73,7 +73,7 @@ export interface PluginResizeEvent extends BaseEvent {
 export interface PluginInteractionEvent extends BaseEvent {
   type: 'plugin:interaction';
   pluginId: string;
-  interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan';
+  interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan' | 'input-change' | 'button-click';
   elementId?: string;
   data?: any;
   coordinates?: {

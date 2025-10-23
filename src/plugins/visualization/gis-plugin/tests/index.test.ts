@@ -88,8 +88,8 @@ describe('GisPlugin', () => {
       }
     };
     
-    expect(plugin.validateConfig(validConfig).valid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).valid).toBe(false);
+    expect(plugin.validateConfig(validConfig)).toBe(true);
+    expect(plugin.validateConfig(invalidConfig)).toBe(false);
   });
 
   test('should handle configuration updates', async () => {

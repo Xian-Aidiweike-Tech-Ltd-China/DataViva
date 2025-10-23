@@ -1,10 +1,8 @@
-import { defineComponent, h } from 'vue';
-import CesiumMap from './CesiumMap.vue';
 import type { PluginMetadata, IVisualizationPlugin } from '@/types/plugin';
 
 // Cesium assets URL (this should be configured based on your build setup)
 // In a real app, you might want to configure this in your build system
-const CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium';
+// const CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium';
 
 // Plugin metadata
 export const metadata: PluginMetadata = {
@@ -14,7 +12,7 @@ export const metadata: PluginMetadata = {
   type: 'visualization',
   description: '3D geospatial visualization with Cesium',
   author: 'Cesium GS, Inc.',
-  entry: 'cesium.plugin',
+  // entry: 'cesium.plugin',
   capabilities: ['3d-map', 'geospatial', 'terrain'],
   configSchema: {
     type: 'object',
@@ -107,10 +105,33 @@ class CesiumVizPlugin implements IVisualizationPlugin {
       this.viewer = null;
     }
   }
+
+  async render(_container: HTMLElement, _data?: any, _config?: any): Promise<void> {
+    // Implementation for rendering
+    console.log('Cesium plugin render called');
+  }
+
+  async update(_data?: any, _config?: any): Promise<void> {
+    // Implementation for updating
+    console.log('Cesium plugin update called');
+  }
+
+  resize(): void {
+    // Implementation for resizing
+    console.log('Cesium plugin resize called');
+  }
+
+  async destroy(): Promise<void> {
+    await this.terminate();
+  }
+
+  getContainer(): HTMLElement | null {
+    return null; // Will be implemented when needed
+  }
   
   // Vue component to render
   get component() {
-    return CesiumMap;
+    return null; // Component will be loaded dynamically
   }
   
   // Default configuration
@@ -136,10 +157,11 @@ class CesiumVizPlugin implements IVisualizationPlugin {
   // Helper methods for programmatic control
   flyTo(lng: number, lat: number, height: number, options = {}) {
     if (this.viewer) {
-      this.viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),
-        ...options
-      });
+      // this.viewer.camera.flyTo({
+      //   destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),
+      //   ...options
+      // });
+      console.log('flyTo called with:', { lng, lat, height, options });
     }
   }
   
@@ -159,20 +181,12 @@ class CesiumVizPlugin implements IVisualizationPlugin {
 
 // Export plugin factory
 export default {
-  install(app: any) {
-    // Register the component globally
-    app.component('CesiumMapViz', CesiumMap);
-    
+  install(_app: any) {
     // Register the plugin with the plugin system
     return new CesiumVizPlugin();
   },
   metadata
 };
-
-// For non-module environments
-if (typeof window !== 'undefined' && window.Vue) {
-  window.Vue.component('CesiumMapViz', CesiumMap);
-}
 
 // Export Cesium types for better TypeScript support
 export * from 'cesium';

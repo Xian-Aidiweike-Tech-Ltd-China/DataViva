@@ -36,12 +36,12 @@ describe('TablePlugin', () => {
       data: 'not-an-array' // Invalid data type
     };
     
-    expect(plugin.validateConfig(validConfig).isValid).toBe(true);
-    expect(plugin.validateConfig(invalidConfig).isValid).toBe(false);
+    expect(plugin.validateConfig(validConfig)).toBe(true);
+    expect(plugin.validateConfig(invalidConfig)).toBe(false);
   });
 
   test('should infer columns from data', async () => {
-    await plugin.initialize(mockContext, {
+    await plugin.initialize({
       data: [
         { id: 1, name: 'John', age: 30 },
         { id: 2, name: 'Jane', age: 25 }
@@ -56,7 +56,7 @@ describe('TablePlugin', () => {
   });
 
   test('should handle table rendering', async () => {
-    await plugin.initialize(mockContext, {
+    await plugin.initialize({
       data: [
         { id: 1, name: 'John', age: 30 },
         { id: 2, name: 'Jane', age: 25 }
@@ -64,7 +64,7 @@ describe('TablePlugin', () => {
     });
     
     const mockContainer = document.createElement('div');
-    await plugin.render({}, mockContainer);
+    await plugin.render(mockContainer, {});
     
     // Verify table was created
     const table = mockContainer.querySelector('table');
@@ -74,14 +74,14 @@ describe('TablePlugin', () => {
   });
 
   test('should handle data updates', async () => {
-    await plugin.initialize(mockContext, {
+    await plugin.initialize({
       data: [
         { id: 1, name: 'John', age: 30 }
       ]
     });
     
     const mockContainer = document.createElement('div');
-    await plugin.render({}, mockContainer);
+    await plugin.render(mockContainer, {});
     
     // Update with new data
     await plugin.update({

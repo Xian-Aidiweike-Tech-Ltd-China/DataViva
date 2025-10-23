@@ -155,7 +155,7 @@ export abstract class BasePlugin {
 
   // Interaction handling
   protected handleInteraction(
-    interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan',
+    interactionType: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan' | 'input-change' | 'button-click',
     elementId?: string,
     data?: any,
     coordinates?: { x: number; y: number }

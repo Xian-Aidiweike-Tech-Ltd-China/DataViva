@@ -12,7 +12,8 @@ export { default as GisPlugin } from './index';
 export { CesiumMap } from './components';
 
 // Re-export utilities for external use
-export { CoordinateTransformer, CoordinateSystem, CoordinateSystemDetector } from './utils';
+export { CoordinateTransformer, CoordinateSystemDetector } from './utils';
+export type { CoordinateSystem } from './utils';
 
 // Re-export schemas for external use
 export { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';

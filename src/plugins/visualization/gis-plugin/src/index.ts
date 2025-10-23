@@ -1,7 +1,7 @@
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type { ValidationResult } from '@/types/data-protocol';
+// import type { ValidationResult } from '@/types/data-protocol';
 
 // Import Cesium types
 import type * as Cesium from 'cesium';
@@ -34,7 +34,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   // Plugin state
   private viewer: Cesium.Viewer | null = null;
   private cesium: typeof Cesium | null = null;
-  private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
+  // private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
   private config: any = {};
   private modelLoader: HybridModelLoader | null = null;
 
@@ -42,7 +42,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     super();
   }
 
-  async initialize(context?: any, config?: any): Promise<void> {
+  async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     
@@ -130,7 +130,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           },
           dataBinding: {
             sourceId: 'gis-data',
-            onUpdate: (viewer: any, data: any) => {
+            onUpdate: (_viewer: any, data: any) => {
               self.handleDataUpdate(data);
             }
           },
@@ -244,7 +244,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   }
 
   getContainer(): HTMLElement | null {
-    return this.container;
+    return this.container || null;
   }
 
   async execute(data?: any): Promise<any> {
@@ -398,22 +398,22 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   // Helper methods
   private setupEventHandlers(): void {
-    if (!this.viewer) return;
+    if (!this.viewer || !this.cesium) return;
     
     // Set up map click handler
     this.viewer.cesiumWidget.screenSpaceEventHandler.setInputAction((event: any) => {
-      const pickedPosition = this.viewer.camera.pickEllipsoid(event.position, this.viewer.scene.globe.ellipsoid);
+      const pickedPosition = this.viewer!.camera.pickEllipsoid(event.position, this.viewer!.scene.globe.ellipsoid);
       if (pickedPosition) {
-        const cartographic = this.cesium.Cartographic.fromCartesian(pickedPosition);
-        const longitude = this.cesium.Math.toDegrees(cartographic.longitude);
-        const latitude = this.cesium.Math.toDegrees(cartographic.latitude);
+        const cartographic = this.cesium!.Cartographic.fromCartesian(pickedPosition);
+        const longitude = this.cesium!.Math.toDegrees(cartographic.longitude);
+        const latitude = this.cesium!.Math.toDegrees(cartographic.latitude);
         
         this.emit('map-click', { 
           position: { longitude, latitude },
           cartesian: pickedPosition
         });
       }
-    }, this.cesium.ScreenSpaceEventType.LEFT_CLICK);
+    }, this.cesium!.ScreenSpaceEventType.LEFT_CLICK);
     
     // Handle entity clicks
     this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
@@ -444,9 +444,9 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   }
 
 
-  validateConfig(config: any): ValidationResult {
+  validateConfig(config: any): boolean {
     const errors: string[] = [];
-    const warnings: string[] = [];
+    // const warnings: string[] = [];
     
     if (config.initialView) {
       if (typeof config.initialView.longitude !== 'number' || 
@@ -487,11 +487,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       });
     }
     
-    return {
-      valid: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined
-    };
+    return errors.length === 0;
   }
 
   private setCameraPosition(position: any): void {
@@ -510,8 +506,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   private async addEntities(entities: any[]): Promise<void> {
     if (!this.viewer || !this.cesium) return;
-    
-    const Cesium = this.cesium;
     
     for (const entityConfig of entities) {
       try {

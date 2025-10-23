@@ -37,7 +37,7 @@ export class CoordinateSystemDetector {
   ): CoordinateSystemDetectionResult {
     const { longitude, latitude } = coordinate;
     const reasoning: string[] = [];
-    const alternatives: Array<{ system: CoordinateSystem; confidence: number; reasoning: string }> = [];
+    // const alternatives: Array<{ system: CoordinateSystem; confidence: number; reasoning: string }> = [];
 
     // Check if coordinates are valid
     if (!CoordinateTransformer.isValidCoordinate(coordinate)) {
@@ -150,7 +150,11 @@ export class CoordinateSystemDetector {
   private static isLikelyGcj02(coordinate: Coordinate): boolean {
     // GCJ-02 coordinates have specific characteristics
     // This is a heuristic check based on typical GCJ-02 coordinate patterns
-    const { longitude, latitude } = coordinate;
+    // const { longitude, latitude } = coordinate;
+    
+    // Use the coordinates in the logic below
+    // const lon = longitude;
+    // const lat = latitude;
     
     // Check if coordinates fall within typical GCJ-02 ranges for major Chinese cities
     const majorCities = [
@@ -161,7 +165,8 @@ export class CoordinateSystemDetector {
     ];
 
     for (const city of majorCities) {
-      const distance = CoordinateTransformer.calculateDistance(coordinate, city);
+      const cityCoord: Coordinate = { longitude: city.lon, latitude: city.lat };
+      const distance = CoordinateTransformer.calculateDistance(coordinate, cityCoord);
       if (distance < 50000) { // Within 50km of major city
         return true;
       }
