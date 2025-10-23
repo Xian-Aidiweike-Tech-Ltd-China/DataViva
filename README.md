@@ -77,7 +77,7 @@ This automatically enters fullscreen mode after 1 second, perfect for:
 ## 🎨 Customization
 
 ### Dashboard Configuration
-Edit `/public/demo-dashboard.json` to customize:
+Edit `/public/demo-dashboard-optimized.json` to customize:
 - Page layouts and navigation
 - Plugin configurations
 - Chart types and data sources

@@ -12,6 +12,7 @@
     "test:coverage": "jest --coverage",
     "validate-plugins": "tsx tools/plugin-validator.ts",
     "validate-dashboard": "tsx tools/dashboard-validator.ts",
+    "switch-dashboard": "node scripts/switch-dashboard.js",
     "create-plugin": "tsx tools/create-plugin.ts",
     "build:validate": "npm run validate-plugins && npm run validate-dashboard && npm run build",
     "server": "NODE_ENV=development tsx server/index.ts",

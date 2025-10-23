@@ -1,4 +1,5 @@
 {
+  "$schema": "./dashboard-schema.json",
   "version": "1.0.0",
   "metadata": {
     "title": "科技风工厂 - 生产监控仪表板",
@@ -10,10 +11,8 @@
   "navigation": {
     "type": "buttons",
     "position": {
-      "x": 4,
-      "y": 1,
-      "w": 4,
-      "h": 1,
+      "gridColumn": { "start": 5, "end": 9 },
+      "gridRow": { "start": 1, "end": 2 },
       "zIndex": 20
     },
     "defaultPage": "overview",
@@ -47,6 +46,7 @@
       "activeBoxShadow": "0 4px 8px rgba(66, 153, 225, 0.3)"
     },
     "background": {
+      "type": "solid",
       "color": "rgba(0, 0, 0, 0.7)",
       "blur": 10
     },
@@ -61,10 +61,8 @@
     "showTitle": true,
     "showDescription": false,
     "position": {
-      "x": 4,
-      "y": 0,
-      "w": 4,
-      "h": 1,
+      "gridColumn": { "start": 5, "end": 9 },
+      "gridRow": { "start": 0, "end": 1 },
       "zIndex": 20
     },
     "titleAlignment": {
@@ -80,6 +78,7 @@
       "lineHeight": "1.2"
     },
     "background": {
+      "type": "solid",
       "color": "rgba(0, 0, 0, 0.7)",
       "blur": 10
     },
@@ -179,6 +178,134 @@
       "padding": "16px"
     }
   },
+  "theme": {
+    "name": "factory-dark",
+    "tokens": {
+      "colors": {
+        "primary": "#4299e1",
+        "success": "#48bb78",
+        "warning": "#ed8936",
+        "error": "#f56565",
+        "background": "#0f1419",
+        "cardBackground": "#1a202c",
+        "headerBackground": "#0a0a0a",
+        "navigationBackground": "#1a1a1a",
+        "contentBackground": "#0f1419",
+        "textPrimary": "#ffffff",
+        "textSecondary": "rgba(255, 255, 255, 0.9)",
+        "textMuted": "rgba(255, 255, 255, 0.7)",
+        "border": "rgba(255, 255, 255, 0.2)",
+        "hover": "rgba(255, 255, 255, 0.1)",
+        "striped": "rgba(255, 255, 255, 0.05)"
+      },
+      "spacing": {
+        "xs": "4px",
+        "sm": "8px",
+        "md": "16px",
+        "lg": "24px",
+        "xl": "32px"
+      },
+      "typography": {
+        "fontSizes": {
+          "xs": "10px",
+          "sm": "12px",
+          "md": "14px",
+          "lg": "16px",
+          "xl": "18px",
+          "2xl": "24px"
+        },
+        "fontWeights": {
+          "normal": "400",
+          "medium": "500",
+          "semibold": "600",
+          "bold": "700"
+        }
+      }
+    },
+    "commonStyles": {
+      "panel": {
+        "backgroundColor": "rgba(26, 32, 44, 0.9)",
+        "borderRadius": "8px",
+        "padding": "16px",
+        "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+        "border": "none",
+        "overflow": "hidden"
+      },
+      "header": {
+        "padding": "12px 16px",
+        "paddingBottom": "0",
+        "background": "transparent",
+        "borderBottom": "none",
+        "fontWeight": "600",
+        "fontSize": "14px",
+        "color": "rgba(255, 255, 255, 0.9)",
+        "textAlign": "left",
+        "borderRadius": "0"
+      },
+      "content": {
+        "padding": "16px",
+        "background": "transparent",
+        "borderRadius": "0",
+        "overflow": "auto",
+        "flex": "1",
+        "color": "rgb(31, 34, 37)"
+      },
+      "table": {
+        "striped": true,
+        "compact": true,
+        "headerStyle": {
+          "color": "rgba(255, 255, 255, 0.9)",
+          "backgroundColor": "rgba(45, 55, 72, 0.8)"
+        },
+        "rowStyle": {
+          "color": "rgba(255, 255, 255, 0.9)"
+        },
+        "backgroundColor": "transparent",
+        "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+        "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+        "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+        "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+        "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)"
+      },
+      "chart": {
+        "grid": {
+          "left": "15%",
+          "right": "10%",
+          "top": "20%",
+          "bottom": "15%"
+        },
+        "axisLabel": {
+          "color": "#e2e8f0",
+          "fontSize": 12
+        },
+        "legend": {
+          "textStyle": {
+            "color": "#e2e8f0",
+            "fontSize": 12
+          }
+        }
+      }
+    },
+    "backgrounds": {
+      "monitoring-pattern": {
+        "type": "pattern",
+        "pattern": {
+          "type": "grid",
+          "color": "rgba(255,255,255,0.05)",
+          "size": 30
+        },
+        "opacity": 0.9
+      }
+    }
+  },
+  "errorHandling": {
+    "onPluginError": "fallback",
+    "fallbackPlugins": {
+      "echarts": "table",
+      "gis": "panel"
+    },
+    "retryAttempts": 3
+  },
   "pages": [
     {
       "id": "overview",
@@ -199,18 +326,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 0,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 1, "end": 3 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "工厂能耗统计",
@@ -227,7 +349,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -298,18 +420,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 2,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 3, "end": 5 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "设备状态监测",
@@ -326,7 +443,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -389,18 +506,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 4,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 5, "end": 7 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "物料能耗统计",
@@ -417,7 +529,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -508,18 +620,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 9,
-            "y": 0,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 1, "end": 3 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "工厂环境监测",
@@ -536,7 +643,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -610,18 +717,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 9,
-            "y": 2,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 3, "end": 5 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "设备报警列表",
@@ -638,7 +740,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -723,18 +825,13 @@
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 9,
-            "y": 4,
-            "w": 3,
-            "h": 2,
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 5, "end": 7 },
             "zIndex": 10
           },
           "styles": {
             "position": "relative",
-            "zIndex": 10,
-            "backgroundColor": "rgba(26, 32, 44, 0.9)",
-            "borderRadius": "8px",
-            "padding": "16px"
+            "zIndex": 10
           },
           "config": {
             "title": "当日生产情况",
@@ -751,7 +848,7 @@
               "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -815,73 +912,129 @@
       ]
     },
     {
-      "id": "analytics",
-      "title": "数据分析",
-      "description": "Detailed production analytics and trends",
+      "id": "monitoring",
+      "title": "实时监控",
+      "description": "Real-time monitoring and detailed analysis",
       "icon": "📈",
       "order": 2,
       "layout": {
         "type": "grid",
         "gridColumns": 12,
+        "gridRows": 6,
         "gap": 8
       },
       "plugins": [
         {
-          "id": "analytics-panel-1",
+          "id": "real-time-energy-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 2,
-            "w": 6,
-            "h": 6
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 1, "end": 3 },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
             "zIndex": 10
           },
           "config": {
-            "title": "Production Analytics Panel",
+            "title": "实时能耗监控",
             "showHeader": true,
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
+            },
             "children": [
               {
-                "id": "production-chart",
+                "id": "real-time-energy-gauge",
                 "pluginId": "echarts",
                 "config": {
-                  "title": "Production by Category",
-                  "chartType": "bar",
-                  "xAxis": {
-                    "type": "category",
-                    "data": ["Product A", "Product B", "Product C", "Product D", "Product E"]
-                  },
-                  "yAxis": {
-                    "type": "value"
-                  },
+                  "title": "",
+                  "chartType": "gauge",
                   "series": [
                     {
-                      "name": "Q1",
-                      "type": "bar",
-                      "data": [320, 302, 301, 334, 390],
-                      "itemStyle": {
-                        "color": "#4299e1"
-                      }
-                    },
-                    {
-                      "name": "Q2",
-                      "type": "bar",
-                      "data": [220, 182, 191, 234, 290],
-                      "itemStyle": {
-                        "color": "#48bb78"
-                      }
-                    },
-                    {
-                      "name": "Q3",
-                      "type": "bar",
-                      "data": [150, 212, 201, 154, 190],
-                      "itemStyle": {
-                        "color": "#ed8936"
-                      }
+                      "name": "能耗监控",
+                      "type": "gauge",
+                      "center": ["50%", "60%"],
+                      "radius": "80%",
+                      "min": 0,
+                      "max": 100,
+                      "splitNumber": 10,
+                      "axisLine": {
+                        "lineStyle": {
+                          "width": 8,
+                          "color": [
+                            [0.3, "#67e0e3"],
+                            [0.7, "#37a2da"],
+                            [1, "#fd666d"]
+                          ]
+                        }
+                      },
+                      "pointer": {
+                        "itemStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "axisTick": {
+                        "distance": -30,
+                        "splitNumber": 5,
+                        "lineStyle": {
+                          "width": 2,
+                          "color": "#999"
+                        }
+                      },
+                      "splitLine": {
+                        "distance": -30,
+                        "length": 30,
+                        "lineStyle": {
+                          "width": 4,
+                          "color": "#999"
+                        }
+                      },
+                      "axisLabel": {
+                        "color": "auto",
+                        "distance": 40,
+                        "fontSize": 12
+                      },
+                      "detail": {
+                        "valueAnimation": true,
+                        "formatter": "{value}%",
+                        "color": "auto",
+                        "fontSize": 20
+                      },
+                      "data": [
+                        {
+                          "value": 70,
+                          "name": "当前能耗"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -890,35 +1043,35 @@
           }
         },
         {
-          "id": "analytics-multi-chart-panel",
+          "id": "production-line-status-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 6,
-            "y": 2,
-            "w": 6,
-            "h": 6
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 3, "end": 5 },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
             "zIndex": 10
           },
           "config": {
-            "title": "Quality & Performance Dashboard",
+            "title": "生产线状态",
             "showHeader": true,
-            "background": {
-              "theme": "monitoring-pattern"
-            },
-            "layout": {
-              "type": "grid",
-              "gridColumns": 2,
-              "gap": 20,
-              "justifyContent": "stretch",
-              "alignItems": "stretch"
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -938,160 +1091,180 @@
             },
             "children": [
               {
-                "id": "quality-pie-chart",
+                "id": "production-line-radar",
                 "pluginId": "echarts",
-                "position": {
-                  "x": 0,
-                  "y": 0,
-                  "w": 1,
-                  "h": 1
-                },
                 "config": {
-                  "title": "Quality Distribution",
-                  "chartType": "pie",
+                  "title": "",
+                  "chartType": "radar",
+                  "radar": {
+                    "indicator": [
+                      { "name": "效率", "max": 100 },
+                      { "name": "质量", "max": 100 },
+                      { "name": "安全", "max": 100 },
+                      { "name": "维护", "max": 100 },
+                      { "name": "能耗", "max": 100 }
+                    ],
+                    "name": {
+                      "textStyle": {
+                        "color": "#e2e8f0",
+                        "fontSize": 12
+                      }
+                    }
+                  },
                   "series": [
                     {
-                      "name": "Quality",
-                      "type": "pie",
-                      "radius": "40%",
-                      "center": ["50%", "50%"],
+                      "name": "生产线A",
+                      "type": "radar",
                       "data": [
-                        { "value": 1048, "name": "Passed", "itemStyle": { "color": "#48bb78" } },
-                        { "value": 735, "name": "Minor Issues", "itemStyle": { "color": "#ed8936" } },
-                        { "value": 580, "name": "Rework", "itemStyle": { "color": "#f56565" } },
-                        { "value": 484, "name": "Rejected", "itemStyle": { "color": "#e53e3e" } }
-                      ],
-                      "emphasis": {
-                        "itemStyle": {
-                          "shadowBlur": 10,
-                          "shadowOffsetX": 0,
-                          "shadowColor": "rgba(0, 0, 0, 0.5)"
+                        {
+                          "value": [85, 90, 75, 80, 70],
+                          "name": "生产线A",
+                          "itemStyle": {
+                            "color": "#4299e1"
+                          },
+                          "areaStyle": {
+                            "color": "rgba(66, 153, 225, 0.3)"
+                          }
                         }
-                      },
-                      "label": {
-                        "show": false
-                      },
-                      "labelLine": {
-                        "show": false
-                      }
+                      ]
                     }
                   ]
                 }
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "quality-control-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": { "start": 1, "end": 4 },
+            "gridRow": { "start": 5, "end": 7 },
+            "zIndex": 10
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "质量控制指标",
+            "showHeader": true,
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
+            },
+            "children": [
               {
-                "id": "performance-trend-chart",
+                "id": "quality-scatter",
                 "pluginId": "echarts",
-                "position": {
-                  "x": 1,
-                  "y": 0,
-                  "w": 1,
-                  "h": 1
-                },
                 "config": {
-                  "title": "Performance Trend",
-                  "chartType": "line",
+                  "title": "",
+                  "chartType": "scatter",
                   "xAxis": {
-                    "type": "category",
-                    "data": ["Week 1", "Week 2", "Week 3", "Week 4"],
+                    "type": "value",
+                    "name": "时间",
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    },
                     "axisLabel": {
-                      "fontSize": 10
+                      "color": "#e2e8f0",
+                      "fontSize": 12
                     }
                   },
                   "yAxis": {
                     "type": "value",
-                    "name": "Efficiency %",
+                    "name": "质量分数",
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    },
                     "axisLabel": {
-                      "fontSize": 10
+                      "color": "#e2e8f0",
+                      "fontSize": 12
                     }
                   },
+                  "series": [
+                    {
+                      "name": "质量数据",
+                      "type": "scatter",
+                      "data": [
+                        [1, 85], [2, 88], [3, 82], [4, 90], [5, 87],
+                        [6, 89], [7, 91], [8, 86], [9, 88], [10, 92]
+                      ],
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      },
+                      "symbolSize": 8
+                    }
+                  ],
                   "grid": {
                     "left": "15%",
                     "right": "10%",
                     "top": "20%",
                     "bottom": "15%"
-                  },
-                  "series": [
-                    {
-                      "name": "Line A",
-                      "type": "line",
-                      "data": [92, 94, 96, 94],
-                      "smooth": true,
-                      "itemStyle": { "color": "#4299e1" },
-                      "lineStyle": { "width": 2 }
-                    },
-                    {
-                      "name": "Line B",
-                      "type": "line",
-                      "data": [88, 91, 89, 93],
-                      "smooth": true,
-                      "itemStyle": { "color": "#48bb78" },
-                      "lineStyle": { "width": 2 }
-                    },
-                    {
-                      "name": "Line C",
-                      "type": "line",
-                      "data": [95, 93, 97, 96],
-                      "smooth": true,
-                      "itemStyle": { "color": "#ed8936" },
-                      "lineStyle": { "width": 2 }
-                    }
-                  ],
-                  "legend": {
-                    "data": ["Line A", "Line B", "Line C"],
-                    "top": "5%",
-                    "textStyle": {
-                      "fontSize": 10
-                    }
                   }
                 }
               }
             ]
           }
-        }
-      ]
-    },
-    {
-      "id": "monitoring",
-      "title": "实时监控",
-      "description": "Live monitoring of production equipment",
-      "icon": "🔍",
-      "order": 3,
-      "layout": {
-        "type": "grid",
-        "gridColumns": 12,
-        "gap": 8
-      },
-      "plugins": [
+        },
         {
-          "id": "monitoring-multi-panel",
+          "id": "safety-monitoring-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 0,
-            "y": 2,
-            "w": 8,
-            "h": 6
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 1, "end": 3 },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
             "zIndex": 10
           },
           "config": {
-            "title": "Equipment Monitoring Suite",
+            "title": "安全监控中心",
             "showHeader": true,
-            "background": {
-              "theme": "monitoring-pattern"
-            },
-            "layout": {
-              "type": "flex",
-              "direction": "row",
-              "gap": 24,
-              "justifyContent": "space-between",
-              "alignItems": "stretch"
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -1111,140 +1284,36 @@
             },
             "children": [
               {
-                "id": "temperature-line-chart",
-                "pluginId": "echarts",
-                "position": {
-                  "w": 2
-                },
-                "config": {
-                  "title": "Temperature Trends",
-                  "chartType": "line",
-                  "xAxis": {
-                    "type": "category",
-                    "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"],
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 10
-                    }
-                  },
-                  "yAxis": {
-                    "type": "value",
-                    "name": "Temp (°C)",
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 10
-                    },
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    }
-                  },
-                  "grid": {
-                    "left": "8%",
-                    "right": "8%",
-                    "top": "15%",
-                    "bottom": "10%"
-                  },
-                  "legend": {
-                    "data": ["Machine 1", "Machine 2", "Machine 3", "Threshold"],
-                    "textStyle": {
-                      "color": "#e2e8f0",
-                      "fontSize": 10
-                    },
-                    "top": "5%"
-                  },
-                  "series": [
-                    {
-                      "name": "Machine 1",
-                      "type": "line",
-                      "data": [65, 68, 72, 75, 73, 70, 67],
-                      "smooth": true,
-                      "itemStyle": { "color": "#4299e1" },
-                      "lineStyle": { "width": 2 }
-                    },
-                    {
-                      "name": "Machine 2",
-                      "type": "line",
-                      "data": [62, 65, 70, 73, 71, 68, 65],
-                      "smooth": true,
-                      "itemStyle": { "color": "#48bb78" },
-                      "lineStyle": { "width": 2 }
-                    },
-                    {
-                      "name": "Machine 3",
-                      "type": "line",
-                      "data": [70, 73, 78, 82, 80, 75, 72],
-                      "smooth": true,
-                      "itemStyle": { "color": "#ed8936" },
-                      "lineStyle": { "width": 2 }
-                    },
-                    {
-                      "name": "Threshold",
-                      "type": "line",
-                      "data": [80, 80, 80, 80, 80, 80, 80],
-                      "lineStyle": {
-                        "type": "dashed",
-                        "color": "#f56565",
-                        "width": 2
-                      }
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "equipment-status-table",
+                "id": "safety-metrics",
                 "pluginId": "table",
-                "position": {
-                  "w": 1
-                },
                 "config": {
-                  "title": "Equipment Status",
+                  "title": "",
                   "columns": [
                     {
-                      "key": "equipment",
-                      "title": "Equipment",
-                      "sortable": false
+                      "key": "zone",
+                      "title": "监控区域",
+                      "sortable": false,
+                      "width": "40%"
                     },
                     {
                       "key": "status",
-                      "title": "Status",
-                      "sortable": false
+                      "title": "安全状态",
+                      "sortable": false,
+                      "width": "30%"
                     },
                     {
-                      "key": "temperature",
-                      "title": "Temp (°C)",
-                      "sortable": true
-                    },
-                    {
-                      "key": "uptime",
-                      "title": "Uptime %",
-                      "sortable": true
+                      "key": "level",
+                      "title": "风险等级",
+                      "sortable": false,
+                      "width": "30%"
                     }
                   ],
                   "data": [
-                    {
-                      "equipment": "Machine 1",
-                      "status": "Running",
-                      "temperature": 67,
-                      "uptime": 98.5
-                    },
-                    {
-                      "equipment": "Machine 2",
-                      "status": "Running",
-                      "temperature": 65,
-                      "uptime": 97.2
-                    },
-                    {
-                      "equipment": "Machine 3",
-                      "status": "Warning",
-                      "temperature": 72,
-                      "uptime": 94.8
-                    },
-                    {
-                      "equipment": "Conveyor A",
-                      "status": "Running",
-                      "temperature": 45,
-                      "uptime": 99.9
-                    }
+                    { "zone": "生产车间A", "status": "正常", "level": "低" },
+                    { "zone": "生产车间B", "status": "正常", "level": "低" },
+                    { "zone": "仓储区域", "status": "警告", "level": "中" },
+                    { "zone": "办公区域", "status": "正常", "level": "低" },
+                    { "zone": "设备机房", "status": "正常", "level": "低" }
                   ],
                   "pagination": {
                     "enabled": false
@@ -1270,28 +1339,35 @@
           }
         },
         {
-          "id": "alerts-panel",
+          "id": "maintenance-schedule-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
-            "x": 9,
-            "y": 2,
-            "w": 3,
-            "h": 6
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 3, "end": 5 },
+            "zIndex": 10
           },
           "styles": {
             "position": "relative",
             "zIndex": 10
           },
           "config": {
-            "title": "System Alerts",
+            "title": "维护计划表",
             "showHeader": true,
-            "background": {
-              "theme": "monitoring-pattern"
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
             },
             "cardStyle": {
-              "background": "rgba(26, 32, 44, 0.9)",
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
               "borderRadius": "8px",
               "border": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
@@ -1311,48 +1387,147 @@
             },
             "children": [
               {
-                "id": "alerts-bar-chart",
+                "id": "maintenance-timeline",
                 "pluginId": "echarts",
                 "config": {
-                  "title": "Alert Types (Last 24h)",
+                  "title": "",
                   "chartType": "bar",
                   "xAxis": {
                     "type": "category",
-                    "data": ["Critical", "Warning", "Info"],
+                    "data": ["设备A", "设备B", "设备C", "设备D", "设备E"],
                     "axisLabel": {
                       "color": "#e2e8f0",
-                      "fontSize": 10,
-                      "rotate": 0
+                      "fontSize": 12
                     }
                   },
                   "yAxis": {
                     "type": "value",
+                    "name": "剩余维护天数",
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    },
                     "axisLabel": {
                       "color": "#e2e8f0",
-                      "fontSize": 10
+                      "fontSize": 12
                     }
-                  },
-                  "grid": {
-                    "left": "15%",
-                    "right": "5%",
-                    "top": "20%",
-                    "bottom": "10%"
                   },
                   "series": [
                     {
-                      "name": "Alerts",
+                      "name": "维护倒计时",
                       "type": "bar",
-                      "data": [3, 12, 8],
+                      "data": [15, 8, 22, 5, 12],
                       "itemStyle": {
-                        "color": "#f56565"
-                      },
+                        "color": "#ed8936"
+                      }
+                    }
+                  ],
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "performance-summary-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": { "start": 10, "end": 13 },
+            "gridRow": { "start": 5, "end": 7 },
+            "zIndex": 10
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "性能总览",
+            "showHeader": true,
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "backgroundColor": "rgba(26, 32, 44, 0.9)",
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "transparent",
+              "borderRadius": "0",
+              "overflow": "auto",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
+            },
+            "children": [
+              {
+                "id": "performance-funnel",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "funnel",
+                  "series": [
+                    {
+                      "name": "性能指标",
+                      "type": "funnel",
+                      "left": "10%",
+                      "top": 60,
+                      "bottom": 60,
+                      "width": "80%",
+                      "min": 0,
+                      "max": 100,
+                      "minSize": "0%",
+                      "maxSize": "100%",
+                      "sort": "descending",
+                      "gap": 2,
                       "label": {
                         "show": true,
-                        "position": "top",
-                        "color": "#e2e8f0",
-                        "fontSize": 12,
-                        "fontWeight": "bold"
-                      }
+                        "position": "inside",
+                        "color": "#fff",
+                        "fontSize": 12
+                      },
+                      "labelLine": {
+                        "length": 10,
+                        "lineStyle": {
+                          "width": 1,
+                          "type": "solid"
+                        }
+                      },
+                      "itemStyle": {
+                        "borderColor": "#fff",
+                        "borderWidth": 1
+                      },
+                      "emphasis": {
+                        "label": {
+                          "fontSize": 14
+                        }
+                      },
+                      "data": [
+                        { "value": 100, "name": "总产能" },
+                        { "value": 85, "name": "实际产能" },
+                        { "value": 70, "name": "有效产能" },
+                        { "value": 60, "name": "合格产能" }
+                      ]
                     }
                   ]
                 }
@@ -1362,107 +1537,5 @@
         }
       ]
     }
-  ],
-  "theme": {
-    "name": "factory-dark",
-    "variables": {
-      "primaryColor": "#4299e1",
-      "successColor": "#48bb78",
-      "warningColor": "#ed8936",
-      "errorColor": "#f56565",
-      "backgroundColor": "#0f1419",
-      "cardBackgroundColor": "#1a202c",
-      "headerBackgroundColor": "#0a0a0a",
-      "navigationBackgroundColor": "#1a1a1a",
-      "contentBackgroundColor": "#0f1419",
-      "panelBackground": {
-        "type": "solid",
-        "color": "#1a202c",
-        "opacity": 0.85
-      }
-    },
-    "backgrounds": {
-      "default": {
-        "type": "solid",
-        "color": "#0f1419",
-        "opacity": 1
-      },
-      "gradient-primary": {
-        "type": "gradient",
-        "gradient": {
-          "type": "linear",
-          "colors": ["#667eea", "#764ba2"],
-          "angle": 135
-        },
-        "opacity": 1
-      },
-      "monitoring-dark": {
-        "type": "solid",
-        "color": "#1a202c",
-        "opacity": 1
-      },
-      "monitoring-pattern": {
-        "type": "pattern",
-        "pattern": {
-          "type": "grid",
-          "color": "rgba(255,255,255,0.05)",
-          "size": 30
-        },
-        "opacity": 0.9
-      },
-      "alerts-panel": {
-        "type": "solid",
-        "color": "#2d3748",
-        "opacity": 0.9
-      },
-      "overview-subtle": {
-        "type": "image",
-        "image": {
-          "url": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJncmlkIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8cGF0aCBkPSJNIDYwIDAgTCAwIDAgMCA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIiBzdHJva2Utd2lkdGg9IjEiLz4KICAgIDwvcGF0dGVybj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPgo8L3N2Zz4K",
-          "position": "center",
-          "size": "cover",
-          "repeat": "no-repeat",
-          "opacity": 0.1
-        },
-        "opacity": 1
-      },
-      "kpi-gauge": {
-        "type": "gradient",
-        "gradient": {
-          "type": "radial",
-          "colors": ["#ffffff", "#f8fafc"],
-          "position": "center"
-        },
-        "opacity": 1
-      },
-      "success-overlay": {
-        "type": "gradient",
-        "gradient": {
-          "type": "linear",
-          "colors": ["rgba(72, 187, 120, 0.1)", "rgba(72, 187, 120, 0.05)"],
-          "angle": 90
-        },
-        "opacity": 1
-      },
-      "warning-overlay": {
-        "type": "gradient",
-        "gradient": {
-          "type": "linear",
-          "colors": ["rgba(237, 137, 54, 0.1)", "rgba(237, 137, 54, 0.05)"],
-          "angle": 90
-        },
-        "opacity": 1
-      },
-      "error-overlay": {
-        "type": "gradient",
-        "gradient": {
-          "type": "linear",
-          "colors": ["rgba(245, 101, 101, 0.1)", "rgba(245, 101, 101, 0.05)"],
-          "angle": 90
-        },
-        "opacity": 1
-      }
-    }
-  }
+  ]
 }
-
