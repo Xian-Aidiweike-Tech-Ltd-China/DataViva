@@ -14,11 +14,12 @@ import 'cesium/Build/Cesium/Widgets/widgets.css';
 // Debug Cesium import
 console.log('[CesiumMap] Cesium imported:', !!Cesium);
 console.log('[CesiumMap] Cesium.Viewer:', !!Cesium?.Viewer);
-console.log('[CesiumMap] Cesium.createWorldTerrain:', !!Cesium?.createWorldTerrain);
+console.log('[CesiumMap] Cesium.createWorldTerrainAsync:', !!Cesium?.createWorldTerrainAsync);
 
 const props = defineProps<{
   config: {
     options?: {
+      accessToken?: string;
       terrainProvider?: any;
       imageryProvider?: any;
       scene3DOnly?: boolean;
@@ -89,7 +90,7 @@ const initViewer = () => {
     }
 
     // Configure default options
-    const options = {
+    const options: any = {
       baseLayerPicker: false,
       geocoder: false,
       homeButton: false,
@@ -102,6 +103,11 @@ const initViewer = () => {
       fullscreenButton: false,
       ...props.config?.options,
     };
+    
+    // Remove baseLayer if it's a string to avoid type conflicts
+    if (typeof options.baseLayer === 'string') {
+      delete options.baseLayer;
+    }
 
     // Add terrain provider if specified
     if (props.config?.options?.terrainProvider) {
@@ -189,7 +195,7 @@ const initViewer = () => {
           console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
           
           // Add a simple test marker to verify coordinates
-          const testMarker = viewer.value.entities.add({
+          viewer.value.entities.add({
             id: 'test-bell-tower',
             position: Cesium.Cartesian3.fromDegrees(108.942633, 34.261083, 0),
             point: {
@@ -225,7 +231,7 @@ const initViewer = () => {
     // This will hide the "Loading Cesium Map..." message
 
     // Disable default event handlers if needed
-    viewer.value.cesiumWidget.creditContainer.style.display = 'none';
+    (viewer.value.cesiumWidget.creditContainer as HTMLElement).style.display = 'none';
     viewer.value.scene.screenSpaceCameraController.enableCollisionDetection = false;
     
     // Disable home button and other controls that might interfere
@@ -256,7 +262,7 @@ const initViewer = () => {
         url,
         requestVertexNormals,
         requestWaterMask,
-      });
+      } as any);
     }
 
     // Add data source for dynamic entities
@@ -276,13 +282,15 @@ const initViewer = () => {
             // Add model load event handler for debugging
             if (entityConfig.type === 'model' && entity.model) {
               console.log('[CesiumMap] Setting up model load handler for:', entityConfig.id);
-              entity.model.readyPromise.then(() => {
-                console.log('[CesiumMap] Model loaded successfully:', entityConfig.id);
-                console.log('[CesiumMap] Model bounding sphere:', entity.model?.boundingSphere);
-                console.log('[CesiumMap] Model position:', entity.position);
-              }).catch((error: any) => {
-                console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
-              });
+              // Note: readyPromise is available on the entity, not the model graphics
+              if ((entity as any).readyPromise) {
+                (entity as any).readyPromise.then(() => {
+                  console.log('[CesiumMap] Model loaded successfully:', entityConfig.id);
+                  console.log('[CesiumMap] Model position:', entity.position);
+                }).catch((error: any) => {
+                  console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
+                });
+              }
             }
           }
         } catch (error) {
@@ -427,8 +435,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'point':
       entityOptions.point = {
         pixelSize: entityConfig.point?.pixelSize || 20,
-        color: entityConfig.point?.color ? Cesium.Color[entityConfig.point.color] || Cesium.Color.RED : Cesium.Color.RED,
-        outlineColor: entityConfig.point?.outlineColor ? Cesium.Color[entityConfig.point.outlineColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
+        color: entityConfig.point?.color ? (Cesium.Color as any)[entityConfig.point.color] || Cesium.Color.RED : Cesium.Color.RED,
+        outlineColor: entityConfig.point?.outlineColor ? (Cesium.Color as any)[entityConfig.point.outlineColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
         outlineWidth: entityConfig.point?.outlineWidth || 3,
         heightReference: entityConfig.point?.heightReference ? Cesium.HeightReference[entityConfig.point.heightReference] : undefined
       };
@@ -437,8 +445,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
         entityOptions.label = {
           text: entityConfig.label.text || entityConfig.properties?.name || entityConfig.id,
           font: entityConfig.label.font || '16px sans-serif',
-          fillColor: entityConfig.label.fillColor ? Cesium.Color[entityConfig.label.fillColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
-          outlineColor: entityConfig.label.outlineColor ? Cesium.Color[entityConfig.label.outlineColor] || Cesium.Color.BLACK : Cesium.Color.BLACK,
+          fillColor: entityConfig.label.fillColor ? (Cesium.Color as any)[entityConfig.label.fillColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
+          outlineColor: entityConfig.label.outlineColor ? (Cesium.Color as any)[entityConfig.label.outlineColor] || Cesium.Color.BLACK : Cesium.Color.BLACK,
           outlineWidth: entityConfig.label.outlineWidth || 2,
           style: entityConfig.label.style ? Cesium.LabelStyle[entityConfig.label.style] || Cesium.LabelStyle.FILL_AND_OUTLINE : Cesium.LabelStyle.FILL_AND_OUTLINE,
           verticalOrigin: entityConfig.label.verticalOrigin ? Cesium.VerticalOrigin[entityConfig.label.verticalOrigin] || Cesium.VerticalOrigin.BOTTOM : Cesium.VerticalOrigin.BOTTOM,
