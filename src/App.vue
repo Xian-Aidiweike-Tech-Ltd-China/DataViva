@@ -38,8 +38,8 @@ watch(() => dashboardStore.currentDashboard, (newDashboard) => {
 
 const loadDemoDashboard = async () => {
   try {
-    // Load the optimized demo dashboard from public folder
-    const response = await fetch('/demo-dashboard-optimized.json');
+    // Load the demo dashboard from public folder
+    const response = await fetch('/demo-dashboard.json');
     if (!response.ok) {
       throw new Error(`Failed to load dashboard: ${response.statusText}`);
     }
@@ -47,7 +47,7 @@ const loadDemoDashboard = async () => {
     const dashboardConfig = await response.json();
     dashboardStore.setDashboard(dashboardConfig);
 
-    console.log('✅ Optimized demo dashboard loaded successfully');
+    console.log('✅ Demo dashboard loaded successfully');
   } catch (err) {
     console.error('❌ Failed to load demo dashboard:', err);
   }

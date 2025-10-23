@@ -140,20 +140,6 @@
             "category": "building",
             "status": "active"
           }
-        },
-        {
-          "id": "home-building-marker",
-          "type": "point",
-          "position": {
-            "longitude": 108.942633,
-            "latitude": 34.261083,
-            "height": 0,
-            "coordinateSystem": "WGS84"
-          },
-          "properties": {
-            "name": "Home Building Marker",
-            "description": "Marker for home building location"
-          }
         }
       ],
       "controls": {

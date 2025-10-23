@@ -18,11 +18,11 @@ const fs = require('fs');
 const path = require('path');
 
 const dashboards = {
-  'optimized': 'demo-dashboard-optimized.json',
-  'original': 'demo-dashboard.json'
+  'current': 'demo-dashboard.json',
+  'backup': 'demo-dashboard.json.backup'
 };
 
-const dashboardName = process.argv[2] || 'optimized';
+const dashboardName = process.argv[2] || 'current';
 
 if (!dashboards[dashboardName]) {
   console.error(`❌ Unknown dashboard: ${dashboardName}`);
@@ -55,9 +55,9 @@ try {
   console.log(`📄 Using: ${targetFile}`);
   console.log(`📊 File size: ${(fs.statSync(targetPath).size / 1024).toFixed(1)}KB`);
   
-  // Show optimization info for optimized dashboard
-  if (dashboardName === 'optimized') {
-    console.log('\n🎯 Optimized Dashboard Features:');
+  // Show features for current dashboard
+  if (dashboardName === 'current') {
+    console.log('\n🎯 Current Dashboard Features:');
     console.log('  - Two-page structure (生产总览 + 实时监控)');
     console.log('  - 12 comprehensive monitoring panels');
     console.log('  - Centralized theme tokens');

@@ -15,28 +15,27 @@ The application is now configured to load the **optimized demo dashboard** by de
 
 | File | Description | Size | Status |
 |------|-------------|------|--------|
-| `demo-dashboard-optimized.json` | **Active** - Optimized dashboard with 2 pages | 48.6KB | ✅ Loaded by default |
-| `demo-dashboard.json` | Original dashboard | 45.7KB | 📁 Backup available |
-| `demo-dashboard.json.backup` | Backup of original | 45.7KB | 🔒 Auto-created |
+| `demo-dashboard.json` | **Active** - Main dashboard with 2 pages | 48.2KB | ✅ Loaded by default |
+| `demo-dashboard.json.backup` | Backup of previous version | 45.7KB | 🔒 Auto-created |
 
 ## 🔄 **Dashboard Switching**
 
 ### **Automatic Loading**
-The app automatically loads the optimized dashboard:
+The app automatically loads the main dashboard:
 ```javascript
 // src/App.vue
-const response = await fetch('/demo-dashboard-optimized.json');
+const response = await fetch('/demo-dashboard.json');
 ```
 
 ### **Manual Switching**
 Use the dashboard switcher script:
 
 ```bash
-# Switch to optimized dashboard (default)
-npm run switch-dashboard optimized
+# Switch to current dashboard (default)
+npm run switch-dashboard current
 
-# Switch to original dashboard
-npm run switch-dashboard original
+# Switch to backup dashboard
+npm run switch-dashboard backup
 
 # Show available options
 npm run switch-dashboard
@@ -45,11 +44,11 @@ npm run switch-dashboard
 ### **Direct File Editing**
 You can also manually edit `src/App.vue` to change the dashboard file:
 ```javascript
-// Load optimized dashboard
-const response = await fetch('/demo-dashboard-optimized.json');
-
-// Load original dashboard
+// Load main dashboard (default)
 const response = await fetch('/demo-dashboard.json');
+
+// Load backup dashboard
+const response = await fetch('/demo-dashboard.json.backup');
 ```
 
 ## 🎨 **Optimized Dashboard Features**

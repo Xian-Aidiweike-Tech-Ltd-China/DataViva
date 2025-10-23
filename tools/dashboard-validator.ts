@@ -287,7 +287,7 @@ class DashboardValidator {
 // Main execution
 async function main() {
   const args = process.argv.slice(2);
-  const dashboardPath = args[0] || 'public/demo-dashboard-optimized.json';
+  const dashboardPath = args[0] || 'public/demo-dashboard.json';
   
   if (!fs.existsSync(dashboardPath)) {
     console.error(`❌ Dashboard file not found: ${dashboardPath}`);
