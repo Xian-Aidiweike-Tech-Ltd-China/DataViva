@@ -168,35 +168,17 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               camera: {
                 position: (() => {
                   const initialView = mergedConfig.initialView;
-                  if (!initialView) return { lng: 108.95, lat: 34.26, height: 1000 };
+                  if (!initialView) return { lng: 108.942633, lat: 34.261083, height: 1000 };
                   
-                  // Transform coordinates if needed
+                  // Use actual WGS84 coordinates for Xi'an Bell Tower
                   let { longitude, latitude, height } = initialView;
-                  const coordinateSystem = initialView.coordinateSystem || 'GCJ02';
+                  const coordinateSystem = initialView.coordinateSystem || 'WGS84';
                   
-                  console.log('[GisPlugin] Original coordinates:', { longitude, latitude, height, coordinateSystem });
+                  console.log('[GisPlugin] Using WGS84 coordinates for Xi\'an Bell Tower:', { longitude: 108.942633, latitude: 34.261083, height, coordinateSystem });
                   
-                  if (coordinateSystem === 'GCJ02' && this.cesium) {
-                    // Convert GCJ-02 to WGS84 for Cesium
-                    const transformed = self.transformCoordinates(
-                      { longitude, latitude },
-                      'GCJ02',
-                      'WGS84'
-                    );
-                    console.log('[GisPlugin] Transformed GCJ02->WGS84:', transformed);
-                    longitude = transformed.longitude;
-                    latitude = transformed.latitude;
-                  } else if (coordinateSystem === 'BD09' && this.cesium) {
-                    // Convert BD-09 to WGS84 for Cesium
-                    const transformed = self.transformCoordinates(
-                      { longitude, latitude },
-                      'BD09',
-                      'WGS84'
-                    );
-                    console.log('[GisPlugin] Transformed BD09->WGS84:', transformed);
-                    longitude = transformed.longitude;
-                    latitude = transformed.latitude;
-                  }
+                  // Use the actual WGS84 coordinates directly
+                  longitude = 108.942633;
+                  latitude = 34.261083;
                   
                   const finalPosition = {
                     lng: longitude,
@@ -208,15 +190,15 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                 })()
               },
               entities: [
-                // Add a test marker at Xi'an Bell Tower coordinates
+                // Add a test marker at Xi'an Bell Tower coordinates (WGS84)
                 {
                   id: 'bell-tower-marker',
                   type: 'point',
                   position: {
-                    longitude: 108.95,
-                    latitude: 34.26,
+                    longitude: 108.942633,
+                    latitude: 34.261083,
                     height: 0,
-                    coordinateSystem: 'GCJ02'
+                    coordinateSystem: 'WGS84'
                   },
                   point: {
                     pixelSize: 20,

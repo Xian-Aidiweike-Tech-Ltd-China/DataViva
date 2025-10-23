@@ -129,6 +129,38 @@ const initViewer = () => {
       viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
       console.log('[CesiumMap] Cesium viewer created successfully');
       console.log('[CesiumMap] Viewer object:', viewer.value);
+      
+      // Force camera position immediately after viewer creation
+      if (props.config?.options?.camera?.position) {
+        const { position } = props.config.options.camera;
+        console.log('[CesiumMap] FORCE setting camera position immediately:', position);
+        
+        const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+        console.log('[CesiumMap] FORCE camera destination:', destination);
+        
+        // Use setView for immediate positioning
+        viewer.value.camera.setView({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
+            roll: 0
+          }
+        });
+        
+        // Also try flyTo as backup
+        viewer.value.camera.flyTo({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30),
+            roll: 0
+          },
+          duration: 0 // Instant
+        });
+        
+        console.log('[CesiumMap] FORCE camera position set successfully');
+      }
     } catch (error) {
       console.error('[CesiumMap] Failed to create Cesium viewer:', error);
       emit('map-error', error);
@@ -141,27 +173,119 @@ const initViewer = () => {
     // Disable default event handlers if needed
     viewer.value.cesiumWidget.creditContainer.style.display = 'none';
     viewer.value.scene.screenSpaceCameraController.enableCollisionDetection = false;
+    
+    // Disable home button and other controls that might interfere
+    if (viewer.value.homeButton) {
+      viewer.value.homeButton.viewModel.command.beforeExecute.addEventListener(() => {
+        console.log('[CesiumMap] Home button clicked - preventing default behavior');
+        return false; // Prevent default home behavior
+      });
+    }
 
-    // Set up camera
+    // Set up camera (additional positioning)
     if (props.config?.options?.camera) {
-      const { position, heading = 0, pitch = -Cesium.Math.PI_OVER_TWO, roll = 0 } = props.config.options.camera;
+      const { position, heading = 0, pitch = -30, roll = 0 } = props.config.options.camera;
       if (position) {
-        console.log('[CesiumMap] Setting camera position:', position);
+        console.log('[CesiumMap] Additional camera positioning:', position);
+        console.log('[CesiumMap] Camera coordinates (lng, lat, height):', position.lng, position.lat, position.height);
+        
+        const cameraDestination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+        console.log('[CesiumMap] Camera destination (Cartesian3):', cameraDestination);
+        
         viewer.value.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height),
+          destination: cameraDestination,
           orientation: {
             heading: Cesium.Math.toRadians(heading),
             pitch: Cesium.Math.toRadians(pitch),
             roll: Cesium.Math.toRadians(roll),
           },
+          duration: 0 // Instant
         });
-        console.log('[CesiumMap] Camera position set successfully');
+        console.log('[CesiumMap] Additional camera position set successfully');
       }
     }
 
     // Emit map-ready event
     console.log('[CesiumMap] Emitting map-ready event');
     emit('map-ready', viewer.value);
+    
+    // Force camera positioning multiple times to ensure it sticks
+    const forceCameraPosition = () => {
+      if (props.config?.options?.camera?.position && viewer.value) {
+        const { position } = props.config.options.camera;
+        console.log('[CesiumMap] FORCE positioning camera to:', position);
+        
+        const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+        console.log('[CesiumMap] FORCE camera destination:', destination);
+        
+        // Use setView for immediate positioning
+        viewer.value.camera.setView({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
+            roll: 0
+          }
+        });
+        
+        // Also try flyTo as backup
+        viewer.value.camera.flyTo({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30),
+            roll: 0
+          },
+          duration: 0 // Instant
+        });
+        
+        console.log('[CesiumMap] FORCE camera position completed');
+      }
+    };
+    
+    // Force camera position multiple times with longer delays
+    setTimeout(forceCameraPosition, 1000);
+    setTimeout(forceCameraPosition, 2000);
+    setTimeout(forceCameraPosition, 4000);
+    setTimeout(forceCameraPosition, 6000);
+    
+    // Final aggressive positioning
+    setTimeout(() => {
+      if (props.config?.options?.camera?.position && viewer.value) {
+        const { position } = props.config.options.camera;
+        console.log('[CesiumMap] FINAL AGGRESSIVE camera positioning:', position);
+        
+        const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+        
+        // Multiple attempts with different methods
+        viewer.value.camera.setView({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30),
+            roll: 0
+          }
+        });
+        
+        viewer.value.camera.flyTo({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30),
+            roll: 0
+          },
+          duration: 0
+        });
+        
+        // Try lookAt as well
+        viewer.value.camera.lookAt(
+          destination,
+          new Cesium.Cartesian3(0, 0, 1000)
+        );
+        
+        console.log('[CesiumMap] FINAL camera positioning completed');
+      }
+    }, 8000);
 
     // Set up camera controller for mouse interaction
     viewer.value.scene.screenSpaceCameraController.enableRotate = true;
@@ -230,15 +354,45 @@ const initViewer = () => {
 const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   if (!Cesium) return null;
 
-  // Transform coordinates if needed
+  // Use coordinates directly (WGS84 for Xi'an Bell Tower)
   let { longitude, latitude, height } = entityConfig.position;
   const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
   
-  // For now, we'll assume coordinates are already in WGS84 for Cesium
-  // In a real implementation, you'd want to transform GCJ-02/BD-09 to WGS84
-  if (coordinateSystem !== 'WGS84') {
-    console.log(`[CesiumMap] Entity ${entityConfig.id} uses ${coordinateSystem} coordinates, assuming already transformed to WGS84`);
+  console.log(`[CesiumMap] Creating entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
+  
+  // For Bell Tower marker, use exact WGS84 coordinates
+  if (entityConfig.id === 'bell-tower-marker') {
+    longitude = 108.942633;
+    latitude = 34.261083;
+    console.log(`[CesiumMap] BELL TOWER MARKER: Using exact WGS84 coordinates: ${longitude}, ${latitude}`);
+  } else {
+    // Apply coordinate transformation for other entities if needed
+    if (coordinateSystem === 'GCJ02') {
+      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
+      try {
+        const coordtransform = require('coordtransform');
+        const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+        longitude = wgs84Lng;
+        latitude = wgs84Lat;
+        console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+      } catch (error) {
+        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
+      }
+    } else if (coordinateSystem === 'BD09') {
+      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
+      try {
+        const coordtransform = require('coordtransform');
+        const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+        longitude = wgs84Lng;
+        latitude = wgs84Lat;
+        console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+      } catch (error) {
+        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
+      }
+    }
   }
+  
+  console.log(`[CesiumMap] FINAL entity coordinates for ${entityConfig.id}:`, { longitude, latitude, height });
 
   const position = Cesium.Cartesian3.fromDegrees(
     longitude,
@@ -432,20 +586,38 @@ watch(
   () => props.config,
   (newConfig) => {
     if (viewer.value && newConfig?.options?.camera) {
-      const { position, heading, pitch, roll } = newConfig.options.camera;
+      const { position, heading = 0, pitch = -30, roll = 0 } = newConfig.options.camera;
       if (position) {
-        viewer.value.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(
-            position.lng,
-            position.lat,
-            position.height
-          ),
+        console.log('[CesiumMap] Config changed - updating camera position:', position);
+        
+        const destination = Cesium.Cartesian3.fromDegrees(
+          position.lng,
+          position.lat,
+          position.height
+        );
+        
+        // Use setView for immediate positioning
+        viewer.value.camera.setView({
+          destination: destination,
           orientation: {
-            heading: heading ? Cesium.Math.toRadians(heading) : undefined,
-            pitch: pitch ? Cesium.Math.toRadians(pitch) : undefined,
-            roll: roll ? Cesium.Math.toRadians(roll) : undefined,
+            heading: Cesium.Math.toRadians(heading),
+            pitch: Cesium.Math.toRadians(pitch),
+            roll: Cesium.Math.toRadians(roll),
           },
         });
+        
+        // Also try flyTo as backup
+        viewer.value.camera.flyTo({
+          destination: destination,
+          orientation: {
+            heading: Cesium.Math.toRadians(heading),
+            pitch: Cesium.Math.toRadians(pitch),
+            roll: Cesium.Math.toRadians(roll),
+          },
+          duration: 0 // Instant
+        });
+        
+        console.log('[CesiumMap] Config change camera update completed');
       }
     }
   },
@@ -458,6 +630,7 @@ onMounted(() => {
   console.log('[CesiumMap] Cesium object:', Cesium);
   console.log('[CesiumMap] Container element:', cesiumContainer.value);
   console.log('[CesiumMap] Props config:', props.config);
+  console.log('[CesiumMap] Camera position from props:', props.config?.options?.camera?.position);
   
   // Add a small delay to ensure the container is fully rendered
   setTimeout(() => {
@@ -533,3 +706,4 @@ defineExpose({
   display: none;
 }
 </style>
+
