@@ -1,0 +1,211 @@
+{
+  "name": "Coordinate System Transformation Example",
+  "description": "Example showing WGS84, GCJ-02, and BD-09 coordinate system transformations",
+  "config": {
+    "initialView": {
+      "longitude": 116.4074,
+      "latitude": 39.9042,
+      "height": 10000
+    },
+    "coordinateSystem": {
+      "input": "GCJ02",
+      "output": "WGS84",
+      "autoDetect": false,
+      "transformOptions": {
+        "precision": 6,
+        "validateInput": true,
+        "validateOutput": true
+      }
+    }
+  },
+  "entities": [
+    {
+      "id": "beijing-wgs84",
+      "type": "point",
+      "position": {
+        "longitude": 116.4074,
+        "latitude": 39.9042,
+        "height": 0
+      },
+      "properties": {
+        "name": "Beijing (WGS84)",
+        "coordinateSystem": "WGS84",
+        "description": "Beijing coordinates in WGS84 system"
+      }
+    },
+    {
+      "id": "beijing-gcj02",
+      "type": "point",
+      "position": {
+        "longitude": 116.4134,
+        "latitude": 39.9102,
+        "height": 0
+      },
+      "properties": {
+        "name": "Beijing (GCJ-02)",
+        "coordinateSystem": "GCJ02",
+        "description": "Beijing coordinates in GCJ-02 system (Mars coordinates)"
+      }
+    },
+    {
+      "id": "beijing-bd09",
+      "type": "point",
+      "position": {
+        "longitude": 116.4200,
+        "latitude": 39.9160,
+        "height": 0
+      },
+      "properties": {
+        "name": "Beijing (BD-09)",
+        "coordinateSystem": "BD09",
+        "description": "Beijing coordinates in BD-09 system (Baidu coordinates)"
+      }
+    },
+    {
+      "id": "shanghai-gcj02",
+      "type": "point",
+      "position": {
+        "longitude": 121.4737,
+        "latitude": 31.2304,
+        "height": 0
+      },
+      "properties": {
+        "name": "Shanghai (GCJ-02)",
+        "coordinateSystem": "GCJ02",
+        "description": "Shanghai coordinates in GCJ-02 system"
+      }
+    },
+    {
+      "id": "guangzhou-gcj02",
+      "type": "point",
+      "position": {
+        "longitude": 113.2644,
+        "latitude": 23.1291,
+        "height": 0
+      },
+      "properties": {
+        "name": "Guangzhou (GCJ-02)",
+        "coordinateSystem": "GCJ02",
+        "description": "Guangzhou coordinates in GCJ-02 system"
+      }
+    },
+    {
+      "id": "shenzhen-gcj02",
+      "type": "point",
+      "position": {
+        "longitude": 114.0579,
+        "latitude": 22.5431,
+        "height": 0
+      },
+      "properties": {
+        "name": "Shenzhen (GCJ-02)",
+        "coordinateSystem": "GCJ02",
+        "description": "Shenzhen coordinates in GCJ-02 system"
+      }
+    },
+    {
+      "id": "london-wgs84",
+      "type": "point",
+      "position": {
+        "longitude": -0.1276,
+        "latitude": 51.5074,
+        "height": 0
+      },
+      "properties": {
+        "name": "London (WGS84)",
+        "coordinateSystem": "WGS84",
+        "description": "London coordinates in WGS84 system (GPS coordinates)"
+      }
+    },
+    {
+      "id": "new-york-wgs84",
+      "type": "point",
+      "position": {
+        "longitude": -74.0060,
+        "latitude": 40.7128,
+        "height": 0
+      },
+      "properties": {
+        "name": "New York (WGS84)",
+        "coordinateSystem": "WGS84",
+        "description": "New York coordinates in WGS84 system"
+      }
+    },
+    {
+      "id": "china-polygon",
+      "type": "polygon",
+      "positions": [
+        { "longitude": 73.5577, "latitude": 53.5609, "height": 0 },
+        { "longitude": 135.0883, "latitude": 53.5609, "height": 0 },
+        { "longitude": 135.0883, "latitude": 18.1597, "height": 0 },
+        { "longitude": 73.5577, "latitude": 18.1597, "height": 0 }
+      ],
+      "properties": {
+        "name": "China Boundary (GCJ-02)",
+        "coordinateSystem": "GCJ02",
+        "description": "Approximate China boundary in GCJ-02 system"
+      }
+    },
+    {
+      "id": "beijing-to-shanghai-line",
+      "type": "polyline",
+      "positions": [
+        { "longitude": 116.4074, "latitude": 39.9042, "height": 0 },
+        { "longitude": 121.4737, "latitude": 31.2304, "height": 0 }
+      ],
+      "properties": {
+        "name": "Beijing to Shanghai",
+        "coordinateSystem": "GCJ02",
+        "description": "Line connecting Beijing and Shanghai"
+      }
+    }
+  ],
+  "coordinateSystemInfo": {
+    "WGS84": {
+      "name": "WGS84",
+      "description": "World Geodetic System 1984",
+      "region": "Global",
+      "accuracy": "High",
+      "usage": ["GPS", "International mapping", "Scientific applications"]
+    },
+    "GCJ02": {
+      "name": "GCJ-02",
+      "description": "Mars coordinate system",
+      "region": "China",
+      "accuracy": "Medium",
+      "usage": ["Google Maps China", "Amap", "Tencent Maps", "Chinese mapping services"]
+    },
+    "BD09": {
+      "name": "BD-09",
+      "description": "Baidu coordinate system",
+      "region": "China",
+      "accuracy": "Medium",
+      "usage": ["Baidu Maps", "Baidu services"]
+    }
+  },
+  "transformationExamples": {
+    "WGS84_to_GCJ02": {
+      "input": { "longitude": 116.4074, "latitude": 39.9042 },
+      "output": { "longitude": 116.4134, "latitude": 39.9102 },
+      "description": "Beijing coordinates transformed from WGS84 to GCJ-02"
+    },
+    "GCJ02_to_BD09": {
+      "input": { "longitude": 116.4134, "latitude": 39.9102 },
+      "output": { "longitude": 116.4200, "latitude": 39.9160 },
+      "description": "Beijing coordinates transformed from GCJ-02 to BD-09"
+    },
+    "BD09_to_WGS84": {
+      "input": { "longitude": 116.4200, "latitude": 39.9160 },
+      "output": { "longitude": 116.4074, "latitude": 39.9042 },
+      "description": "Beijing coordinates transformed from BD-09 to WGS84"
+    }
+  },
+  "usageNotes": [
+    "WGS84 is the global standard used by GPS and most international mapping services",
+    "GCJ-02 is used by Google Maps China, Amap, and other Chinese mapping services",
+    "BD-09 is used by Baidu Maps and Baidu services",
+    "Coordinates in China region should be transformed between these systems for accurate positioning",
+    "The plugin automatically transforms coordinates based on the configured input/output systems",
+    "Use autoDetect: true to automatically detect the coordinate system of input data"
+  ]
+}

@@ -6,36 +6,29 @@ import type { ValidationResult } from '@/types/data-protocol';
 // Import Cesium types
 import type * as Cesium from 'cesium';
 
+// Import hybrid model loader
+import { HybridModelLoader } from './HybridModelLoader';
+import { ModelFormatRegistry } from './ModelFormatRegistry';
+
+// Import coordinate transformation utilities
+import { CoordinateTransformer } from './utils';
+import type { CoordinateSystem } from './utils';
+import { CoordinateSystemDetector } from './utils';
+
+// Import enhanced schema
+import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
+
 export default class GisPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'gis-plugin',
     name: 'GIS Plugin',
     version: '1.0.0',
     type: 'map' as PluginType,
-    description: '3D GIS visualization plugin using Cesium',
+    description: '3D GIS visualization plugin using Cesium with Three.js integration for extended 3D model support',
     author: 'Visualization Platform Team',
-    capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis'],
+    capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis', 'hybrid-models'],
     category: 'visualization',
-    configSchema: {
-      type: 'object',
-      properties: {
-        center: {
-          type: 'object',
-          properties: {
-            longitude: { type: 'number', default: 0 },
-            latitude: { type: 'number', default: 0 },
-            height: { type: 'number', default: 10000000 }
-          }
-        },
-        zoom: { type: 'number', default: 10 },
-        terrain: { type: 'boolean', default: true },
-        imagery: { type: 'string', default: 'Bing' },
-        entities: {
-          type: 'array',
-          description: '3D entities to display on the map'
-        }
-      }
-    }
+    configSchema: GIS_PLUGIN_SCHEMA
   };
   
   // Plugin state
@@ -43,6 +36,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   private cesium: typeof Cesium | null = null;
   private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
   private config: any = {};
+  private modelLoader: HybridModelLoader | null = null;
 
   constructor() {
     super();
@@ -60,6 +54,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       console.error(`[${this.metadata.id}] Failed to load CesiumJS:`, error);
       throw new Error('CesiumJS dependency not available');
     }
+
+    // Initialize hybrid model loader
+    this.modelLoader = new HybridModelLoader(this.cesium);
+    console.log(`[${this.metadata.id}] Hybrid model loader initialized`);
+    console.log(`[${this.metadata.id}] Supported formats:`, this.modelLoader.getSupportedFormats());
     
     console.log(`[${this.metadata.id}] GisPlugin initialized`);
   }
@@ -97,7 +96,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     
     // Create a Vue app with CesiumMap component
     const { createApp, h } = await import('vue');
-    const CesiumMap = await import('./CesiumMap.vue');
+    const CesiumMap = await import('./components/CesiumMap.vue');
     
     // Merge config with default config
     const mergedConfig = { ...this.config, ...config };
@@ -187,7 +186,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     
     // Add new entities
     if (data?.entities && Array.isArray(data.entities)) {
-      this.addEntities(data.entities);
+      await this.addEntities(data.entities);
     }
     
     // Update terrain if provided
@@ -232,6 +231,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       this.container.innerHTML = '';
     }
     
+    if (this.modelLoader) {
+      this.modelLoader.dispose();
+      this.modelLoader = null;
+    }
+    
     this.cesium = null;
     console.log(`[${this.metadata.id}] GIS plugin destroyed`);
   }
@@ -258,6 +262,135 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   setConfig(config: any): void {
     this.config = { ...this.config, ...config };
+  }
+
+  /**
+   * Get supported 3D model formats
+   */
+  getSupportedFormats(): string[] {
+    if (this.modelLoader) {
+      return this.modelLoader.getSupportedFormats();
+    }
+    return ModelFormatRegistry.getAllFormats().map(f => f.extension);
+  }
+
+  /**
+   * Get format information
+   */
+  getFormatInfo(extension: string) {
+    return ModelFormatRegistry.getFormat(extension);
+  }
+
+  /**
+   * Check if a format is supported
+   */
+  isFormatSupported(extension: string): boolean {
+    if (this.modelLoader) {
+      return this.modelLoader.isCesiumFormat(extension) || this.modelLoader.isThreeJSFormat(extension);
+    }
+    return ModelFormatRegistry.isSupported(extension);
+  }
+
+  /**
+   * Transform coordinates between coordinate systems
+   */
+  transformCoordinates(
+    coordinate: { longitude: number; latitude: number },
+    from: CoordinateSystem,
+    to: CoordinateSystem,
+    options?: { precision?: number; validateInput?: boolean; validateOutput?: boolean }
+  ): { longitude: number; latitude: number } {
+    return CoordinateTransformer.transform(coordinate, from, to, options);
+  }
+
+  /**
+   * Transform 3D coordinates (preserves height)
+   */
+  transformCoordinates3D(
+    coordinate: { longitude: number; latitude: number; height?: number },
+    from: CoordinateSystem,
+    to: CoordinateSystem,
+    options?: { precision?: number; validateInput?: boolean; validateOutput?: boolean }
+  ): { longitude: number; latitude: number; height?: number } {
+    return CoordinateTransformer.transform3D(coordinate, from, to, options);
+  }
+
+  /**
+   * Detect coordinate system for given coordinates
+   */
+  detectCoordinateSystem(
+    coordinate: { longitude: number; latitude: number },
+    context?: { source?: string; region?: string; accuracy?: number }
+  ) {
+    return CoordinateSystemDetector.detect(coordinate, context);
+  }
+
+  /**
+   * Validate coordinates for specific coordinate system
+   */
+  validateCoordinates(
+    coordinate: { longitude: number; latitude: number },
+    system: CoordinateSystem,
+    context?: { expectedAccuracy?: number; region?: string }
+  ) {
+    return CoordinateSystemDetector.validate(coordinate, system, context);
+  }
+
+  /**
+   * Get coordinate system information
+   */
+  getCoordinateSystemInfo(system: CoordinateSystem) {
+    return CoordinateTransformer.getCoordinateSystemInfo(system);
+  }
+
+  /**
+   * Validate configuration using enhanced schema
+   */
+  validateConfiguration(config: any): { valid: boolean; errors: string[] } {
+    return validateGISConfig(config);
+  }
+
+  /**
+   * Get enhanced JSON schema
+   */
+  getSchema() {
+    return GIS_PLUGIN_SCHEMA;
+  }
+
+  /**
+   * Transform entity coordinates based on plugin configuration
+   */
+  private transformEntityCoordinates(entityConfig: any): any {
+    const coordConfig = this.config.coordinateSystem;
+    if (!coordConfig || !coordConfig.input || !coordConfig.output) {
+      return entityConfig;
+    }
+
+    const inputSystem = coordConfig.input as CoordinateSystem;
+    const outputSystem = coordConfig.output as CoordinateSystem;
+    const transformOptions = coordConfig.transformOptions || {};
+
+    // Transform position
+    if (entityConfig.position) {
+      entityConfig.position = CoordinateTransformer.transform3D(
+        entityConfig.position,
+        inputSystem,
+        outputSystem,
+        transformOptions
+      );
+    }
+
+    // Transform positions array (for polylines, polygons)
+    if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
+      entityConfig.positions = CoordinateTransformer.transformArray(
+        entityConfig.positions,
+        inputSystem,
+        outputSystem,
+        transformOptions
+      );
+    }
+
+    return entityConfig;
   }
 
   // Helper methods
@@ -341,29 +474,33 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     });
   }
 
-  private addEntities(entities: any[]): void {
+  private async addEntities(entities: any[]): Promise<void> {
     if (!this.viewer || !this.cesium) return;
     
     const Cesium = this.cesium;
     
-    entities.forEach(entityConfig => {
+    for (const entityConfig of entities) {
       try {
-        const entity = this.createEntity(entityConfig);
+        const entity = await this.createEntity(entityConfig);
         this.viewer?.entities.add(entity);
       } catch (error) {
         console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig.id}:`, error);
       }
-    });
+    }
   }
 
-  private createEntity(entityConfig: any): any {
+  private async createEntity(entityConfig: any): Promise<any> {
     if (!this.cesium) throw new Error('Cesium not available');
+    if (!this.modelLoader) throw new Error('Model loader not available');
+    
+    // Transform coordinates if needed
+    const transformedEntityConfig = this.transformEntityCoordinates(entityConfig);
     
     const Cesium = this.cesium;
     const position = Cesium.Cartesian3.fromDegrees(
-      entityConfig.position.longitude,
-      entityConfig.position.latitude,
-      entityConfig.position.height || 0
+      transformedEntityConfig.position.longitude,
+      transformedEntityConfig.position.latitude,
+      transformedEntityConfig.position.height || 0
     );
     
     const entityOptions: any = {
@@ -383,8 +520,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         break;
         
       case 'polyline':
-        if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-          const positions = entityConfig.positions.map((pos: any) =>
+        if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions)) {
+          const positions = transformedEntityConfig.positions.map((pos: any) =>
             Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
           );
           entityOptions.polyline = {
@@ -396,8 +533,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         break;
         
       case 'polygon':
-        if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-          const positions = entityConfig.positions.map((pos: any) =>
+        if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions)) {
+          const positions = transformedEntityConfig.positions.map((pos: any) =>
             Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
           );
           entityOptions.polygon = {
@@ -411,10 +548,48 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         
       case 'model':
         if (entityConfig.modelUrl) {
-          entityOptions.model = {
-            uri: entityConfig.modelUrl,
-            scale: 1.0
-          };
+          try {
+            // Use hybrid model loader for 3D models
+            const modelResult = await this.modelLoader.loadModel(entityConfig.modelUrl, {
+              scale: entityConfig.scale || 1.0,
+              position: entityConfig.position,
+              rotation: entityConfig.rotation,
+              ...this.config.modelLoader?.threejsOptions
+            });
+
+            if (modelResult.success) {
+              if (this.modelLoader.isCesiumFormat(modelResult.format)) {
+                // Use Cesium's native model loading
+                entityOptions.model = modelResult.model;
+              } else {
+                // Convert Three.js model to Cesium primitive
+                const cesiumPrimitive = this.modelLoader.createCesiumPrimitiveFromThreeJS(
+                  modelResult.model,
+                  this.cesium,
+                  entityConfig.position
+                );
+                return cesiumPrimitive;
+              }
+            } else {
+              console.error(`[${this.metadata.id}] Failed to load model:`, modelResult.error);
+              // Fallback to point marker
+              entityOptions.point = {
+                pixelSize: 15,
+                color: Cesium.Color.RED,
+                outlineColor: Cesium.Color.WHITE,
+                outlineWidth: 2
+              };
+            }
+          } catch (error) {
+            console.error(`[${this.metadata.id}] Error loading model ${entityConfig.modelUrl}:`, error);
+            // Fallback to point marker
+            entityOptions.point = {
+              pixelSize: 15,
+              color: Cesium.Color.RED,
+              outlineColor: Cesium.Color.WHITE,
+              outlineWidth: 2
+            };
+          }
         }
         break;
     }

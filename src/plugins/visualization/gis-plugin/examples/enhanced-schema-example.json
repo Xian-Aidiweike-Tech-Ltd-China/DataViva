@@ -1,0 +1,320 @@
+{
+  "$schema": "./GISPluginSchema.ts",
+  "title": "Enhanced GIS Plugin Configuration Example",
+  "description": "Example showing comprehensive coordinate system support in JSON schema",
+  
+  "initialView": {
+    "longitude": 116.4074,
+    "latitude": 39.9042,
+    "height": 10000,
+    "coordinateSystem": "GCJ02"
+  },
+
+  "coordinateSystem": {
+    "input": "GCJ02",
+    "output": "WGS84",
+    "autoDetect": false,
+    "transformOptions": {
+      "precision": 6,
+      "validateInput": true,
+      "validateOutput": true
+    }
+  },
+
+  "modelLoader": {
+    "useHybrid": true,
+    "preferCesium": true,
+    "threejsOptions": {
+      "castShadow": true,
+      "receiveShadow": true
+    }
+  },
+
+  "entities": [
+    {
+      "id": "beijing-wgs84",
+      "type": "point",
+      "position": {
+        "longitude": 116.4074,
+        "latitude": 39.9042,
+        "height": 0,
+        "coordinateSystem": "WGS84",
+        "accuracy": 5,
+        "source": "gps"
+      },
+      "properties": {
+        "name": "Beijing (WGS84)",
+        "description": "Beijing coordinates in WGS84 system",
+        "coordinateSystem": "WGS84",
+        "accuracy": 5,
+        "source": "gps",
+        "category": "city",
+        "status": "active",
+        "metadata": {
+          "population": 21540000,
+          "country": "China"
+        }
+      },
+      "style": {
+        "color": "#ff0000",
+        "opacity": 0.8,
+        "size": 20
+      },
+      "visibility": {
+        "show": true,
+        "distanceDisplayCondition": {
+          "near": 0,
+          "far": 100000
+        }
+      },
+      "interactions": {
+        "clickable": true,
+        "hoverable": true,
+        "selectable": true
+      }
+    },
+
+    {
+      "id": "beijing-gcj02",
+      "type": "point",
+      "position": {
+        "longitude": 116.4134,
+        "latitude": 39.9102,
+        "height": 0,
+        "coordinateSystem": "GCJ02",
+        "accuracy": 10,
+        "source": "amap"
+      },
+      "properties": {
+        "name": "Beijing (GCJ-02)",
+        "description": "Beijing coordinates in GCJ-02 system",
+        "coordinateSystem": "GCJ02",
+        "accuracy": 10,
+        "source": "amap",
+        "category": "city",
+        "status": "active"
+      },
+      "style": {
+        "color": "#00ff00",
+        "opacity": 0.8,
+        "size": 20
+      }
+    },
+
+    {
+      "id": "beijing-bd09",
+      "type": "point",
+      "position": {
+        "longitude": 116.4200,
+        "latitude": 39.9160,
+        "height": 0,
+        "coordinateSystem": "BD09",
+        "accuracy": 15,
+        "source": "baidu"
+      },
+      "properties": {
+        "name": "Beijing (BD-09)",
+        "description": "Beijing coordinates in BD-09 system",
+        "coordinateSystem": "BD09",
+        "accuracy": 15,
+        "source": "baidu",
+        "category": "city",
+        "status": "active"
+      },
+      "style": {
+        "color": "#0000ff",
+        "opacity": 0.8,
+        "size": 20
+      }
+    },
+
+    {
+      "id": "shanghai-building",
+      "type": "model",
+      "position": {
+        "longitude": 121.4737,
+        "latitude": 31.2304,
+        "height": 0,
+        "coordinateSystem": "GCJ02",
+        "accuracy": 5,
+        "source": "amap"
+      },
+      "modelUrl": "/models/shanghai-building.glb",
+      "scale": 1.0,
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "properties": {
+        "name": "Shanghai Building",
+        "description": "3D building model in Shanghai",
+        "coordinateSystem": "GCJ02",
+        "accuracy": 5,
+        "source": "amap",
+        "category": "building",
+        "status": "active",
+        "metadata": {
+          "height": 632,
+          "floors": 128
+        }
+      },
+      "style": {
+        "material": {
+          "color": "#cccccc",
+          "metallic": 0.2,
+          "roughness": 0.8
+        }
+      }
+    },
+
+    {
+      "id": "china-boundary",
+      "type": "polygon",
+      "positions": [
+        {
+          "longitude": 73.5577,
+          "latitude": 53.5609,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 1000,
+          "source": "government"
+        },
+        {
+          "longitude": 135.0883,
+          "latitude": 53.5609,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 1000,
+          "source": "government"
+        },
+        {
+          "longitude": 135.0883,
+          "latitude": 18.1597,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 1000,
+          "source": "government"
+        },
+        {
+          "longitude": 73.5577,
+          "latitude": 18.1597,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 1000,
+          "source": "government"
+        }
+      ],
+      "properties": {
+        "name": "China Boundary",
+        "description": "Approximate China boundary",
+        "coordinateSystem": "GCJ02",
+        "accuracy": 1000,
+        "source": "government",
+        "category": "boundary",
+        "status": "active"
+      },
+      "style": {
+        "color": "#ff0000",
+        "opacity": 0.3,
+        "material": {
+          "color": "#ff0000",
+          "metallic": 0.0,
+          "roughness": 1.0
+        }
+      }
+    },
+
+    {
+      "id": "beijing-to-shanghai-route",
+      "type": "polyline",
+      "positions": [
+        {
+          "longitude": 116.4074,
+          "latitude": 39.9042,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 5,
+          "source": "amap"
+        },
+        {
+          "longitude": 121.4737,
+          "latitude": 31.2304,
+          "height": 0,
+          "coordinateSystem": "GCJ02",
+          "accuracy": 5,
+          "source": "amap"
+        }
+      ],
+      "properties": {
+        "name": "Beijing to Shanghai Route",
+        "description": "Direct route between Beijing and Shanghai",
+        "coordinateSystem": "GCJ02",
+        "accuracy": 5,
+        "source": "amap",
+        "category": "route",
+        "status": "active"
+      },
+      "style": {
+        "color": "#ffff00",
+        "opacity": 0.8,
+        "width": 5
+      }
+    },
+
+    {
+      "id": "london-global",
+      "type": "point",
+      "position": {
+        "longitude": -0.1276,
+        "latitude": 51.5074,
+        "height": 0,
+        "coordinateSystem": "WGS84",
+        "accuracy": 3,
+        "source": "gps"
+      },
+      "properties": {
+        "name": "London (Global)",
+        "description": "London coordinates in WGS84 system",
+        "coordinateSystem": "WGS84",
+        "accuracy": 3,
+        "source": "gps",
+        "category": "city",
+        "status": "active",
+        "metadata": {
+          "population": 8982000,
+          "country": "United Kingdom"
+        }
+      },
+      "style": {
+        "color": "#800080",
+        "opacity": 0.8,
+        "size": 20
+      }
+    }
+  ],
+
+  "supportedFormats": [
+    "gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh",
+    "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"
+  ],
+
+  "schemaValidation": {
+    "description": "This configuration demonstrates the enhanced JSON schema features",
+    "features": [
+      "Coordinate system specification for each position",
+      "Accuracy and source information for coordinates",
+      "Comprehensive entity properties and metadata",
+      "Visual styling and interaction settings",
+      "Validation rules and constraints",
+      "Type safety and documentation"
+    ],
+    "benefits": [
+      "Better data validation and error detection",
+      "Clear documentation of coordinate systems",
+      "Improved developer experience with IDE support",
+      "Consistent data structure across the application",
+      "Easy integration with external tools and APIs"
+    ]
+  }
+}

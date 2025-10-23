@@ -275,12 +275,32 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'model':
       if (entityConfig.modelUrl) {
         console.log('[CesiumMap] Creating model entity:', entityConfig.id, 'URL:', entityConfig.modelUrl);
-        entityOptions.model = {
-          uri: entityConfig.modelUrl,
-          scale: entityConfig.scale || 1.0,
-          minimumPixelSize: 64,
-          maximumScale: 20000
-        };
+        
+        // Check if it's a Cesium-supported format
+        const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
+        const cesiumFormats = ['gltf', 'glb'];
+        
+        if (extension && cesiumFormats.includes(extension)) {
+          // Use Cesium's native model loading
+          entityOptions.model = {
+            uri: entityConfig.modelUrl,
+            scale: entityConfig.scale || 1.0,
+            minimumPixelSize: 64,
+            maximumScale: 20000
+          };
+          console.log('[CesiumMap] Using Cesium native model loading');
+        } else {
+          // For other formats, we'll handle them in the main plugin
+          // This is a fallback for when the Vue component is used directly
+          console.warn('[CesiumMap] Non-Cesium format detected, should be handled by main plugin:', extension);
+          entityOptions.point = {
+            pixelSize: 15,
+            color: Cesium.Color.ORANGE,
+            outlineColor: Cesium.Color.WHITE,
+            outlineWidth: 2
+          };
+        }
+        
         console.log('[CesiumMap] Model entity options:', entityOptions.model);
       } else {
         console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);

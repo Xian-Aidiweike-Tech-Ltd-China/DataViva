@@ -1,0 +1,170 @@
+{
+  "name": "Hybrid 3D Model Example",
+  "description": "Example configuration showing support for various 3D model formats",
+  "config": {
+    "initialView": {
+      "longitude": 118.7679,
+      "latitude": 32.0420,
+      "height": 1000
+    },
+    "modelLoader": {
+      "useHybrid": true,
+      "preferCesium": true,
+      "threejsOptions": {
+        "castShadow": true,
+        "receiveShadow": true
+      }
+    }
+  },
+  "entities": [
+    {
+      "id": "glb-building",
+      "type": "model",
+      "position": {
+        "longitude": 118.7679,
+        "latitude": 32.0420,
+        "height": 0
+      },
+      "modelUrl": "/models/building.glb",
+      "scale": 1.0,
+      "properties": {
+        "name": "GLB Building",
+        "format": "glb",
+        "description": "Binary glTF format - best for web"
+      }
+    },
+    {
+      "id": "gltf-building",
+      "type": "model",
+      "position": {
+        "longitude": 118.7680,
+        "latitude": 32.0421,
+        "height": 0
+      },
+      "modelUrl": "/models/building.gltf",
+      "scale": 1.0,
+      "properties": {
+        "name": "glTF Building",
+        "format": "gltf",
+        "description": "JSON glTF format - good for development"
+      }
+    },
+    {
+      "id": "obj-model",
+      "type": "model",
+      "position": {
+        "longitude": 118.7681,
+        "latitude": 32.0422,
+        "height": 0
+      },
+      "modelUrl": "/models/model.obj",
+      "scale": 1.0,
+      "properties": {
+        "name": "OBJ Model",
+        "format": "obj",
+        "description": "Wavefront OBJ format - simple geometry"
+      }
+    },
+    {
+      "id": "stl-model",
+      "type": "model",
+      "position": {
+        "longitude": 118.7682,
+        "latitude": 32.0423,
+        "height": 0
+      },
+      "modelUrl": "/models/model.stl",
+      "scale": 1.0,
+      "properties": {
+        "name": "STL Model",
+        "format": "stl",
+        "description": "Stereolithography format - 3D printing"
+      }
+    },
+    {
+      "id": "fbx-model",
+      "type": "model",
+      "position": {
+        "longitude": 118.7683,
+        "latitude": 32.0424,
+        "height": 0
+      },
+      "modelUrl": "/models/animated.fbx",
+      "scale": 1.0,
+      "properties": {
+        "name": "FBX Model",
+        "format": "fbx",
+        "description": "Autodesk FBX format - animations and materials"
+      }
+    },
+    {
+      "id": "dae-model",
+      "type": "model",
+      "position": {
+        "longitude": 118.7684,
+        "latitude": 32.0425,
+        "height": 0
+      },
+      "modelUrl": "/models/model.dae",
+      "scale": 1.0,
+      "properties": {
+        "name": "COLLADA Model",
+        "format": "dae",
+        "description": "COLLADA format - open standard"
+      }
+    },
+    {
+      "id": "ply-model",
+      "type": "model",
+      "position": {
+        "longitude": 118.7685,
+        "latitude": 32.0426,
+        "height": 0
+      },
+      "modelUrl": "/models/pointcloud.ply",
+      "scale": 1.0,
+      "properties": {
+        "name": "PLY Model",
+        "format": "ply",
+        "description": "Polygon File Format - point clouds"
+      }
+    },
+    {
+      "id": "ifc-building",
+      "type": "model",
+      "position": {
+        "longitude": 118.7686,
+        "latitude": 32.0427,
+        "height": 0
+      },
+      "modelUrl": "/models/building.ifc",
+      "scale": 1.0,
+      "properties": {
+        "name": "IFC Building",
+        "format": "ifc",
+        "description": "Industry Foundation Classes - BIM data"
+      }
+    },
+    {
+      "id": "fallback-marker",
+      "type": "point",
+      "position": {
+        "longitude": 118.7687,
+        "latitude": 32.0428,
+        "height": 0
+      },
+      "properties": {
+        "name": "Fallback Marker",
+        "description": "Shows when model loading fails"
+      }
+    }
+  ],
+  "supportedFormats": [
+    "gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh",
+    "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"
+  ],
+  "formatCategories": {
+    "cesium": ["gltf", "glb"],
+    "threejs": ["obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"]
+  }
+}
