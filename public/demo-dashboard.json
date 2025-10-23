@@ -911,13 +911,13 @@
       },
       "plugins": [
         {
-          "id": "real-time-energy-panel",
+          "id": "comprehensive-monitoring-panel",
           "type": "visualization",
           "pluginId": "panel",
           "version": "1.0.0",
           "position": {
             "gridColumn": { "start": 1, "end": 4 },
-            "gridRow": { "start": 1, "end": 3 },
+            "gridRow": { "start": 1, "end": 5 },
             "zIndex": 10
           },
           "styles": {
@@ -925,7 +925,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "实时能耗监控",
+            "title": "综合监控面板 - 多插件网格布局演示",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -950,32 +950,42 @@
               "overflow": "hidden"
             },
             "contentStyle": {
-              "padding": "16px",
+              "padding": "20px",
+              "paddingTop": "24px",
+              "paddingBottom": "12px",
               "background": "transparent",
               "borderRadius": "0",
               "overflow": "auto",
               "flex": "1",
               "color": "rgb(31, 34, 37)"
             },
+            "layout": {
+              "type": "grid",
+              "gridColumns": 2,
+              "gridRows": 2,
+              "gap": 16
+            },
             "children": [
               {
-                "id": "real-time-energy-gauge",
+                "id": "energy-gauge",
                 "pluginId": "echarts",
+                "gridColumn": { "start": 1, "end": 3 },
+                "gridRow": { "start": 1, "end": 2 },
                 "config": {
-                  "title": "",
+                  "title": "能耗监控",
                   "chartType": "gauge",
                   "series": [
                     {
                       "name": "能耗监控",
                       "type": "gauge",
                       "center": ["50%", "60%"],
-                      "radius": "80%",
+                      "radius": "70%",
                       "min": 0,
                       "max": 100,
-                      "splitNumber": 10,
+                      "splitNumber": 5,
                       "axisLine": {
                         "lineStyle": {
-                          "width": 8,
+                          "width": 6,
                           "color": [
                             [0.3, "#67e0e3"],
                             [0.7, "#37a2da"],
@@ -989,7 +999,7 @@
                         }
                       },
                       "axisTick": {
-                        "distance": -30,
+                        "distance": -20,
                         "splitNumber": 5,
                         "lineStyle": {
                           "width": 2,
@@ -997,23 +1007,23 @@
                         }
                       },
                       "splitLine": {
-                        "distance": -30,
-                        "length": 30,
+                        "distance": -20,
+                        "length": 20,
                         "lineStyle": {
-                          "width": 4,
+                          "width": 3,
                           "color": "#999"
                         }
                       },
                       "axisLabel": {
                         "color": "auto",
-                        "distance": 40,
-                        "fontSize": 12
+                        "distance": 30,
+                        "fontSize": 10
                       },
                       "detail": {
                         "valueAnimation": true,
                         "formatter": "{value}%",
                         "color": "auto",
-                        "fontSize": 20
+                        "fontSize": 16
                       },
                       "data": [
                         {
@@ -1024,99 +1034,65 @@
                     }
                   ]
                 }
-              }
-            ]
-          }
-        },
-        {
-          "id": "production-line-status-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": { "start": 1, "end": 4 },
-            "gridRow": { "start": 3, "end": 5 },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "生产线状态",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "backgroundColor": "rgba(26, 32, 44, 0.9)",
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "transparent",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
+              },
               {
-                "id": "production-line-radar",
+                "id": "temperature-chart",
                 "pluginId": "echarts",
+                "gridColumn": { "start": 1, "end": 3 },
+                "gridRow": { "start": 2, "end": 3 },
                 "config": {
-                  "title": "",
-                  "chartType": "radar",
-                  "radar": {
-                    "indicator": [
-                      { "name": "效率", "max": 100 },
-                      { "name": "质量", "max": 100 },
-                      { "name": "安全", "max": 100 },
-                      { "name": "维护", "max": 100 },
-                      { "name": "能耗", "max": 100 }
-                    ],
-                    "name": {
-                      "textStyle": {
-                        "color": "#e2e8f0",
-                        "fontSize": 12
-                      }
+                  "title": "温度趋势",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "温度(°C)",
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    },
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
                     }
                   },
                   "series": [
                     {
-                      "name": "生产线A",
-                      "type": "radar",
-                      "data": [
-                        {
-                          "value": [85, 90, 75, 80, 70],
-                          "name": "生产线A",
-                          "itemStyle": {
-                            "color": "#4299e1"
-                          },
-                          "areaStyle": {
-                            "color": "rgba(66, 153, 225, 0.3)"
-                          }
+                      "name": "温度",
+                      "type": "line",
+                      "data": [22, 24, 26, 28, 25, 23],
+                      "smooth": true,
+                      "itemStyle": { "color": "#f56565" },
+                      "lineStyle": { "width": 2 },
+                      "areaStyle": {
+                        "color": {
+                          "type": "linear",
+                          "x": 0,
+                          "y": 0,
+                          "x2": 0,
+                          "y2": 1,
+                          "colorStops": [
+                            { "offset": 0, "color": "rgba(245, 101, 101, 0.3)" },
+                            { "offset": 1, "color": "rgba(245, 101, 101, 0.1)" }
+                          ]
                         }
-                      ]
+                      }
                     }
-                  ]
+                  ],
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  }
                 }
-              }
+              }             
             ]
           }
         },

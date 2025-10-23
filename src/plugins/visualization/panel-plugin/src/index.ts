@@ -43,7 +43,9 @@ export interface PanelLayout {
   gap?: number;
   justifyContent?: 'start' | 'end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
   alignItems?: 'start' | 'end' | 'center' | 'stretch' | 'baseline';
+  // Simplified grid system similar to page layout
   gridColumns?: number;
+  gridRows?: number;
 }
 
 export interface ChildPluginConfig {
@@ -51,6 +53,9 @@ export interface ChildPluginConfig {
   pluginId: string;
   config?: any;
   position?: PanelPosition;
+  // Simplified grid positioning similar to page layout
+  gridColumn?: { start: number; end: number };
+  gridRow?: { start: number; end: number };
 }
 
 export interface PanelConfig {
@@ -126,36 +131,42 @@ const PanelComponent = {
  * {
  *   "title": "My Panel",
  *   "showHeader": true,
- *   "headerStyle": {
- *     "padding": "12px 16px",
- *     "paddingBottom": "0",
- *     "background": "transparent",
- *     "borderBottom": "none",
- *     "fontWeight": "600",
- *     "fontSize": "14px",
- *     "color": "#5b5b5b",
- *     "textAlign": "left",
- *     "borderRadius": "0"
- *   },
- *   "cardStyle": {
- *     "background": "#ffffff",
- *     "borderRadius": "4px",
- *     "border": "none",
- *     "boxShadow": "none",
- *     "padding": "0",
- *     "margin": "0",
- *     "width": "100%",
- *     "height": "100%",
- *     "overflow": "hidden"
- *   },
  *   "contentStyle": {
- *     "padding": "16px",
- *     "background": "transparent",
- *     "borderRadius": "0",
- *     "overflow": "auto",
- *     "flex": "1"
+ *     "padding": "20px",
+ *     "paddingTop": "24px",
+ *     "paddingBottom": "12px",
+ *     "background": "rgba(255, 255, 255, 0.05)",
+ *     "borderRadius": "8px"
  *   },
- *   "children": []
+ *   "layout": {
+ *     "type": "grid",
+ *     "gridColumns": 2,
+ *     "gridRows": 2,
+ *     "gap": 16
+ *   },
+ *   "children": [
+ *     {
+ *       "id": "chart1",
+ *       "pluginId": "echarts",
+ *       "gridColumn": { "start": 1, "end": 2 },
+ *       "gridRow": { "start": 1, "end": 2 },
+ *       "config": { "chartType": "line" }
+ *     },
+ *     {
+ *       "id": "chart2", 
+ *       "pluginId": "echarts",
+ *       "gridColumn": { "start": 2, "end": 3 },
+ *       "gridRow": { "start": 1, "end": 2 },
+ *       "config": { "chartType": "line" }
+ *     },
+ *     {
+ *       "id": "table1",
+ *       "pluginId": "table",
+ *       "gridColumn": { "start": 1, "end": 3 },
+ *       "gridRow": { "start": 2, "end": 3 },
+ *       "config": { "columns": [], "data": [] }
+ *     }
+ *   ]
  * }
  * ```
  */
@@ -205,7 +216,15 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         contentStyle: {
             type: 'object',
             properties: {
-            padding: { type: 'string', default: '16px' },
+            padding: { 
+              type: 'string', 
+              default: '16px',
+              description: 'Padding for the panel content area (e.g., "16px", "12px 16px", "8px 12px 16px 20px")'
+            },
+            paddingTop: { type: 'string', default: '16px' },
+            paddingRight: { type: 'string', default: '16px' },
+            paddingBottom: { type: 'string', default: '16px' },
+            paddingLeft: { type: 'string', default: '16px' },
             background: { type: 'string', default: 'transparent' },
             borderRadius: { type: 'string', default: '0' },
             overflow: { type: 'string', default: 'auto' },
@@ -406,11 +425,43 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Render child plugins
   private async renderChildPlugins(container: HTMLElement): Promise<void> {
-    for (const childConfig of this.getConfig().children || []) {
+    const currentConfig = this.getConfig();
+    const layout = currentConfig.layout || { type: 'flex', direction: 'column', gap: 16 };
+    
+    // Set up container layout (preserve existing styles)
+    const existingStyles = container.style.cssText;
+    if (layout.type === 'grid') {
+      container.style.cssText = existingStyles + `
+        display: grid;
+        grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
+        grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
+        gap: ${layout.gap || 16}px;
+      `;
+    } else if (layout.type === 'flex') {
+      container.style.cssText = existingStyles + `
+        display: flex;
+        flex-direction: ${layout.direction || 'column'};
+        gap: ${layout.gap || 16}px;
+        ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
+        ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
+      `;
+    }
+
+    for (const childConfig of currentConfig.children || []) {
       try {
         // Create container for child plugin
         const childContainer = document.createElement('div');
         childContainer.className = 'child-plugin-container';
+        
+        // Apply grid positioning if specified
+        let gridStyles = '';
+        if (layout.type === 'grid' && childConfig.gridColumn && childConfig.gridRow) {
+          gridStyles = `
+            grid-column: ${childConfig.gridColumn.start} / ${childConfig.gridColumn.end};
+            grid-row: ${childConfig.gridRow.start} / ${childConfig.gridRow.end};
+          `;
+        }
+        
         childContainer.style.cssText = `
           width: 100%;
           height: 100%;
@@ -421,6 +472,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
+          ${gridStyles}
         `;
 
         // Load and instantiate child plugin
