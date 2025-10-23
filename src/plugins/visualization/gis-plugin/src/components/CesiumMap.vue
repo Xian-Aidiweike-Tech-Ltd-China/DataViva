@@ -130,36 +130,90 @@ const initViewer = () => {
       console.log('[CesiumMap] Cesium viewer created successfully');
       console.log('[CesiumMap] Viewer object:', viewer.value);
       
-      // Force camera position immediately after viewer creation
+      // Set camera position immediately after viewer creation
       if (props.config?.options?.camera?.position) {
         const { position } = props.config.options.camera;
-        console.log('[CesiumMap] FORCE setting camera position immediately:', position);
+        console.log('[CesiumMap] Setting camera position immediately:', position);
+        console.log('[CesiumMap] Position details - lng:', position.lng, 'lat:', position.lat, 'height:', position.height);
+        
+        // Validate coordinates
+        if (typeof position.lng !== 'number' || typeof position.lat !== 'number' || typeof position.height !== 'number') {
+          console.error('[CesiumMap] Invalid coordinate types:', {
+            lng: typeof position.lng, 
+            lat: typeof position.lat, 
+            height: typeof position.height
+          });
+          return;
+        }
+        
+        if (isNaN(position.lng) || isNaN(position.lat) || isNaN(position.height)) {
+          console.error('[CesiumMap] NaN coordinates detected:', {
+            lng: position.lng, 
+            lat: position.lat, 
+            height: position.height
+          });
+          return;
+        }
+        
+        // Validate coordinate ranges
+        if (position.lng < -180 || position.lng > 180 || position.lat < -90 || position.lat > 90) {
+          console.error('[CesiumMap] Coordinates out of valid range:', {
+            lng: position.lng, 
+            lat: position.lat
+          });
+          return;
+        }
         
         const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-        console.log('[CesiumMap] FORCE camera destination:', destination);
+        console.log('[CesiumMap] Camera destination:', destination);
+        console.log('[CesiumMap] Destination x:', destination.x, 'y:', destination.y, 'z:', destination.z);
         
-        // Use setView for immediate positioning
-        viewer.value.camera.setView({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
-            roll: 0
-          }
-        });
+        // Validate destination
+        if (isNaN(destination.x) || isNaN(destination.y) || isNaN(destination.z)) {
+          console.error('[CesiumMap] Invalid destination coordinates:', destination);
+          return;
+        }
         
-        // Also try flyTo as backup
-        viewer.value.camera.flyTo({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30),
-            roll: 0
-          },
-          duration: 0 // Instant
-        });
-        
-        console.log('[CesiumMap] FORCE camera position set successfully');
+        try {
+          // Use setView for reliable positioning - no lookAt with origin
+          viewer.value.camera.setView({
+            destination: destination,
+            orientation: {
+              heading: 0,
+              pitch: Cesium.Math.toRadians(-30), // Better viewing angle
+              roll: 0
+            }
+          });
+          
+          console.log('[CesiumMap] Camera position set immediately');
+          console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
+          
+          // Add a simple test marker to verify coordinates
+          const testMarker = viewer.value.entities.add({
+            id: 'test-bell-tower',
+            position: Cesium.Cartesian3.fromDegrees(108.942633, 34.261083, 0),
+            point: {
+              pixelSize: 20,
+              color: Cesium.Color.YELLOW,
+              outlineColor: Cesium.Color.BLACK,
+              outlineWidth: 2,
+              heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+            },
+            label: {
+              text: 'Xi\'an Bell Tower',
+              font: '14pt sans-serif',
+              pixelOffset: new Cesium.Cartesian2(0, -40),
+              fillColor: Cesium.Color.WHITE,
+              outlineColor: Cesium.Color.BLACK,
+              outlineWidth: 2,
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE
+            }
+          });
+          
+          console.log('[CesiumMap] Added test marker at Bell Tower coordinates');
+        } catch (error) {
+          console.error('[CesiumMap] Error setting camera position:', error);
+        }
       }
     } catch (error) {
       console.error('[CesiumMap] Failed to create Cesium viewer:', error);
@@ -182,110 +236,11 @@ const initViewer = () => {
       });
     }
 
-    // Set up camera (additional positioning)
-    if (props.config?.options?.camera) {
-      const { position, heading = 0, pitch = -30, roll = 0 } = props.config.options.camera;
-      if (position) {
-        console.log('[CesiumMap] Additional camera positioning:', position);
-        console.log('[CesiumMap] Camera coordinates (lng, lat, height):', position.lng, position.lat, position.height);
-        
-        const cameraDestination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-        console.log('[CesiumMap] Camera destination (Cartesian3):', cameraDestination);
-        
-        viewer.value.camera.flyTo({
-          destination: cameraDestination,
-          orientation: {
-            heading: Cesium.Math.toRadians(heading),
-            pitch: Cesium.Math.toRadians(pitch),
-            roll: Cesium.Math.toRadians(roll),
-          },
-          duration: 0 // Instant
-        });
-        console.log('[CesiumMap] Additional camera position set successfully');
-      }
-    }
 
     // Emit map-ready event
     console.log('[CesiumMap] Emitting map-ready event');
     emit('map-ready', viewer.value);
     
-    // Force camera positioning multiple times to ensure it sticks
-    const forceCameraPosition = () => {
-      if (props.config?.options?.camera?.position && viewer.value) {
-        const { position } = props.config.options.camera;
-        console.log('[CesiumMap] FORCE positioning camera to:', position);
-        
-        const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-        console.log('[CesiumMap] FORCE camera destination:', destination);
-        
-        // Use setView for immediate positioning
-        viewer.value.camera.setView({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
-            roll: 0
-          }
-        });
-        
-        // Also try flyTo as backup
-        viewer.value.camera.flyTo({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30),
-            roll: 0
-          },
-          duration: 0 // Instant
-        });
-        
-        console.log('[CesiumMap] FORCE camera position completed');
-      }
-    };
-    
-    // Force camera position multiple times with longer delays
-    setTimeout(forceCameraPosition, 1000);
-    setTimeout(forceCameraPosition, 2000);
-    setTimeout(forceCameraPosition, 4000);
-    setTimeout(forceCameraPosition, 6000);
-    
-    // Final aggressive positioning
-    setTimeout(() => {
-      if (props.config?.options?.camera?.position && viewer.value) {
-        const { position } = props.config.options.camera;
-        console.log('[CesiumMap] FINAL AGGRESSIVE camera positioning:', position);
-        
-        const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-        
-        // Multiple attempts with different methods
-        viewer.value.camera.setView({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30),
-            roll: 0
-          }
-        });
-        
-        viewer.value.camera.flyTo({
-          destination: destination,
-          orientation: {
-            heading: 0,
-            pitch: Cesium.Math.toRadians(-30),
-            roll: 0
-          },
-          duration: 0
-        });
-        
-        // Try lookAt as well
-        viewer.value.camera.lookAt(
-          destination,
-          new Cesium.Cartesian3(0, 0, 1000)
-        );
-        
-        console.log('[CesiumMap] FINAL camera positioning completed');
-      }
-    }, 8000);
 
     // Set up camera controller for mouse interaction
     viewer.value.scene.screenSpaceCameraController.enableRotate = true;
@@ -338,6 +293,68 @@ const initViewer = () => {
 
     // Add event handlers
     setupEventHandlers();
+
+    // Final camera positioning after everything is loaded
+    if (props.config?.options?.camera?.position && viewer.value) {
+      const { position } = props.config.options.camera;
+      console.log('[CesiumMap] Final camera positioning to Bell Tower:', position);
+      console.log('[CesiumMap] Final position details - lng:', position.lng, 'lat:', position.lat, 'height:', position.height);
+      
+      // Validate coordinates
+      if (typeof position.lng !== 'number' || typeof position.lat !== 'number' || typeof position.height !== 'number') {
+        console.error('[CesiumMap] Final positioning - Invalid coordinate types:', {
+          lng: typeof position.lng, 
+          lat: typeof position.lat, 
+          height: typeof position.height
+        });
+        return;
+      }
+      
+      if (isNaN(position.lng) || isNaN(position.lat) || isNaN(position.height)) {
+        console.error('[CesiumMap] Final positioning - NaN coordinates detected:', {
+          lng: position.lng, 
+          lat: position.lat, 
+          height: position.height
+        });
+        return;
+      }
+      
+      // Validate coordinate ranges
+      if (position.lng < -180 || position.lng > 180 || position.lat < -90 || position.lat > 90) {
+        console.error('[CesiumMap] Final positioning - Coordinates out of valid range:', {
+          lng: position.lng, 
+          lat: position.lat
+        });
+        return;
+      }
+      
+      const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
+      console.log('[CesiumMap] Final camera destination:', destination);
+      console.log('[CesiumMap] Final destination x:', destination.x, 'y:', destination.y, 'z:', destination.z);
+      
+      // Validate destination
+      if (isNaN(destination.x) || isNaN(destination.y) || isNaN(destination.z)) {
+        console.error('[CesiumMap] Final positioning - Invalid destination coordinates:', destination);
+        return;
+      }
+      
+      try {
+        // Use setView for reliable positioning - no lookAt with origin
+        viewer.value.camera.setView({
+          destination: destination,
+          orientation: {
+            heading: 0,
+            pitch: Cesium.Math.toRadians(-30), // Better viewing angle
+            roll: 0
+          }
+        });
+        
+        console.log('[CesiumMap] Final camera position set to Bell Tower');
+        console.log('[CesiumMap] Final current camera position:', viewer.value.camera.position);
+      } catch (error) {
+        console.error('[CesiumMap] Final positioning - Error setting camera position:', error);
+      }
+    }
 
     // Emit ready event
     emit('map-ready', viewer.value);

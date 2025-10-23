@@ -180,12 +180,36 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                   longitude = 108.942633;
                   latitude = 34.261083;
                   
+                  // Validate coordinates
+                  if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
+                    console.error('[GisPlugin] Invalid coordinate types:', {
+                      longitude: typeof longitude,
+                      latitude: typeof latitude,
+                      height: typeof height
+                    });
+                    return { lng: 108.942633, lat: 34.261083, height: 1000 };
+                  }
+                  
+                  if (isNaN(longitude) || isNaN(latitude) || isNaN(height)) {
+                    console.error('[GisPlugin] NaN coordinates detected:', {
+                      longitude,
+                      latitude,
+                      height
+                    });
+                    return { lng: 108.942633, lat: 34.261083, height: 1000 };
+                  }
+                  
                   const finalPosition = {
-                    lng: longitude,
-                    lat: latitude,
-                    height: height || 1000
+                    lng: Number(longitude),
+                    lat: Number(latitude),
+                    height: Number(height || 1000)
                   };
                   console.log('[GisPlugin] Final camera position:', finalPosition);
+                  console.log('[GisPlugin] Final position types:', {
+                    lng: typeof finalPosition.lng,
+                    lat: typeof finalPosition.lat,
+                    height: typeof finalPosition.height
+                  });
                   return finalPosition;
                 })()
               },
