@@ -56,6 +56,12 @@ export function convertConfigToOptions(config: any): any {
   // Add series
   if (config.series) {
     options.series = config.series;
+  } else if (config.chartType) {
+    // If no series defined but chartType is specified, create a basic series
+    options.series = [{
+      type: config.chartType,
+      data: []
+    }];
   }
   
   // Add any other options directly
@@ -163,19 +169,29 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
     const chartType = config?.chartType || chart.getOption().series?.[0]?.type || 'bar';
     
     console.log(`[EChartsUtils] Using chart type: ${chartType} for UnifiedDataSet`);
+    console.log(`[EChartsUtils] UnifiedDataSet data:`, unifiedData);
+    console.log(`[EChartsUtils] Config:`, config);
     
     // Use data adapter to convert UnifiedDataSet to ECharts format
     const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+    console.log(`[EChartsUtils] Found adapter for ${chartType}:`, adapter ? 'Yes' : 'No');
     
     if (adapter) {
       // Pass data format hints from config to adapter
-      const adapterOptions = config?.dataFormat ? {
-        xField: config.dataFormat.xField,
-        yField: config.dataFormat.yField,
-        nameField: config.dataFormat.nameField,
-        valueField: config.dataFormat.valueField,
-        ...config.dataFormat
-      } : undefined;
+      const adapterOptions = {
+        ...(config?.dataFormat ? {
+          xField: config.dataFormat.xField,
+          yField: config.dataFormat.yField,
+          nameField: config.dataFormat.nameField,
+          valueField: config.dataFormat.valueField,
+          ...config.dataFormat
+        } : {}),
+        ...(config?.dataMapping ? { dataMapping: config.dataMapping } : {}),
+        ...(config?.validation ? { validation: config.validation } : {}),
+        ...(config?.series ? { series: config.series } : {})
+      };
+      
+      console.log(`[EChartsUtils] Adapter options:`, adapterOptions);
       
       const chartOptions = adapter.adapt(unifiedData, chartType, adapterOptions);
       console.log(`[EChartsUtils] Data adapter generated options:`, chartOptions);

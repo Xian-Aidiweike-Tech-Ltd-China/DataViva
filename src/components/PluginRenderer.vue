@@ -231,6 +231,7 @@ const handleGridResize = (data: any) => {
 onMounted(async () => {
   // Initialize data source if configured
   if (dataSourceConfig.value) {
+    console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
     
     try {
       // Set up event listener for data updates
@@ -267,8 +268,10 @@ onMounted(async () => {
       (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
       // Fetch initial data
+      console.log(`[PluginRenderer] Fetching data for ${props.pluginId} with config:`, dataSourceConfig.value);
       dataSourceLoading.value = true;
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      console.log(`[PluginRenderer] Fetched unified data for ${props.pluginId}:`, unifiedData);
       
       dataSourceData.value = unifiedData;
       dataSourceLoading.value = false;

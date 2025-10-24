@@ -486,14 +486,46 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         if (childConfig.dataSource) {
           try {
             const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
-            const unifiedData = await dataSourceManager.fetchData(childConfig.dataSource);
             
-            // Extract and transform data from UnifiedDataSet to plugin-specific format
-            childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+            // Resolve data source reference if it's a string
+            let dataSourceConfig = childConfig.dataSource;
+            if (typeof childConfig.dataSource === 'string') {
+              // Try to get the dashboard data sources from the global store
+              const dashboardStore = await import('@/stores/dashboard');
+              const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+              if (dashboard && (dashboard as any).dataSources) {
+                const dataSources = (dashboard as any).dataSources;
+                if (dataSources[childConfig.dataSource]) {
+                  dataSourceConfig = dataSources[childConfig.dataSource];
+                  console.log(`[${this.metadata.id}] Resolved data source ${childConfig.dataSource}:`, dataSourceConfig);
+                } else {
+                  console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources`);
+                  return;
+                }
+              } else {
+                console.warn(`[${this.metadata.id}] Dashboard dataSources not available for resolution`);
+                return;
+              }
+            }
+            
+            const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
+            
+            // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
+            if (childConfig.pluginId === 'echarts') {
+              childData = unifiedData;
+            } else {
+              // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
+              childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+            }
             
             // Set up polling for data updates
-            await dataSourceManager.setupDataUpdateCallback(childConfig.dataSource, async (newData) => {
-              const extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
+            await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
+              let extractedData;
+              if (childConfig.pluginId === 'echarts') {
+                extractedData = newData; // Pass full UnifiedDataSet for ECharts
+              } else {
+                extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
+              }
               if (childPlugin.update) {
                 await childPlugin.update(extractedData, childConfig.config);
               }

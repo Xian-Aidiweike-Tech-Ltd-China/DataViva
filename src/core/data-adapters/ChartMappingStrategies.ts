@@ -1,0 +1,314 @@
+/**
+ * Chart-Specific Mapping Strategies
+ * 
+ * Implements different mapping strategies based on data patterns and chart types.
+ */
+
+import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { DataPattern, DataPatternDetector, PatternDetectionResult } from './DataPatternDetector';
+
+export interface MappingResult {
+  xAxis?: any;
+  yAxis?: any;
+  series?: any[];
+  data?: any;
+  metadata?: any;
+}
+
+export class ChartMappingStrategies {
+  /**
+   * Map data based on detected pattern and chart type
+   */
+  static mapData(unifiedData: UnifiedDataSet, chartType: string, options?: any): MappingResult {
+    const detection = DataPatternDetector.detect(unifiedData);
+    const strategy = DataPatternDetector.getMappingStrategy(detection.pattern, chartType);
+    
+    console.log(`[ChartMappingStrategies] Detected pattern: ${detection.pattern}, strategy: ${strategy}`);
+    
+    switch (strategy) {
+      case 'direct_array_pairing':
+        return this.directArrayPairing(unifiedData, detection, options);
+      case 'multi_series_extraction':
+        return this.multiSeriesExtraction(unifiedData, detection, options);
+      case 'object_to_name_value_pairs':
+        return this.objectToNameValuePairs(unifiedData, detection, options);
+      case 'direct_object_array':
+        return this.directObjectArray(unifiedData, detection, options);
+      case 'direct_coordinate_array':
+        return this.directCoordinateArray(unifiedData, detection, options);
+      case 'single_value_display':
+        return this.singleValueDisplay(unifiedData, detection, options);
+      default:
+        return this.defaultMapping(unifiedData, detection, options);
+    }
+  }
+
+  /**
+   * Direct array pairing for simple time series data
+   * Pattern: {x: [...], y: [...]}
+   * Charts: bar, line, area
+   */
+  private static directArrayPairing(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const data = unifiedData.data[0].value;
+    const { xField, yField } = detection.metadata;
+    
+    return {
+      xAxis: {
+        type: 'category',
+        data: data[xField],
+        ...options?.xAxis
+      },
+      yAxis: {
+        type: 'value',
+        ...options?.yAxis
+      },
+      series: [{
+        type: options?.chartType || 'bar',
+        data: data[yField],
+        ...options?.series?.[0]
+      }]
+    };
+  }
+
+  /**
+   * Multi-series extraction for complex time series data
+   * Pattern: {x: [...], series: [{name, data: [...]}]}
+   * Charts: line, bar
+   */
+  private static multiSeriesExtraction(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const data = unifiedData.data[0].value;
+    const { xField, seriesField } = detection.metadata;
+    
+    const seriesData = data[seriesField!].map((series: any) => ({
+      name: series.name,
+      type: options?.chartType || 'line',
+      data: series.data,
+      ...options?.series?.find((s: any) => s.name === series.name)
+    }));
+
+    return {
+      xAxis: {
+        type: 'category',
+        data: data[xField!],
+        ...options?.xAxis
+      },
+      yAxis: {
+        type: 'value',
+        ...options?.yAxis
+      },
+      series: seriesData
+    };
+  }
+
+  /**
+   * Object to name-value pairs for pie charts
+   * Pattern: {key1: value1, key2: value2}
+   * Charts: pie, donut
+   */
+  private static objectToNameValuePairs(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const data = unifiedData.data[0].value;
+    const pieData: Array<{name: string, value: number, itemStyle?: any}> = [];
+    
+    // Use data mapping if provided
+    if (options?.dataMapping && Array.isArray(options.dataMapping)) {
+      for (const mapping of options.dataMapping) {
+        if (data[mapping.sourceField] !== undefined) {
+          pieData.push({
+            name: mapping.transformation?.config?.name || mapping.sourceField,
+            value: data[mapping.sourceField],
+            itemStyle: mapping.transformation?.config?.color ? 
+              { color: mapping.transformation.config.color } : undefined
+          });
+        }
+      }
+    } else {
+      // Auto-generate from object keys
+      for (const [key, value] of Object.entries(data)) {
+        if (typeof value === 'number') {
+          pieData.push({
+            name: key,
+            value: value
+          });
+        }
+      }
+    }
+
+    return {
+      series: [{
+        type: options?.chartType || 'pie',
+        data: pieData,
+        ...options?.series?.[0]
+      }]
+    };
+  }
+
+  /**
+   * Direct object array for table data
+   * Pattern: [{field1: val1, field2: val2}]
+   * Charts: table, list
+   */
+  private static directObjectArray(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const data = unifiedData.data[0].value;
+    
+    return {
+      data: data,
+      metadata: {
+        columns: detection.metadata.objectKeys,
+        rowCount: detection.metadata.arrayLength
+      }
+    };
+  }
+
+  /**
+   * Direct coordinate array for scatter plots
+   * Pattern: [[x1, y1], [x2, y2]]
+   * Charts: scatter, bubble
+   */
+  private static directCoordinateArray(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const data = unifiedData.data[0].value;
+    
+    return {
+      xAxis: {
+        type: 'value',
+        ...options?.xAxis
+      },
+      yAxis: {
+        type: 'value',
+        ...options?.yAxis
+      },
+      series: [{
+        type: options?.chartType || 'scatter',
+        data: data,
+        ...options?.series?.[0]
+      }]
+    };
+  }
+
+  /**
+   * Single value display for gauges and KPIs
+   * Pattern: Single primitive value
+   * Charts: gauge, kpi
+   */
+  private static singleValueDisplay(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    const value = unifiedData.data[0].value;
+    
+    return {
+      series: [{
+        type: options?.chartType || 'gauge',
+        data: [{ value }],
+        ...options?.series?.[0]
+      }]
+    };
+  }
+
+  /**
+   * Default mapping fallback
+   */
+  private static defaultMapping(
+    unifiedData: UnifiedDataSet, 
+    detection: PatternDetectionResult, 
+    options?: any
+  ): MappingResult {
+    console.warn('[ChartMappingStrategies] Using default mapping for unknown pattern');
+    
+    return {
+      series: [{
+        type: options?.chartType || 'bar',
+        data: [],
+        ...options?.series?.[0]
+      }]
+    };
+  }
+
+  /**
+   * Validate mapping result
+   */
+  static validateMappingResult(result: MappingResult, chartType: string): boolean {
+    if (!result.series || result.series.length === 0) {
+      console.warn(`[ChartMappingStrategies] No series data for ${chartType} chart`);
+      return false;
+    }
+
+    const firstSeries = result.series[0];
+    if (!firstSeries.data || firstSeries.data.length === 0) {
+      console.warn(`[ChartMappingStrategies] No data in series for ${chartType} chart`);
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Get mapping hints for configuration
+   */
+  static getMappingHints(pattern: DataPattern, chartType: string): any {
+    const hints = {
+      [DataPattern.PAIRED_ARRAYS]: {
+        'bar': {
+          requiredFields: ['xField', 'yField'],
+          optionalFields: ['series'],
+          description: 'Requires x-axis and y-axis field names'
+        },
+        'line': {
+          requiredFields: ['xField', 'yField'],
+          optionalFields: ['series'],
+          description: 'Requires x-axis and y-axis field names'
+        }
+      },
+      [DataPattern.MULTI_SERIES]: {
+        'line': {
+          requiredFields: ['xField', 'seriesField'],
+          optionalFields: ['series'],
+          description: 'Requires x-axis field and series field containing name/data objects'
+        }
+      },
+      [DataPattern.KEY_VALUE_OBJECT]: {
+        'pie': {
+          requiredFields: [],
+          optionalFields: ['dataMapping'],
+          description: 'Can use dataMapping for custom names and colors'
+        }
+      },
+      [DataPattern.OBJECT_ARRAY]: {
+        'table': {
+          requiredFields: [],
+          optionalFields: ['columns'],
+          description: 'Direct object array, can specify column configuration'
+        }
+      },
+      [DataPattern.COORDINATE_ARRAY]: {
+        'scatter': {
+          requiredFields: [],
+          optionalFields: ['series'],
+          description: 'Direct coordinate array [[x,y], [x,y]]'
+        }
+      }
+    };
+
+    return hints[pattern]?.[chartType] || {};
+  }
+}

@@ -1,12 +1,505 @@
 {
   "$schema": "./dashboard-schema.json",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "metadata": {
     "title": "科技风工厂 - 生产监控仪表板",
-    "description": "Technology Wind Factory - Real-time monitoring of production metrics and performance indicators",
+    "description": "Technology Wind Factory - Real-time monitoring of production metrics and performance indicators with enhanced data schemas",
     "createdAt": "2024-10-20T00:00:00.000Z",
+    "updatedAt": "2024-12-19T00:00:00.000Z",
     "author": "Visualization Platform Team",
-    "tags": ["production", "manufacturing", "real-time", "factory", "3d", "gis"]
+    "tags": ["production", "manufacturing", "real-time", "factory", "3d", "gis", "enhanced-schema"]
+  },
+  "dataSources": {
+    "energy-consumption-source": {
+      "id": "energy-consumption-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/energy-consumption",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "name": "dates",
+            "type": "array",
+            "description": "Date labels for x-axis",
+            "required": true,
+            "items": {
+              "name": "date",
+              "type": "string",
+              "constraints": {
+                "pattern": "^\\d{1,2}\\.\\d{2}$"
+              }
+            }
+          },
+          "waterConsumption": {
+            "name": "waterConsumption",
+            "type": "array",
+            "description": "Water consumption values for y-axis",
+            "required": true,
+            "items": {
+              "name": "consumption",
+              "type": "number",
+              "constraints": {
+                "min": 0,
+                "max": 100
+              }
+            }
+          }
+        },
+        "required": ["dates", "waterConsumption"]
+      },
+      "dataMapping": {
+        "xField": "dates",
+        "yField": "waterConsumption"
+      },
+      "validation": {
+        "minDataPoints": 1,
+        "maxDataPoints": 100,
+        "requiredFields": ["dates", "waterConsumption"]
+      }
+    },
+    "equipment-status-source": {
+      "id": "equipment-status-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/equipment-status",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "online": {
+            "name": "online",
+            "type": "number",
+            "description": "Number of online equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          },
+          "offline": {
+            "name": "offline",
+            "type": "number",
+            "description": "Number of offline equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          },
+          "fault": {
+            "name": "fault",
+            "type": "number",
+            "description": "Number of faulty equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          }
+        },
+        "required": ["online", "offline", "fault"]
+      },
+      "dataMapping": {
+        "nameField": "status",
+        "valueField": "count"
+      },
+      "validation": {
+        "requiredFields": ["online", "offline", "fault"]
+      }
+    },
+    "maintenance-data-source": {
+      "id": "maintenance-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/maintenance-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "name": "equipment",
+            "type": "array",
+            "description": "Equipment names",
+            "required": true,
+            "items": {
+              "name": "equipmentName",
+              "type": "string",
+              "constraints": {
+                "minLength": 1,
+                "maxLength": 50
+              }
+            }
+          },
+          "daysRemaining": {
+            "name": "daysRemaining",
+            "type": "array",
+            "description": "Days remaining for maintenance",
+            "required": true,
+            "items": {
+              "name": "days",
+              "type": "number",
+              "constraints": {
+                "min": 0,
+                "max": 365
+              }
+            }
+          }
+        },
+        "required": ["equipment", "daysRemaining"]
+      },
+      "dataMapping": {
+        "xField": "equipment",
+        "yField": "daysRemaining"
+      },
+      "validation": {
+        "minDataPoints": 1,
+        "maxDataPoints": 50,
+        "requiredFields": ["equipment", "daysRemaining"]
+      }
+    },
+    "material-consumption-source": {
+      "id": "material-consumption-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/material-consumption",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "name": "dates",
+            "type": "array",
+            "description": "Date labels for x-axis",
+            "required": true,
+            "items": {
+              "name": "date",
+              "type": "string"
+            }
+          },
+          "materials": {
+            "name": "materials",
+            "type": "array",
+            "description": "Material consumption data",
+            "required": true,
+            "items": {
+              "name": "material",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "name": "name",
+                  "type": "string"
+                },
+                "data": {
+                  "name": "data",
+                  "type": "array",
+                  "items": {
+                    "name": "value",
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": ["dates", "materials"]
+      },
+      "dataMapping": {
+        "xField": "dates",
+        "yField": "materials"
+      }
+    },
+    "environmental-metrics-source": {
+      "id": "environmental-metrics-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/environmental-metrics",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "name": "data",
+            "type": "array",
+            "description": "Environmental metrics data",
+            "required": true,
+            "items": {
+              "name": "metric",
+              "type": "object",
+              "properties": {
+                "metric": {
+                  "name": "metric",
+                  "type": "string"
+                },
+                "value": {
+                  "name": "value",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    },
+    "alarm-data-source": {
+      "id": "alarm-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/alarm-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "name": "data",
+            "type": "array",
+            "description": "Alarm data",
+            "required": true,
+            "items": {
+              "name": "alarm",
+              "type": "object",
+              "properties": {
+                "level": {
+                  "name": "level",
+                  "type": "string"
+                },
+                "event": {
+                  "name": "event",
+                  "type": "string"
+                },
+                "status": {
+                  "name": "status",
+                  "type": "string"
+                },
+                "time": {
+                  "name": "time",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    },
+    "production-data-source": {
+      "id": "production-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/production-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "name": "products",
+            "type": "array",
+            "description": "Product names for x-axis",
+            "required": true,
+            "items": {
+              "name": "product",
+              "type": "string"
+            }
+          },
+          "production": {
+            "name": "production",
+            "type": "array",
+            "description": "Production values for y-axis",
+            "required": true,
+            "items": {
+              "name": "value",
+              "type": "number",
+              "constraints": {
+                "min": 0
+              }
+            }
+          }
+        },
+        "required": ["products", "production"]
+      },
+      "dataMapping": {
+        "xField": "products",
+        "yField": "production"
+      }
+    },
+    "temperature-trend-source": {
+      "id": "temperature-trend-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/temperature-trend",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "times": {
+            "name": "times",
+            "type": "array",
+            "description": "Time labels for x-axis",
+            "required": true,
+            "items": {
+              "name": "time",
+              "type": "string"
+            }
+          },
+          "temperatures": {
+            "name": "temperatures",
+            "type": "array",
+            "description": "Temperature values for y-axis",
+            "required": true,
+            "items": {
+              "name": "temperature",
+              "type": "number",
+              "constraints": {
+                "min": -50,
+                "max": 100
+              }
+            }
+          }
+        },
+        "required": ["times", "temperatures"]
+      },
+      "dataMapping": {
+        "xField": "times",
+        "yField": "temperatures"
+      }
+    },
+    "quality-data-source": {
+      "id": "quality-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/quality-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "name": "data",
+            "type": "array",
+            "description": "Quality data points",
+            "required": true,
+            "items": {
+              "name": "point",
+              "type": "array",
+              "items": {
+                "name": "coordinate",
+                "type": "number"
+              },
+              "constraints": {
+                "minLength": 2,
+                "maxLength": 2
+              }
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    },
+    "safety-data-source": {
+      "id": "safety-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/safety-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "name": "data",
+            "type": "array",
+            "description": "Safety monitoring data",
+            "required": true,
+            "items": {
+              "name": "zone",
+              "type": "object",
+              "properties": {
+                "zone": {
+                  "name": "zone",
+                  "type": "string"
+                },
+                "status": {
+                  "name": "status",
+                  "type": "string"
+                },
+                "level": {
+                  "name": "level",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    },
+    "performance-data-source": {
+      "id": "performance-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/performance-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "name": "data",
+            "type": "array",
+            "description": "Performance metrics data",
+            "required": true,
+            "items": {
+              "name": "metric",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "name": "name",
+                  "type": "string"
+                },
+                "value": {
+                  "name": "value",
+                  "type": "number",
+                  "constraints": {
+                    "min": 0,
+                    "max": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    }
   },
   "navigation": {
     "type": "buttons",
@@ -317,16 +810,7 @@
               {
                 "id": "energy-tabs",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "energy-consumption-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/energy-consumption",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "energy-consumption-source",
                 "config": {
                   "title": "",
                   "chartType": "bar",
@@ -334,6 +818,23 @@
                     "type": "unified",
                     "xField": "dates",
                     "yField": "waterConsumption"
+                  },
+                  "validation": {
+                    "expectedSchema": {
+                      "type": "object",
+                      "properties": {
+                        "dates": {
+                          "type": "array",
+                          "items": { "type": "string" }
+                        },
+                        "waterConsumption": {
+                          "type": "array",
+                          "items": { "type": "number" }
+                        }
+                      },
+                      "required": ["dates", "waterConsumption"]
+                    },
+                    "dataQualityThreshold": 0.8
                   },
                   "xAxis": {
                     "type": "category",
@@ -426,16 +927,7 @@
               {
                 "id": "equipment-donut",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "equipment-status-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/equipment-status",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "equipment-status-source",
                 "config": {
                   "title": "",
                   "chartType": "pie",
@@ -444,17 +936,50 @@
                     "nameField": "status",
                     "valueField": "count"
                   },
+                  "dataMapping": [
+                    {
+                      "sourceField": "online",
+                      "targetField": "status",
+                      "transformation": {
+                        "type": "format",
+                        "config": { "name": "在线", "color": "#48bb78" }
+                      }
+                    },
+                    {
+                      "sourceField": "offline", 
+                      "targetField": "status",
+                      "transformation": {
+                        "type": "format",
+                        "config": { "name": "离线", "color": "#ed8936" }
+                      }
+                    },
+                    {
+                      "sourceField": "fault",
+                      "targetField": "status", 
+                      "transformation": {
+                        "type": "format",
+                        "config": { "name": "故障", "color": "#f56565" }
+                      }
+                    }
+                  ],
+                  "validation": {
+                    "expectedSchema": {
+                      "type": "object",
+                      "properties": {
+                        "online": { "type": "number" },
+                        "offline": { "type": "number" },
+                        "fault": { "type": "number" }
+                      },
+                      "required": ["online", "offline", "fault"]
+                    },
+                    "dataQualityThreshold": 0.9
+                  },
                   "series": [
                     {
                       "name": "设备状态",
                       "type": "pie",
                       "radius": ["40%", "70%"],
                       "center": ["50%", "50%"],
-                      "data": [
-                        { "valueField": "online", "name": "在线", "itemStyle": { "color": "#48bb78" } },
-                        { "valueField": "offline", "name": "离线", "itemStyle": { "color": "#ed8936" } },
-                        { "valueField": "fault", "name": "故障", "itemStyle": { "color": "#f56565" } }
-                      ],
                       "label": {
                         "show": false
                       },
@@ -527,16 +1052,7 @@
               {
                 "id": "material-line-chart",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "material-consumption-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/material-consumption",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "material-consumption-source",
                 "config": {
                   "title": "",
                   "chartType": "line",
@@ -651,16 +1167,7 @@
               {
                 "id": "env-metrics",
                 "pluginId": "table",
-                "dataSource": {
-                  "id": "environmental-metrics-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/environmental-metrics",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "environmental-metrics-source",
                 "config": {
                   "title": "",
                   "columns": [
@@ -752,16 +1259,7 @@
               {
                 "id": "alarm-table",
                 "pluginId": "table",
-                "dataSource": {
-                  "id": "alarm-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/alarm-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "alarm-data-source",
                 "config": {
                   "title": "",
                   "columns": [
@@ -865,16 +1363,7 @@
               {
                 "id": "production-bar-chart",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "production-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/production-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "production-data-source",
                 "config": {
                   "title": "",
                   "chartType": "bar",
@@ -1059,16 +1548,7 @@
                 "pluginId": "echarts",
                 "gridColumn": { "start": 1, "end": 3 },
                 "gridRow": { "start": 2, "end": 3 },
-                "dataSource": {
-                  "id": "temperature-trend-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/temperature-trend",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "temperature-trend-source",
                 "config": {
                   "title": "温度趋势",
                   "chartType": "line",
@@ -1176,16 +1656,7 @@
               {
                 "id": "quality-scatter",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "quality-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/quality-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "quality-data-source",
                 "config": {
                   "title": "",
                   "chartType": "scatter",
@@ -1284,16 +1755,7 @@
               {
                 "id": "safety-metrics",
                 "pluginId": "table",
-                "dataSource": {
-                  "id": "safety-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/safety-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "safety-data-source",
                 "config": {
                   "title": "",
                   "columns": [
@@ -1391,19 +1853,32 @@
               {
                 "id": "maintenance-timeline",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "maintenance-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/maintenance-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "maintenance-data-source",
                 "config": {
                   "title": "",
                   "chartType": "bar",
+                  "dataFormat": {
+                    "type": "unified",
+                    "xField": "equipment",
+                    "yField": "daysRemaining"
+                  },
+                  "validation": {
+                    "expectedSchema": {
+                      "type": "object",
+                      "properties": {
+                        "equipment": {
+                          "type": "array",
+                          "items": { "type": "string" }
+                        },
+                        "daysRemaining": {
+                          "type": "array",
+                          "items": { "type": "number" }
+                        }
+                      },
+                      "required": ["equipment", "daysRemaining"]
+                    },
+                    "dataQualityThreshold": 0.9
+                  },
                   "xAxis": {
                     "type": "category",
                     "dataField": "equipment",
@@ -1495,16 +1970,7 @@
               {
                 "id": "performance-funnel",
                 "pluginId": "echarts",
-                "dataSource": {
-                  "id": "performance-data-source",
-                  "type": "http",
-                  "scope": "page",
-                  "endpoint": "http://localhost:3001/api/performance-data",
-                  "refreshInterval": 1000,
-                  "cache": {
-                    "enabled": false
-                  }
-                },
+                "dataSource": "performance-data-source",
                 "config": {
                   "title": "",
                   "chartType": "funnel",

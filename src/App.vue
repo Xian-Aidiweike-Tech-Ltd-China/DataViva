@@ -47,6 +47,7 @@ const loadDemoDashboard = async () => {
     const dashboardConfig = await response.json();
     console.log('📊 Demo dashboard config loaded:', dashboardConfig);
     console.log('📊 First page plugins:', dashboardConfig.pages?.[0]?.plugins?.slice(0, 3));
+    console.log('📊 Data sources available:', Object.keys(dashboardConfig.dataSources || {}));
     
     // Debug: Check data source configurations
     dashboardConfig.pages?.forEach((page: any) => {
@@ -54,6 +55,11 @@ const loadDemoDashboard = async () => {
         console.log(`[App] Plugin ${plugin.pluginId} dataSource:`, plugin.dataSource);
         if (plugin.dataSource) {
           console.log(`[App] Plugin ${plugin.pluginId} dataSource details:`, plugin.dataSource);
+          // Check if data source exists in dataSources section
+          if (typeof plugin.dataSource === 'string' && dashboardConfig.dataSources) {
+            const resolvedDataSource = dashboardConfig.dataSources[plugin.dataSource];
+            console.log(`[App] Resolved data source for ${plugin.pluginId}:`, resolvedDataSource);
+          }
         }
       });
     });

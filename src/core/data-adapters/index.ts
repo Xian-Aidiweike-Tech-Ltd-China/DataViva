@@ -6,10 +6,14 @@
  */
 
 import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { DataSourceSchema, DataSourceSchemaValidator } from '@/core/schemas/DataSourceSchema';
+import { DataPatternDetector } from './DataPatternDetector';
+import { ChartMappingStrategies } from './ChartMappingStrategies';
 
 export interface IDataAdapter {
   adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any;
   canHandle(targetFormat: string): boolean;
+  validateData?(data: any, schema?: DataSourceSchema): boolean;
 }
 
 /**
@@ -85,6 +89,32 @@ export class EChartsAdapter extends BaseDataAdapter {
       return this.getEmptyChartOptions(targetFormat);
     }
 
+    // Validate data against schema if provided
+    if (options?.schema) {
+      const validation = DataSourceSchemaValidator.validate(data, options.schema);
+      if (!validation.isValid) {
+        console.warn('[EChartsAdapter] Data validation failed:', validation.errors);
+      }
+      if (validation.warnings.length > 0) {
+        console.warn('[EChartsAdapter] Data validation warnings:', validation.warnings);
+      }
+    }
+
+    // Use new pattern-based mapping strategy
+    try {
+      const mappingResult = ChartMappingStrategies.mapData(unifiedData, targetFormat, options);
+      
+      if (ChartMappingStrategies.validateMappingResult(mappingResult, targetFormat)) {
+        console.log(`[EChartsAdapter] Successfully mapped data using pattern-based strategy`);
+        return mappingResult;
+      } else {
+        console.warn(`[EChartsAdapter] Pattern-based mapping failed, falling back to legacy methods`);
+      }
+    } catch (error) {
+      console.error(`[EChartsAdapter] Error in pattern-based mapping:`, error);
+    }
+
+    // Fallback to legacy methods
     switch (targetFormat) {
       case 'bar':
         return this.adaptToBarChart(data, options);
@@ -101,13 +131,55 @@ export class EChartsAdapter extends BaseDataAdapter {
     }
   }
 
+  validateData(data: any, schema?: DataSourceSchema): boolean {
+    if (!schema) return true;
+    
+    const validation = DataSourceSchemaValidator.validate(data, schema);
+    return validation.isValid;
+  }
+
   private adaptToBarChart(data: UnifiedDataPoint[], options?: any): any {
+    console.log(`[EChartsAdapter] adaptToBarChart called with data:`, data);
+    console.log(`[EChartsAdapter] adaptToBarChart called with options:`, options);
+    
     // Auto-detect x and y fields
     const fields = this.detectChartFields(data, options);
+    console.log(`[EChartsAdapter] Detected fields:`, fields);
     
     if (!fields.xField || !fields.yField) {
       console.warn('[EChartsAdapter] Could not detect x/y fields for bar chart');
       return this.getEmptyChartOptions('bar');
+    }
+
+    // Handle special case where data contains arrays that need to be paired
+    if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
+      const objData = data[0].value;
+      console.log(`[EChartsAdapter] Processing single object data for bar chart:`, objData);
+      
+      // Check if the fields are arrays (common for time series data)
+      if (Array.isArray(objData[fields.xField]) && Array.isArray(objData[fields.yField])) {
+        const xData = objData[fields.xField];
+        const yData = objData[fields.yField];
+        
+        console.log(`[EChartsAdapter] Using array data - xData:`, xData, 'yData:', yData);
+        
+        return {
+          xAxis: {
+            type: 'category',
+            data: xData,
+            ...options?.xAxis
+          },
+          yAxis: {
+            type: 'value',
+            ...options?.yAxis
+          },
+          series: [{
+            type: 'bar',
+            data: yData,
+            ...options?.series
+          }]
+        };
+      }
     }
 
     const xData = this.toEChartsCategoryData(data, fields.xField);
@@ -139,6 +211,34 @@ export class EChartsAdapter extends BaseDataAdapter {
       return this.getEmptyChartOptions('line');
     }
 
+    // Handle special case where data contains arrays that need to be paired
+    if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
+      const objData = data[0].value;
+      
+      // Check if the fields are arrays (common for time series data)
+      if (Array.isArray(objData[fields.xField]) && Array.isArray(objData[fields.yField])) {
+        const xData = objData[fields.xField];
+        const yData = objData[fields.yField];
+        
+        return {
+          xAxis: {
+            type: 'category',
+            data: xData,
+            ...options?.xAxis
+          },
+          yAxis: {
+            type: 'value',
+            ...options?.yAxis
+          },
+          series: [{
+            type: 'line',
+            data: yData,
+            ...options?.series
+          }]
+        };
+      }
+    }
+
     const xData = this.toEChartsCategoryData(data, fields.xField);
     const yData = this.toEChartsSeriesData(data, fields.yField);
 
@@ -161,8 +261,59 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToPieChart(data: UnifiedDataPoint[], options?: any): any {
-    const fields = this.detectChartFields(data, options);
+    console.log(`[EChartsAdapter] adaptToPieChart called with data:`, data);
+    console.log(`[EChartsAdapter] adaptToPieChart called with options:`, options);
     
+    const fields = this.detectChartFields(data, options);
+    console.log(`[EChartsAdapter] Detected fields:`, fields);
+    
+    // Handle special case for object with multiple numeric fields (like equipment status)
+    if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
+      console.log(`[EChartsAdapter] Processing single object data for pie chart`);
+      const objData = data[0].value;
+      console.log(`[EChartsAdapter] Object data:`, objData);
+      const pieData: Array<{name: string, value: number, itemStyle?: {color: string}}> = [];
+      
+      // Check if we have data mapping configuration
+      if (options?.dataMapping && Array.isArray(options.dataMapping)) {
+        console.log(`[EChartsAdapter] Using data mapping configuration:`, options.dataMapping);
+        for (const mapping of options.dataMapping) {
+          if (objData[mapping.sourceField] !== undefined) {
+            pieData.push({
+              name: mapping.transformation?.config?.name || mapping.sourceField,
+              value: objData[mapping.sourceField],
+              itemStyle: mapping.transformation?.config?.color ? { color: mapping.transformation.config.color } : undefined
+            });
+          }
+        }
+      } else {
+        console.log(`[EChartsAdapter] Auto-detecting numeric fields`);
+        // Auto-detect numeric fields
+        for (const [key, value] of Object.entries(objData)) {
+          if (typeof value === 'number') {
+            pieData.push({
+              name: key,
+              value: value
+            });
+          }
+        }
+      }
+      
+      console.log(`[EChartsAdapter] Generated pie data:`, pieData);
+      
+      if (pieData.length > 0) {
+        console.log(`[EChartsAdapter] Converted object data to pie chart:`, pieData);
+        return {
+          series: [{
+            type: 'pie',
+            data: pieData,
+            ...options?.series
+          }]
+        };
+      }
+    }
+    
+    // Original logic for array-based data
     if (!fields.nameField || !fields.valueField) {
       console.warn('[EChartsAdapter] Could not detect name/value fields for pie chart');
       return this.getEmptyChartOptions('pie');
@@ -377,3 +528,8 @@ export class DataAdapterRegistry {
 
 // Register default adapters
 DataAdapterRegistry.register('echarts', new EChartsAdapter());
+
+// Export new pattern detection and mapping utilities
+export { DataPatternDetector, DataPattern } from './DataPatternDetector';
+export { ChartMappingStrategies } from './ChartMappingStrategies';
+export { ChartConfigHelper } from './ChartConfigHelper';

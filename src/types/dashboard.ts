@@ -4,6 +4,7 @@ export interface DashboardConfig {
   navigation: NavigationConfig;
   pages: PageConfig[];
   sharedDataSources?: DataSourceConfig[];
+  dataSources?: Record<string, DataSourceConfig>; // Enhanced data sources section
   globalInteractions?: InteractionRule[];
   theme?: ThemeConfig;
   permissions?: PermissionConfig;
@@ -307,12 +308,26 @@ export interface VisibilityCondition {
 export interface DataSourceConfig {
   id: string;
   type: 'http' | 'websocket' | 'database' | 'file' | 'mock' | 'hybrid';
-  scope: 'global' | 'page' | 'session';
+  scope?: 'global' | 'page' | 'session';
   endpoint?: string;
   authentication?: Record<string, any>;
   refreshInterval?: number;
   cache?: CacheConfig;
   pageSpecific?: Record<string, PageSpecificConfig>;
+  // Enhanced schema support
+  dataSchema?: any;
+  dataMapping?: {
+    xField?: string;
+    yField?: string;
+    nameField?: string;
+    valueField?: string;
+    timestampField?: string;
+  };
+  validation?: {
+    minDataPoints?: number;
+    maxDataPoints?: number;
+    requiredFields?: string[];
+  };
 }
 
 export interface CacheConfig {

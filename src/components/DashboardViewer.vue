@@ -129,7 +129,7 @@
             >
               <plugin-renderer
                 :plugin-id="plugin.pluginId"
-                :config="{ ...plugin.config, dataSource: plugin.dataSource }"
+                :config="{ ...plugin.config, dataSource: resolveDataSource(plugin.dataSource) }"
                 :theme="dashboard?.theme"
                 :allow-pointer-events="page.id === currentPageId"
                 :key="`${plugin.pluginId}-${plugin.id}`"
@@ -160,6 +160,33 @@ const currentPage = computed<PageConfig | undefined>(() => {
   return dashboard.value.pages.find(page => page.id === currentPageId.value) || 
          dashboard.value.pages[0];
 });
+
+// Resolve data source reference to full configuration
+const resolveDataSource = (dataSourceRef: string | any): any => {
+  console.log(`[DashboardViewer] Resolving data source reference:`, dataSourceRef);
+  console.log(`[DashboardViewer] Dashboard value:`, dashboard.value);
+  console.log(`[DashboardViewer] Dashboard dataSources:`, dashboard.value ? (dashboard.value as any).dataSources : 'no dashboard');
+  
+  if (!dataSourceRef || typeof dataSourceRef !== 'string') {
+    console.log(`[DashboardViewer] Data source is not a string reference, returning as-is:`, dataSourceRef);
+    return dataSourceRef; // Return as-is if not a string reference
+  }
+  
+  // Check if dashboard has dataSources section (new format)
+  if (dashboard.value && (dashboard.value as any).dataSources) {
+    const dataSources = (dashboard.value as any).dataSources;
+    console.log(`[DashboardViewer] Available data sources:`, Object.keys(dataSources));
+    
+    if (dataSources[dataSourceRef]) {
+      console.log(`[DashboardViewer] Resolved data source ${dataSourceRef}:`, dataSources[dataSourceRef]);
+      return dataSources[dataSourceRef];
+    }
+  }
+  
+  // Fallback: return the reference as-is (for backward compatibility)
+  console.warn(`[DashboardViewer] Data source ${dataSourceRef} not found in dataSources section`);
+  return dataSourceRef;
+};
 
 // Global background style - persists across page switches
 const getGlobalBackgroundStyle = () => {

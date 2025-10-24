@@ -110,7 +110,8 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       if (config?.options) {
         chartOptions = config.options;
       } else {
-        chartOptions = convertConfigToOptions(config || {});
+        const mergedConfig = { ...this.getConfig(), ...config };
+        chartOptions = convertConfigToOptions(mergedConfig);
       }
 
       console.log(`[EChartsPlugin] Chart options:`, chartOptions);
@@ -159,16 +160,23 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       if (chartData) {
         console.log(`[EChartsPlugin] Updating chart with data:`, chartData);
         
-        // Extract data from unified format if needed
-        let extractedData = chartData;
-        if (chartData.data && Array.isArray(chartData.data) && chartData.data.length > 0) {
-          // This is unified data format, extract the actual data
-          extractedData = chartData.data[0].value;
-          console.log(`[EChartsPlugin] Extracted data from unified format:`, extractedData);
+        // Check if this is UnifiedDataSet format
+        if (chartData.data && Array.isArray(chartData.data) && chartData.schema && chartData.metadata) {
+          console.log(`[EChartsPlugin] Detected UnifiedDataSet format, passing to data adapter`);
+          const currentConfig = this.getConfig();
+          updateChartData(this.chart, chartData, currentConfig);
+        } else {
+          // Extract data from unified format if needed
+          let extractedData = chartData;
+          if (chartData.data && Array.isArray(chartData.data) && chartData.data.length > 0) {
+            // This is unified data format, extract the actual data
+            extractedData = chartData.data[0].value;
+            console.log(`[EChartsPlugin] Extracted data from unified format:`, extractedData);
+          }
+          
+          const currentConfig = this.getConfig();
+          updateChartData(this.chart, extractedData, currentConfig);
         }
-        
-        const currentConfig = this.getConfig();
-        updateChartData(this.chart, extractedData, currentConfig);
       } else {
         console.log(`[EChartsPlugin] No data provided for chart update`);
       }

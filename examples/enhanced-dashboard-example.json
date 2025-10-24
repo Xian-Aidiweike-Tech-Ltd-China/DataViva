@@ -1,0 +1,336 @@
+{
+  "version": "2.0.0",
+  "metadata": {
+    "title": "Enhanced Dashboard with Data Schemas",
+    "description": "Example dashboard with comprehensive data source schemas",
+    "createdAt": "2024-01-15T10:00:00Z",
+    "author": "Data Visualization Team",
+    "tags": ["enhanced", "schema", "example"]
+  },
+  "dataSources": {
+    "energy-consumption-source": {
+      "id": "energy-consumption-source",
+      "type": "http",
+      "endpoint": "http://localhost:3001/api/energy-consumption",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "name": "dates",
+            "type": "array",
+            "description": "Date labels for x-axis",
+            "required": true,
+            "items": {
+              "name": "date",
+              "type": "string",
+              "constraints": {
+                "pattern": "^\\d{1,2}\\.\\d{2}$"
+              }
+            }
+          },
+          "waterConsumption": {
+            "name": "waterConsumption",
+            "type": "array",
+            "description": "Water consumption values for y-axis",
+            "required": true,
+            "items": {
+              "name": "consumption",
+              "type": "number",
+              "constraints": {
+                "min": 0,
+                "max": 100
+              }
+            }
+          }
+        },
+        "required": ["dates", "waterConsumption"]
+      },
+      "dataMapping": {
+        "xField": "dates",
+        "yField": "waterConsumption"
+      },
+      "validation": {
+        "minDataPoints": 1,
+        "maxDataPoints": 100,
+        "requiredFields": ["dates", "waterConsumption"]
+      }
+    },
+    "maintenance-data-source": {
+      "id": "maintenance-data-source",
+      "type": "http",
+      "endpoint": "http://localhost:3001/api/maintenance-data",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "name": "equipment",
+            "type": "array",
+            "description": "Equipment names",
+            "required": true,
+            "items": {
+              "name": "equipmentName",
+              "type": "string",
+              "constraints": {
+                "minLength": 1,
+                "maxLength": 50
+              }
+            }
+          },
+          "daysRemaining": {
+            "name": "daysRemaining",
+            "type": "array",
+            "description": "Days remaining for maintenance",
+            "required": true,
+            "items": {
+              "name": "days",
+              "type": "number",
+              "constraints": {
+                "min": 0,
+                "max": 365
+              }
+            }
+          }
+        },
+        "required": ["equipment", "daysRemaining"]
+      },
+      "dataMapping": {
+        "xField": "equipment",
+        "yField": "daysRemaining"
+      },
+      "validation": {
+        "minDataPoints": 1,
+        "maxDataPoints": 50,
+        "requiredFields": ["equipment", "daysRemaining"]
+      }
+    },
+    "equipment-status-source": {
+      "id": "equipment-status-source",
+      "type": "http",
+      "endpoint": "http://localhost:3001/api/equipment-status",
+      "refreshInterval": 1000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "online": {
+            "name": "online",
+            "type": "number",
+            "description": "Number of online equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          },
+          "offline": {
+            "name": "offline",
+            "type": "number",
+            "description": "Number of offline equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          },
+          "fault": {
+            "name": "fault",
+            "type": "number",
+            "description": "Number of faulty equipment",
+            "required": true,
+            "constraints": {
+              "min": 0
+            }
+          }
+        },
+        "required": ["online", "offline", "fault"]
+      },
+      "dataMapping": {
+        "nameField": "status",
+        "valueField": "count"
+      },
+      "validation": {
+        "requiredFields": ["online", "offline", "fault"]
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "main-dashboard",
+      "title": "Main Dashboard",
+      "layout": {
+        "type": "grid",
+        "columns": 12,
+        "rows": 8
+      },
+      "components": [
+        {
+          "id": "energy-chart",
+          "pluginId": "echarts",
+          "dataSource": "energy-consumption-source",
+          "config": {
+            "chartType": "bar",
+            "dataFormat": {
+              "type": "unified",
+              "xField": "dates",
+              "yField": "waterConsumption"
+            },
+            "validation": {
+              "expectedSchema": {
+                "type": "object",
+                "properties": {
+                  "dates": {
+                    "name": "dates",
+                    "type": "array",
+                    "items": { "name": "date", "type": "string" }
+                  },
+                  "waterConsumption": {
+                    "name": "waterConsumption",
+                    "type": "array",
+                    "items": { "name": "consumption", "type": "number" }
+                  }
+                },
+                "required": ["dates", "waterConsumption"]
+              },
+              "dataQualityThreshold": 0.8
+            },
+            "xAxis": {
+              "type": "category",
+              "dataField": "dates",
+              "axisLabel": {
+                "color": "#e2e8f0",
+                "fontSize": 12
+              }
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "水能耗 (L)",
+              "nameTextStyle": {
+                "color": "#e2e8f0"
+              },
+              "axisLabel": {
+                "color": "#e2e8f0",
+                "fontSize": 12
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "id": "maintenance-chart",
+          "pluginId": "echarts",
+          "dataSource": "maintenance-data-source",
+          "config": {
+            "chartType": "bar",
+            "dataFormat": {
+              "type": "unified",
+              "xField": "equipment",
+              "yField": "daysRemaining"
+            },
+            "validation": {
+              "expectedSchema": {
+                "type": "object",
+                "properties": {
+                  "equipment": {
+                    "name": "equipment",
+                    "type": "array",
+                    "items": { "name": "equipmentName", "type": "string" }
+                  },
+                  "daysRemaining": {
+                    "name": "daysRemaining",
+                    "type": "array",
+                    "items": { "name": "days", "type": "number" }
+                  }
+                },
+                "required": ["equipment", "daysRemaining"]
+              },
+              "dataQualityThreshold": 0.9
+            },
+            "xAxis": {
+              "type": "category",
+              "dataField": "equipment"
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Days Remaining"
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "id": "status-pie-chart",
+          "pluginId": "echarts",
+          "dataSource": "equipment-status-source",
+          "config": {
+            "chartType": "pie",
+            "dataFormat": {
+              "type": "unified",
+              "nameField": "status",
+              "valueField": "count"
+            },
+            "dataMapping": [
+              {
+                "sourceField": "online",
+                "targetField": "status",
+                "transformation": {
+                  "type": "format",
+                  "config": { "prefix": "Online: " }
+                }
+              },
+              {
+                "sourceField": "offline",
+                "targetField": "status",
+                "transformation": {
+                  "type": "format",
+                  "config": { "prefix": "Offline: " }
+                }
+              },
+              {
+                "sourceField": "fault",
+                "targetField": "status",
+                "transformation": {
+                  "type": "format",
+                  "config": { "prefix": "Fault: " }
+                }
+              }
+            ],
+            "validation": {
+              "expectedSchema": {
+                "type": "object",
+                "properties": {
+                  "online": { "name": "online", "type": "number" },
+                  "offline": { "name": "offline", "type": "number" },
+                  "fault": { "name": "fault", "type": "number" }
+                },
+                "required": ["online", "offline", "fault"]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ]
+    }
+  ]
+}
