@@ -44,6 +44,10 @@ const dataSourceConfig = computed((): DataSourceConfig | null => {
   const config = props.config?.dataSource || null;
   console.log(`[PluginRenderer] Data source config for ${props.pluginId}:`, config);
   console.log(`[PluginRenderer] Full props.config:`, props.config);
+  console.log(`[PluginRenderer] Props:`, props);
+  console.log(`[PluginRenderer] Config keys:`, props.config ? Object.keys(props.config) : 'no config');
+  console.log(`[PluginRenderer] dataSource key exists:`, props.config ? 'dataSource' in props.config : false);
+  console.log(`[PluginRenderer] dataSource value:`, props.config?.dataSource);
   return config as DataSourceConfig | null;
 });
 
@@ -254,8 +258,9 @@ onMounted(async () => {
   console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
 
   // Initialize data source if configured
+  console.log(`[PluginRenderer] Checking data source config for ${props.pluginId}:`, dataSourceConfig.value);
   if (dataSourceConfig.value) {
-    console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
+    console.log(`[PluginRenderer] ✅ Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
     
     try {
       // Set up data update callback
@@ -283,6 +288,8 @@ onMounted(async () => {
       dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
       dataSourceLoading.value = false;
     }
+  } else {
+    console.log(`[PluginRenderer] ❌ No data source config for ${props.pluginId}`);
   }
 
   // Listen for grid resize events
@@ -396,8 +403,10 @@ onUnmounted(() => {
   // Cleanup data source
   if (dataSourceConfig.value && dataUpdateCallback) {
     try {
-      dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback);
-      dataSourceManager.cleanup(dataSourceConfig.value);
+      // Use Promise.resolve to handle async cleanup without await
+      Promise.resolve(dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback))
+        .then(() => dataSourceManager.cleanup(dataSourceConfig.value))
+        .catch(err => console.error(`[PluginRenderer] Error cleaning up data source:`, err));
     } catch (err) {
       console.error(`[PluginRenderer] Error cleaning up data source:`, err);
     }

@@ -485,9 +485,34 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
         const childPlugin = new PluginClass();
         
-        // Initialize child plugin
+        // Initialize child plugin with data source support
         await childPlugin.initialize(childConfig.config);
-        await childPlugin.render(childContainer, null, childConfig.config);
+        
+        // If child has a data source, fetch data and set it up
+        let childData = null;
+        if (childConfig.dataSource) {
+          console.log(`[${this.metadata.id}] Child plugin ${childConfig.id} has dataSource:`, childConfig.dataSource);
+          try {
+            const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+            console.log(`[${this.metadata.id}] Fetching data for child plugin ${childConfig.id}`);
+            const unifiedData = await dataSourceManager.fetchData(childConfig.dataSource);
+            console.log(`[${this.metadata.id}] Data fetched for child plugin ${childConfig.id}:`, unifiedData);
+            childData = unifiedData;
+            
+            // Set up polling for data updates
+            await dataSourceManager.setupDataUpdateCallback(childConfig.dataSource, async (newData) => {
+              console.log(`[${this.metadata.id}] Data update for child plugin ${childConfig.id}:`, newData);
+              if (childPlugin.update) {
+                await childPlugin.update(newData, childConfig.config);
+              }
+            });
+          } catch (error) {
+            console.error(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
+          }
+        }
+        
+        // Render with config and data
+        await childPlugin.render(childContainer, childData, childConfig.config);
 
         // Store child plugin instance
         this.childPlugins.push({

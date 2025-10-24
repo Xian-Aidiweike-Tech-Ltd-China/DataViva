@@ -48,10 +48,12 @@ export class DataSourceManager {
    * Get data source instance for a given configuration
    */
   async getDataSourceInstance(config: DataSourceConfig): Promise<IDataSourcePlugin> {
+    console.log(`[DataSourceManager] getDataSourceInstance called with config:`, config);
     const instanceKey = `${config.type}-${config.id}`;
     
     // Return cached instance if available
     if (this.dataSourceInstances.has(instanceKey)) {
+      console.log(`[DataSourceManager] Returning cached instance: ${instanceKey}`);
       return this.dataSourceInstances.get(instanceKey)!;
     }
 
@@ -101,10 +103,17 @@ export class DataSourceManager {
       };
     }
     
+    // Always enable polling if refreshInterval is set
     if (config.refreshInterval) {
       pluginConfig.polling = {
         enabled: true,
         interval: config.refreshInterval
+      };
+    } else {
+      // Enable polling with default interval if no refreshInterval specified
+      pluginConfig.polling = {
+        enabled: true,
+        interval: 30000 // 30 seconds default
       };
     }
     
@@ -115,6 +124,8 @@ export class DataSourceManager {
     if (config.cache) {
       pluginConfig.cacheTTL = config.cache.maxAge || 300000;
     }
+    
+    console.log(`[DataSourceManager] Converted plugin config for ${config.id}:`, pluginConfig);
     
     return pluginConfig;
   }
@@ -176,9 +187,41 @@ export class DataSourceManager {
   /**
    * Set up data update callback for a data source
    */
-  async setupDataUpdateCallback(config: DataSourceConfig, callback: (data: any) => void): Promise<void> {
+  async setupDataUpdateCallback(config: DataSourceConfig, callback: (data: UnifiedDataSet) => void): Promise<void> {
+    console.log(`[DataSourceManager] setupDataUpdateCallback called with config:`, config);
     const instance = await this.getDataSourceInstance(config);
-    instance.onDataUpdate(callback);
+    
+    // Set up callback that transforms data to unified format
+    instance.onDataUpdate(async (rawData: any) => {
+      try {
+        const unifiedData = DataTransformer.toUnifiedFormat(rawData, config.type, {
+          dataId: config.id,
+          dataName: config.id,
+          source: config.endpoint || 'unknown',
+          version: '1.0.0'
+        });
+        
+        // Validate data quality
+        const validation = DataTransformer.validateData(unifiedData);
+        if (!validation.isValid) {
+          console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
+        }
+        
+        // Call the callback with unified data
+        callback(unifiedData);
+        
+        // Emit typed event for data update
+        eventBus.emitTyped({
+          type: 'data:updated',
+          timestamp: Date.now(),
+          source: 'data-source-manager',
+          pluginId: config.id,
+          data: unifiedData
+        });
+      } catch (error) {
+        console.error(`[DataSourceManager] Error transforming data for ${config.id}:`, error);
+      }
+    });
   }
 
   /**

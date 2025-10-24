@@ -45,6 +45,19 @@ const loadDemoDashboard = async () => {
     }
 
     const dashboardConfig = await response.json();
+    console.log('📊 Demo dashboard config loaded:', dashboardConfig);
+    console.log('📊 First page plugins:', dashboardConfig.pages?.[0]?.plugins?.slice(0, 3));
+    
+    // Debug: Check data source configurations
+    dashboardConfig.pages?.forEach((page: any) => {
+      page.plugins?.forEach((plugin: any) => {
+        console.log(`[App] Plugin ${plugin.pluginId} dataSource:`, plugin.dataSource);
+        if (plugin.dataSource) {
+          console.log(`[App] Plugin ${plugin.pluginId} dataSource details:`, plugin.dataSource);
+        }
+      });
+    });
+    
     dashboardStore.setDashboard(dashboardConfig);
 
     console.log('✅ Demo dashboard loaded successfully');

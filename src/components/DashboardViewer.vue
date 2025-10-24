@@ -605,6 +605,18 @@ const handlePluginEvent = (event: any) => {
 watch(() => dashboard.value, (newVal) => {
   if (newVal?.pages?.length) {
     currentPageId.value = newVal.navigation?.defaultPage || newVal.pages[0].id;
+    
+    // Debug: Log data source configurations
+    newVal.pages.forEach(page => {
+      page.plugins?.forEach(plugin => {
+        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} config:`, plugin);
+        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} has dataSource:`, plugin.dataSource);
+        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} dataSource type:`, typeof plugin.dataSource);
+        if (plugin.dataSource) {
+          console.log(`[DashboardViewer] Plugin ${plugin.pluginId} dataSource details:`, plugin.dataSource);
+        }
+      });
+    });
   }
 }, { immediate: true });
 
