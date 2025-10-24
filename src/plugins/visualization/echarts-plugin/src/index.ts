@@ -43,9 +43,36 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   private resizeHandler: (() => void) | null = null;
   private isInitialized: boolean = false;
   private isRendered: boolean = false;
+  private isLoading: boolean = false;
 
   constructor() {
     super();
+  }
+
+  /**
+   * Show loading animation
+   */
+  private showLoadingAnimation(): void {
+    if (!this.chart) return;
+    
+    this.isLoading = true;
+    this.chart.showLoading({
+      text: 'Loading Chart...',
+      color: '#4299e1',
+      textColor: '#e2e8f0',
+      maskColor: 'rgba(26, 32, 44, 0.9)',
+      zlevel: 0
+    });
+  }
+
+  /**
+   * Hide loading animation
+   */
+  private hideLoadingAnimation(): void {
+    this.isLoading = false;
+    if (this.chart) {
+      this.chart.hideLoading();
+    }
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
@@ -86,8 +113,8 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     container.style.minWidth = '200px';
 
     try {
-        const mergedConfig = this.getConfig();
-        
+      const mergedConfig = this.getConfig();
+      
       // Calculate optimal dimensions
       const dimensions = calculateOptimalDimensions(container);
       
@@ -100,6 +127,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           height: dimensions.height
         }
       );
+
+      // Show loading animation after chart is initialized
+      this.showLoadingAnimation();
 
       let chartOptions: any;
       if (config?.options) {
@@ -117,16 +147,28 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       this.setupResizeHandler();
       }
       
-      this.isRendered = true;
+      // Hide loading animation when chart rendering is finished
+      this.chart.on('finished', () => {
+        this.hideLoadingAnimation();
+        this.isRendered = true;
+      });
+      
+      // Fallback: hide loading animation after a short delay if finished event doesn't fire
+      setTimeout(() => {
+        if (this.isLoading) {
+          this.hideLoadingAnimation();
+          this.isRendered = true;
+        }
+      }, 1000);
     } catch (error) {
       console.error('Failed to render ECharts chart:', error);
+      this.hideLoadingAnimation();
       throw error;
     }
   }
 
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
-    
     
     this.setConfig({ ...this.getConfig(), ...config });
     
@@ -135,6 +177,8 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     }
     
     try {
+      // No loading animation for updates - only show during initial render
+      
       if (config?.options) {
         const notMerge = config.notMerge !== undefined ? config.notMerge : true;
         const lazyUpdate = config.lazyUpdate !== undefined ? config.lazyUpdate : false;

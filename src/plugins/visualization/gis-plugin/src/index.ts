@@ -42,6 +42,80 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     super();
   }
 
+  /**
+   * Show loading animation
+   */
+  private showLoadingAnimation(): void {
+    if (!this.container) return;
+    
+    this.container.innerHTML = `
+      <div style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+        color: #e2e8f0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        position: relative;
+        overflow: hidden;
+      ">
+        <div style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+          animation: shimmer 2s infinite;
+        "></div>
+        <div style="
+          width: 50px;
+          height: 50px;
+          border: 4px solid rgba(59, 130, 246, 0.3);
+          border-top: 4px solid #3b82f6;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin-bottom: 20px;
+          position: relative;
+          z-index: 1;
+        "></div>
+        <div style="
+          font-size: 16px;
+          font-weight: 600;
+          margin-bottom: 8px;
+          position: relative;
+          z-index: 1;
+        ">Loading 3D Map...</div>
+        <div style="
+          font-size: 12px;
+          opacity: 0.7;
+          position: relative;
+          z-index: 1;
+        ">Initializing Cesium and loading terrain</div>
+        <style>
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+        </style>
+      </div>
+    `;
+  }
+
+  /**
+   * Hide loading animation
+   */
+  private hideLoadingAnimation(): void {
+    // The loading animation will be replaced when the map is rendered
+  }
+
   async initialize(_context?: any, config?: any): Promise<void> {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     console.log(`[${this.metadata.id}] Default config will be applied:`, {
@@ -122,8 +196,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       this.setData(data);
     }
     
-    // Clear container
-    container.innerHTML = '';
+    // Show loading animation initially
+    this.showLoadingAnimation();
     
     // Set container dimensions
     container.style.width = '100%';
@@ -253,6 +327,9 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     console.log('[GisPlugin] Mounting Vue app to container:', container);
     app.mount(container);
     
+    // Hide loading animation after map is mounted
+    this.hideLoadingAnimation();
+    
     console.log(`[${this.metadata.id}] GIS map component mounted`);
     console.log('[GisPlugin] Container after mount:', {
       innerHTML: container.innerHTML,
@@ -268,6 +345,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     if (data) {
       this.setData(data);
     }
+    
+    // No loading animation for updates - only show during initial render
     
     const Cesium = this.cesium;
     

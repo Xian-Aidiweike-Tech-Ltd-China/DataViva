@@ -137,7 +137,9 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     }
 
     try {
-      // Process updated data synchronously (no loading animation for updates)
+      // No loading animation for updates - only show during initial render
+      
+      // Process updated data synchronously
       this.processData();
       
       // Re-render the table if container exists
@@ -152,6 +154,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         this.vueApp._instance.data.tableData = this.state.data;
         this.vueApp._instance.data.tableConfig = this.config;
       }
+      
     } catch (error) {
       console.error('Failed to update table:', error);
       throw error;
