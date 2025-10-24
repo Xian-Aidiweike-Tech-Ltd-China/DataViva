@@ -255,6 +255,10 @@ const initViewer = () => {
     viewer.value.dataSources.add(dataSource);
 
     // Add entities from config
+    console.log('[CesiumMap] Full config structure:', props.config);
+    console.log('[CesiumMap] Config options:', props.config?.options);
+    console.log('[CesiumMap] Entities in config:', props.config?.options?.entities);
+    
     if (props.config?.options?.entities && Array.isArray(props.config.options.entities)) {
       console.log('[CesiumMap] Adding entities from config:', props.config.options.entities);
       props.config.options.entities.forEach((entityConfig: any) => {
@@ -263,6 +267,8 @@ const initViewer = () => {
           if (entity) {
             dataSource?.entities.add(entity);
             console.log('[CesiumMap] Added entity:', entityConfig.id, 'Position:', entity.position);
+            console.log('[CesiumMap] Entity model:', entity.model);
+            console.log('[CesiumMap] Entity readyPromise:', (entity as any).readyPromise);
             
             // Add model load event handler for debugging
             if (entityConfig.type === 'model' && entity.model) {
@@ -414,6 +420,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
       break;
 
     case 'model':
+      console.log('[CesiumMap] Processing model entity config:', entityConfig);
       if (entityConfig.modelUrl) {
         console.log('[CesiumMap] Creating model entity:', entityConfig.id, 'URL:', entityConfig.modelUrl);
         
@@ -430,6 +437,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             maximumScale: 20000
           };
           console.log('[CesiumMap] Using Cesium native model loading');
+          console.log('[CesiumMap] Model options:', entityOptions.model);
+          console.log('[CesiumMap] Entity position:', entityOptions.position);
         } else {
           // For other formats, we'll handle them in the main plugin
           // This is a fallback for when the Vue component is used directly

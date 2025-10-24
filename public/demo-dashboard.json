@@ -574,11 +574,65 @@
       "title": "Global Factory Map",
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
-
+      "initialView": {
+        "longitude": 108.942633,
+        "latitude": 34.261083,
+        "height": 1000,
+        "heading": 0,
+        "pitch": -45,
+        "range": 1500,
+        "coordinateSystem": "WGS84"
+      },
       "terrain": {
         "provider": "cesium-world-terrain"
       },
-      "entities": [],
+      "entities": [
+        {
+          "id": "home-2-building",
+          "type": "model",
+          "position": {
+            "longitude": 108.942633,
+            "latitude": 34.261083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          },
+          "modelUrl": "/models/home_2.glb",
+          "scale": 10.0,
+          "properties": {
+            "name": "Home 2 Building",
+            "description": "3D model of home building at bell tower location",
+            "category": "building",
+            "status": "active"
+          }
+        },
+        {
+          "id": "bell-tower-marker",
+          "type": "point",
+          "position": {
+            "longitude": 108.942633,
+            "latitude": 34.261083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          },
+          "point": {
+            "pixelSize": 20,
+            "color": "#ff0000",
+            "outlineColor": "#ffffff",
+            "outlineWidth": 2
+          },
+          "label": {
+            "text": "Bell Tower",
+            "font": "12pt sans-serif",
+            "fillColor": "#ffffff",
+            "outlineColor": "#000000",
+            "outlineWidth": 2,
+            "style": "FILL_AND_OUTLINE",
+            "pixelOffset": {
+              "cartesian2": [0, -40]
+            }
+          }
+        }
+      ],
       "controls": {
         "geocoder": false,
         "homeButton": false,
