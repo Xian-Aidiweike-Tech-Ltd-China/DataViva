@@ -67,52 +67,91 @@ export class DataTransformer {
     }> = [];
     
     if (Array.isArray(rawData)) {
-      // Handle array data
-      rawData.forEach((item, index) => {
-        if (typeof item === 'object' && item !== null) {
-          // Object array - infer schema from first item
-          if (index === 0) {
-            Object.keys(item).forEach(key => {
+      // Check if this is a coordinate array (array of coordinate pairs)
+      if (this.isCoordinateArray(rawData)) {
+        // Handle coordinate array for scatter plots
+        fields.push({
+          name: 'coordinates',
+          type: 'array',
+          required: true
+        });
+        
+        dataPoints.push({
+          id: `${sourceType}-0`,
+          timestamp: Date.now(),
+          value: rawData,
+          metadata: {
+            source: sourceType,
+            quality: 'good',
+            tags: ['coordinate-array', 'auto-transformed']
+          }
+        });
+      } else if (this.isObjectArray(rawData)) {
+        // Handle object array for charts like funnel, pie, etc.
+        fields.push({
+          name: 'items',
+          type: 'array',
+          required: true
+        });
+        
+        dataPoints.push({
+          id: `${sourceType}-0`,
+          timestamp: Date.now(),
+          value: rawData,
+          metadata: {
+            source: sourceType,
+            quality: 'good',
+            tags: ['object-array', 'auto-transformed']
+          }
+        });
+      } else {
+        // Handle regular array data
+        rawData.forEach((item, index) => {
+          if (typeof item === 'object' && item !== null) {
+            // Object array - infer schema from first item
+            if (index === 0) {
+              Object.keys(item).forEach(key => {
+                fields.push({
+                  name: key,
+                  type: this.inferType(item[key]),
+                  required: true
+                });
+              });
+            }
+            
+            dataPoints.push({
+              id: `${sourceType}-${index}`,
+              timestamp: Date.now(),
+              value: item,
+              metadata: {
+                source: sourceType,
+                quality: 'good',
+                tags: ['auto-transformed']
+              }
+            });
+          } else {
+            // Primitive array
+            if (index === 0) {
               fields.push({
-                name: key,
-                type: this.inferType(item[key]),
+                name: 'value',
+                type: this.inferType(item),
                 required: true
               });
+            }
+            
+            dataPoints.push({
+              id: `${sourceType}-${index}`,
+              timestamp: Date.now(),
+              value: item,
+              metadata: {
+                source: sourceType,
+                quality: 'good',
+                tags: ['auto-transformed']
+              }
             });
           }
-          
-          dataPoints.push({
-            id: `${sourceType}-${index}`,
-            timestamp: Date.now(),
-            value: item,
-            metadata: {
-              source: sourceType,
-              quality: 'good',
-              tags: ['auto-transformed']
-            }
-          });
-        } else {
-          // Primitive array
-          if (index === 0) {
-            fields.push({
-              name: 'value',
-              type: this.inferType(item),
-              required: true
-            });
-          }
-          
-          dataPoints.push({
-            id: `${sourceType}-${index}`,
-            timestamp: Date.now(),
-            value: item,
-            metadata: {
-              source: sourceType,
-              quality: 'good',
-              tags: ['auto-transformed']
-            }
-          });
-        }
-      });
+        });
+      }
     } else if (typeof rawData === 'object' && rawData !== null) {
       // Handle single object
       Object.keys(rawData).forEach(key => {
@@ -167,6 +206,29 @@ export class DataTransformer {
         tags: ['auto-transformed']
       }
     };
+  }
+  
+  /**
+   * Check if array is a coordinate array (for scatter plots)
+   */
+  private static isCoordinateArray(value: any[]): boolean {
+    return value.length > 0 && 
+           Array.isArray(value[0]) && 
+           value[0].length === 2 && 
+           typeof value[0][0] === 'number' && 
+           typeof value[0][1] === 'number';
+  }
+
+  /**
+   * Check if array is an object array (for funnel, pie charts, etc.)
+   */
+  private static isObjectArray(value: any[]): boolean {
+    return value.length > 0 && 
+           typeof value[0] === 'object' && 
+           value[0] !== null && 
+           !Array.isArray(value[0]) &&
+           'name' in value[0] && 
+           'value' in value[0];
   }
   
   /**

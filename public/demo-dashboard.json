@@ -396,28 +396,24 @@
         "enabled": false
       },
       "dataSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "name": "data",
-            "type": "array",
-            "description": "Quality data points",
-            "required": true,
-            "items": {
-              "name": "point",
-              "type": "array",
-              "items": {
-                "name": "coordinate",
-                "type": "number"
-              },
-              "constraints": {
-                "minLength": 2,
-                "maxLength": 2
-              }
-            }
+        "type": "array",
+        "description": "Quality data points as coordinate array",
+        "required": true,
+        "items": {
+          "name": "point",
+          "type": "array",
+          "items": {
+            "name": "coordinate",
+            "type": "number"
+          },
+          "constraints": {
+            "minLength": 2,
+            "maxLength": 2
           }
-        },
-        "required": ["data"]
+        }
+      },
+      "dataMapping": {
+        "coordinateFields": ["x", "y"]
       }
     },
     "safety-data-source": {
@@ -470,34 +466,31 @@
         "enabled": false
       },
       "dataSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "name": "data",
-            "type": "array",
-            "description": "Performance metrics data",
-            "required": true,
-            "items": {
-              "name": "metric",
-              "type": "object",
-              "properties": {
-                "name": {
-                  "name": "name",
-                  "type": "string"
-                },
-                "value": {
-                  "name": "value",
-                  "type": "number",
-                  "constraints": {
-                    "min": 0,
-                    "max": 100
-                  }
-                }
+        "type": "array",
+        "description": "Performance metrics data as object array",
+        "required": true,
+        "items": {
+          "name": "metric",
+          "type": "object",
+          "properties": {
+            "name": {
+              "name": "name",
+              "type": "string"
+            },
+            "value": {
+              "name": "value",
+              "type": "number",
+              "constraints": {
+                "min": 0,
+                "max": 100
               }
             }
           }
-        },
-        "required": ["data"]
+        }
+      },
+      "dataMapping": {
+        "nameField": "name",
+        "valueField": "value"
       }
     }
   },
@@ -1660,6 +1653,10 @@
                 "config": {
                   "title": "",
                   "chartType": "scatter",
+                  "dataFormat": {
+                    "type": "unified",
+                    "coordinateFields": ["x", "y"]
+                  },
                   "xAxis": {
                     "type": "value",
                     "name": "时间",
@@ -1686,7 +1683,6 @@
                     {
                       "name": "质量数据",
                       "type": "scatter",
-                      "dataField": "data",
                       "itemStyle": {
                         "color": "#48bb78"
                       },
@@ -1974,6 +1970,11 @@
                 "config": {
                   "title": "",
                   "chartType": "funnel",
+                  "dataFormat": {
+                    "type": "unified",
+                    "nameField": "name",
+                    "valueField": "value"
+                  },
                   "series": [
                     {
                       "name": "性能指标",
@@ -2009,8 +2010,7 @@
                         "label": {
                           "fontSize": 14
                         }
-                      },
-                      "dataField": "data"
+                      }
                     }
                   ]
                 }

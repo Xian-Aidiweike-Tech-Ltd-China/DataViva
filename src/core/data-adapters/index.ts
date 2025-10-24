@@ -79,7 +79,7 @@ export abstract class BaseDataAdapter implements IDataAdapter {
  */
 export class EChartsAdapter extends BaseDataAdapter {
   canHandle(targetFormat: string): boolean {
-    return ['bar', 'line', 'pie', 'scatter', 'area'].includes(targetFormat);
+    return ['bar', 'line', 'pie', 'scatter', 'area', 'funnel'].includes(targetFormat);
   }
 
   adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any {
@@ -126,6 +126,8 @@ export class EChartsAdapter extends BaseDataAdapter {
         return this.adaptToScatterChart(data, options);
       case 'area':
         return this.adaptToAreaChart(data, options);
+      case 'funnel':
+        return this.adaptToFunnelChart(data, options);
       default:
         return this.adaptToBarChart(data, options); // Default fallback
     }
@@ -334,6 +336,32 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToScatterChart(data: UnifiedDataPoint[], options?: any): any {
+    console.log(`[EChartsAdapter] adaptToScatterChart called with data:`, data);
+    console.log(`[EChartsAdapter] adaptToScatterChart called with options:`, options);
+    
+    // Handle coordinate array pattern
+    if (data.length === 1 && Array.isArray(data[0].value)) {
+      console.log(`[EChartsAdapter] Processing coordinate array data for scatter chart`);
+      const coordinateData = data[0].value;
+      
+      return {
+        xAxis: {
+          type: 'value',
+          ...options?.xAxis
+        },
+        yAxis: {
+          type: 'value',
+          ...options?.yAxis
+        },
+        series: [{
+          type: 'scatter',
+          data: coordinateData,
+          ...options?.series?.[0]
+        }]
+      };
+    }
+    
+    // Handle regular field-based data
     const fields = this.detectChartFields(data, options);
     
     if (!fields.xField || !fields.yField) {
@@ -358,9 +386,53 @@ export class EChartsAdapter extends BaseDataAdapter {
       series: [{
         type: 'scatter',
         data: scatterData,
-        ...options?.series
+        ...options?.series?.[0]
       }]
     };
+  }
+
+  private adaptToFunnelChart(data: UnifiedDataPoint[], options?: any): any {
+    console.log(`[EChartsAdapter] adaptToFunnelChart called with data:`, data);
+    console.log(`[EChartsAdapter] adaptToFunnelChart called with options:`, options);
+    
+    // Handle object array pattern (single data point with array of objects)
+    if (data.length === 1 && Array.isArray(data[0].value)) {
+      console.log(`[EChartsAdapter] Processing object array data for funnel chart`);
+      const funnelData = data[0].value.map((item: any) => ({
+        name: item.name || item.label || 'Unknown',
+        value: item.value || item.count || 0
+      }));
+      
+      return {
+        series: [{
+          type: 'funnel',
+          data: funnelData,
+          ...options?.series?.[0]
+        }]
+      };
+    }
+    
+    // Handle individual object data points (legacy pattern)
+    if (data.length > 0 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
+      console.log(`[EChartsAdapter] Processing individual object data for funnel chart`);
+      
+      // Convert array of objects to funnel data format
+      const funnelData = data.map(point => ({
+        name: point.value.name || point.value.label || 'Unknown',
+        value: point.value.value || point.value.count || 0
+      }));
+      
+      return {
+        series: [{
+          type: 'funnel',
+          data: funnelData,
+          ...options?.series?.[0]
+        }]
+      };
+    }
+    
+    console.warn('[EChartsAdapter] Could not process data for funnel chart');
+    return this.getEmptyChartOptions('funnel');
   }
 
   private adaptToAreaChart(data: UnifiedDataPoint[], options?: any): any {
@@ -491,6 +563,11 @@ export class EChartsAdapter extends BaseDataAdapter {
           xAxis: { type: 'category', data: [] },
           yAxis: { type: 'value' },
           series: [{ type: 'line', areaStyle: {}, data: [] }]
+        };
+      case 'funnel':
+        return {
+          ...baseOptions,
+          series: [{ type: 'funnel', data: [] }]
         };
       default:
         return baseOptions;
