@@ -4,7 +4,7 @@
  * Implements different mapping strategies based on data patterns and chart types.
  */
 
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { DataPattern, DataPatternDetector, PatternDetectionResult } from './DataPatternDetector';
 
 export interface MappingResult {
@@ -52,13 +52,13 @@ export class ChartMappingStrategies {
     detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
-    const data = unifiedData.data[0].value;
+    const data = unifiedData.data[0].value as Record<string, any>;
     const { xField, yField } = detection.metadata;
     
     return {
       xAxis: {
         type: 'category',
-        data: data[xField],
+        data: data[xField!],
         ...options?.xAxis
       },
       yAxis: {
@@ -67,7 +67,7 @@ export class ChartMappingStrategies {
       },
       series: [{
         type: options?.chartType || 'bar',
-        data: data[yField],
+        data: data[yField!],
         ...options?.series?.[0]
       }]
     };
@@ -83,7 +83,7 @@ export class ChartMappingStrategies {
     detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
-    const data = unifiedData.data[0].value;
+    const data = unifiedData.data[0].value as Record<string, any>;
     const { xField, seriesField } = detection.metadata;
     
     const seriesData = data[seriesField!].map((series: any) => ({
@@ -114,10 +114,10 @@ export class ChartMappingStrategies {
    */
   private static objectToNameValuePairs(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
-    const data = unifiedData.data[0].value;
+    const data = unifiedData.data[0].value as Record<string, any>;
     const pieData: Array<{name: string, value: number, itemStyle?: any}> = [];
     
     // Use data mapping if provided
@@ -163,7 +163,7 @@ export class ChartMappingStrategies {
     detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
-    const data = unifiedData.data[0].value;
+    const data = unifiedData.data[0].value as any[];
     
     // Handle funnel charts specifically
     if (options?.chartType === 'funnel') {
@@ -199,10 +199,10 @@ export class ChartMappingStrategies {
    */
   private static directCoordinateArray(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
-    const data = unifiedData.data[0].value;
+    const data = unifiedData.data[0].value as number[][];
     
     return {
       xAxis: {
@@ -228,7 +228,7 @@ export class ChartMappingStrategies {
    */
   private static singleValueDisplay(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
     const value = unifiedData.data[0].value;
@@ -246,8 +246,8 @@ export class ChartMappingStrategies {
    * Default mapping fallback
    */
   private static defaultMapping(
-    unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _unifiedData: UnifiedDataSet, 
+    _detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
     console.warn('[ChartMappingStrategies] Using default mapping for unknown pattern');
@@ -326,6 +326,6 @@ export class ChartMappingStrategies {
       }
     };
 
-    return hints[pattern]?.[chartType] || {};
+    return (hints as any)[pattern]?.[chartType] || {};
   }
 }

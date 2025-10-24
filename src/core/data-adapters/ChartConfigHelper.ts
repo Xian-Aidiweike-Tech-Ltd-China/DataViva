@@ -50,7 +50,7 @@ export class ChartConfigHelper {
       ? preferredChartType 
       : recommendedTypes[0];
 
-    const hints = ChartMappingStrategies.getMappingHints(detection.pattern, chartType);
+    // const _hints = ChartMappingStrategies.getMappingHints(detection.pattern, chartType);
     
     return [{
       chartType,
@@ -68,7 +68,7 @@ export class ChartConfigHelper {
    */
   private static generateDataFormat(
     detection: any, 
-    chartType: string
+    _chartType: string
   ): any {
     const format: any = { type: 'unified' };
     
@@ -182,8 +182,8 @@ export class ChartConfigHelper {
    */
   private static generateAxisConfig(
     axis: 'x' | 'y', 
-    detection: any, 
-    chartType: string
+    _detection: any, 
+    _chartType: string
   ): any {
     const baseConfig = {
       axisLabel: {
@@ -233,7 +233,7 @@ export class ChartConfigHelper {
     // Check required fields
     const hints = ChartMappingStrategies.getMappingHints(detection.pattern, config.chartType);
     for (const field of hints.requiredFields || []) {
-      if (!config.dataFormat[field]) {
+      if (!(config.dataFormat as any)[field]) {
         errors.push(`Required field '${field}' is missing from dataFormat configuration`);
       }
     }
@@ -250,7 +250,7 @@ export class ChartConfigHelper {
    */
   static getConfigTemplate(pattern: DataPattern, chartType: string): ChartConfigRecommendation {
     const mockData = this.createMockData(pattern);
-    const detection = DataPatternDetector.detect(mockData);
+    // const _detection = DataPatternDetector.detect(mockData);
     
     return this.generateConfig(mockData, chartType)[0];
   }

@@ -102,15 +102,15 @@ export class DataPatternDetector {
 
       // Paired arrays (simple time series)
       if (this.isPairedArrays(value)) {
-        const arrayFields = keys.filter(key => Array.isArray(value[key]));
-        const xField = arrayFields.find(field => 
-          field.toLowerCase().includes('date') || 
-          field.toLowerCase().includes('time') ||
-          field.toLowerCase().includes('label') ||
-          field.toLowerCase().includes('name')
-        ) || arrayFields[0];
-        
-        const yField = arrayFields.find(field => field !== xField);
+      const arrayFields = keys.filter(key => Array.isArray((value as any)[key]));
+      const xField = arrayFields.find(field => 
+        field.toLowerCase().includes('date') || 
+        field.toLowerCase().includes('time') ||
+        field.toLowerCase().includes('label') ||
+        field.toLowerCase().includes('name')
+      ) || arrayFields[0];
+      
+      const yField = arrayFields.find(field => field !== xField);
 
         return {
           pattern: DataPattern.PAIRED_ARRAYS,
@@ -118,22 +118,22 @@ export class DataPatternDetector {
           metadata: {
             xField,
             yField,
-            arrayLength: value[xField]?.length || 0
+            arrayLength: (value as any)[xField!]?.length || 0
           }
         };
       }
 
       // Multi-series data
       if (this.isMultiSeries(value)) {
-        const seriesField = keys.find(key => Array.isArray(value[key]) && 
-          value[key].length > 0 && 
-          typeof value[key][0] === 'object' &&
-          value[key][0].name && 
-          value[key][0].data
+        const seriesField = keys.find(key => Array.isArray((value as any)[key]) && 
+          (value as any)[key].length > 0 && 
+          typeof (value as any)[key][0] === 'object' &&
+          (value as any)[key][0].name && 
+          (value as any)[key][0].data
         );
 
         const xField = keys.find(key => 
-          Array.isArray(value[key]) && 
+          Array.isArray((value as any)[key]) && 
           key.toLowerCase().includes('date') ||
           key.toLowerCase().includes('time') ||
           key.toLowerCase().includes('label')
@@ -145,7 +145,7 @@ export class DataPatternDetector {
           metadata: {
             xField,
             seriesField,
-            arrayLength: value[xField]?.length || 0
+            arrayLength: (value as any)[xField!]?.length || 0
           }
         };
       }
@@ -153,11 +153,11 @@ export class DataPatternDetector {
       // Object array (funnel, pie charts, tables)
       if (this.isObjectArray(value)) {
         const nameField = keys.find(key => 
-          typeof value[key] === 'string' && 
+          typeof (value as any)[key] === 'string' && 
           (key.toLowerCase().includes('name') || key.toLowerCase().includes('label'))
         );
         const valueField = keys.find(key => 
-          typeof value[key] === 'number' && 
+          typeof (value as any)[key] === 'number' && 
           (key.toLowerCase().includes('value') || key.toLowerCase().includes('count'))
         );
 
@@ -165,7 +165,7 @@ export class DataPatternDetector {
           pattern: DataPattern.OBJECT_ARRAY,
           confidence: 0.9,
           metadata: {
-            arrayLength: value.length,
+            arrayLength: (value as any).length,
             objectKeys: keys,
             nameField: nameField || 'name',
             valueField: valueField || 'value'
@@ -207,7 +207,7 @@ export class DataPatternDetector {
       const keys = Object.keys(value);
       
       // Check if it's a single object with array fields
-      if (keys.some(key => Array.isArray(value[key]))) {
+      if (keys.some(key => Array.isArray((value as any)[key]))) {
         return this.detectSinglePointPattern(firstPoint);
       }
     }
@@ -325,7 +325,7 @@ export class DataPatternDetector {
       }
     };
 
-    return strategies[pattern]?.[chartType] || 'default_mapping';
+    return (strategies as any)[pattern]?.[chartType] || 'default_mapping';
   }
 
   /**

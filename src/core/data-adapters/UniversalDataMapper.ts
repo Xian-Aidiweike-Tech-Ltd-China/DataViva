@@ -5,7 +5,7 @@
  * This is the core mapping engine that can adapt to any data format.
  */
 
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { DataPattern, DataPatternDetector, PatternDetectionResult } from './DataPatternDetector';
 
 export interface UniversalMappingOptions {
@@ -251,7 +251,7 @@ export class UniversalDataMapper {
    */
   private static mapKeyValueToPie(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options: UniversalMappingOptions
   ): UniversalMappingResult {
     const data = unifiedData.data[0].value as Record<string, any>;
@@ -274,7 +274,7 @@ export class UniversalDataMapper {
   private static mapObjectArrayToTable(
     unifiedData: UnifiedDataSet, 
     detection: PatternDetectionResult, 
-    options: UniversalMappingOptions
+    _options: UniversalMappingOptions
   ): UniversalMappingResult {
     const data = unifiedData.data[0].value as any[];
     
@@ -285,8 +285,8 @@ export class UniversalDataMapper {
         confidence: detection.confidence,
         mappingStrategy: 'object_array_to_table',
         dataQuality: 'good' as const,
-        columns: detection.metadata.objectKeys,
-        rowCount: data.length
+        // columns: detection.metadata.objectKeys,
+        // rowCount: data.length
       }
     };
   }
@@ -411,7 +411,7 @@ export class UniversalDataMapper {
    */
   private static mapCoordinateArrayToScatter(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options: UniversalMappingOptions
   ): UniversalMappingResult {
     const data = unifiedData.data[0].value as number[][];
@@ -438,7 +438,7 @@ export class UniversalDataMapper {
    */
   private static mapSingleValue(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
+    _detection: PatternDetectionResult, 
     options: UniversalMappingOptions
   ): UniversalMappingResult {
     const value = unifiedData.data[0].value as number;
@@ -457,8 +457,8 @@ export class UniversalDataMapper {
    */
   private static mapUniversalFallback(
     unifiedData: UnifiedDataSet, 
-    detection: PatternDetectionResult, 
-    options: UniversalMappingOptions
+    _detection: PatternDetectionResult, 
+    _options: UniversalMappingOptions
   ): UniversalMappingResult {
     const data = unifiedData.data[0].value;
     
@@ -495,8 +495,10 @@ export class UniversalDataMapper {
           return {
             data: data,
             metadata: {
-              columns: keys,
-              rowCount: data.length
+              pattern: DataPattern.UNKNOWN,
+              confidence: 0,
+              mappingStrategy: 'fallback',
+              dataQuality: 'poor' as const
             }
           };
         }
@@ -531,8 +533,8 @@ export class UniversalDataMapper {
     return {
       data: data,
       metadata: {
-        pattern: detection.pattern,
-        confidence: detection.confidence,
+        pattern: _detection.pattern,
+        confidence: _detection.confidence,
         mappingStrategy: 'universal_fallback',
         dataQuality: 'poor' as const,
         warnings: ['Unable to determine appropriate mapping strategy'],
@@ -620,7 +622,7 @@ export class UniversalDataMapper {
    */
   private static createFallbackResult(
     unifiedData: UnifiedDataSet, 
-    options: UniversalMappingOptions, 
+    _options: UniversalMappingOptions, 
     error: any
   ): UniversalMappingResult {
     return {

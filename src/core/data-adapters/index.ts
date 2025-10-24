@@ -7,12 +7,9 @@
 
 import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
 import { DataSourceSchema, DataSourceSchemaValidator } from '@/core/schemas/DataSourceSchema';
-import { DataPatternDetector } from './DataPatternDetector';
 import { ChartMappingStrategies } from './ChartMappingStrategies';
 import { UniversalDataMapper } from './UniversalDataMapper';
 import type { UniversalMappingOptions } from './UniversalDataMapper';
-import { EnhancedPatternDetector } from './EnhancedPatternDetector';
-import { DataStructureAnalyzer } from './DataStructureAnalyzer';
 
 export interface IDataAdapter {
   adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any;
@@ -33,7 +30,7 @@ export abstract class BaseDataAdapter implements IDataAdapter {
   protected extractFieldValues(data: UnifiedDataPoint[], fieldName: string): any[] {
     return data.map(point => {
       if (typeof point.value === 'object' && point.value !== null) {
-        return point.value[fieldName];
+        return (point.value as any)[fieldName];
       }
       return point.value;
     });
@@ -57,8 +54,8 @@ export abstract class BaseDataAdapter implements IDataAdapter {
    */
   protected toKeyValuePairs(data: UnifiedDataPoint[], keyField: string, valueField: string): Array<[string, number]> {
     return data.map(point => {
-      const key = point.value[keyField];
-      const value = point.value[valueField];
+      const key = (point.value as any)[keyField];
+      const value = (point.value as any)[valueField];
       return [key, value];
     });
   }
@@ -215,9 +212,9 @@ export class EChartsAdapter extends BaseDataAdapter {
       const objData = data[0].value;
       
       // Check if the fields are arrays (common for time series data)
-      if (Array.isArray(objData[fields.xField]) && Array.isArray(objData[fields.yField])) {
-        const xData = objData[fields.xField];
-        const yData = objData[fields.yField];
+      if (Array.isArray((objData as any)[fields.xField]) && Array.isArray((objData as any)[fields.yField])) {
+        const xData = (objData as any)[fields.xField];
+        const yData = (objData as any)[fields.yField];
         
         
         return {
@@ -273,9 +270,9 @@ export class EChartsAdapter extends BaseDataAdapter {
       const objData = data[0].value;
       
       // Check if the fields are arrays (common for time series data)
-      if (Array.isArray(objData[fields.xField]) && Array.isArray(objData[fields.yField])) {
-        const xData = objData[fields.xField];
-        const yData = objData[fields.yField];
+      if (Array.isArray((objData as any)[fields.xField]) && Array.isArray((objData as any)[fields.yField])) {
+        const xData = (objData as any)[fields.xField];
+        const yData = (objData as any)[fields.yField];
         
         return {
           xAxis: {
@@ -329,10 +326,10 @@ export class EChartsAdapter extends BaseDataAdapter {
       // Check if we have data mapping configuration
       if (options?.dataMapping && Array.isArray(options.dataMapping)) {
         for (const mapping of options.dataMapping) {
-          if (objData[mapping.sourceField] !== undefined) {
+          if ((objData as any)[mapping.sourceField] !== undefined) {
             pieData.push({
               name: mapping.transformation?.config?.name || mapping.sourceField,
-              value: objData[mapping.sourceField],
+              value: (objData as any)[mapping.sourceField],
               itemStyle: mapping.transformation?.config?.color ? { color: mapping.transformation.config.color } : undefined
             });
           }
@@ -368,8 +365,8 @@ export class EChartsAdapter extends BaseDataAdapter {
     }
 
     const pieData = data.map(point => ({
-      name: point.value[fields.nameField!],
-      value: point.value[fields.valueField!]
+      name: (point.value as any)[fields.nameField!],
+      value: (point.value as any)[fields.valueField!]
     }));
 
     return {
@@ -413,8 +410,8 @@ export class EChartsAdapter extends BaseDataAdapter {
     }
 
     const scatterData = data.map(point => [
-      point.value[fields.xField!],
-      point.value[fields.yField!]
+      (point.value as any)[fields.xField!],
+      (point.value as any)[fields.yField!]
     ]);
 
     return {
@@ -457,8 +454,8 @@ export class EChartsAdapter extends BaseDataAdapter {
       
       // Convert array of objects to funnel data format
       const funnelData = data.map(point => ({
-        name: point.value.name || point.value.label || 'Unknown',
-        value: point.value.value || point.value.count || 0
+        name: (point.value as any).name || (point.value as any).label || 'Unknown',
+        value: (point.value as any).value || (point.value as any).count || 0
       }));
       
       return {
@@ -537,24 +534,24 @@ export class EChartsAdapter extends BaseDataAdapter {
 
     // Find x-axis field (usually strings or categories)
     result.xField = fields.find(field => {
-      const value = firstPoint.value[field];
+      const value = (firstPoint.value as any)[field];
       return typeof value === 'string' || (typeof value === 'number' && field.toLowerCase().includes('date'));
     });
 
     // Find y-axis field (usually numbers)
     result.yField = fields.find(field => {
-      const value = firstPoint.value[field];
+      const value = (firstPoint.value as any)[field];
       return typeof value === 'number' && field !== result.xField;
     });
 
     // For pie charts, find name and value fields
     result.nameField = fields.find(field => {
-      const value = firstPoint.value[field];
+      const value = (firstPoint.value as any)[field];
       return typeof value === 'string' && field !== result.xField;
     });
 
     result.valueField = result.yField || fields.find(field => {
-      const value = firstPoint.value[field];
+      const value = (firstPoint.value as any)[field];
       return typeof value === 'number';
     });
 

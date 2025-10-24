@@ -264,39 +264,39 @@ export class EnhancedPatternDetector {
   /**
    * Determine recommended charts based on analysis
    */
-  private static determineRecommendedCharts(pattern: DataPattern, analysis: any, metadata: any): void {
+  private static determineRecommendedCharts(pattern: DataPattern, analysis: any, _metadata: any): void {
     const charts = new Set(analysis.recommendedCharts);
     
     // Add charts based on pattern
     switch (pattern) {
       case DataPattern.PAIRED_ARRAYS:
-        charts.add('bar', 'line', 'area');
+        charts.add('bar').add('line').add('area');
         break;
       case DataPattern.MULTI_SERIES:
-        charts.add('line', 'bar', 'area');
+        charts.add('line').add('bar').add('area');
         break;
       case DataPattern.KEY_VALUE_OBJECT:
-        charts.add('pie', 'donut', 'bar');
+        charts.add('pie').add('donut').add('bar');
         break;
       case DataPattern.OBJECT_ARRAY:
-        charts.add('table', 'funnel', 'pie', 'bar', 'line', 'scatter');
+        charts.add('table').add('funnel').add('pie').add('bar').add('line').add('scatter');
         break;
       case DataPattern.COORDINATE_ARRAY:
-        charts.add('scatter', 'bubble', 'line');
+        charts.add('scatter').add('bubble').add('line');
         break;
       case DataPattern.SINGLE_VALUE:
-        charts.add('gauge', 'kpi', 'number');
+        charts.add('gauge').add('kpi').add('number');
         break;
     }
     
     // Add charts based on data complexity
     if (analysis.dataComplexity === 'complex') {
-      charts.add('table', 'heatmap', 'treemap');
+      charts.add('table').add('heatmap').add('treemap');
     }
     
     // Add charts based on structure type
     if (analysis.structureType === 'hierarchical') {
-      charts.add('treemap', 'sunburst', 'sankey');
+      charts.add('treemap').add('sunburst').add('sankey');
     }
     
     analysis.recommendedCharts = Array.from(charts);
@@ -351,7 +351,7 @@ export class EnhancedPatternDetector {
   /**
    * Check if field is a time field
    */
-  private static isTimeField(fieldName: string, type: string): boolean {
+  private static isTimeField(fieldName: string, _type: string): boolean {
     const timePatterns = ['time', 'date', 'timestamp', 'created', 'updated', 'year', 'month', 'day'];
     return timePatterns.some(pattern => 
       fieldName.toLowerCase().includes(pattern)

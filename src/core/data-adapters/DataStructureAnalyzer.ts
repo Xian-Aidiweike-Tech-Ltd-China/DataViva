@@ -261,7 +261,7 @@ export class DataStructureAnalyzer {
   /**
    * Detect time series pattern
    */
-  private static detectTimeSeriesPattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectTimeSeriesPattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     const timeFields = fields.filter(f => 
       f.type === 'string' && 
       (f.name.toLowerCase().includes('time') || 
@@ -279,7 +279,7 @@ export class DataStructureAnalyzer {
   /**
    * Detect key-value pattern
    */
-  private static detectKeyValuePattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectKeyValuePattern(data: UnifiedDataPoint[], _fields: any[]): boolean {
     if (data.length !== 1) return false;
     
     const value = data[0].value;
@@ -292,7 +292,7 @@ export class DataStructureAnalyzer {
   /**
    * Detect coordinate pattern
    */
-  private static detectCoordinatePattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectCoordinatePattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     const coordFields = fields.filter(f => 
       f.type === 'number' && 
       (f.name.toLowerCase().includes('x') || 
@@ -307,7 +307,7 @@ export class DataStructureAnalyzer {
   /**
    * Detect hierarchical pattern
    */
-  private static detectHierarchicalPattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectHierarchicalPattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     return fields.some(f => 
       f.path.includes('.') && 
       f.type === 'object'
@@ -317,7 +317,7 @@ export class DataStructureAnalyzer {
   /**
    * Detect graph pattern
    */
-  private static detectGraphPattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectGraphPattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     const nodeFields = fields.filter(f => 
       f.name.toLowerCase().includes('node') || 
       f.name.toLowerCase().includes('vertex')
@@ -335,14 +335,14 @@ export class DataStructureAnalyzer {
   /**
    * Detect nested arrays pattern
    */
-  private static detectNestedArraysPattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectNestedArraysPattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     return fields.some(f => f.type === 'array' && f.path.includes('['));
   }
 
   /**
    * Detect mixed types pattern
    */
-  private static detectMixedTypesPattern(data: UnifiedDataPoint[], fields: any[]): boolean {
+  private static detectMixedTypesPattern(_data: UnifiedDataPoint[], fields: any[]): boolean {
     const typeGroups = new Map<string, number>();
     fields.forEach(f => {
       typeGroups.set(f.type, (typeGroups.get(f.type) || 0) + 1);
@@ -354,7 +354,7 @@ export class DataStructureAnalyzer {
   /**
    * Generate intelligent mappings
    */
-  private static generateMappings(fields: any[], patterns: any): DataStructureAnalysis['mappings'] {
+  private static generateMappings(fields: any[], _patterns: any): DataStructureAnalysis['mappings'] {
     const mappings: any[] = [];
 
     fields.forEach(field => {
@@ -407,7 +407,7 @@ export class DataStructureAnalyzer {
    */
   private static generateRecommendations(
     structure: any, 
-    fields: any[], 
+    _fields: any[], 
     patterns: any, 
     mappings: any[]
   ): DataStructureAnalysis['recommendations'] {
@@ -526,7 +526,7 @@ export class DataStructureAnalyzer {
       return value.reduce((sum, item) => sum + this.countElementsInValue(item), 0);
     }
     if (typeof value === 'object') {
-      return Object.values(value).reduce((sum, item) => sum + this.countElementsInValue(item), 0);
+      return Object.values(value).reduce((sum: number, item) => sum + this.countElementsInValue(item), 0);
     }
     return 1;
   }
