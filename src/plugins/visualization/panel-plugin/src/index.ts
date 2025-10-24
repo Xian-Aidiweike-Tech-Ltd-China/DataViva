@@ -509,24 +509,31 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
             }
             
             const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
+            console.log(`[${this.metadata.id}] Initial data fetch for ${childConfig.id}:`, unifiedData);
             
             // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
             if (childConfig.pluginId === 'echarts') {
               childData = unifiedData;
+              console.log(`[${this.metadata.id}] Passing full UnifiedDataSet to ECharts plugin for initial render`);
             } else {
               // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
               childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+              console.log(`[${this.metadata.id}] Extracted data for ${childConfig.pluginId} initial render:`, childData);
             }
             
             // Set up polling for data updates
             await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
+              console.log(`[${this.metadata.id}] Data update callback triggered for ${childConfig.id}:`, newData);
               let extractedData;
               if (childConfig.pluginId === 'echarts') {
                 extractedData = newData; // Pass full UnifiedDataSet for ECharts
+                console.log(`[${this.metadata.id}] Passing full UnifiedDataSet to ECharts plugin`);
               } else {
                 extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
+                console.log(`[${this.metadata.id}] Extracted data for ${childConfig.pluginId}:`, extractedData);
               }
               if (childPlugin.update) {
+                console.log(`[${this.metadata.id}] Calling update on ${childConfig.pluginId} plugin with data:`, extractedData);
                 await childPlugin.update(extractedData, childConfig.config);
               }
             });
@@ -587,7 +594,27 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       // Get the original data from the first data point's value
       const originalData = unifiedData.data[0]?.value || {};
 
-      // Convert object data to array format for table
+      // Check if this is already an array of objects (new format)
+      if (Array.isArray(originalData)) {
+        console.log(`[${this.metadata.id}] Processing object array for table:`, originalData);
+        
+        // Data is already in the correct format for tables
+        const dataArray = originalData;
+        
+        // Create columns from the first object's keys
+        const columns = dataArray.length > 0 ? Object.keys(dataArray[0]).map(key => ({
+          key: key,
+          title: key,
+          type: typeof dataArray[0][key] === 'number' ? 'number' : 'string'
+        })) : [];
+
+        return {
+          data: dataArray,
+          columns: columns
+        };
+      }
+
+      // Legacy format: Convert object data to array format for table
       const dataArray: any[] = [];
       const keys = Object.keys(originalData);
       
@@ -620,7 +647,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         title: key,
         type: Array.isArray(originalData[key]) ? 'array' : 'string'
       }));
-
 
       return {
         data: dataArray,

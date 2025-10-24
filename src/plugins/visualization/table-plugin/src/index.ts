@@ -98,6 +98,18 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     console.log(`🔧 [TablePlugin] Starting render with container:`, container);
     console.log(`📋 [TablePlugin] Render data:`, data);
     console.log(`📋 [TablePlugin] Render config:`, config);
+    console.log(`📋 [TablePlugin] Data type:`, typeof data);
+    console.log(`📋 [TablePlugin] Data is array?:`, Array.isArray(data));
+    if (data && typeof data === 'object') {
+      console.log(`📋 [TablePlugin] Data keys:`, Object.keys(data));
+      if ('data' in data && 'columns' in data) {
+        console.log(`📋 [TablePlugin] ✅ Data has expected {data, columns} structure`);
+        console.log(`📋 [TablePlugin] data.data:`, data.data);
+        console.log(`📋 [TablePlugin] data.columns:`, data.columns);
+      } else if ('data' in data && 'schema' in data) {
+        console.log(`📋 [TablePlugin] ⚠️ Data looks like UnifiedDataSet (has data and schema)`);
+      }
+    }
     
     if (!(container instanceof HTMLElement)) {
       console.error(`❌ [TablePlugin] Container must be an HTMLElement, got: ${typeof container}`);
@@ -150,6 +162,15 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   async update(data: any, config?: any): Promise<void> {
     console.log(`[TablePlugin] Update called with data:`, data);
     console.log(`[TablePlugin] Update called with config:`, config);
+    console.log(`[TablePlugin] Data type:`, typeof data);
+    console.log(`[TablePlugin] Data is array:`, Array.isArray(data));
+    if (data && typeof data === 'object') {
+      console.log(`[TablePlugin] Data keys:`, Object.keys(data));
+      if (data.data) {
+        console.log(`[TablePlugin] Data.data type:`, typeof data.data);
+        console.log(`[TablePlugin] Data.data is array:`, Array.isArray(data.data));
+      }
+    }
     
     this.setConfig({ ...this.getConfig(), ...config });
     
@@ -161,6 +182,15 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     try {
       // Process updated data
       this.processData();
+      
+      // Re-render the table if container exists
+      if (this.container) {
+        console.log(`[TablePlugin] Re-rendering table after update...`);
+        const tableHTML = this.generateTableHTML();
+        this.container.innerHTML = tableHTML;
+        this.attachTableEventListeners(this.container);
+        console.log(`[TablePlugin] Table re-rendered successfully`);
+      }
       
       // Update Vue component if mounted
       if (this.vueApp && this.vueApp._instance) {
@@ -271,16 +301,33 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   // Private methods
   private processData(): void {
     console.log(`🔍 [TablePlugin] processData called`);
-    let data = this.getData() || this.config.data;
+    let rawData = this.getData() || this.config.data;
     console.log(`📋 [TablePlugin] Input data from getData():`, this.getData());
     console.log(`📋 [TablePlugin] Input data from config:`, this.config.data);
-    console.log(`📋 [TablePlugin] Using data:`, data);
+    console.log(`📋 [TablePlugin] Using rawData:`, rawData);
     
+    let data;
+    
+    // Check if this is the format from panel plugin's extractDataFromUnifiedDataSet: {data: [...], columns: [...]}
+    if (rawData && typeof rawData === 'object' && 'data' in rawData && 'columns' in rawData) {
+      console.log(`[TablePlugin] ✅ Detected panel plugin extracted format`);
+      console.log(`[TablePlugin] rawData.data:`, rawData.data);
+      console.log(`[TablePlugin] rawData.columns:`, rawData.columns);
+      data = rawData.data;
+      // Update columns if provided
+      if (Array.isArray(rawData.columns) && rawData.columns.length > 0) {
+        this.state.columns = rawData.columns;
+        console.log(`[TablePlugin] ✅ Updated columns from extracted data:`, this.state.columns);
+      }
+    }
     // Extract data from unified format if needed
-    if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
+    else if (rawData && typeof rawData === 'object' && 'data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
       // This is unified data format, extract the actual data
-      data = data.data[0].value as any[];
+      data = rawData.data[0].value as any[];
       console.log(`[TablePlugin] Extracted data from unified format:`, data);
+    }
+    else {
+      data = rawData;
     }
     
     // Ensure data is an array

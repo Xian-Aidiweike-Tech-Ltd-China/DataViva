@@ -67,8 +67,11 @@ export class DataTransformer {
     }> = [];
     
     if (Array.isArray(rawData)) {
+      console.log(`[DataTransformer] Processing array data for ${sourceType}:`, rawData);
+      
       // Check if this is a coordinate array (array of coordinate pairs)
       if (this.isCoordinateArray(rawData)) {
+        console.log(`[DataTransformer] Detected coordinate array`);
         // Handle coordinate array for scatter plots
         fields.push({
           name: 'coordinates',
@@ -87,6 +90,7 @@ export class DataTransformer {
           }
         });
       } else if (this.isObjectArray(rawData)) {
+        console.log(`[DataTransformer] Detected object array`);
         // Handle object array for charts like funnel, pie, etc.
         fields.push({
           name: 'items',
@@ -105,6 +109,7 @@ export class DataTransformer {
           }
         });
       } else {
+        console.log(`[DataTransformer] Using legacy array processing`);
         // Handle regular array data
         rawData.forEach((item, index) => {
           if (typeof item === 'object' && item !== null) {
@@ -220,15 +225,18 @@ export class DataTransformer {
   }
 
   /**
-   * Check if array is an object array (for funnel, pie charts, etc.)
+   * Check if array is an object array (for funnel, pie charts, tables, etc.)
+   * This detects arrays of plain objects that should be kept together as a single dataset
    */
   private static isObjectArray(value: any[]): boolean {
-    return value.length > 0 && 
+    console.log(`[DataTransformer] isObjectArray called with:`, value);
+    const result = value.length > 0 && 
            typeof value[0] === 'object' && 
            value[0] !== null && 
            !Array.isArray(value[0]) &&
-           'name' in value[0] && 
-           'value' in value[0];
+           Object.keys(value[0]).length > 0; // Has at least one property
+    console.log(`[DataTransformer] isObjectArray result:`, result);
+    return result;
   }
   
   /**

@@ -229,30 +229,27 @@
         "enabled": false
       },
       "dataSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "name": "data",
-            "type": "array",
-            "description": "Environmental metrics data",
-            "required": true,
-            "items": {
+        "type": "array",
+        "description": "Environmental metrics data as object array",
+        "required": true,
+        "items": {
+          "name": "metric",
+          "type": "object",
+          "properties": {
+            "metric": {
               "name": "metric",
-              "type": "object",
-              "properties": {
-                "metric": {
-                  "name": "metric",
-                  "type": "string"
-                },
-                "value": {
-                  "name": "value",
-                  "type": "string"
-                }
-              }
+              "type": "string"
+            },
+            "value": {
+              "name": "value",
+              "type": "string"
             }
           }
-        },
-        "required": ["data"]
+        }
+      },
+      "dataMapping": {
+        "nameField": "metric",
+        "valueField": "value"
       }
     },
     "alarm-data-source": {
@@ -265,38 +262,35 @@
         "enabled": false
       },
       "dataSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "name": "data",
-            "type": "array",
-            "description": "Alarm data",
-            "required": true,
-            "items": {
-              "name": "alarm",
-              "type": "object",
-              "properties": {
-                "level": {
-                  "name": "level",
-                  "type": "string"
-                },
-                "event": {
-                  "name": "event",
-                  "type": "string"
-                },
-                "status": {
-                  "name": "status",
-                  "type": "string"
-                },
-                "time": {
-                  "name": "time",
-                  "type": "string"
-                }
-              }
+        "type": "array",
+        "description": "Alarm data as object array",
+        "required": true,
+        "items": {
+          "name": "alarm",
+          "type": "object",
+          "properties": {
+            "level": {
+              "name": "level",
+              "type": "string"
+            },
+            "event": {
+              "name": "event",
+              "type": "string"
+            },
+            "status": {
+              "name": "status",
+              "type": "string"
+            },
+            "time": {
+              "name": "time",
+              "type": "string"
             }
           }
-        },
-        "required": ["data"]
+        }
+      },
+      "dataMapping": {
+        "nameField": "event",
+        "valueField": "level"
       }
     },
     "production-data-source": {
@@ -426,34 +420,31 @@
         "enabled": false
       },
       "dataSchema": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "name": "data",
-            "type": "array",
-            "description": "Safety monitoring data",
-            "required": true,
-            "items": {
+        "type": "array",
+        "description": "Safety monitoring data as object array",
+        "required": true,
+        "items": {
+          "name": "zone",
+          "type": "object",
+          "properties": {
+            "zone": {
               "name": "zone",
-              "type": "object",
-              "properties": {
-                "zone": {
-                  "name": "zone",
-                  "type": "string"
-                },
-                "status": {
-                  "name": "status",
-                  "type": "string"
-                },
-                "level": {
-                  "name": "level",
-                  "type": "string"
-                }
-              }
+              "type": "string"
+            },
+            "status": {
+              "name": "status",
+              "type": "string"
+            },
+            "level": {
+              "name": "level",
+              "type": "string"
             }
           }
-        },
-        "required": ["data"]
+        }
+      },
+      "dataMapping": {
+        "nameField": "zone",
+        "valueField": "status"
       }
     },
     "performance-data-source": {
@@ -1177,7 +1168,6 @@
                       "width": "50%"
                     }
                   ],
-                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
@@ -1281,7 +1271,6 @@
                       "width": "20%"
                     }
                   ],
-                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
@@ -1774,7 +1763,6 @@
                       "width": "30%"
                     }
                   ],
-                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
