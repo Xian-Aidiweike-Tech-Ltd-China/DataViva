@@ -198,7 +198,6 @@ const getPageGridStyle = (page: any) => {
   const gridConfig = (dashboard.value as any)?.layout?.grid || {};
   
   // Use page parameter to avoid unused variable warning
-  console.log(`[DashboardViewer] Computing grid style for page: ${page?.id || 'unknown'}`);
   
   // Convert simple numbers to CSS grid template values
   const columns = typeof gridConfig.columns === 'number' 
@@ -507,7 +506,6 @@ const getTabStyle = () => {
 
 // Page switching method
 const switchPage = (pageId: string) => {
-  console.log(`[DashboardViewer] Switching to page: ${pageId}`);
   currentPageId.value = pageId;
 };
 
@@ -597,7 +595,6 @@ const getPluginStyle = (plugin: any) => {
 
 // Plugin event handler
 const handlePluginEvent = (event: any) => {
-  console.log('Plugin event received:', event);
   // Handle plugin events as needed
 };
 
@@ -609,11 +606,7 @@ watch(() => dashboard.value, (newVal) => {
     // Debug: Log data source configurations
     newVal.pages.forEach(page => {
       page.plugins?.forEach(plugin => {
-        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} config:`, plugin);
-        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} has dataSource:`, plugin.dataSource);
-        console.log(`[DashboardViewer] Plugin ${plugin.pluginId} dataSource type:`, typeof plugin.dataSource);
         if (plugin.dataSource) {
-          console.log(`[DashboardViewer] Plugin ${plugin.pluginId} dataSource details:`, plugin.dataSource);
         }
       });
     });

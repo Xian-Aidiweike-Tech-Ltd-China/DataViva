@@ -51,7 +51,7 @@ export default class HttpApiPlugin extends BasePlugin {
   private endpoints: Map<string, string> = new Map();
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
   private eventCallbacks: Set<(data: any) => void> = new Set();
-  private pollingIntervals: Map<string, number> = new Map();
+  private pollingIntervals: Map<string, NodeJS.Timeout> = new Map();
   // private _config: any = {};
 
   constructor() {
@@ -59,11 +59,13 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
+    
+    console.log(`[${this.metadata.id}] Initializing with config:`, this.getConfig());
     
     // Set up endpoints
     const currentConfig = this.getConfig();
+    
     if (currentConfig.endpoints) {
       for (const [key, url] of Object.entries(currentConfig.endpoints)) {
         this.endpoints.set(key, url as string);
@@ -74,18 +76,17 @@ export default class HttpApiPlugin extends BasePlugin {
     if (currentConfig.polling?.enabled) {
       this.startPolling();
     }
-    
-    console.log(`[${this.metadata.id}] HttpApiPlugin initialized with ${this.endpoints.size} endpoints`);
   }
 
   async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins don't render UI
-    console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
 
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
     const endpointKey = query?.endpoint || 'default';
     const endpointUrl = this.endpoints.get(endpointKey);
+
+    // console.log(`[${this.metadata.id}] Fetching data from ${endpointUrl}...`);
     
     if (!endpointUrl) {
       return {
@@ -98,11 +99,16 @@ export default class HttpApiPlugin extends BasePlugin {
       };
     }
     
-    // Check cache first
+    // Check cache first (only if caching is enabled)
     const cacheKey = this.getCacheKey(endpointKey, query);
     const cached = this.cache.get(cacheKey);
+    const cacheConfig = this.getConfig().cache;
+    const cacheEnabled = cacheConfig?.enabled !== false; // Default to true if not specified
+    const cacheTTL = this.getConfig().cacheTTL || 300000;
     
-    if (cached && Date.now() - cached.timestamp < this.getConfig().cacheTTL) {
+    // console.log(`[${this.metadata.id}] Cache config:`, { cacheEnabled, cacheTTL, cacheConfig });
+    
+    if (cacheEnabled && cached && Date.now() - cached.timestamp < cacheTTL) {
       return {
         data: cached.data,
         metadata: {
@@ -123,11 +129,13 @@ export default class HttpApiPlugin extends BasePlugin {
       
       const data = await response.json();
       
-      // Cache the result
-      this.cache.set(cacheKey, {
-        data: data,
-        timestamp: Date.now()
-      });
+      // Cache the result (only if caching is enabled)
+      if (cacheEnabled) {
+        this.cache.set(cacheKey, {
+          data: data,
+          timestamp: Date.now()
+        });
+      }
       
       // Notify subscribers
       this.notifySubscribers(data);
@@ -242,7 +250,6 @@ export default class HttpApiPlugin extends BasePlugin {
     this.cache.clear();
     this.eventCallbacks.clear();
     this.stopAllPolling();
-    console.log('HttpApiPlugin terminated');
   }
 
   getConfig(): any {
@@ -313,7 +320,11 @@ export default class HttpApiPlugin extends BasePlugin {
 
   // Start polling for all endpoints
   private startPolling(): void {
-    if (!this.getConfig().polling?.enabled) return;
+    const config = this.getConfig();
+    
+    if (!config.polling?.enabled) {
+      return;
+    }
     
     for (const [endpointKey, endpointUrl] of this.endpoints.entries()) {
       this.startEndpointPolling(endpointKey, endpointUrl);
@@ -321,23 +332,27 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   // Start polling for a specific endpoint
-  private startEndpointPolling(endpointKey: string, _endpointUrl: string): void {
+  private startEndpointPolling(endpointKey: string, endpointUrl: string): void {
     if (this.pollingIntervals.has(endpointKey)) {
       this.stopEndpointPolling(endpointKey);
     }
     
+    const config = this.getConfig();
+    const intervalMs = config.polling?.interval || config.pollingInterval || 30000;
+    
     const interval = setInterval(async () => {
       try {
+        // console.log(`[${this.metadata.id}] Polling ${endpointUrl}...`);
         const response = await this.fetchData({ endpoint: endpointKey });
         if (response.data && !response.errors) {
           this.notifySubscribers(response.data);
         }
       } catch (error) {
-        console.error(`Polling error for endpoint ${endpointKey}:`, error);
+        console.error(`[${this.metadata.id}] Polling error for endpoint ${endpointKey}:`, error);
       }
-    }, this.getConfig().polling.interval);
+    }, intervalMs);
     
-    this.pollingIntervals.set(endpointKey, interval as unknown as number);
+    this.pollingIntervals.set(endpointKey, interval);
   }
 
   // Stop polling for a specific endpoint
@@ -710,7 +725,6 @@ export default class HttpApiPlugin extends BasePlugin {
 
   async update(_data: any, config?: any): Promise<void> {
     this.setConfig({ ...this.getConfig(), ...config });
-    console.log(`[${this.metadata.id}] Data source plugin updated`);
   }
 
   async destroy(): Promise<void> {
@@ -723,7 +737,5 @@ export default class HttpApiPlugin extends BasePlugin {
     
     // Clear endpoints
     this.endpoints.clear();
-    
-    console.log(`[${this.metadata.id}] HttpApiPlugin destroyed`);
   }
 }

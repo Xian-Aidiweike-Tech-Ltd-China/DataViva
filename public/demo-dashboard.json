@@ -322,10 +322,9 @@
                   "type": "http",
                   "scope": "page",
                   "endpoint": "http://localhost:3001/api/energy-consumption",
-                  "refreshInterval": 30000,
+                  "refreshInterval": 1000,
                   "cache": {
-                    "enabled": true,
-                    "maxAge": 300000
+                    "enabled": false
                   }
                 },
                 "config": {
@@ -423,10 +422,14 @@
                 "id": "equipment-donut",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "equipment-status-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/equipment-status",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/equipment-status",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -515,10 +518,14 @@
                 "id": "material-line-chart",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "material-consumption-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/material-consumption",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/material-consumption",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -635,10 +642,14 @@
                 "id": "env-metrics",
                 "pluginId": "table",
                 "dataSource": {
+                  "id": "environmental-metrics-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/environmental-metrics",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/environmental-metrics",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -732,10 +743,14 @@
                 "id": "alarm-table",
                 "pluginId": "table",
                 "dataSource": {
+                  "id": "alarm-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/alarm-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/alarm-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -841,10 +856,14 @@
                 "id": "production-bar-chart",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "production-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/production-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/production-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -1031,10 +1050,14 @@
                 "gridColumn": { "start": 1, "end": 3 },
                 "gridRow": { "start": 2, "end": 3 },
                 "dataSource": {
+                  "id": "temperature-trend-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/temperature-trend",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/temperature-trend",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "温度趋势",
@@ -1144,10 +1167,14 @@
                 "id": "quality-scatter",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "quality-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/quality-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/quality-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -1248,10 +1275,14 @@
                 "id": "safety-metrics",
                 "pluginId": "table",
                 "dataSource": {
+                  "id": "safety-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/safety-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/safety-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -1351,10 +1382,14 @@
                 "id": "maintenance-timeline",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "maintenance-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/maintenance-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/maintenance-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",
@@ -1451,10 +1486,14 @@
                 "id": "performance-funnel",
                 "pluginId": "echarts",
                 "dataSource": {
+                  "id": "performance-data-source",
                   "type": "http",
-                  "url": "http://localhost:3001/api/performance-data",
-                  "method": "GET",
-                  "refreshInterval": 30000
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/performance-data",
+                  "refreshInterval": 1000,
+                  "cache": {
+                    "enabled": false
+                  }
                 },
                 "config": {
                   "title": "",

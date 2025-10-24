@@ -42,12 +42,6 @@ const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
 // Data source handling
 const dataSourceConfig = computed((): DataSourceConfig | null => {
   const config = props.config?.dataSource || null;
-  console.log(`[PluginRenderer] Data source config for ${props.pluginId}:`, config);
-  console.log(`[PluginRenderer] Full props.config:`, props.config);
-  console.log(`[PluginRenderer] Props:`, props);
-  console.log(`[PluginRenderer] Config keys:`, props.config ? Object.keys(props.config) : 'no config');
-  console.log(`[PluginRenderer] dataSource key exists:`, props.config ? 'dataSource' in props.config : false);
-  console.log(`[PluginRenderer] dataSource value:`, props.config?.dataSource);
   return config as DataSourceConfig | null;
 });
 
@@ -83,7 +77,6 @@ const initializePlugin = async () => {
 
   // Wait for container to have dimensions
   if (containerRef.value.clientWidth === 0 || containerRef.value.clientHeight === 0) {
-    console.log(`[PluginRenderer] Container has no dimensions, waiting...`);
     await new Promise<void>((resolve) => {
       const checkDimensions = () => {
         if (containerRef.value && containerRef.value.clientWidth > 0 && containerRef.value.clientHeight > 0) {
@@ -103,7 +96,6 @@ const initializePlugin = async () => {
     // Check if we have a cached instance
     const cachedPlugin = getCachedPlugin(props.pluginId, props.config);
     if (cachedPlugin && cachedPlugin.instance) {
-      console.log(`[PluginRenderer] Using cached plugin instance: ${props.pluginId}`);
       pluginInstance = cachedPlugin.instance;
       
       // Update the container reference
@@ -128,14 +120,8 @@ const initializePlugin = async () => {
       return;
     }
 
-    console.log(`[PluginRenderer] Creating fresh plugin instance: ${props.pluginId}`);
-
     // Get plugin configuration from dynamic registry
-    console.log(`🔍 [PluginRenderer] Getting plugin config for: ${props.pluginId}`);
     const pluginConfig = dynamicPluginRegistry.getPlugin(props.pluginId);
-    console.log(`📋 [PluginRenderer] Plugin config:`, pluginConfig);
-    console.log(`📋 [PluginRenderer] Props config:`, props.config);
-    console.log(`📋 [PluginRenderer] Data source config:`, dataSourceConfig.value);
     
     if (!pluginConfig) {
       console.error(`❌ [PluginRenderer] Plugin not found in registry: ${props.pluginId}`);
@@ -143,9 +129,7 @@ const initializePlugin = async () => {
     }
 
     // Load plugin class using the plugin loader
-    console.log(`🔍 [PluginRenderer] Loading plugin class for: ${props.pluginId}`);
     const PluginClass = await pluginLoader.loadPlugin(props.pluginId);
-    console.log(`📦 [PluginRenderer] Plugin class result:`, typeof PluginClass, PluginClass);
     
     if (!PluginClass) {
       console.error(`❌ [PluginRenderer] Failed to load plugin class: ${props.pluginId}`);
@@ -154,9 +138,6 @@ const initializePlugin = async () => {
 
     // Create plugin instance
     pluginInstance = new PluginClass();
-    console.log(`[PluginRenderer] Created fresh instance of ${props.pluginId}`);
-
-    console.log(`[PluginRenderer] Initializing plugin context for: ${props.pluginId}`);
     await pluginInstance.initialize(props.config);
 
     // Cache the plugin instance
@@ -164,7 +145,6 @@ const initializePlugin = async () => {
 
     // Render the plugin
     if (pluginInstance.render && containerRef.value) {
-      console.log(`[PluginRenderer] Rendering plugin: ${props.pluginId}`);
       
       // Validate container is a proper DOM element
       if (!(containerRef.value instanceof HTMLElement)) {
@@ -172,7 +152,6 @@ const initializePlugin = async () => {
       }
       
       await pluginInstance.render(containerRef.value, pluginData.value, props.config);
-      console.log(`[PluginRenderer] Plugin rendered successfully: ${props.pluginId}`);
     } else {
       console.warn(`[PluginRenderer] Plugin ${props.pluginId} has no render method`);
     }
@@ -210,7 +189,6 @@ watch(() => pluginData.value, async (newData) => {
 // Watch for container size changes with immediate execution
 watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && pluginInstance && pluginInstance.resize) {
-    console.log(`[PluginRenderer] Container width changed: ${oldWidth} -> ${newWidth}`);
     // Force immediate resize
     setTimeout(() => pluginInstance.resize(), 0);
   }
@@ -218,7 +196,6 @@ watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {
 
 watch(() => containerRef.value?.offsetHeight, (newHeight, oldHeight) => {
   if (newHeight !== oldHeight && pluginInstance && pluginInstance.resize) {
-    console.log(`[PluginRenderer] Container height changed: ${oldHeight} -> ${newHeight}`);
     // Force immediate resize
     setTimeout(() => pluginInstance.resize(), 0);
   }
@@ -226,16 +203,13 @@ watch(() => containerRef.value?.offsetHeight, (newHeight, oldHeight) => {
 
 // Handle window resize with immediate execution
 const handleResize = () => {
-  console.log(`[PluginRenderer] Window resize event for ${props.pluginId}`);
   if (pluginInstance && pluginInstance.resize) {
     // Force immediate resize without debouncing for window resize
-    console.log(`[PluginRenderer] Executing immediate resize for ${props.pluginId}`);
     pluginInstance.resize();
     
     // Also force a second resize after a short delay to ensure it takes effect
     setTimeout(() => {
       if (pluginInstance && pluginInstance.resize) {
-        console.log(`[PluginRenderer] Executing delayed resize for ${props.pluginId}`);
         pluginInstance.resize();
       }
     }, 50);
@@ -248,24 +222,18 @@ let mutationObserver: MutationObserver | null = null;
 
 // Listen for resize events from GridLayout
 const handleGridResize = (data: any) => {
-  console.log(`[PluginRenderer] Received grid resize event for ${props.pluginId}`, data);
   if (pluginInstance && pluginInstance.resize) {
     pluginInstance.resize();
   }
 };
 
 onMounted(async () => {
-  console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
-
   // Initialize data source if configured
-  console.log(`[PluginRenderer] Checking data source config for ${props.pluginId}:`, dataSourceConfig.value);
   if (dataSourceConfig.value) {
-    console.log(`[PluginRenderer] ✅ Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
     
     try {
       // Set up data update callback
       dataUpdateCallback = (newData: UnifiedDataSet) => {
-        console.log(`[PluginRenderer] Data source update received for ${props.pluginId}:`, newData);
         dataSourceData.value = newData;
         dataSourceLoading.value = false;
         dataSourceError.value = null;
@@ -276,12 +244,10 @@ onMounted(async () => {
       
       // Fetch initial data
       dataSourceLoading.value = true;
-      console.log(`[PluginRenderer] Fetching initial data for ${props.pluginId}`);
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
       
       dataSourceData.value = unifiedData;
       dataSourceLoading.value = false;
-      console.log(`[PluginRenderer] Initial unified data fetched for ${props.pluginId}:`, unifiedData);
       
     } catch (err) {
       console.error(`[PluginRenderer] Failed to initialize data source:`, err);
@@ -289,7 +255,6 @@ onMounted(async () => {
       dataSourceLoading.value = false;
     }
   } else {
-    console.log(`[PluginRenderer] ❌ No data source config for ${props.pluginId}`);
   }
 
   // Listen for grid resize events
@@ -313,17 +278,14 @@ onMounted(async () => {
   // Add ResizeObserver for container size changes
   if (containerRef.value && typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver((entries) => {
-      console.log(`[PluginRenderer] ResizeObserver triggered for ${props.pluginId}`, entries);
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
-        console.log(`[PluginRenderer] Container size changed: ${width}x${height}`);
         
         // Debounce resize calls to improve performance
         if (resizeTimeout) {
           clearTimeout(resizeTimeout);
         }
         resizeTimeout = window.setTimeout(() => {
-          console.log(`[PluginRenderer] Calling resize for ${props.pluginId}`);
           if (pluginInstance && pluginInstance.resize) {
             pluginInstance.resize();
           }
@@ -336,7 +298,6 @@ onMounted(async () => {
   // Add MutationObserver to detect style changes
   if (containerRef.value && typeof MutationObserver !== 'undefined') {
     mutationObserver = new MutationObserver((mutations) => {
-      console.log(`[PluginRenderer] MutationObserver triggered for ${props.pluginId}`, mutations);
       // Check if any mutation affects the size
       const hasSizeChange = mutations.some(mutation => 
         mutation.type === 'attributes' && 
@@ -344,7 +305,6 @@ onMounted(async () => {
       );
       
       if (hasSizeChange) {
-        console.log(`[PluginRenderer] Style change detected, triggering resize for ${props.pluginId}`);
         // Debounce the resize call
         if (resizeTimeout) {
           clearTimeout(resizeTimeout);
@@ -367,7 +327,6 @@ onMounted(async () => {
 let resizeTimeout: number | null = null;
 
 onUnmounted(() => {
-  console.log(`[PluginRenderer] Unmounting plugin: ${props.pluginId}`);
 
   // Remove grid resize event listener
   eventBus.off(`plugin:${props.pluginId}:resize`, handleGridResize);
@@ -403,8 +362,8 @@ onUnmounted(() => {
   // Cleanup data source
   if (dataSourceConfig.value && dataUpdateCallback) {
     try {
-      // Use Promise.resolve to handle async cleanup without await
-      Promise.resolve(dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback))
+      // Handle async cleanup without await in onUnmounted
+      dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback)
         .then(() => dataSourceManager.cleanup(dataSourceConfig.value))
         .catch(err => console.error(`[PluginRenderer] Error cleaning up data source:`, err));
     } catch (err) {

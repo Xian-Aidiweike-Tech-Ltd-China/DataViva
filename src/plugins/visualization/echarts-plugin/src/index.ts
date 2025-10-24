@@ -155,7 +155,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         this.chart.resize();
       }
 
-      console.log('ECharts chart updated');
     } catch (error) {
       console.error('Failed to update ECharts chart:', error);
       throw error;

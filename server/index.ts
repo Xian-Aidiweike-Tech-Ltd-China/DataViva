@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { ApiGateway } from '../src/core/api-gateway/ApiGateway';
 import tableRouter from './api/table.ts';
+import mockDataRouter from './api/mock-data.ts';
 import type { Request, Response, NextFunction } from 'express';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -51,6 +52,9 @@ const app = apiGateway.getApp();
 
 // Add table router directly to the app
 app.use('/api/table', tableRouter);
+
+// Add mock data router for dashboard endpoints
+app.use('/api', mockDataRouter);
 
 // In production, serve static files from dist
 if (process.env.NODE_ENV === 'production') {

@@ -41,19 +41,16 @@ export class DataSourceManager {
    */
   registerTypeMapping(type: string, pluginId: string): void {
     this.typeMappings[type] = pluginId;
-    console.log(`[DataSourceManager] Registered type mapping: ${type} -> ${pluginId}`);
   }
 
   /**
    * Get data source instance for a given configuration
    */
   async getDataSourceInstance(config: DataSourceConfig): Promise<IDataSourcePlugin> {
-    console.log(`[DataSourceManager] getDataSourceInstance called with config:`, config);
     const instanceKey = `${config.type}-${config.id}`;
     
     // Return cached instance if available
     if (this.dataSourceInstances.has(instanceKey)) {
-      console.log(`[DataSourceManager] Returning cached instance: ${instanceKey}`);
       return this.dataSourceInstances.get(instanceKey)!;
     }
 
@@ -62,8 +59,6 @@ export class DataSourceManager {
     if (!pluginId) {
       throw new Error(`No plugin registered for data source type: ${config.type}`);
     }
-
-    console.log(`[DataSourceManager] Loading data source plugin: ${pluginId} for type: ${config.type}`);
 
     try {
       // Load the plugin class
@@ -80,8 +75,6 @@ export class DataSourceManager {
       
       // Cache the instance
       this.dataSourceInstances.set(instanceKey, pluginInstance);
-      
-      console.log(`[DataSourceManager] Data source instance created and cached: ${instanceKey}`);
       
       return pluginInstance;
     } catch (error) {
@@ -109,12 +102,14 @@ export class DataSourceManager {
         enabled: true,
         interval: config.refreshInterval
       };
+      pluginConfig.pollingInterval = config.refreshInterval; // Also set the direct property the plugin expects
     } else {
       // Enable polling with default interval if no refreshInterval specified
       pluginConfig.polling = {
         enabled: true,
         interval: 30000 // 30 seconds default
       };
+      pluginConfig.pollingInterval = 30000; // Also set the direct property the plugin expects
     }
     
     if (config.authentication) {
@@ -122,10 +117,14 @@ export class DataSourceManager {
     }
     
     if (config.cache) {
-      pluginConfig.cacheTTL = config.cache.maxAge || 300000;
+      pluginConfig.cache = config.cache;
+      if (config.cache.enabled !== false) {
+        pluginConfig.cacheTTL = config.cache.maxAge || 300000;
+      } else {
+        pluginConfig.cacheTTL = 0; // Disable caching
+      }
     }
     
-    console.log(`[DataSourceManager] Converted plugin config for ${config.id}:`, pluginConfig);
     
     return pluginConfig;
   }
@@ -188,7 +187,6 @@ export class DataSourceManager {
    * Set up data update callback for a data source
    */
   async setupDataUpdateCallback(config: DataSourceConfig, callback: (data: UnifiedDataSet) => void): Promise<void> {
-    console.log(`[DataSourceManager] setupDataUpdateCallback called with config:`, config);
     const instance = await this.getDataSourceInstance(config);
     
     // Set up callback that transforms data to unified format
@@ -243,7 +241,6 @@ export class DataSourceManager {
       try {
         await instance.terminate();
         this.dataSourceInstances.delete(instanceKey);
-        console.log(`[DataSourceManager] Cleaned up data source instance: ${instanceKey}`);
       } catch (error) {
         console.error(`[DataSourceManager] Error cleaning up data source instance ${instanceKey}:`, error);
       }

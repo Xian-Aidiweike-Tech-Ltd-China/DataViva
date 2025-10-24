@@ -52,6 +52,7 @@ export interface ChildPluginConfig {
   id: string;
   pluginId: string;
   config?: any;
+  dataSource?: any; // Add dataSource property
   position?: PanelPosition;
   // Simplified grid positioning similar to page layout
   gridColumn?: { start: number; end: number };
@@ -304,9 +305,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Initialize the plugin
   async initialize(_context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
-    console.log(`[${this.metadata.id}] PanelPlugin initialized`);
   }
 
   // Render the panel
@@ -362,7 +361,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       panelDiv.appendChild(contentDiv);
       container.appendChild(panelDiv);
 
-    console.log(`[${this.metadata.id}] Panel rendered with config:`, this.getConfig());
   }
 
   // Update the panel
@@ -372,7 +370,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       if (data) {
         this.setData(data);
       }
-      console.log(`[${this.metadata.id}] Panel updated with data:`, data);
       
       // Update child plugins
       for (const child of this.childPlugins) {
@@ -389,12 +386,10 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
   // Resize the panel
   resize(): void {
     this.handleResize({ width: this.container?.clientWidth || 0, height: this.container?.clientHeight || 0, x: this.container?.offsetLeft || 0, y: this.container?.offsetTop || 0 });
-    console.log(`[${this.metadata.id}] Panel resized`);
   }
 
   // Set theme
   setTheme(theme: string | object): void {
-    console.log(`[${this.metadata.id}] Theme set:`, theme);
     // Apply theme to panel and child plugins
     for (const child of this.childPlugins) {
       if (child.plugin.setTheme) {
@@ -405,7 +400,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Destroy the panel
   async destroy(): Promise<void> {
-    console.log(`[${this.metadata.id}] Destroying panel`);
     
     // Destroy child plugins
     for (const child of this.childPlugins) {
@@ -420,7 +414,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       this.container.innerHTML = '';
     }
     
-    console.log(`[${this.metadata.id}] Panel destroyed`);
   }
 
   // Render child plugins
@@ -491,19 +484,18 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         // If child has a data source, fetch data and set it up
         let childData = null;
         if (childConfig.dataSource) {
-          console.log(`[${this.metadata.id}] Child plugin ${childConfig.id} has dataSource:`, childConfig.dataSource);
           try {
             const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
-            console.log(`[${this.metadata.id}] Fetching data for child plugin ${childConfig.id}`);
             const unifiedData = await dataSourceManager.fetchData(childConfig.dataSource);
-            console.log(`[${this.metadata.id}] Data fetched for child plugin ${childConfig.id}:`, unifiedData);
-            childData = unifiedData;
+            
+            // Extract and transform data from UnifiedDataSet to plugin-specific format
+            childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
             
             // Set up polling for data updates
             await dataSourceManager.setupDataUpdateCallback(childConfig.dataSource, async (newData) => {
-              console.log(`[${this.metadata.id}] Data update for child plugin ${childConfig.id}:`, newData);
+              const extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
               if (childPlugin.update) {
-                await childPlugin.update(newData, childConfig.config);
+                await childPlugin.update(extractedData, childConfig.config);
               }
             });
           } catch (error) {
@@ -512,7 +504,11 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         }
         
         // Render with config and data
-        await childPlugin.render(childContainer, childData, childConfig.config);
+        const finalConfig = {
+          ...childConfig.config,
+          ...(childData || {})
+        };
+        await childPlugin.render(childContainer, childData, finalConfig);
 
         // Store child plugin instance
         this.childPlugins.push({
@@ -522,7 +518,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         });
 
         container.appendChild(childContainer);
-        console.log(`[${this.metadata.id}] Child plugin ${childConfig.id} (${childConfig.pluginId}) rendered`);
       } catch (error) {
         console.error(`[${this.metadata.id}] Failed to render child plugin ${childConfig.id}:`, error);
         
@@ -545,6 +540,80 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         container.appendChild(errorDiv);
       }
     }
+  }
+
+  // Extract data from UnifiedDataSet to plugin-specific format
+  private extractDataFromUnifiedDataSet(unifiedData: any, childConfig: ChildPluginConfig): any {
+    if (!unifiedData || !unifiedData.data) {
+      console.warn(`[${this.metadata.id}] No data in UnifiedDataSet for child ${childConfig.id}`);
+      return null;
+    }
+
+
+    // For table plugins, extract data array and create columns
+    if (childConfig.pluginId === 'table') {
+      // Get the original data from the first data point's value
+      const originalData = unifiedData.data[0]?.value || {};
+
+      // Convert object data to array format for table
+      const dataArray: any[] = [];
+      const keys = Object.keys(originalData);
+      
+      if (keys.length > 0) {
+        // Find the array with the most elements to determine row count
+        const arrayKeys = keys.filter(key => Array.isArray(originalData[key]));
+        if (arrayKeys.length > 0) {
+          const maxLength = Math.max(...arrayKeys.map(key => originalData[key].length));
+          
+          for (let i = 0; i < maxLength; i++) {
+            const row: any = {};
+            keys.forEach(key => {
+              if (Array.isArray(originalData[key])) {
+                row[key] = originalData[key][i] || '';
+              } else {
+                row[key] = originalData[key];
+              }
+            });
+            dataArray.push(row);
+          }
+        } else {
+          // Single row with all values
+          dataArray.push(originalData);
+        }
+      }
+
+      // Create columns from the keys
+      const columns = keys.map(key => ({
+        key: key,
+        title: key,
+        type: Array.isArray(originalData[key]) ? 'array' : 'string'
+      }));
+
+
+      return {
+        data: dataArray,
+        columns: columns
+      };
+    }
+
+    // For echarts plugins, extract data for chart visualization
+    if (childConfig.pluginId === 'echarts') {
+      // Get the original data from the first data point's value
+      const originalData = unifiedData.data[0]?.value || {};
+
+      // For echarts, we need to structure the data based on the chart type
+      // This is a simplified approach - in a real implementation, you'd want more sophisticated mapping
+      const chartData = {
+        ...originalData,
+        // Add any additional processing needed for echarts
+      };
+
+
+      return chartData;
+    }
+
+    // For other plugins, return the raw data
+    return unifiedData.data;
   }
 
   // Generate CSS from style object
