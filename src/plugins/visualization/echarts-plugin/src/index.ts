@@ -94,6 +94,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       // Calculate optimal dimensions
       const dimensions = calculateOptimalDimensions(container);
       
+      console.log(`[EChartsPlugin] Initializing chart with dimensions: ${dimensions.width}x${dimensions.height}`);
       this.chart = this.echarts.init(
           container,
         mergedConfig?.theme || this.config.theme,
@@ -103,6 +104,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           height: dimensions.height
         }
       );
+      console.log(`[EChartsPlugin] Chart instance created:`, this.chart);
 
       let chartOptions: any;
       if (config?.options) {
@@ -111,7 +113,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         chartOptions = convertConfigToOptions(config || {});
       }
 
+      console.log(`[EChartsPlugin] Chart options:`, chartOptions);
       this.chart.setOption(chartOptions);
+      console.log(`[EChartsPlugin] Chart initialized with options`);
       this.setupEventHandlers(config?.events || mergedConfig?.events);
       
       // Set up resize handler if responsive
@@ -130,6 +134,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
+    console.log(`[EChartsPlugin] Update called with data:`, data);
+    console.log(`[EChartsPlugin] Update called with config:`, config);
+    
     this.setConfig({ ...this.getConfig(), ...config });
     
     if (data) {
@@ -147,8 +154,23 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         this.chart.setOption(chartOptions);
       }
 
-      if (config?.data) {
-        updateChartData(this.chart, config.data);
+      // Use data parameter if provided, otherwise fall back to config.data
+      const chartData = data || config?.data;
+      if (chartData) {
+        console.log(`[EChartsPlugin] Updating chart with data:`, chartData);
+        
+        // Extract data from unified format if needed
+        let extractedData = chartData;
+        if (chartData.data && Array.isArray(chartData.data) && chartData.data.length > 0) {
+          // This is unified data format, extract the actual data
+          extractedData = chartData.data[0].value;
+          console.log(`[EChartsPlugin] Extracted data from unified format:`, extractedData);
+        }
+        
+        const currentConfig = this.getConfig();
+        updateChartData(this.chart, extractedData, currentConfig);
+      } else {
+        console.log(`[EChartsPlugin] No data provided for chart update`);
       }
 
       if (config?.resize !== false) {

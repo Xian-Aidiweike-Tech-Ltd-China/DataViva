@@ -49,7 +49,6 @@ const dataSourceConfig = computed((): DataSourceConfig | null => {
 let dataSourceData = ref<UnifiedDataSet | null>(null);
 let dataSourceLoading = ref(false);
 let dataSourceError = ref<string | null>(null);
-let dataUpdateCallback: ((data: UnifiedDataSet) => void) | null = null;
 
 // Combined data for the plugin
 const pluginData = computed(() => {
@@ -177,8 +176,10 @@ watch(() => props.config, async (newConfig) => {
 
 // Watch for data changes
 watch(() => pluginData.value, async (newData) => {
+  console.log(`[PluginRenderer] Data changed for ${props.pluginId}:`, newData);
   if (pluginInstance && pluginInstance.update) {
     try {
+      console.log(`[PluginRenderer] Calling update on ${props.pluginId} with data:`, newData);
       await pluginInstance.update(newData, props.config);
     } catch (err) {
       console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
@@ -232,15 +233,38 @@ onMounted(async () => {
   if (dataSourceConfig.value) {
     
     try {
-      // Set up data update callback
-      dataUpdateCallback = (newData: UnifiedDataSet) => {
-        dataSourceData.value = newData;
-        dataSourceLoading.value = false;
-        dataSourceError.value = null;
+      // Set up event listener for data updates
+      const handleDataUpdate = (event: any) => {
+        console.log(`[PluginRenderer] Received data update event for ${event.pluginId}, looking for ${dataSourceConfig.value?.id}`);
+        if (event.pluginId === dataSourceConfig.value?.id) {
+          console.log(`[PluginRenderer] Data update matched! Updating data for ${props.pluginId}`);
+          dataSourceData.value = event.data;
+          dataSourceLoading.value = false;
+          dataSourceError.value = null;
+        }
       };
       
-      // Set up data update callback with the data source manager
-      await dataSourceManager.setupDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback);
+      // Listen for data updates via event system
+      eventBus.onTyped('data:updated', handleDataUpdate);
+      
+      // Global event listener for debugging (temporary)
+      const globalHandler = (event: any) => {
+        console.log(`[Global] Data update event received:`, {
+          pluginId: event.pluginId,
+          source: event.source,
+          correlationId: event.correlationId,
+          dataKeys: event.data ? Object.keys(event.data) : 'no data'
+        });
+      };
+      eventBus.onTyped('data:updated', globalHandler);
+      
+      // Store global handler for cleanup
+      (window as any).__globalDataHandlers = (window as any).__globalDataHandlers || new Set();
+      (window as any).__globalDataHandlers.add(globalHandler);
+      
+      // Store the handler for cleanup
+      (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
+      (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
       // Fetch initial data
       dataSourceLoading.value = true;
@@ -327,6 +351,23 @@ onMounted(async () => {
 let resizeTimeout: number | null = null;
 
 onUnmounted(() => {
+
+  // Remove data update event listener
+  const handlers = (window as any).__pluginDataHandlers;
+  if (handlers && handlers.has(props.pluginId)) {
+    const handleDataUpdate = handlers.get(props.pluginId);
+    eventBus.offTyped('data:updated', handleDataUpdate);
+    handlers.delete(props.pluginId);
+  }
+  
+  // Remove global handlers
+  const globalHandlers = (window as any).__globalDataHandlers;
+  if (globalHandlers) {
+    globalHandlers.forEach((handler: any) => {
+      eventBus.offTyped('data:updated', handler);
+    });
+    globalHandlers.clear();
+  }
 
   // Remove grid resize event listener
   eventBus.off(`plugin:${props.pluginId}:resize`, handleGridResize);

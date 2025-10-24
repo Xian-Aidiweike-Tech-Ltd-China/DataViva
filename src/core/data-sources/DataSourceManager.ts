@@ -12,6 +12,11 @@ import type { DataSourceConfig } from '@/types/dashboard';
 import type { IDataSourcePlugin } from '@/core/plugin-system/interfaces';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
+// Generate correlation ID for tracking data flow
+const generateCorrelationId = (): string => {
+  return `ds-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+};
+
 export interface DataSourceTypeMapping {
   [type: string]: string; // type -> pluginId mapping
 }
@@ -151,12 +156,15 @@ export class DataSourceManager {
     }
     
     // Emit typed event for data update
+    const correlationId = generateCorrelationId();
+    console.log(`[DataSourceManager] Emitting data:updated event for ${config.id} with correlation ID: ${correlationId}`);
     eventBus.emitTyped({
       type: 'data:updated',
       timestamp: Date.now(),
       source: 'data-source-manager',
       pluginId: config.id,
-      data: unifiedData
+      data: unifiedData,
+      correlationId: correlationId
     });
     
     return unifiedData;
@@ -209,12 +217,15 @@ export class DataSourceManager {
         callback(unifiedData);
         
         // Emit typed event for data update
+        const correlationId = generateCorrelationId();
+        console.log(`[DataSourceManager] Emitting data:updated event for ${config.id} (callback) with correlation ID: ${correlationId}`);
         eventBus.emitTyped({
           type: 'data:updated',
           timestamp: Date.now(),
           source: 'data-source-manager',
           pluginId: config.id,
-          data: unifiedData
+          data: unifiedData,
+          correlationId: correlationId
         });
       } catch (error) {
         console.error(`[DataSourceManager] Error transforming data for ${config.id}:`, error);

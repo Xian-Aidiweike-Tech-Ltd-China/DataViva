@@ -148,9 +148,13 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   async update(data: any, config?: any): Promise<void> {
+    console.log(`[TablePlugin] Update called with data:`, data);
+    console.log(`[TablePlugin] Update called with config:`, config);
+    
     this.setConfig({ ...this.getConfig(), ...config });
     
     if (data) {
+      console.log(`[TablePlugin] Setting data:`, data);
       this.setData(data);
     }
 
@@ -267,8 +271,23 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   // Private methods
   private processData(): void {
     console.log(`🔍 [TablePlugin] processData called`);
-    let data = this.config.data;
-    console.log(`📋 [TablePlugin] Input data from config:`, data);
+    let data = this.getData() || this.config.data;
+    console.log(`📋 [TablePlugin] Input data from getData():`, this.getData());
+    console.log(`📋 [TablePlugin] Input data from config:`, this.config.data);
+    console.log(`📋 [TablePlugin] Using data:`, data);
+    
+    // Extract data from unified format if needed
+    if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
+      // This is unified data format, extract the actual data
+      data = data.data[0].value as any[];
+      console.log(`[TablePlugin] Extracted data from unified format:`, data);
+    }
+    
+    // Ensure data is an array
+    if (!Array.isArray(data)) {
+      console.warn(`[TablePlugin] Data is not an array, converting:`, data);
+      data = [];
+    }
     
     // Generate row keys
     console.log(`🔍 [TablePlugin] Generating row keys...`);

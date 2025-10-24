@@ -330,6 +330,11 @@
                 "config": {
                   "title": "",
                   "chartType": "bar",
+                  "dataFormat": {
+                    "type": "unified",
+                    "xField": "dates",
+                    "yField": "waterConsumption"
+                  },
                   "xAxis": {
                     "type": "category",
                     "dataField": "dates",
@@ -434,6 +439,11 @@
                 "config": {
                   "title": "",
                   "chartType": "pie",
+                  "dataFormat": {
+                    "type": "unified",
+                    "nameField": "status",
+                    "valueField": "count"
+                  },
                   "series": [
                     {
                       "name": "设备状态",

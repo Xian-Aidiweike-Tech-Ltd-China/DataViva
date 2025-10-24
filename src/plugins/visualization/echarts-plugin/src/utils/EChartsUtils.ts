@@ -6,6 +6,8 @@
  */
 
 import type * as echarts from 'echarts';
+import { DataAdapterRegistry } from '@/core/data-adapters';
+import type { UnifiedDataSet } from '@/types/data-protocol';
 
 /**
  * Convert simplified config structure to ECharts options format
@@ -90,8 +92,17 @@ export function setupEventHandlers(
 /**
  * Update chart data
  */
-export function updateChartData(chart: echarts.ECharts | null, data: any): void {
+export function updateChartData(chart: echarts.ECharts | null, data: any, config?: any): void {
   if (!chart) return;
+  
+  console.log(`[EChartsUtils] updateChartData called with:`, data);
+  
+  // Check if data is in UnifiedDataSet format
+  if (isUnifiedDataSet(data)) {
+    console.log(`[EChartsUtils] Detected UnifiedDataSet format, using data adapter`);
+    updateChartWithUnifiedData(chart, data, config);
+    return;
+  }
   
   if (data.series && Array.isArray(data.series)) {
     // Update series data
@@ -114,18 +125,122 @@ export function updateChartData(chart: echarts.ECharts | null, data: any): void 
         });
       }
     });
-  }
-  
-  if (data.dataset) {
+  } else if (data.dataset) {
     // Update dataset
     chart.setOption({
       dataset: data.dataset
     });
-  }
-  
-  if (data.option) {
+  } else if (data.option) {
     // Update entire option
     chart.setOption(data.option, data.notMerge, data.lazyUpdate);
+  } else {
+    // Handle legacy data formats (backward compatibility)
+    console.log(`[EChartsUtils] Converting legacy data format to ECharts format:`, data);
+    updateChartWithLegacyData(chart, data);
+  }
+}
+
+/**
+ * Check if data is in UnifiedDataSet format
+ */
+function isUnifiedDataSet(data: any): data is UnifiedDataSet {
+  return data && 
+         typeof data === 'object' && 
+         Array.isArray(data.data) && 
+         data.schema && 
+         data.metadata &&
+         typeof data.id === 'string';
+}
+
+/**
+ * Update chart with UnifiedDataSet format using data adapter
+ */
+function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: UnifiedDataSet, config?: any): void {
+  if (!chart) return;
+  
+  try {
+    // Get chart type from config or existing options or default to 'bar'
+    const chartType = config?.chartType || chart.getOption().series?.[0]?.type || 'bar';
+    
+    console.log(`[EChartsUtils] Using chart type: ${chartType} for UnifiedDataSet`);
+    
+    // Use data adapter to convert UnifiedDataSet to ECharts format
+    const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+    
+    if (adapter) {
+      // Pass data format hints from config to adapter
+      const adapterOptions = config?.dataFormat ? {
+        xField: config.dataFormat.xField,
+        yField: config.dataFormat.yField,
+        nameField: config.dataFormat.nameField,
+        valueField: config.dataFormat.valueField,
+        ...config.dataFormat
+      } : undefined;
+      
+      const chartOptions = adapter.adapt(unifiedData, chartType, adapterOptions);
+      console.log(`[EChartsUtils] Data adapter generated options:`, chartOptions);
+      chart.setOption(chartOptions);
+      console.log(`[EChartsUtils] Chart updated with UnifiedDataSet data`);
+    } else {
+      console.warn(`[EChartsUtils] No adapter found for chart type: ${chartType}, falling back to legacy conversion`);
+      updateChartWithLegacyData(chart, unifiedData);
+    }
+  } catch (error) {
+    console.error(`[EChartsUtils] Error updating chart with UnifiedDataSet:`, error);
+    // Fallback to legacy conversion
+    updateChartWithLegacyData(chart, unifiedData);
+  }
+}
+
+/**
+ * Update chart with legacy data format (backward compatibility)
+ */
+function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): void {
+  if (!chart) return;
+  
+  // Check if data has x-axis and y-axis arrays (common format)
+  const keys = Object.keys(data);
+  if (keys.length >= 2) {
+    // Find potential x-axis data (usually strings or categories)
+    const xAxisKey = keys.find(key => 
+      Array.isArray(data[key]) && 
+      data[key].length > 0 && 
+      (typeof data[key][0] === 'string' || typeof data[key][0] === 'number')
+    );
+    
+    // Find potential y-axis data (usually numbers)
+    const yAxisKey = keys.find(key => 
+      Array.isArray(data[key]) && 
+      data[key].length > 0 && 
+      typeof data[key][0] === 'number' &&
+      key !== xAxisKey
+    );
+    
+    if (xAxisKey && yAxisKey) {
+      console.log(`[EChartsUtils] Found x-axis: ${xAxisKey}, y-axis: ${yAxisKey}`);
+      
+      const chartOptions = {
+        xAxis: {
+          type: 'category',
+          data: data[xAxisKey]
+        },
+        yAxis: {
+          type: 'value'
+        },
+        series: [{
+          type: 'bar',
+          data: data[yAxisKey]
+        }]
+      };
+      
+      console.log(`[EChartsUtils] Setting chart options:`, chartOptions);
+      chart.setOption(chartOptions);
+      console.log(`[EChartsUtils] Updated chart with legacy data`);
+    } else {
+      console.warn(`[EChartsUtils] Could not identify x-axis and y-axis data from:`, keys);
+    }
+  } else {
+    console.warn(`[EChartsUtils] Unknown data format:`, data);
   }
 }
 
@@ -212,6 +327,8 @@ export function calculateOptimalDimensions(container: HTMLElement): { width: num
   
   const width = Math.max(containerWidth || 400, 200);
   const height = Math.max(containerHeight || 300, 200);
+  
+  console.log(`[EChartsUtils] Container dimensions: ${containerWidth}x${containerHeight}, calculated: ${width}x${height}`);
   
   return { width, height };
 }

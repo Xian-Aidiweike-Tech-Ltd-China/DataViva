@@ -342,7 +342,7 @@ export default class HttpApiPlugin extends BasePlugin {
     
     const interval = setInterval(async () => {
       try {
-        // console.log(`[${this.metadata.id}] Polling ${endpointUrl}...`);
+        console.log(`[${this.metadata.id}] Polling ${endpointUrl}...`);
         const response = await this.fetchData({ endpoint: endpointKey });
         if (response.data && !response.errors) {
           this.notifySubscribers(response.data);
