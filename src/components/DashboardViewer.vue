@@ -650,8 +650,7 @@ const handleGlobalEvent = (event: Event) => {
   // If the event is not on a panel or interactive element, forward it to background
   if (!isPanelElement && !isInteractiveElement) {
     const eventType = event.type;
-    console.log(`Forwarding global ${eventType} event to background:`, event);
-    eventBus.emit(`background:${eventType}`, event);
+     eventBus.emit(`background:${eventType}`, event);
   }
 };
 
