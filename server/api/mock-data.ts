@@ -80,14 +80,12 @@ const generateMaintenanceData = () => ({
   daysRemaining: Array.from({ length: 5 }, () => Math.floor(Math.random() * 30) + 1)
 });
 
-const generatePerformanceData = () => ({
-  data: [
-    { name: '生产效率', value: Math.floor(Math.random() * 20) + 80 },
-    { name: '质量指标', value: Math.floor(Math.random() * 15) + 85 },
-    { name: '安全评分', value: Math.floor(Math.random() * 10) + 90 },
-    { name: '能耗效率', value: Math.floor(Math.random() * 25) + 75 }
-  ]
-});
+const generatePerformanceData = () => [
+  { name: '生产效率', value: Math.floor(Math.random() * 20) + 80 },
+  { name: '质量指标', value: Math.floor(Math.random() * 15) + 85 },
+  { name: '安全评分', value: Math.floor(Math.random() * 10) + 90 },
+  { name: '能耗效率', value: Math.floor(Math.random() * 25) + 75 }
+];
 
 // API endpoints
 router.get('/energy-consumption', (req: Request, res: Response) => {

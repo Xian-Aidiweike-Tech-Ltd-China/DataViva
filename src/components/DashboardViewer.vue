@@ -213,7 +213,7 @@ const getPageBackgroundStyle = (page: any) => {
 };
 
 // Page grid style computation - uses global grid configuration
-const getPageGridStyle = (page: any) => {
+const getPageGridStyle = (_page: any) => {
   // Use global grid configuration from dashboard, not page-specific
   const gridConfig = (dashboard.value as any)?.layout?.grid || {};
   
@@ -614,7 +614,7 @@ const getPluginStyle = (plugin: any) => {
 };
 
 // Plugin event handler
-const handlePluginEvent = (event: any) => {
+const handlePluginEvent = (_event: any) => {
   // Handle plugin events as needed
 };
 
@@ -730,7 +730,7 @@ onMounted(() => {
 const handleGlobalWindowResize = () => {
   // Find all chart containers and force them to resize
   const chartContainers = document.querySelectorAll('.plugin-renderer');
-  chartContainers.forEach((container, index) => {
+  chartContainers.forEach((container, _index) => {
     const pluginRenderer = container as HTMLElement;
     
     // Trigger a custom resize event on each container

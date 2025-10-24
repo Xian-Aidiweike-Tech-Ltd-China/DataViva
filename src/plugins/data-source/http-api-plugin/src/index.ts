@@ -331,7 +331,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   // Start polling for a specific endpoint
-  private startEndpointPolling(endpointKey: string, endpointUrl: string): void {
+  private startEndpointPolling(endpointKey: string, _endpointUrl: string): void {
     if (this.pollingIntervals.has(endpointKey)) {
       this.stopEndpointPolling(endpointKey);
     }

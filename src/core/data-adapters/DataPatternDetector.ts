@@ -149,6 +149,29 @@ export class DataPatternDetector {
           }
         };
       }
+
+      // Object array (funnel, pie charts, tables)
+      if (this.isObjectArray(value)) {
+        const nameField = keys.find(key => 
+          typeof value[key] === 'string' && 
+          (key.toLowerCase().includes('name') || key.toLowerCase().includes('label'))
+        );
+        const valueField = keys.find(key => 
+          typeof value[key] === 'number' && 
+          (key.toLowerCase().includes('value') || key.toLowerCase().includes('count'))
+        );
+
+        return {
+          pattern: DataPattern.OBJECT_ARRAY,
+          confidence: 0.9,
+          metadata: {
+            arrayLength: value.length,
+            objectKeys: keys,
+            nameField: nameField || 'name',
+            valueField: valueField || 'value'
+          }
+        };
+      }
     }
 
     return {
@@ -289,7 +312,8 @@ export class DataPatternDetector {
       },
       [DataPattern.OBJECT_ARRAY]: {
         'table': 'direct_object_array',
-        'list': 'direct_object_array'
+        'list': 'direct_object_array',
+        'funnel': 'direct_object_array'
       },
       [DataPattern.COORDINATE_ARRAY]: {
         'scatter': 'direct_coordinate_array',
@@ -302,5 +326,17 @@ export class DataPatternDetector {
     };
 
     return strategies[pattern]?.[chartType] || 'default_mapping';
+  }
+
+  /**
+   * Check if value is an object array (for funnel, pie charts, tables, etc.)
+   */
+  private static isObjectArray(value: any): boolean {
+    return Array.isArray(value) && 
+           value.length > 0 && 
+           typeof value[0] === 'object' && 
+           value[0] !== null && 
+           !Array.isArray(value[0]) &&
+           Object.keys(value[0]).length > 0;
   }
 }

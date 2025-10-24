@@ -170,6 +170,7 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
     if (adapter) {
       // Pass data format hints from config to adapter
       const adapterOptions = {
+        chartType: chartType,
         ...(config?.dataFormat ? {
           xField: config.dataFormat.xField,
           yField: config.dataFormat.yField,

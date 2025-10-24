@@ -165,6 +165,24 @@ export class ChartMappingStrategies {
   ): MappingResult {
     const data = unifiedData.data[0].value;
     
+    // Handle funnel charts specifically
+    if (options?.chartType === 'funnel') {
+      const { nameField, valueField } = detection.metadata;
+      const funnelData = data.map((item: any) => ({
+        name: item[nameField || 'name'],
+        value: item[valueField || 'value']
+      }));
+      
+      return {
+        series: [{
+          type: 'funnel',
+          data: funnelData,
+          ...options?.series?.[0]
+        }]
+      };
+    }
+    
+    // Default behavior for other chart types
     return {
       data: data,
       metadata: {
