@@ -188,14 +188,22 @@ const initViewer = () => {
           const pitch = props.config?.options?.camera?.pitch || -45;
           const range = props.config?.options?.camera?.range || 1500;
           
-          viewer.value.camera.lookAt(
-            bellTowerPosition, // Target position
-            new Cesium.HeadingPitchRange(
-              Cesium.Math.toRadians(heading),    // Heading from config
-              Cesium.Math.toRadians(pitch),      // Pitch from config
-              range                              // Range from config
-            )
-          );
+          // viewer.value.camera.lookAt(
+          //   bellTowerPosition, // Target position
+          //   new Cesium.HeadingPitchRange(
+          //     Cesium.Math.toRadians(heading),    // Heading from config
+          //     Cesium.Math.toRadians(pitch),      // Pitch from config
+          //     range                              // Range from config
+          //   )
+          // );
+          viewer.value.camera.setView({
+            destination: bellTowerPosition,
+            orientation: {
+              heading: Cesium.Math.toRadians(heading),
+              pitch: Cesium.Math.toRadians(pitch),
+              roll: 0
+            }
+          });
           
           console.log('[CesiumMap] Camera positioned using lookAt');
           console.log('[CesiumMap] Target position:', bellTowerPosition);
@@ -337,14 +345,22 @@ const initViewer = () => {
         const pitch = props.config?.options?.camera?.pitch || -45;
         const range = props.config?.options?.camera?.range || 1500;
         
-        viewer.value.camera.lookAt(
-          bellTowerPosition, // Target position
-          new Cesium.HeadingPitchRange(
-            Cesium.Math.toRadians(heading),    // Heading from config
-            Cesium.Math.toRadians(pitch),      // Pitch from config
-            range                              // Range from config
-          )
-        );
+        // viewer.value.camera.lookAt(
+        //   bellTowerPosition, // Target position
+        //   new Cesium.HeadingPitchRange(
+        //     Cesium.Math.toRadians(heading),    // Heading from config
+        //     Cesium.Math.toRadians(pitch),      // Pitch from config
+        //     range                              // Range from config
+        //   )
+        // );
+        viewer.value.camera.setView({
+          destination: bellTowerPosition,
+          orientation: {
+            heading: Cesium.Math.toRadians(heading),
+            pitch: Cesium.Math.toRadians(pitch),
+            roll: 0
+          }
+        });
         
         console.log('[CesiumMap] Final camera position set using lookAt');
         console.log('[CesiumMap] Final target position:', bellTowerPosition);
@@ -615,15 +631,15 @@ watch(
         });
         
         // Also try flyTo as backup
-        viewer.value.camera.flyTo({
-          destination: destination,
-          orientation: {
-            heading: Cesium.Math.toRadians(heading),
-            pitch: Cesium.Math.toRadians(pitch),
-            roll: Cesium.Math.toRadians(roll),
-          },
-          duration: 0 // Instant
-        });
+        // viewer.value.camera.flyTo({
+        //   destination: destination,
+        //   orientation: {
+        //     heading: Cesium.Math.toRadians(heading),
+        //     pitch: Cesium.Math.toRadians(pitch),
+        //     roll: Cesium.Math.toRadians(roll),
+        //   },
+        //   duration: 0 // Instant
+        // });
         
         console.log('[CesiumMap] Config change camera update completed');
       }
