@@ -46,20 +46,20 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     console.log(`[${this.metadata.id}] Initializing with config:`, config);
     console.log(`[${this.metadata.id}] Default config will be applied:`, {
       initialView: {
-        longitude: 108.95,
-        latitude: 34.26,
-        height: 1000,
-        coordinateSystem: 'GCJ02'
+        longitude: 108.94234,
+        latitude: 34.26101,
+        height: 1500,
+        coordinateSystem: 'WGS84'
       }
     });
     
     // Set default configuration with Xi'an Bell Tower as center
     const defaultConfig = {
       initialView: {
-        longitude: 108.95,
-        latitude: 34.26,
-        height: 1000,
-        coordinateSystem: 'GCJ02'
+        longitude: 108.94234,
+        latitude: 34.26101,
+        height: 1500,
+        coordinateSystem: 'WGS84'
       },
       coordinateSystem: {
         input: 'GCJ02',
@@ -168,17 +168,13 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               camera: {
                 position: (() => {
                   const initialView = mergedConfig.initialView;
-                  if (!initialView) return { lng: 108.942633, lat: 34.261083, height: 1000 };
+                  if (!initialView) return { lng: 108.94234, lat: 34.26101, height: 1500 };
                   
                   // Use actual WGS84 coordinates for Xi'an Bell Tower
                   let { longitude, latitude, height } = initialView;
                   const coordinateSystem = initialView.coordinateSystem || 'WGS84';
                   
-                  console.log('[GisPlugin] Using WGS84 coordinates for Xi\'an Bell Tower:', { longitude: 108.942633, latitude: 34.261083, height, coordinateSystem });
-                  
-                  // Use the actual WGS84 coordinates directly
-                  longitude = 108.942633;
-                  latitude = 34.261083;
+                  console.log('[GisPlugin] Using coordinates from config:', { longitude, latitude, height, coordinateSystem });
                   
                   // Validate coordinates
                   if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
@@ -187,7 +183,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                       latitude: typeof latitude,
                       height: typeof height
                     });
-                    return { lng: 108.942633, lat: 34.261083, height: 1000 };
+                    return { lng: 108.94234, lat: 34.26101, height: 1500 };
                   }
                   
                   if (isNaN(longitude) || isNaN(latitude) || isNaN(height)) {
@@ -196,7 +192,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                       latitude,
                       height
                     });
-                    return { lng: 108.942633, lat: 34.261083, height: 1000 };
+                    return { lng: 108.94234, lat: 34.26101, height: 1000 };
                   }
                   
                   const finalPosition = {

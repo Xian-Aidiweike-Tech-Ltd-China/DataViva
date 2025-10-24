@@ -97,51 +97,11 @@
       "title": "Global Factory Map",
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
-      "initialView": {
-        "longitude": 108.942633,
-        "latitude": 34.261083,
-        "height": 1000,
-        "heading": 0,
-        "pitch": -45,
-        "range": 1500,
-        "coordinateSystem": "WGS84"
-      },
+
       "terrain": {
         "provider": "cesium-world-terrain"
       },
-      "entities": [
-        {
-          "id": "global-factory-ground",
-          "type": "polygon",
-          "positions": [
-            { "longitude": 108.932633, "latitude": 34.251083, "coordinateSystem": "WGS84" },
-            { "longitude": 108.952633, "latitude": 34.251083, "coordinateSystem": "WGS84" },
-            { "longitude": 108.952633, "latitude": 34.271083, "coordinateSystem": "WGS84" },
-            { "longitude": 108.932633, "latitude": 34.271083, "coordinateSystem": "WGS84" }
-          ],
-          "material": {
-            "color": "rgba(100, 100, 100, 0.3)"
-          }
-        },
-        {
-          "id": "home-building",
-          "type": "model",
-          "position": {
-            "longitude": 108.942633,
-            "latitude": 34.261083,
-            "height": 0,
-            "coordinateSystem": "WGS84"
-          },
-          "modelUrl": "/models/home_2.glb",
-          "scale": 10.0,
-          "properties": {
-            "name": "Home Building",
-            "description": "Main residential building",
-            "category": "building",
-            "status": "active"
-          }
-        }
-      ],
+      "entities": [],
       "controls": {
         "geocoder": false,
         "homeButton": false,

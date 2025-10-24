@@ -10,6 +10,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
+import { CesiumCameraUtils } from '../utils';
 
 // Debug Cesium import
 console.log('[CesiumMap] Cesium imported:', !!Cesium);
@@ -182,31 +183,23 @@ const initViewer = () => {
         }
         
         try {
-          // Use lookAt for precise camera positioning with heading, pitch, and range
-          const bellTowerPosition = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-          const heading = props.config?.options?.camera?.heading || 0;
-          const pitch = props.config?.options?.camera?.pitch || -45;
-          const range = props.config?.options?.camera?.range || 1500;
+          // Use camera utility for positioning
+          const cameraPosition = {
+            lng: position.lng,
+            lat: position.lat,
+            height: position.height
+          };
           
-          // viewer.value.camera.lookAt(
-          //   bellTowerPosition, // Target position
-          //   new Cesium.HeadingPitchRange(
-          //     Cesium.Math.toRadians(heading),    // Heading from config
-          //     Cesium.Math.toRadians(pitch),      // Pitch from config
-          //     range                              // Range from config
-          //   )
-          // );
-          viewer.value.camera.setView({
-            destination: bellTowerPosition,
-            orientation: {
-              heading: Cesium.Math.toRadians(heading),
-              pitch: Cesium.Math.toRadians(pitch),
-              roll: 0
-            }
-          });
+          const cameraOrientation = {
+            heading: props.config?.options?.camera?.heading || 45,
+            pitch: props.config?.options?.camera?.pitch || -30,
+            range: props.config?.options?.camera?.range || 1000
+          };
           
-          console.log('[CesiumMap] Camera positioned using lookAt');
-          console.log('[CesiumMap] Target position:', bellTowerPosition);
+          CesiumCameraUtils.setCameraPosition(viewer.value, cameraPosition, cameraOrientation);
+          
+          console.log('[CesiumMap] Camera positioned using utility');
+          console.log('[CesiumMap] Target position:', cameraPosition);
           console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
           
         } catch (error) {

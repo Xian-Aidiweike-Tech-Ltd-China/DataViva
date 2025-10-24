@@ -17,47 +17,47 @@ export const GIS_PLUGIN_SCHEMA = {
           type: "number", 
           minimum: -180, 
           maximum: 180,
-          default: 108.95,
+          default: 108.94234,
           description: "Longitude in decimal degrees (default: Xi'an Bell Tower)"
         },
         latitude: { 
           type: "number", 
           minimum: -90, 
           maximum: 90,
-          default: 34.26,
+          default: 34.26101,
           description: "Latitude in decimal degrees (default: Xi'an Bell Tower)"
         },
         height: { 
           type: "number", 
           minimum: 0,
-          default: 1000,
+          default: 1500,
           description: "Height in meters"
         },
         coordinateSystem: {
           type: "string",
           enum: ["WGS84", "GCJ02", "BD09"],
-          default: "GCJ02",
-          description: "Coordinate system for initial view position (default: GCJ02 for China)"
+          default: "WGS84",
+          description: "Coordinate system for initial view position (default: WGS84)"
         },
         heading: {
           type: "number",
           minimum: 0,
           maximum: 360,
-          default: 0,
+          default: 45,
           description: "Camera heading in degrees (0 = North)"
         },
         pitch: {
           type: "number",
           minimum: -90,
           maximum: 90,
-          default: -45,
-          description: "Camera pitch in degrees (-45 = looking down at 45-degree angle)"
+          default: -30,
+          description: "Camera pitch in degrees (-30 = looking down at 30-degree angle)"
         },
         range: {
           type: "number",
           minimum: 100,
           maximum: 10000,
-          default: 1500,
+          default: 1000,
           description: "Camera distance from target in meters"
         }
       },
