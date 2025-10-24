@@ -10,6 +10,7 @@ import EchartsPlugin from '@/plugins/visualization/echarts-plugin/src/index';
 import TablePlugin from '@/plugins/visualization/table-plugin/src/index';
 import PanelPlugin from '@/plugins/visualization/panel-plugin/src/index';
 import GisPlugin from '@/plugins/visualization/gis-plugin/src/index';
+import HttpApiPlugin from '@/plugins/data-source/http-api-plugin/src/index';
 
 // Static plugin mapping for Vite compatibility
 const staticPluginImports = {
@@ -17,6 +18,7 @@ const staticPluginImports = {
   'table': TablePlugin,
   'panel': PanelPlugin,
   'gis-plugin': GisPlugin,
+  'http-api-plugin': HttpApiPlugin,
 };
 
 // Dynamic plugin loader for extensibility

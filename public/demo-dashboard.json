@@ -317,12 +317,23 @@
               {
                 "id": "energy-tabs",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "id": "energy-consumption-source",
+                  "type": "http",
+                  "scope": "page",
+                  "endpoint": "http://localhost:3001/api/energy-consumption",
+                  "refreshInterval": 30000,
+                  "cache": {
+                    "enabled": true,
+                    "maxAge": 300000
+                  }
+                },
                 "config": {
                   "title": "",
                   "chartType": "bar",
                   "xAxis": {
                     "type": "category",
-                    "data": ["2.03", "2.04", "2.05", "2.06", "2.07"],
+                    "dataField": "dates",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -343,7 +354,7 @@
                     {
                       "name": "水能耗",
                       "type": "bar",
-                      "data": [2.1, 2.2, 2.15, 2.3, 2.25],
+                      "dataField": "waterConsumption",
                       "itemStyle": {
                         "color": "#4299e1"
                       }
@@ -411,6 +422,12 @@
               {
                 "id": "equipment-donut",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/equipment-status",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "pie",
@@ -421,9 +438,9 @@
                       "radius": ["40%", "70%"],
                       "center": ["50%", "50%"],
                       "data": [
-                        { "value": 120, "name": "在线", "itemStyle": { "color": "#48bb78" } },
-                        { "value": 90, "name": "离线", "itemStyle": { "color": "#ed8936" } },
-                        { "value": 23, "name": "故障", "itemStyle": { "color": "#f56565" } }
+                        { "valueField": "online", "name": "在线", "itemStyle": { "color": "#48bb78" } },
+                        { "valueField": "offline", "name": "离线", "itemStyle": { "color": "#ed8936" } },
+                        { "valueField": "fault", "name": "故障", "itemStyle": { "color": "#f56565" } }
                       ],
                       "label": {
                         "show": false
@@ -497,12 +514,18 @@
               {
                 "id": "material-line-chart",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/material-consumption",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "line",
                   "xAxis": {
                     "type": "category",
-                    "data": ["2.02", "2.03", "2.04", "2.05", "2.06"],
+                    "dataField": "dates",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -519,7 +542,7 @@
                     {
                       "name": "物料1",
                       "type": "line",
-                      "data": [120, 130, 125, 135, 128],
+                      "dataField": "materials[0].data",
                       "smooth": true,
                       "itemStyle": { "color": "#4299e1" },
                       "lineStyle": { "width": 2 }
@@ -527,7 +550,7 @@
                     {
                       "name": "物料2",
                       "type": "line",
-                      "data": [220, 180, 190, 235, 285],
+                      "dataField": "materials[1].data",
                       "smooth": true,
                       "itemStyle": { "color": "#48bb78" },
                       "lineStyle": { "width": 2 }
@@ -535,7 +558,7 @@
                     {
                       "name": "物料3",
                       "type": "line",
-                      "data": [150, 240, 200, 155, 190],
+                      "dataField": "materials[2].data",
                       "smooth": true,
                       "itemStyle": { "color": "#ed8936" },
                       "lineStyle": { "width": 2 }
@@ -611,6 +634,12 @@
               {
                 "id": "env-metrics",
                 "pluginId": "table",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/environmental-metrics",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "columns": [
@@ -627,13 +656,7 @@
                       "width": "50%"
                     }
                   ],
-                  "data": [
-                    { "metric": "噪声", "value": "23 dB" },
-                    { "metric": "温度", "value": "28°C" },
-                    { "metric": "粉尘浓度", "value": "低" },
-                    { "metric": "震动", "value": "20 mm" },
-                    { "metric": "空气质量", "value": "优" }
-                  ],
+                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
@@ -708,6 +731,12 @@
               {
                 "id": "alarm-table",
                 "pluginId": "table",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/alarm-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "columns": [
@@ -736,12 +765,7 @@
                       "width": "20%"
                     }
                   ],
-                  "data": [
-                    { "level": "高", "event": "设备温度异常", "status": "已处理", "time": "2023.07.06" },
-                    { "level": "中", "event": "压力传感器故障", "status": "未处理", "time": "2023.07.05" },
-                    { "level": "低", "event": "维护提醒", "status": "已处理", "time": "2023.07.04" },
-                    { "level": "高", "event": "电机过载", "status": "未处理", "time": "2023.07.03" }
-                  ],
+                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
@@ -816,12 +840,18 @@
               {
                 "id": "production-bar-chart",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/production-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "bar",
                   "xAxis": {
                     "type": "category",
-                    "data": ["产品1", "产品2"],
+                    "dataField": "products",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -838,7 +868,7 @@
                     {
                       "name": "产量",
                       "type": "bar",
-                      "data": [45, 68],
+                      "dataField": "production",
                       "itemStyle": {
                         "color": "#4299e1"
                       }
@@ -1000,12 +1030,18 @@
                 "pluginId": "echarts",
                 "gridColumn": { "start": 1, "end": 3 },
                 "gridRow": { "start": 2, "end": 3 },
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/temperature-trend",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "温度趋势",
                   "chartType": "line",
                   "xAxis": {
                     "type": "category",
-                    "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00"],
+                    "dataField": "times",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 10
@@ -1026,7 +1062,7 @@
                     {
                       "name": "温度",
                       "type": "line",
-                      "data": [22, 24, 26, 28, 25, 23],
+                      "dataField": "temperatures",
                       "smooth": true,
                       "itemStyle": { "color": "#f56565" },
                       "lineStyle": { "width": 2 },
@@ -1107,6 +1143,12 @@
               {
                 "id": "quality-scatter",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/quality-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "scatter",
@@ -1136,10 +1178,7 @@
                     {
                       "name": "质量数据",
                       "type": "scatter",
-                      "data": [
-                        [1, 85], [2, 88], [3, 82], [4, 90], [5, 87],
-                        [6, 89], [7, 91], [8, 86], [9, 88], [10, 92]
-                      ],
+                      "dataField": "data",
                       "itemStyle": {
                         "color": "#48bb78"
                       },
@@ -1208,6 +1247,12 @@
               {
                 "id": "safety-metrics",
                 "pluginId": "table",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/safety-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "columns": [
@@ -1230,13 +1275,7 @@
                       "width": "30%"
                     }
                   ],
-                  "data": [
-                    { "zone": "生产车间A", "status": "正常", "level": "低" },
-                    { "zone": "生产车间B", "status": "正常", "level": "低" },
-                    { "zone": "仓储区域", "status": "警告", "level": "中" },
-                    { "zone": "办公区域", "status": "正常", "level": "低" },
-                    { "zone": "设备机房", "status": "正常", "level": "低" }
-                  ],
+                  "dataField": "data",
                   "pagination": {
                     "enabled": false
                   },
@@ -1311,12 +1350,18 @@
               {
                 "id": "maintenance-timeline",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/maintenance-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "bar",
                   "xAxis": {
                     "type": "category",
-                    "data": ["设备A", "设备B", "设备C", "设备D", "设备E"],
+                    "dataField": "equipment",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -1337,7 +1382,7 @@
                     {
                       "name": "维护倒计时",
                       "type": "bar",
-                      "data": [15, 8, 22, 5, 12],
+                      "dataField": "daysRemaining",
                       "itemStyle": {
                         "color": "#ed8936"
                       }
@@ -1405,6 +1450,12 @@
               {
                 "id": "performance-funnel",
                 "pluginId": "echarts",
+                "dataSource": {
+                  "type": "http",
+                  "url": "http://localhost:3001/api/performance-data",
+                  "method": "GET",
+                  "refreshInterval": 30000
+                },
                 "config": {
                   "title": "",
                   "chartType": "funnel",
@@ -1444,12 +1495,7 @@
                           "fontSize": 14
                         }
                       },
-                      "data": [
-                        { "value": 100, "name": "总产能" },
-                        { "value": 85, "name": "实际产能" },
-                        { "value": 70, "name": "有效产能" },
-                        { "value": 60, "name": "合格产能" }
-                      ]
+                      "dataField": "data"
                     }
                   ]
                 }

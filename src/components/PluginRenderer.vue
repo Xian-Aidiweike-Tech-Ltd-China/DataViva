@@ -1,22 +1,25 @@
 <template>
   <div ref="containerRef" class="plugin-renderer" :class="{ 'allow-pointer-events': allowPointerEvents }">
-    <div v-if="loading" class="plugin-loading">
+    <div v-if="isLoading" class="plugin-loading">
       <div class="spinner"></div>
       <p>Loading plugin...</p>
     </div>
-    <div v-if="error" class="plugin-error">
-      <p>⚠️ {{ error }}</p>
+    <div v-if="hasError" class="plugin-error">
+      <p>⚠️ {{ hasError }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { pluginRegistry } from '@/core/plugin-system/registry';
 import { eventBus } from '@/core/event-bus';
 import { pluginRegistry as dynamicPluginRegistry } from '@/config/plugin-registry';
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { usePluginCache } from '@/composables/usePluginCache';
+import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
+import type { DataSourceConfig } from '@/types/dashboard';
+import type { UnifiedDataSet } from '@/types/data-protocol';
 
 const props = defineProps<{
   pluginId: string;
@@ -35,6 +38,38 @@ const loading = ref(true);
 const error = ref<string | null>(null);
 let pluginInstance: any = null;
 const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
+
+// Data source handling
+const dataSourceConfig = computed((): DataSourceConfig | null => {
+  const config = props.config?.dataSource || null;
+  console.log(`[PluginRenderer] Data source config for ${props.pluginId}:`, config);
+  console.log(`[PluginRenderer] Full props.config:`, props.config);
+  return config as DataSourceConfig | null;
+});
+
+// Data source state
+let dataSourceData = ref<UnifiedDataSet | null>(null);
+let dataSourceLoading = ref(false);
+let dataSourceError = ref<string | null>(null);
+let dataUpdateCallback: ((data: UnifiedDataSet) => void) | null = null;
+
+// Combined data for the plugin
+const pluginData = computed(() => {
+  if (dataSourceConfig.value) {
+    return dataSourceData.value;
+  }
+  return props.dataBinding;
+});
+
+// Combined loading state
+const isLoading = computed(() => {
+  return loading.value || (dataSourceConfig.value ? dataSourceLoading.value : false);
+});
+
+// Combined error state
+const hasError = computed(() => {
+  return error.value || (dataSourceConfig.value ? dataSourceError.value : null);
+});
 
 const initializePlugin = async () => {
   if (!containerRef.value) {
@@ -82,7 +117,7 @@ const initializePlugin = async () => {
       
       // Update plugin with new config if it has changed
       if (pluginInstance.update && props.config) {
-        await pluginInstance.update(props.dataBinding, props.config);
+        await pluginInstance.update(pluginData.value, props.config);
       }
       
       loading.value = false;
@@ -95,6 +130,8 @@ const initializePlugin = async () => {
     console.log(`🔍 [PluginRenderer] Getting plugin config for: ${props.pluginId}`);
     const pluginConfig = dynamicPluginRegistry.getPlugin(props.pluginId);
     console.log(`📋 [PluginRenderer] Plugin config:`, pluginConfig);
+    console.log(`📋 [PluginRenderer] Props config:`, props.config);
+    console.log(`📋 [PluginRenderer] Data source config:`, dataSourceConfig.value);
     
     if (!pluginConfig) {
       console.error(`❌ [PluginRenderer] Plugin not found in registry: ${props.pluginId}`);
@@ -130,7 +167,7 @@ const initializePlugin = async () => {
         throw new Error(`Container is not a valid HTMLElement: ${typeof containerRef.value}`);
       }
       
-      await pluginInstance.render(containerRef.value, props.dataBinding, props.config);
+      await pluginInstance.render(containerRef.value, pluginData.value, props.config);
       console.log(`[PluginRenderer] Plugin rendered successfully: ${props.pluginId}`);
     } else {
       console.warn(`[PluginRenderer] Plugin ${props.pluginId} has no render method`);
@@ -148,9 +185,20 @@ const initializePlugin = async () => {
 watch(() => props.config, async (newConfig) => {
   if (pluginInstance && pluginInstance.update) {
     try {
-      await pluginInstance.update(props.dataBinding, newConfig);
+      await pluginInstance.update(pluginData.value, newConfig);
     } catch (err) {
       console.error(`Error updating plugin ${props.pluginId}:`, err);
+    }
+  }
+}, { deep: true });
+
+// Watch for data changes
+watch(() => pluginData.value, async (newData) => {
+  if (pluginInstance && pluginInstance.update) {
+    try {
+      await pluginInstance.update(newData, props.config);
+    } catch (err) {
+      console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
     }
   }
 }, { deep: true });
@@ -204,6 +252,38 @@ const handleGridResize = (data: any) => {
 
 onMounted(async () => {
   console.log(`[PluginRenderer] Mounting plugin: ${props.pluginId} with key: ${props.pluginId}-${Date.now()}`);
+
+  // Initialize data source if configured
+  if (dataSourceConfig.value) {
+    console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
+    
+    try {
+      // Set up data update callback
+      dataUpdateCallback = (newData: UnifiedDataSet) => {
+        console.log(`[PluginRenderer] Data source update received for ${props.pluginId}:`, newData);
+        dataSourceData.value = newData;
+        dataSourceLoading.value = false;
+        dataSourceError.value = null;
+      };
+      
+      // Set up data update callback with the data source manager
+      await dataSourceManager.setupDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback);
+      
+      // Fetch initial data
+      dataSourceLoading.value = true;
+      console.log(`[PluginRenderer] Fetching initial data for ${props.pluginId}`);
+      const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      
+      dataSourceData.value = unifiedData;
+      dataSourceLoading.value = false;
+      console.log(`[PluginRenderer] Initial unified data fetched for ${props.pluginId}:`, unifiedData);
+      
+    } catch (err) {
+      console.error(`[PluginRenderer] Failed to initialize data source:`, err);
+      dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
+      dataSourceLoading.value = false;
+    }
+  }
 
   // Listen for grid resize events
   eventBus.on(`plugin:${props.pluginId}:resize`, handleGridResize);
@@ -311,6 +391,17 @@ onUnmounted(() => {
   if (resizeTimeout) {
     clearTimeout(resizeTimeout);
     resizeTimeout = null;
+  }
+  
+  // Cleanup data source
+  if (dataSourceConfig.value && dataUpdateCallback) {
+    try {
+      dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback);
+      dataSourceManager.cleanup(dataSourceConfig.value);
+    } catch (err) {
+      console.error(`[PluginRenderer] Error cleaning up data source:`, err);
+    }
+    dataUpdateCallback = null;
   }
   
   // Don't destroy cached instances - they should persist across page switches

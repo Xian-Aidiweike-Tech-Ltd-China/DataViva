@@ -211,6 +211,7 @@ export interface PluginInstanceConfig {
   version?: string;
   position: PluginPosition;
   dataBinding?: DataBindingConfig;
+  dataSource?: DataSourceConfig;
   config?: Record<string, any>;
   styles?: Record<string, any>;
   crossPage?: CrossPageConfig;
