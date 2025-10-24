@@ -497,7 +497,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                 const dataSources = (dashboard as any).dataSources;
                 if (dataSources[childConfig.dataSource]) {
                   dataSourceConfig = dataSources[childConfig.dataSource];
-                  console.log(`[${this.metadata.id}] Resolved data source ${childConfig.dataSource}:`, dataSourceConfig);
                 } else {
                   console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources`);
                   return;
@@ -525,7 +524,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                 extractedData = newData; // Pass full UnifiedDataSet for ECharts
               } else {
                 extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
-                console.log(`[${this.metadata.id}] Extracted data for ${childConfig.pluginId}:`, extractedData);
               }
               if (childPlugin.update) {
                 await childPlugin.update(extractedData, childConfig.config);
@@ -590,7 +588,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
       // Check if this is already an array of objects (new format)
       if (Array.isArray(originalData)) {
-        console.log(`[${this.metadata.id}] Processing object array for table:`, originalData);
         
         // Data is already in the correct format for tables
         const dataArray = originalData;

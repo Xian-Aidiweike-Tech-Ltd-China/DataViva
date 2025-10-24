@@ -10,14 +10,9 @@ export class PluginRegistry {
   
   // Register a new plugin
   async register(manifest: PluginManifest, factory: () => Promise<IPlugin>): Promise<boolean> {
-    console.log(`🔍 [PluginRegistry] Starting registration for: ${manifest.id}`);
-    console.log(`📋 [PluginRegistry] Manifest:`, manifest);
-    
     try {
       // Validate manifest
-      console.log(`🔍 [PluginRegistry] Validating manifest for: ${manifest.id}`);
       const validation = this.validateManifest(manifest);
-      console.log(`📦 [PluginRegistry] Validation result:`, validation);
       
       if (!validation.isValid) {
         console.error(`❌ [PluginRegistry] Invalid plugin manifest: ${validation.errors?.join(', ')}`);
@@ -26,7 +21,6 @@ export class PluginRegistry {
       
       // Check dependencies
       if (manifest.dependencies) {
-        console.log(`🔍 [PluginRegistry] Checking dependencies for: ${manifest.id}`);
         const missingDeps = await this.checkDependencies(manifest.dependencies);
         if (missingDeps.length > 0) {
           console.error(`❌ [PluginRegistry] Missing dependencies: ${missingDeps.join(', ')}`);
@@ -35,9 +29,7 @@ export class PluginRegistry {
       }
       
       // Create plugin instance
-      console.log(`🔍 [PluginRegistry] Creating plugin instance for: ${manifest.id}`);
       const plugin = await factory();
-      console.log(`📦 [PluginRegistry] Plugin instance created:`, typeof plugin, plugin);
       
       // Store plugin and manifest
       this.plugins.set(manifest.id, plugin);

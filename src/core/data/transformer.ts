@@ -106,7 +106,6 @@ export class DataTransformer {
           }
         });
       } else {
-        console.log(`[DataTransformer] Using legacy array processing`);
         // Handle regular array data
         rawData.forEach((item, index) => {
           if (typeof item === 'object' && item !== null) {

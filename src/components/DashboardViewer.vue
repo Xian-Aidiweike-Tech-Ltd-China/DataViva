@@ -163,22 +163,15 @@ const currentPage = computed<PageConfig | undefined>(() => {
 
 // Resolve data source reference to full configuration
 const resolveDataSource = (dataSourceRef: string | any): any => {
-  console.log(`[DashboardViewer] Resolving data source reference:`, dataSourceRef);
-  console.log(`[DashboardViewer] Dashboard value:`, dashboard.value);
-  console.log(`[DashboardViewer] Dashboard dataSources:`, dashboard.value ? (dashboard.value as any).dataSources : 'no dashboard');
-  
   if (!dataSourceRef || typeof dataSourceRef !== 'string') {
-    console.log(`[DashboardViewer] Data source is not a string reference, returning as-is:`, dataSourceRef);
     return dataSourceRef; // Return as-is if not a string reference
   }
   
   // Check if dashboard has dataSources section (new format)
   if (dashboard.value && (dashboard.value as any).dataSources) {
     const dataSources = (dashboard.value as any).dataSources;
-    console.log(`[DashboardViewer] Available data sources:`, Object.keys(dataSources));
     
     if (dataSources[dataSourceRef]) {
-      console.log(`[DashboardViewer] Resolved data source ${dataSourceRef}:`, dataSources[dataSourceRef]);
       return dataSources[dataSourceRef];
     }
   }
@@ -649,13 +642,11 @@ const handlePageNavigation = (pageId: string) => {
 
 // Event handlers for dual background system
 const handleGlobalBackgroundEvent = (event: any) => {
-  console.log('[DashboardViewer] Global background event:', event);
   // Handle global background events
   eventBus.emit('global-background:event', event);
 };
 
 const handlePageBackgroundEvent = (event: any) => {
-  console.log('[DashboardViewer] Page background event:', event);
   // Handle page-specific background events
   eventBus.emit('page-background:event', event);
 };
@@ -737,13 +728,10 @@ onMounted(() => {
 
 // Global window resize handler to force all charts to resize
 const handleGlobalWindowResize = () => {
-  console.log('[DashboardViewer] Global window resize detected, forcing all charts to resize');
-  
   // Find all chart containers and force them to resize
   const chartContainers = document.querySelectorAll('.plugin-renderer');
   chartContainers.forEach((container, index) => {
     const pluginRenderer = container as HTMLElement;
-    console.log(`[DashboardViewer] Forcing resize for chart container ${index}`);
     
     // Trigger a custom resize event on each container
     const resizeEvent = new CustomEvent('force-resize', {

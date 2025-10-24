@@ -125,7 +125,6 @@ export class PluginLoader {
       try {
         // In a real implementation, this would scan the filesystem
         // For now, we'll just return an empty array
-        console.log(`Scanning directory: ${directory}`);
       } catch (error) {
         console.error(`Failed to scan directory ${directory}:`, error);
       }
@@ -139,7 +138,6 @@ export class PluginLoader {
     for (const [key, url] of Object.entries(assets)) {
       try {
         // In a real implementation, this would load and cache assets
-        console.log(`Loading asset ${key} from ${url}`);
       } catch (error) {
         console.error(`Failed to load asset ${key}:`, error);
       }
@@ -151,7 +149,6 @@ export class PluginLoader {
     for (const scriptUrl of scripts) {
       try {
         // In a real implementation, this would load scripts dynamically
-        console.log(`Loading script from ${scriptUrl}`);
       } catch (error) {
         console.error(`Failed to load script ${scriptUrl}:`, error);
       }
@@ -163,7 +160,6 @@ export class PluginLoader {
     for (const styleUrl of styles) {
       try {
         // In a real implementation, this would load styles dynamically
-        console.log(`Loading style from ${styleUrl}`);
       } catch (error) {
         console.error(`Failed to load style ${styleUrl}:`, error);
       }

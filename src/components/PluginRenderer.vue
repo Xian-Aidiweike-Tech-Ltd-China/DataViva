@@ -176,10 +176,8 @@ watch(() => props.config, async (newConfig) => {
 
 // Watch for data changes
 watch(() => pluginData.value, async (newData) => {
-  console.log(`[PluginRenderer] Data changed for ${props.pluginId}:`, newData);
   if (pluginInstance && pluginInstance.update) {
     try {
-      console.log(`[PluginRenderer] Calling update on ${props.pluginId} with data:`, newData);
       await pluginInstance.update(newData, props.config);
     } catch (err) {
       console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
@@ -231,14 +229,10 @@ const handleGridResize = (data: any) => {
 onMounted(async () => {
   // Initialize data source if configured
   if (dataSourceConfig.value) {
-    console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
-    
     try {
       // Set up event listener for data updates
       const handleDataUpdate = (event: any) => {
-        console.log(`[PluginRenderer] Received data update event for ${event.pluginId}, looking for ${dataSourceConfig.value?.id}`);
         if (event.pluginId === dataSourceConfig.value?.id) {
-          console.log(`[PluginRenderer] Data update matched! Updating data for ${props.pluginId}`);
           dataSourceData.value = event.data;
           dataSourceLoading.value = false;
           dataSourceError.value = null;
@@ -247,17 +241,6 @@ onMounted(async () => {
       
       // Listen for data updates via event system
       eventBus.onTyped('data:updated', handleDataUpdate);
-      
-      // Global event listener for debugging (temporary)
-      const globalHandler = (event: any) => {
-        console.log(`[Global] Data update event received:`, {
-          pluginId: event.pluginId,
-          source: event.source,
-          correlationId: event.correlationId,
-          dataKeys: event.data ? Object.keys(event.data) : 'no data'
-        });
-      };
-      eventBus.onTyped('data:updated', globalHandler);
       
       // Store global handler for cleanup
       (window as any).__globalDataHandlers = (window as any).__globalDataHandlers || new Set();
@@ -268,10 +251,8 @@ onMounted(async () => {
       (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
       // Fetch initial data
-      console.log(`[PluginRenderer] Fetching data for ${props.pluginId} with config:`, dataSourceConfig.value);
       dataSourceLoading.value = true;
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
-      console.log(`[PluginRenderer] Fetched unified data for ${props.pluginId}:`, unifiedData);
       
       dataSourceData.value = unifiedData;
       dataSourceLoading.value = false;

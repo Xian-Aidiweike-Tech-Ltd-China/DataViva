@@ -265,7 +265,6 @@ const removePluginFromCurrentPage = (pluginIndex: number) => {
 
 const saveDashboard = () => {
   // Save logic would go here
-  console.log('Saving dashboard:', dashboardConfig.value);
   // You could save to localStorage, send to API, etc.
 };
 

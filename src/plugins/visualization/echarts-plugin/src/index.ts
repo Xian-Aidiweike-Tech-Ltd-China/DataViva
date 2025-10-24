@@ -49,20 +49,17 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.config = { ...DEFAULT_ECHARTS_CONFIG, ...config };
     
     // Dynamically import ECharts
     try {
       this.echarts = await import('echarts');
-      console.log('[EChartsPlugin] ECharts loaded successfully');
     } catch (error) {
       console.error('[EChartsPlugin] Failed to load ECharts:', error);
       throw new Error('ECharts dependency not available');
     }
     
     this.isInitialized = true;
-    console.log('EchartsPlugin initialized');
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
@@ -94,7 +91,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       // Calculate optimal dimensions
       const dimensions = calculateOptimalDimensions(container);
       
-      console.log(`[EChartsPlugin] Initializing chart with dimensions: ${dimensions.width}x${dimensions.height}`);
       this.chart = this.echarts.init(
           container,
         mergedConfig?.theme || this.config.theme,
@@ -104,7 +100,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           height: dimensions.height
         }
       );
-      console.log(`[EChartsPlugin] Chart instance created:`, this.chart);
 
       let chartOptions: any;
       if (config?.options) {
@@ -114,9 +109,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         chartOptions = convertConfigToOptions(mergedConfig);
       }
 
-      console.log(`[EChartsPlugin] Chart options:`, chartOptions);
       this.chart.setOption(chartOptions);
-      console.log(`[EChartsPlugin] Chart initialized with options`);
       this.setupEventHandlers(config?.events || mergedConfig?.events);
       
       // Set up resize handler if responsive
@@ -125,7 +118,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       }
       
       this.isRendered = true;
-      console.log('ECharts chart rendered successfully');
     } catch (error) {
       console.error('Failed to render ECharts chart:', error);
       throw error;
@@ -167,14 +159,12 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           if (chartData.data && Array.isArray(chartData.data) && chartData.data.length > 0) {
             // This is unified data format, extract the actual data
             extractedData = chartData.data[0].value;
-            console.log(`[EChartsPlugin] Extracted data from unified format:`, extractedData);
           }
           
           const currentConfig = this.getConfig();
           updateChartData(this.chart, extractedData, currentConfig);
         }
       } else {
-        console.log(`[EChartsPlugin] No data provided for chart update`);
       }
 
       if (config?.resize !== false) {
@@ -191,7 +181,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     if (this.chart && this.container) {
         const width = this.container.offsetWidth;
         const height = this.container.offsetHeight;
-          console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
                 this.chart.resize({ width, height });
     }
   }
@@ -216,7 +205,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     this.isRendered = false;
     this.isInitialized = false;
     
-    console.log('EChartsPlugin destroyed');
   }
 
   setTheme(theme: string | object): void {

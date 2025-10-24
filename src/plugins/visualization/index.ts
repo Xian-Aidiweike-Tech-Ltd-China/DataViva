@@ -89,7 +89,6 @@ class CesiumVizPlugin implements IVisualizationPlugin {
   private viewer: any = null;
   
   async initialize() {
-    console.log('Cesium plugin initialized');
     
     // In a real app, you might want to set up Cesium ion tokens here
     // Cesium.Ion.defaultAccessToken = 'your-cesium-ion-token';
@@ -108,17 +107,14 @@ class CesiumVizPlugin implements IVisualizationPlugin {
 
   async render(_container: HTMLElement, _data?: any, _config?: any): Promise<void> {
     // Implementation for rendering
-    console.log('Cesium plugin render called');
   }
 
   async update(_data?: any, _config?: any): Promise<void> {
     // Implementation for updating
-    console.log('Cesium plugin update called');
   }
 
   resize(): void {
     // Implementation for resizing
-    console.log('Cesium plugin resize called');
   }
 
   async destroy(): Promise<void> {
@@ -161,7 +157,6 @@ class CesiumVizPlugin implements IVisualizationPlugin {
       //   destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),
       //   ...options
       // });
-      console.log('flyTo called with:', { lng, lat, height, options });
     }
   }
   

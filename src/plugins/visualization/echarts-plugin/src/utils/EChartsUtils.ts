@@ -138,7 +138,6 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
     chart.setOption(data.option, data.notMerge, data.lazyUpdate);
   } else {
     // Handle legacy data formats (backward compatibility)
-    console.log(`[EChartsUtils] Converting legacy data format to ECharts format:`, data);
     updateChartWithLegacyData(chart, data);
   }
 }
@@ -221,7 +220,6 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
     );
     
     if (xAxisKey && yAxisKey) {
-      console.log(`[EChartsUtils] Found x-axis: ${xAxisKey}, y-axis: ${yAxisKey}`);
       
       const chartOptions = {
         xAxis: {
@@ -237,9 +235,7 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
         }]
       };
       
-      console.log(`[EChartsUtils] Setting chart options:`, chartOptions);
       chart.setOption(chartOptions);
-      console.log(`[EChartsUtils] Updated chart with legacy data`);
     } else {
       console.warn(`[EChartsUtils] Could not identify x-axis and y-axis data from:`, keys);
     }
@@ -259,7 +255,6 @@ export function createResizeHandler(
     if (chart && container) {
       const width = container.offsetWidth;
       const height = container.offsetHeight;
-      console.log(`[EChartsPlugin] Resizing to container dimensions: ${width}x${height}`);
       chart.resize({ width, height });
     }
   };
@@ -332,7 +327,6 @@ export function calculateOptimalDimensions(container: HTMLElement): { width: num
   const width = Math.max(containerWidth || 400, 200);
   const height = Math.max(containerHeight || 300, 200);
   
-  console.log(`[EChartsUtils] Container dimensions: ${containerWidth}x${containerHeight}, calculated: ${width}x${height}`);
   
   return { width, height };
 }

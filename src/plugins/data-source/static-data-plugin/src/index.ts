@@ -34,16 +34,13 @@ export default class StaticDataPlugin extends BasePlugin {
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.data = this.getConfig().data || {};
     
-    console.log(`[${this.metadata.id}] StaticDataPlugin initialized with ${Object.keys(this.data).length} data keys`);
   }
 
   async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins don't render UI
-    console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
 
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
@@ -144,7 +141,6 @@ export default class StaticDataPlugin extends BasePlugin {
 
   async terminate(): Promise<void> {
     this.data = {};
-    console.log('StaticDataPlugin terminated');
   }
 
   getConfig(): any {
@@ -312,11 +308,9 @@ export default class StaticDataPlugin extends BasePlugin {
     if (data) {
       this.data = data;
     }
-    console.log(`[${this.metadata.id}] StaticDataPlugin updated`);
   }
 
   async destroy(): Promise<void> {
     this.data = {};
-    console.log(`[${this.metadata.id}] StaticDataPlugin destroyed`);
   }
 }

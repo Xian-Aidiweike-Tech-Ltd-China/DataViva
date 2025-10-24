@@ -92,10 +92,8 @@ export const usePluginStore = defineStore('plugin', () => {
 
   // Actions
   async function loadPlugin(pluginId: string) {
-    console.log(`🔍 [PluginStore] Starting loadPlugin for: ${pluginId}`);
     
     if (plugins.value[pluginId]?.loaded) {
-      console.log(`✅ [PluginStore] Plugin ${pluginId} already loaded`);
       return true;
     }
 
@@ -103,28 +101,19 @@ export const usePluginStore = defineStore('plugin', () => {
     error.value[pluginId] = null;
 
     try {
-      console.log(`🔍 [PluginStore] Looking for plugin metadata: ${pluginId}`);
       const pluginMeta = availablePlugins.value.find((p: PluginMetadata) => p.id === pluginId);
       if (!pluginMeta) {
         console.error(`❌ [PluginStore] Plugin ${pluginId} not found in availablePlugins`);
-        console.log(`📋 [PluginStore] Available plugins:`, availablePlugins.value.map(p => p.id));
         throw new Error(`Plugin ${pluginId} not found`);
       }
-      console.log(`✅ [PluginStore] Found plugin metadata:`, pluginMeta);
 
       // Load the plugin class directly
-      console.log(`🔍 [PluginStore] Loading plugin class for: ${pluginId}`);
       const PluginClass = await pluginLoader.loadPlugin(pluginId);
-      console.log(`📦 [PluginStore] Plugin class result:`, typeof PluginClass, PluginClass);
       
       if (PluginClass) {
-        console.log(`🔍 [PluginStore] Creating plugin instance for: ${pluginId}`);
         const instance = new PluginClass();
-        console.log(`📦 [PluginStore] Plugin instance created:`, typeof instance, instance);
         
         // Register the plugin in the registry
-        console.log(`🔍 [PluginStore] Registering plugin in registry: ${pluginId}`);
-        console.log(`📋 [PluginStore] Plugin metadata for registration:`, pluginMeta);
         // Convert PluginMetadata to PluginManifest
         const manifest = {
           ...pluginMeta,
@@ -136,7 +125,6 @@ export const usePluginStore = defineStore('plugin', () => {
             undefined
         };
         const registered = await pluginRegistry.register(manifest, () => Promise.resolve(instance));
-        console.log(`📦 [PluginStore] Plugin registration result:`, registered);
         
         if (registered) {
           plugins.value[pluginId] = {
@@ -145,7 +133,6 @@ export const usePluginStore = defineStore('plugin', () => {
             loaded: true,
             error: null
           };
-          console.log(`✅ [PluginStore] Plugin ${pluginId} loaded and registered successfully`);
           return true;
         } else {
           console.error(`❌ [PluginStore] Plugin ${pluginId} registration failed`);

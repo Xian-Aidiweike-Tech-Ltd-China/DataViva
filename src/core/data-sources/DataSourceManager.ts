@@ -52,18 +52,15 @@ export class DataSourceManager {
    * Get data source instance for a given configuration
    */
   async getDataSourceInstance(config: DataSourceConfig): Promise<IDataSourcePlugin> {
-    console.log(`[DataSourceManager] Getting data source instance for:`, config);
     const instanceKey = `${config.type}-${config.id}`;
     
     // Return cached instance if available
     if (this.dataSourceInstances.has(instanceKey)) {
-      console.log(`[DataSourceManager] Returning cached instance for ${instanceKey}`);
       return this.dataSourceInstances.get(instanceKey)!;
     }
 
     // Get plugin ID for the data source type
     const pluginId = this.typeMappings[config.type];
-    console.log(`[DataSourceManager] Plugin ID for type ${config.type}:`, pluginId);
     if (!pluginId) {
       throw new Error(`No plugin registered for data source type: ${config.type}`);
     }
@@ -141,11 +138,8 @@ export class DataSourceManager {
    * Fetch data from a data source and transform to unified format
    */
   async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> {
-    console.log(`[DataSourceManager] fetchData called for:`, config);
     const instance = await this.getDataSourceInstance(config);
-    console.log(`[DataSourceManager] Got data source instance, calling fetchData`);
     const rawData = await instance.fetchData(query);
-    console.log(`[DataSourceManager] Raw data received:`, rawData);
     
     // Transform to unified format
     const unifiedData = DataTransformer.toUnifiedFormat(rawData, config.type, {

@@ -105,7 +105,6 @@ export class EChartsAdapter extends BaseDataAdapter {
       const mappingResult = ChartMappingStrategies.mapData(unifiedData, targetFormat, options);
       
       if (ChartMappingStrategies.validateMappingResult(mappingResult, targetFormat)) {
-        console.log(`[EChartsAdapter] Successfully mapped data using pattern-based strategy`);
         return mappingResult;
       } else {
         console.warn(`[EChartsAdapter] Pattern-based mapping failed, falling back to legacy methods`);
@@ -141,12 +140,9 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToBarChart(data: UnifiedDataPoint[], options?: any): any {
-    console.log(`[EChartsAdapter] adaptToBarChart called with data:`, data);
-    console.log(`[EChartsAdapter] adaptToBarChart called with options:`, options);
     
     // Auto-detect x and y fields
     const fields = this.detectChartFields(data, options);
-    console.log(`[EChartsAdapter] Detected fields:`, fields);
     
     if (!fields.xField || !fields.yField) {
       console.warn('[EChartsAdapter] Could not detect x/y fields for bar chart');
@@ -156,14 +152,12 @@ export class EChartsAdapter extends BaseDataAdapter {
     // Handle special case where data contains arrays that need to be paired
     if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
       const objData = data[0].value;
-      console.log(`[EChartsAdapter] Processing single object data for bar chart:`, objData);
       
       // Check if the fields are arrays (common for time series data)
       if (Array.isArray(objData[fields.xField]) && Array.isArray(objData[fields.yField])) {
         const xData = objData[fields.xField];
         const yData = objData[fields.yField];
         
-        console.log(`[EChartsAdapter] Using array data - xData:`, xData, 'yData:', yData);
         
         return {
           xAxis: {
@@ -263,22 +257,16 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToPieChart(data: UnifiedDataPoint[], options?: any): any {
-    console.log(`[EChartsAdapter] adaptToPieChart called with data:`, data);
-    console.log(`[EChartsAdapter] adaptToPieChart called with options:`, options);
     
     const fields = this.detectChartFields(data, options);
-    console.log(`[EChartsAdapter] Detected fields:`, fields);
     
     // Handle special case for object with multiple numeric fields (like equipment status)
     if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
-      console.log(`[EChartsAdapter] Processing single object data for pie chart`);
       const objData = data[0].value;
-      console.log(`[EChartsAdapter] Object data:`, objData);
       const pieData: Array<{name: string, value: number, itemStyle?: {color: string}}> = [];
       
       // Check if we have data mapping configuration
       if (options?.dataMapping && Array.isArray(options.dataMapping)) {
-        console.log(`[EChartsAdapter] Using data mapping configuration:`, options.dataMapping);
         for (const mapping of options.dataMapping) {
           if (objData[mapping.sourceField] !== undefined) {
             pieData.push({
@@ -289,7 +277,6 @@ export class EChartsAdapter extends BaseDataAdapter {
           }
         }
       } else {
-        console.log(`[EChartsAdapter] Auto-detecting numeric fields`);
         // Auto-detect numeric fields
         for (const [key, value] of Object.entries(objData)) {
           if (typeof value === 'number') {
@@ -301,10 +288,8 @@ export class EChartsAdapter extends BaseDataAdapter {
         }
       }
       
-      console.log(`[EChartsAdapter] Generated pie data:`, pieData);
       
       if (pieData.length > 0) {
-        console.log(`[EChartsAdapter] Converted object data to pie chart:`, pieData);
         return {
           series: [{
             type: 'pie',
@@ -336,12 +321,9 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToScatterChart(data: UnifiedDataPoint[], options?: any): any {
-    console.log(`[EChartsAdapter] adaptToScatterChart called with data:`, data);
-    console.log(`[EChartsAdapter] adaptToScatterChart called with options:`, options);
     
     // Handle coordinate array pattern
     if (data.length === 1 && Array.isArray(data[0].value)) {
-      console.log(`[EChartsAdapter] Processing coordinate array data for scatter chart`);
       const coordinateData = data[0].value;
       
       return {
@@ -392,12 +374,9 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToFunnelChart(data: UnifiedDataPoint[], options?: any): any {
-    console.log(`[EChartsAdapter] adaptToFunnelChart called with data:`, data);
-    console.log(`[EChartsAdapter] adaptToFunnelChart called with options:`, options);
     
     // Handle object array pattern (single data point with array of objects)
     if (data.length === 1 && Array.isArray(data[0].value)) {
-      console.log(`[EChartsAdapter] Processing object array data for funnel chart`);
       const funnelData = data[0].value.map((item: any) => ({
         name: item.name || item.label || 'Unknown',
         value: item.value || item.count || 0
@@ -414,7 +393,6 @@ export class EChartsAdapter extends BaseDataAdapter {
     
     // Handle individual object data points (legacy pattern)
     if (data.length > 0 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
-      console.log(`[EChartsAdapter] Processing individual object data for funnel chart`);
       
       // Convert array of objects to funnel data format
       const funnelData = data.map(point => ({
@@ -483,7 +461,6 @@ export class EChartsAdapter extends BaseDataAdapter {
       
       // If we have field hints, use them
       if (Object.keys(result).length > 0) {
-        console.log(`[EChartsAdapter] Using field hints from config:`, result);
         return result;
       }
     }
@@ -520,7 +497,6 @@ export class EChartsAdapter extends BaseDataAdapter {
       return typeof value === 'number';
     });
 
-    console.log(`[EChartsAdapter] Auto-detected fields:`, result);
     return result;
   }
 

@@ -40,7 +40,6 @@ const gridRef = ref<HTMLElement | null>(null);
 // Watch for grid container size changes and trigger resize for all plugins
 watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && newWidth && newWidth > 0) {
-    console.log(`[GridLayout] Grid width changed: ${oldWidth} -> ${newWidth}`);
     // Trigger resize for all plugins in this grid
     props.page.plugins.forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { width: newWidth });
@@ -50,7 +49,6 @@ watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
 
 watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
   if (newHeight !== oldHeight && newHeight && newHeight > 0) {
-    console.log(`[GridLayout] Grid height changed: ${oldHeight} -> ${newHeight}`);
     // Trigger resize for all plugins in this grid
     props.page.plugins.forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { height: newHeight });
@@ -60,7 +58,6 @@ watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
 
 // Handle window resize
 const handleWindowResize = () => {
-  console.log(`[GridLayout] Window resize for page: ${props.page.id}`);
   // Trigger resize for all plugins when window resizes
   props.page.plugins.forEach(plugin => {
     eventBus.emit(`plugin:${plugin.id}:resize`, {});

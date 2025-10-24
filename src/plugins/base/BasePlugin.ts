@@ -57,7 +57,6 @@ export abstract class BasePlugin {
   
   // Enhanced helper methods using the new systems
   protected emit(event: string, payload?: any): void {
-    console.log(`[${this.metadata.id}] ${event}`, payload);
   }
 
   protected emitTypedEvent<T extends PluginEvent>(event: T): void {
@@ -220,20 +219,17 @@ export abstract class BasePlugin {
   // Implement missing interface methods for IPlugin
   async execute(data?: any): Promise<any> {
     // Default implementation - can be overridden by specific plugins
-    console.log(`[${this.metadata.id}] Execute called with data:`, data);
     return data;
   }
 
   async terminate(): Promise<void> {
     // Default implementation - cleanup resources
-    console.log(`[${this.metadata.id}] Terminating plugin`);
     await this.destroy();
   }
 
   // Data source specific methods (for IDataSourcePlugin)
   onDataUpdate(callback: (data: any) => void): void {
     // Default implementation - can be overridden by data source plugins
-    console.log(`[${this.metadata.id}] Registering data update callback`);
     if (!this.dataUpdateCallbacks) {
       this.dataUpdateCallbacks = new Set();
     }
@@ -242,7 +238,6 @@ export abstract class BasePlugin {
 
   offDataUpdate(callback: (data: any) => void): void {
     // Default implementation - can be overridden by data source plugins
-    console.log(`[${this.metadata.id}] Removing data update callback`);
     if (this.dataUpdateCallbacks) {
       this.dataUpdateCallbacks.delete(callback);
     }

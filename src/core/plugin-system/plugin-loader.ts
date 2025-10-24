@@ -37,18 +37,12 @@ class PluginLoaderImpl implements PluginLoader {
    * @returns Promise resolving to the plugin class
    */
   async loadPlugin(pluginId: string): Promise<any> {
-    console.log(`🔍 [PluginLoader] Loading plugin: ${pluginId}`);
-    console.log(`📋 [PluginLoader] Static imports available:`, Object.keys(staticPluginImports));
-    
     // First try static imports (for core plugins)
     if (this.isStaticPlugin(pluginId)) {
-      console.log(`✅ [PluginLoader] Plugin ${pluginId} found in static imports`);
       const pluginClass = staticPluginImports[pluginId as keyof typeof staticPluginImports];
-      console.log(`📦 [PluginLoader] Static plugin class:`, typeof pluginClass, pluginClass);
       return pluginClass;
     }
 
-    console.log(`⚠️ [PluginLoader] Plugin ${pluginId} not found in static imports, trying dynamic load`);
     // Then try dynamic imports (for extensible plugins)
     return this.loadDynamicPlugin(pluginId);
   }

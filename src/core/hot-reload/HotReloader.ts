@@ -28,12 +28,10 @@ export class HotReloader {
    */
   async initialize(): Promise<boolean> {
     if (!this.config.enabled) {
-      console.log('🔄 Hot reload disabled');
       return true;
     }
 
     try {
-      console.log('🔄 Initializing hot reloader...');
 
       // Setup file watchers for plugin directories
       await this.setupWatchers();
@@ -41,7 +39,6 @@ export class HotReloader {
       // Listen for plugin change events
       this.setupEventListeners();
 
-      console.log('✅ Hot reloader initialized');
       return true;
     } catch (error) {
       console.error('❌ Failed to initialize hot reloader:', error);
@@ -59,7 +56,6 @@ export class HotReloader {
       try {
         // In a real implementation, this would use a file watcher like chokidar
         // For now, we'll simulate watching plugin files
-        console.log(`👀 Watching path: ${path}`);
 
         // Store watcher reference (placeholder)
         this.watchers.set(path, { path, active: true });
@@ -89,7 +85,6 @@ export class HotReloader {
    * Handle plugin file change
    */
   private handlePluginFileChange(pluginId: string, filePath: string): void {
-    console.log(`📝 Plugin file changed: ${pluginId} - ${filePath}`);
 
     // Debounce reloads to avoid rapid-fire reloads
     const existingTimeout = this.reloadQueue.get(pluginId);
@@ -119,7 +114,6 @@ export class HotReloader {
     }
 
     try {
-      console.log(`🔄 Reloading plugin: ${pluginId} (attempt ${retryCount + 1})`);
 
       // Get current plugin instance
       const pluginStore = usePluginStore();
@@ -144,7 +138,6 @@ export class HotReloader {
       const loadSuccess = await pluginStore.loadPlugin(pluginId);
 
       if (loadSuccess) {
-        console.log(`✅ Plugin reloaded successfully: ${pluginId}`);
 
         // Reset retry count on success
         this.retryCounts.delete(pluginId);
@@ -183,7 +176,6 @@ export class HotReloader {
    * Reload all plugins
    */
   async reloadAllPlugins(): Promise<{ success: number; failed: number }> {
-    console.log('🔄 Reloading all plugins...');
 
     const pluginStore = usePluginStore();
     const loadedPlugins = pluginStore.loadedPlugins;
@@ -203,7 +195,6 @@ export class HotReloader {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
 
-    console.log(`✅ Reload complete: ${successCount} succeeded, ${failedCount} failed`);
 
     return { success: successCount, failed: failedCount };
   }
@@ -213,7 +204,6 @@ export class HotReloader {
    */
   enable(): void {
     this.config.enabled = true;
-    console.log('🔄 Hot reload enabled');
   }
 
   /**
@@ -228,7 +218,6 @@ export class HotReloader {
     }
     this.reloadQueue.clear();
 
-    console.log('🔄 Hot reload disabled');
   }
 
   /**
@@ -259,7 +248,6 @@ export class HotReloader {
    * Cleanup hot reloader
    */
   cleanup(): void {
-    console.log('🧹 Cleaning up hot reloader...');
 
     // Disable hot reloading
     this.disable();
@@ -270,7 +258,6 @@ export class HotReloader {
     // Clear retry counts
     this.retryCounts.clear();
 
-    console.log('✅ Hot reloader cleanup complete');
   }
 }
 

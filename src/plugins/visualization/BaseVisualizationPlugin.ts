@@ -21,7 +21,6 @@ export abstract class BaseVisualizationPlugin extends BasePlugin {
   // Implement missing interface methods for IVisualizationPlugin
   onEvent(event: string, callback: (data: any) => void): void {
     // Default implementation - can be overridden by specific plugins
-    console.log(`[${this.metadata.id}] Registering event listener for: ${event}`);
     // Store event handlers for cleanup
     if (!this.eventHandlers) {
       this.eventHandlers = new Map();
@@ -34,7 +33,6 @@ export abstract class BaseVisualizationPlugin extends BasePlugin {
 
   offEvent(event: string, callback: (data: any) => void): void {
     // Default implementation - can be overridden by specific plugins
-    console.log(`[${this.metadata.id}] Removing event listener for: ${event}`);
     if (this.eventHandlers && this.eventHandlers.has(event)) {
       const handlers = this.eventHandlers.get(event)!;
       const index = handlers.indexOf(callback);

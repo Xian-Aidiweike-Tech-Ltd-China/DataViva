@@ -67,7 +67,6 @@ export class RequestRouter {
     }
 
     try {
-      console.log('🔄 Initializing Request Router...');
 
       // Register services
       for (const service of this.config.services) {
@@ -78,7 +77,6 @@ export class RequestRouter {
       this.startHealthChecks();
 
       this.initialized = true;
-      console.log('✅ Request Router initialized successfully');
     } catch (error) {
       console.error('❌ Failed to initialize Request Router:', error);
       throw error;
@@ -116,7 +114,6 @@ export class RequestRouter {
     
     this.httpClients.set(service.name, httpClient);
 
-    console.log(`📝 Registered service: ${service.name} -> ${service.baseUrl}`);
   }
 
   /**
@@ -280,7 +277,6 @@ export class RequestRouter {
     // Request interceptor
     httpClient.interceptors.request.use(
       (config) => {
-        console.log(`📤 Forwarding request to ${serviceName}: ${config.method?.toUpperCase()} ${config.url}`);
         return config;
       },
       (error) => {
@@ -292,7 +288,6 @@ export class RequestRouter {
     // Response interceptor
     httpClient.interceptors.response.use(
       (response) => {
-        console.log(`📥 Response from ${serviceName}: ${response.status}`);
         return response;
       },
       (error) => {
@@ -353,7 +348,6 @@ export class RequestRouter {
         this.serviceStatus.set(service.name, status);
       }
 
-      console.log(`🏥 Health check for ${service.name}: ${status?.healthy ? '✅' : '❌'}`);
     } catch (error) {
       console.error(`❌ Health check failed for ${service.name}:`, error);
       

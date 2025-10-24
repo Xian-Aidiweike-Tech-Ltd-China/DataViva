@@ -67,7 +67,6 @@ export default class InputPlugin extends BaseVisualizationPlugin {
   }
 
   async initialize(_context?: any, config?: InputConfig): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     this.currentValue = this.getConfig().value || '';
   }
@@ -142,7 +141,6 @@ export default class InputPlugin extends BaseVisualizationPlugin {
     // Mount the app
     this.app.mount(container);
     this.handleResize({ width: container.clientWidth, height: container.clientHeight, x: container.offsetLeft, y: container.offsetTop });
-    console.log(`[${this.metadata.id}] Input rendered successfully with Naive UI`);
   }
 
   async update(data: any, config?: InputConfig): Promise<void> {
@@ -157,7 +155,6 @@ export default class InputPlugin extends BaseVisualizationPlugin {
         await this.render(this.container, data, config);
       }
     }
-    console.log(`[${this.metadata.id}] Input updated`);
   }
 
   resize(): void {
@@ -170,7 +167,6 @@ export default class InputPlugin extends BaseVisualizationPlugin {
 
   setTheme(theme: string | object): void {
     // Theme handling can be implemented here
-    console.log(`[${this.metadata.id}] Setting theme:`, theme);
   }
 
   async destroy(): Promise<void> {
@@ -181,7 +177,6 @@ export default class InputPlugin extends BaseVisualizationPlugin {
     if (this.container) {
       this.container.innerHTML = '';
     }
-    console.log(`[${this.metadata.id}] Input destroyed`);
   }
 
   // Add missing methods

@@ -61,7 +61,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     filters: {},
     selectedRows: [],
     isInitialized: false,
-    isRendered: false
+    isRendered: false,
+    isLoading: false
   };
   private vueApp: any = null;
 
@@ -81,8 +82,10 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     }
     
     // Process columns
-    this.state.columns = mergeColumnConfigs(this.config.columns);
+    this.state.columns = this.processColumns(mergeColumnConfigs(this.config.columns));
     
+    // Set loading state during initialization
+    this.state.isLoading = true;
     this.state.isInitialized = true;
   }
 
@@ -106,8 +109,11 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       container.style.minHeight = '200px';
       container.style.minWidth = '200px';
 
-      // Process data
-      this.processData();
+      // Always show loading animation initially
+      this.showLoadingAnimation();
+
+      // Process data asynchronously
+      await this.processDataAsync();
 
       // Create a simple HTML table for testing
       const tableHTML = this.generateTableHTML();
@@ -131,7 +137,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     }
 
     try {
-      // Process updated data
+      // Process updated data synchronously (no loading animation for updates)
       this.processData();
       
       // Re-render the table if container exists
@@ -178,6 +184,12 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   async refresh(): Promise<void> {
     if (this.state.isRendered) {
       this.processData();
+      // Re-render table after refresh
+      if (this.container) {
+        const tableHTML = this.generateTableHTML();
+        this.container.innerHTML = tableHTML;
+        this.attachTableEventListeners(this.container);
+      }
     }
   }
 
@@ -218,30 +230,324 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   sort(columnKey: string, order: 'ascend' | 'descend'): void {
     this.state.sortOrder = [{ columnKey, order }];
     this.processData();
+    // Re-render table after sorting
+    if (this.container) {
+      const tableHTML = this.generateTableHTML();
+      this.container.innerHTML = tableHTML;
+      this.attachTableEventListeners(this.container);
+    }
   }
 
   filter(columnKey: string, value: any): void {
     this.state.filters[columnKey] = value;
     this.processData();
+    // Re-render table after filtering
+    if (this.container) {
+      const tableHTML = this.generateTableHTML();
+      this.container.innerHTML = tableHTML;
+      this.attachTableEventListeners(this.container);
+    }
   }
 
   clearFilters(): void {
     this.state.filters = {};
     this.processData();
+    // Re-render table after clearing filters
+    if (this.container) {
+      const tableHTML = this.generateTableHTML();
+      this.container.innerHTML = tableHTML;
+      this.attachTableEventListeners(this.container);
+    }
   }
 
   setPage(page: number): void {
     this.state.currentPage = page;
     this.processData();
+    // Re-render table after pagination
+    if (this.container) {
+      const tableHTML = this.generateTableHTML();
+      this.container.innerHTML = tableHTML;
+      this.attachTableEventListeners(this.container);
+    }
   }
 
   setPageSize(size: number): void {
     this.state.pageSize = size;
     this.state.currentPage = 1;
     this.processData();
+    // Re-render table after changing page size
+    if (this.container) {
+      const tableHTML = this.generateTableHTML();
+      this.container.innerHTML = tableHTML;
+      this.attachTableEventListeners(this.container);
+    }
   }
 
   // Private methods
+  private showLoadingAnimation(): void {
+    if (!this.container) return;
+    
+    this.state.isLoading = true;
+    
+    const loadingHTML = `
+      <div class="table-loading-container" style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-height: 200px;
+        background-color: #fafafa;
+        border-radius: 4px;
+        position: relative;
+        overflow: hidden;
+      ">
+        <div class="loading-background" style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+          animation: shimmer 2s infinite;
+        "></div>
+        <div class="loading-spinner" style="
+          width: 48px;
+          height: 48px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #3498db;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin-bottom: 20px;
+          position: relative;
+          z-index: 1;
+        "></div>
+        <div class="loading-text" style="
+          color: #666;
+          font-size: 14px;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-weight: 500;
+          position: relative;
+          z-index: 1;
+        ">Processing table data...</div>
+        <div class="loading-dots" style="
+          color: #999;
+          font-size: 12px;
+          margin-top: 8px;
+          position: relative;
+          z-index: 1;
+        ">Please wait</div>
+        <style>
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+        </style>
+      </div>
+    `;
+    
+    this.container.innerHTML = loadingHTML;
+  }
+
+  private async processDataAsync(): Promise<void> {
+    return new Promise((resolve) => {
+      // Always process data first
+      this.processData();
+      
+      // Check if we have valid data to display
+      const hasValidData = this.state.data && this.state.data.length > 0 && 
+                          this.state.columns && this.state.columns.length > 0;
+      
+      if (!hasValidData) {
+        // No valid data, keep loading state for a bit longer
+        setTimeout(() => {
+          this.hideLoadingAnimation();
+          resolve();
+        }, 200);
+        return;
+      }
+
+      // Data is valid, show loading for a minimum time to ensure smooth UX
+      setTimeout(() => {
+        this.hideLoadingAnimation();
+        resolve();
+      }, 100); // Minimum loading time for smooth transition
+    });
+  }
+
+  private hideLoadingAnimation(): void {
+    this.state.isLoading = false;
+  }
+
+  private formatCellValue(value: any): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    
+    if (typeof value === 'string') {
+      return value;
+    }
+    
+    if (typeof value === 'number') {
+      return value.toString();
+    }
+    
+    if (typeof value === 'boolean') {
+      return value ? 'Yes' : 'No';
+    }
+    
+    if (value instanceof Date) {
+      return value.toLocaleDateString();
+    }
+    
+    if (typeof value === 'object') {
+      // Handle objects by showing a meaningful representation
+      if (Array.isArray(value)) {
+        return value.length > 0 ? `Array(${value.length})` : 'Empty Array';
+      }
+      
+      // For objects, try to show a meaningful string representation
+      if (value.toString && value.toString() !== '[object Object]') {
+        return value.toString();
+      }
+      
+      // If it's a simple object with common properties, show them
+      const keys = Object.keys(value);
+      if (keys.length <= 3) {
+        return keys.map(key => `${key}: ${this.formatCellValue(value[key])}`).join(', ');
+      }
+      
+      return `Object(${keys.length} properties)`;
+    }
+    
+    return String(value);
+  }
+
+  private processColumns(columns: any[]): any[] {
+    return columns.map(column => {
+      // Ensure column has proper structure
+      const processedColumn = {
+        key: this.formatCellValue(column.key || column.name || ''),
+        title: this.formatCellValue(column.title || column.label || column.name || column.key || ''),
+        type: column.type || 'text',
+        sortable: column.sortable !== false,
+        filterable: column.filterable !== false,
+        width: column.width,
+        minWidth: column.minWidth,
+        maxWidth: column.maxWidth,
+        align: column.align || 'left',
+        ellipsis: column.ellipsis !== false,
+        resizable: column.resizable !== false,
+        fixed: column.fixed,
+        render: column.render,
+        formatter: column.formatter,
+        sorter: column.sorter,
+        filterOptions: column.filterOptions
+      };
+      
+      return processedColumn;
+    });
+  }
+
+  private generateColumnsFromData(data: any[]): any[] {
+    if (!data || data.length === 0) {
+      return [];
+    }
+
+    // Get the first row to determine column structure
+    const firstRow = data[0];
+    if (!firstRow || typeof firstRow !== 'object') {
+      return [];
+    }
+
+    const columns: any[] = [];
+    const keys = Object.keys(firstRow);
+
+    keys.forEach(key => {
+      // Skip internal/metadata keys that shouldn't be displayed
+      if (this.isInternalKey(key)) {
+        return;
+      }
+
+      const value = firstRow[key];
+      const column = {
+        key: key,
+        title: this.formatColumnTitle(key),
+        type: this.inferColumnType(value),
+        sortable: true,
+        filterable: true,
+        width: this.calculateColumnWidth(key, value),
+        align: this.inferColumnAlignment(value)
+      };
+
+      columns.push(column);
+    });
+
+    return columns;
+  }
+
+  private isInternalKey(key: string): boolean {
+    const internalKeys = [
+      'data', 'metadata', 'schema', 'id', 'timestamp', 
+      '_id', '__v', 'createdAt', 'updatedAt', 'version'
+    ];
+    return internalKeys.includes(key.toLowerCase());
+  }
+
+  private formatColumnTitle(key: string): string {
+    // Convert camelCase, snake_case, kebab-case to readable title
+    return key
+      .replace(/([A-Z])/g, ' $1') // camelCase -> camel Case
+      .replace(/_/g, ' ') // snake_case -> snake case
+      .replace(/-/g, ' ') // kebab-case -> kebab case
+      .replace(/\b\w/g, l => l.toUpperCase()) // Capitalize first letter of each word
+      .trim();
+  }
+
+  private inferColumnType(value: any): string {
+    if (typeof value === 'number') {
+      return 'number';
+    }
+    if (typeof value === 'boolean') {
+      return 'boolean';
+    }
+    if (value instanceof Date) {
+      return 'date';
+    }
+    if (Array.isArray(value)) {
+      return 'array';
+    }
+    return 'text';
+  }
+
+  private calculateColumnWidth(key: string, value: any): string {
+    // Calculate width based on content
+    const keyLength = key.length;
+    const valueLength = this.formatCellValue(value).length;
+    const maxLength = Math.max(keyLength, valueLength);
+    
+    // Set reasonable width bounds
+    const minWidth = 80;
+    const maxWidth = 300;
+    const calculatedWidth = Math.max(minWidth, Math.min(maxWidth, maxLength * 8));
+    
+    return `${calculatedWidth}px`;
+  }
+
+  private inferColumnAlignment(value: any): string {
+    if (typeof value === 'number') {
+      return 'right';
+    }
+    if (typeof value === 'boolean') {
+      return 'center';
+    }
+    return 'left';
+  }
+
   private processData(): void {
     let rawData = this.getData() || this.config.data;
     
@@ -252,7 +558,7 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       data = rawData.data;
       // Update columns if provided
       if (Array.isArray(rawData.columns) && rawData.columns.length > 0) {
-        this.state.columns = rawData.columns;
+        this.state.columns = this.processColumns(rawData.columns);
       }
     }
     // Extract data from unified format if needed
@@ -268,6 +574,11 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     if (!Array.isArray(data)) {
       console.warn(`[TablePlugin] Data is not an array, converting:`, data);
       data = [];
+    }
+    
+    // Generate columns from data if no columns are provided
+    if (this.state.columns.length === 0 && data.length > 0) {
+      this.state.columns = this.generateColumnsFromData(data);
     }
     
     // Generate row keys
@@ -336,12 +647,26 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     return this.state.filteredData.length;
   }
 
+  get isLoading(): boolean {
+    return this.state.isLoading;
+  }
+
   // Generate HTML table
   private generateTableHTML(): string {
     const { columns, data } = this.state;
     const styles = this.config.styles || {};
     const headerStyle = (this.config as any).headerStyle || {};
     const rowStyle = (this.config as any).rowStyle || {};
+    
+    // If still loading, show loading animation
+    if (this.state.isLoading) {
+      return this.generateLoadingHTML();
+    }
+    
+    // If no data or no columns, return empty table
+    if (!data || data.length === 0 || !columns || columns.length === 0) {
+      return this.generateEmptyTableHTML();
+    }
     
     // Build container styles
     const containerStyles = [
@@ -407,7 +732,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
         (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
         'auto';
       
-      html += `<th style="${headerCellStyles}; width: ${columnWidth};">${column.title}</th>`;
+      const headerTitle = this.formatCellValue(column.title);
+      html += `<th style="${headerCellStyles}; width: ${columnWidth};">${headerTitle}</th>`;
     });
     
     html += `
@@ -431,7 +757,8 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       html += `<tr style="${rowStyles}" onmouseover="this.style.backgroundColor='${hoverColor}'" onmouseout="this.style.backgroundColor='${rowStyles.includes('background-color') ? rowStyles.split('background-color:')[1].split(';')[0] : 'transparent'}'">`;
       
       columns.forEach(column => {
-        const value = row[column.key] || '';
+        const rawValue = row[column.key];
+        const value = this.formatCellValue(rawValue);
         const columnWidth = column.width ? 
           (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
           'auto';
@@ -471,6 +798,140 @@ export default class TablePlugin extends BaseVisualizationPlugin {
       `;
       html = scrollbarStyles + html;
     }
+    
+    return html;
+  }
+
+  private generateLoadingHTML(): string {
+    return `
+      <div class="table-loading-container" style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-height: 200px;
+        background-color: #fafafa;
+        border-radius: 4px;
+      ">
+        <div class="loading-background" style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+          animation: shimmer 2s infinite;
+        "></div>
+        <div class="loading-spinner" style="
+          width: 48px;
+          height: 48px;
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #3498db;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin-bottom: 20px;
+          position: relative;
+          z-index: 1;
+        "></div>
+        <div class="loading-text" style="
+          color: #666;
+          font-size: 14px;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-weight: 500;
+          position: relative;
+          z-index: 1;
+        ">Processing table data...</div>
+        <div class="loading-dots" style="
+          color: #999;
+          font-size: 12px;
+          margin-top: 8px;
+          position: relative;
+          z-index: 1;
+        ">Please wait</div>
+        <style>
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+        </style>
+      </div>
+    `;
+  }
+
+  private generateEmptyTableHTML(): string {
+    const styles = this.config.styles || {};
+    const headerStyle = (this.config as any).headerStyle || {};
+    
+    const containerStyles = [
+      'width: 100%',
+      'overflow-x: auto',
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
+      styles.height ? `height: ${styles.height}px` : ''
+    ].filter(Boolean).join('; ');
+    
+    const tableStyles = [
+      'width: 100%',
+      'border-collapse: collapse',
+      styles.bordered ? 'border: 1px solid #ddd' : '',
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : ''
+    ].filter(Boolean).join('; ');
+    
+    const headerRowStyles = [
+      headerStyle.backgroundColor ? `background-color: ${headerStyle.backgroundColor}` : '#f5f5f5',
+      headerStyle.color ? `color: ${headerStyle.color}` : '',
+      headerStyle.padding ? `padding: ${headerStyle.padding}` : 'padding: 8px',
+      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : '',
+      headerStyle.textAlign ? `text-align: ${headerStyle.textAlign}` : 'text-align: left'
+    ].filter(Boolean).join('; ');
+    
+    const headerCellStyles = [
+      'padding: 8px',
+      'text-align: left',
+      'border-bottom: 1px solid #ddd',
+      headerStyle.color ? `color: ${headerStyle.color}` : '',
+      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : ''
+    ].filter(Boolean).join('; ');
+    
+    let html = `
+      <div class="table-container" style="${containerStyles}">
+        <table class="table" style="${tableStyles}">
+          <thead>
+            <tr style="${headerRowStyles}">
+    `;
+    
+    // Add column headers
+    this.state.columns.forEach(column => {
+      const columnWidth = column.width ? 
+        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
+        'auto';
+      
+      const headerTitle = this.formatCellValue(column.title);
+      html += `<th style="${headerCellStyles}; width: ${columnWidth};">${headerTitle}</th>`;
+    });
+    
+    html += `
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="${this.state.columns.length}" style="
+                text-align: center;
+                padding: 40px;
+                color: #999;
+                font-style: italic;
+              ">No data available</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
     
     return html;
   }

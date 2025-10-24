@@ -141,6 +141,7 @@ export interface TablePluginState {
   selectedRows: any[];
   isInitialized: boolean;
   isRendered: boolean;
+  isLoading: boolean;
 }
 
 /**

@@ -114,7 +114,6 @@ export class ApiGateway {
     }
 
     try {
-      console.log('🚀 Initializing API Gateway...');
 
       // Setup security middleware
       await this.setupSecurityMiddleware();
@@ -144,7 +143,6 @@ export class ApiGateway {
       await this.requestRouter.initialize();
 
       this.initialized = true;
-      console.log('✅ API Gateway initialized successfully');
     } catch (error) {
       console.error('❌ Failed to initialize API Gateway:', error);
       throw error;
@@ -156,7 +154,6 @@ export class ApiGateway {
    */
   registerRoute(route: RouteConfig): void {
     this.routes.set(`${route.method}:${route.path}`, route);
-    console.log(`📝 Registered route: ${route.method} ${route.path} -> ${route.service}`);
   }
 
   /**
@@ -178,7 +175,6 @@ export class ApiGateway {
 
     return new Promise((resolve, reject) => {
       const server = this.app.listen(this.config.port, () => {
-        console.log(`🌐 API Gateway running on port ${this.config.port}`);
         resolve();
       });
 
@@ -308,9 +304,7 @@ export class ApiGateway {
     // Health check endpoint
     this.app.get(this.config.monitoring.healthCheckEndpoint, async (_req: Request, res: Response) => {
       try {
-        console.log('🏥 Health check requested');
         const health = await this.monitor.getHealthStatus();
-        console.log('🏥 Health status:', health);
         res.status(health.status === 'healthy' ? 200 : 503).json(health);
       } catch (error) {
         console.error('🏥 Health check error:', error);
