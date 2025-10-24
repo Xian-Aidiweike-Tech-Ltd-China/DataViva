@@ -9,6 +9,10 @@ import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
 import { DataSourceSchema, DataSourceSchemaValidator } from '@/core/schemas/DataSourceSchema';
 import { DataPatternDetector } from './DataPatternDetector';
 import { ChartMappingStrategies } from './ChartMappingStrategies';
+import { UniversalDataMapper } from './UniversalDataMapper';
+import type { UniversalMappingOptions } from './UniversalDataMapper';
+import { EnhancedPatternDetector } from './EnhancedPatternDetector';
+import { DataStructureAnalyzer } from './DataStructureAnalyzer';
 
 export interface IDataAdapter {
   adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any;
@@ -77,6 +81,27 @@ export abstract class BaseDataAdapter implements IDataAdapter {
 /**
  * ECharts data adapter
  */
+export class UniversalDataAdapter extends BaseDataAdapter {
+  canHandle(targetFormat: string): boolean {
+    // Can handle any chart type
+    return true;
+  }
+
+  adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any {
+    const mappingOptions: UniversalMappingOptions = {
+      chartType: targetFormat,
+      dataFormat: options?.dataFormat,
+      dataMapping: options?.dataMapping,
+      validation: options?.validation,
+      series: options?.series,
+      xAxis: options?.xAxis,
+      yAxis: options?.yAxis
+    };
+
+    return UniversalDataMapper.mapData(unifiedData, mappingOptions);
+  }
+}
+
 export class EChartsAdapter extends BaseDataAdapter {
   canHandle(targetFormat: string): boolean {
     return ['bar', 'line', 'pie', 'scatter', 'area', 'funnel'].includes(targetFormat);
@@ -107,10 +132,46 @@ export class EChartsAdapter extends BaseDataAdapter {
       if (ChartMappingStrategies.validateMappingResult(mappingResult, targetFormat)) {
         return mappingResult;
       } else {
-        console.warn(`[EChartsAdapter] Pattern-based mapping failed, falling back to legacy methods`);
+        console.warn(`[EChartsAdapter] Pattern-based mapping failed, trying universal mapping`);
+        
+        // Try universal mapping as fallback
+        const universalResult = UniversalDataMapper.mapData(unifiedData, {
+          chartType: targetFormat,
+          dataFormat: options?.dataFormat,
+          dataMapping: options?.dataMapping,
+          validation: options?.validation,
+          series: options?.series,
+          xAxis: options?.xAxis,
+          yAxis: options?.yAxis
+        });
+        
+        if (universalResult.series && universalResult.series.length > 0) {
+          return universalResult;
+        }
+        
+        console.warn(`[EChartsAdapter] Universal mapping also failed, falling back to legacy methods`);
       }
     } catch (error) {
       console.error(`[EChartsAdapter] Error in pattern-based mapping:`, error);
+      
+      // Try universal mapping as fallback
+      try {
+        const universalResult = UniversalDataMapper.mapData(unifiedData, {
+          chartType: targetFormat,
+          dataFormat: options?.dataFormat,
+          dataMapping: options?.dataMapping,
+          validation: options?.validation,
+          series: options?.series,
+          xAxis: options?.xAxis,
+          yAxis: options?.yAxis
+        });
+        
+        if (universalResult.series && universalResult.series.length > 0) {
+          return universalResult;
+        }
+      } catch (universalError) {
+        console.error(`[EChartsAdapter] Universal mapping also failed:`, universalError);
+      }
     }
 
     // Fallback to legacy methods
@@ -581,8 +642,13 @@ export class DataAdapterRegistry {
 
 // Register default adapters
 DataAdapterRegistry.register('echarts', new EChartsAdapter());
+DataAdapterRegistry.register('universal', new UniversalDataAdapter());
 
 // Export new pattern detection and mapping utilities
 export { DataPatternDetector, DataPattern } from './DataPatternDetector';
 export { ChartMappingStrategies } from './ChartMappingStrategies';
 export { ChartConfigHelper } from './ChartConfigHelper';
+export { UniversalDataMapper } from './UniversalDataMapper';
+export type { UniversalMappingOptions } from './UniversalDataMapper';
+export { EnhancedPatternDetector } from './EnhancedPatternDetector';
+export { DataStructureAnalyzer } from './DataStructureAnalyzer';
