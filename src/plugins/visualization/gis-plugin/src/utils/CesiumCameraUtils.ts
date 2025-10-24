@@ -15,26 +15,38 @@ export class CesiumCameraUtils {
     const { lng, lat, height } = position;
     const { heading, pitch, range, roll = 0 } = orientation;
 
-    // Calculate camera position based on target and range
-    const targetPosition = Cesium.Cartesian3.fromDegrees(lng, lat, height);
-    
-    // Calculate camera position offset from target
-    const offset = new Cesium.Cartesian3(
-      range * Math.cos(Cesium.Math.toRadians(pitch)) * Math.cos(Cesium.Math.toRadians(heading)),
-      range * Math.cos(Cesium.Math.toRadians(pitch)) * Math.sin(Cesium.Math.toRadians(heading)),
-      range * Math.sin(Cesium.Math.toRadians(pitch))
+    const targetPoint = Cesium.Cartesian3.fromDegrees(lng, lat, height);
+    const headingRad = Cesium.Math.toRadians(heading);
+    const pitchRad = Cesium.Math.toRadians(pitch);
+    const rollRad = Cesium.Math.toRadians(roll);
+
+    // 核心：使用球坐标转换来计算机位置移
+    // 1. 根据角度和距离，计算在"相机自身坐标系"下的偏移量
+    // 注意：在相机坐标系中，Z轴向前（看向目标），Y轴向上，X轴向右
+    const localOffset = new Cesium.Cartesian3(
+        0,          // X: 无左右偏移
+        -range * Math.sin(pitchRad), // Y: 根据俯仰角计算垂直偏移（向上为负）
+        -range * Math.cos(pitchRad)  // Z: 根据俯仰角计算水平偏移
     );
-    
-    const cameraPosition = Cesium.Cartesian3.add(targetPosition, offset, new Cesium.Cartesian3());
-    
-    // Use setView for immediate positioning with free movement
+
+    // 2. 获取目标点的ENU变换矩阵
+    const transform = Cesium.Transforms.eastNorthUpToFixedFrame(targetPoint);
+
+    // 3. 先对偏移量进行偏航（heading）旋转，使其指向正确的方向
+    const rotationZ = Cesium.Matrix3.fromRotationZ(headingRad);
+    const rotatedOffset = Cesium.Matrix3.multiplyByVector(rotationZ, localOffset, new Cesium.Cartesian3());
+
+    // 4. 将旋转后的局部偏移量转换到世界坐标系（ECEF）中，得到相机最终位置
+    const cameraPosition = Cesium.Matrix4.multiplyByPoint(transform, rotatedOffset, new Cesium.Cartesian3());
+
+    // 5. 设置相机视角
     viewer.camera.setView({
-      destination: cameraPosition,
-      orientation: {
-        heading: Cesium.Math.toRadians(heading),
-        pitch: Cesium.Math.toRadians(pitch),
-        roll: Cesium.Math.toRadians(roll)
-      }
+        destination: cameraPosition,
+        orientation: {
+            heading: headingRad,
+            pitch: pitchRad,
+            roll: rollRad
+        }
     });
   }
 
