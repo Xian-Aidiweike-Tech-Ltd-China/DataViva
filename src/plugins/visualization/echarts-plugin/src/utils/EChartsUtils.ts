@@ -101,11 +101,8 @@ export function setupEventHandlers(
 export function updateChartData(chart: echarts.ECharts | null, data: any, config?: any): void {
   if (!chart) return;
   
-  console.log(`[EChartsUtils] updateChartData called with:`, data);
-  
   // Check if data is in UnifiedDataSet format
   if (isUnifiedDataSet(data)) {
-    console.log(`[EChartsUtils] Detected UnifiedDataSet format, using data adapter`);
     updateChartWithUnifiedData(chart, data, config);
     return;
   }
@@ -168,13 +165,8 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
     // Get chart type from config or existing options or default to 'bar'
     const chartType = config?.chartType || chart.getOption().series?.[0]?.type || 'bar';
     
-    console.log(`[EChartsUtils] Using chart type: ${chartType} for UnifiedDataSet`);
-    console.log(`[EChartsUtils] UnifiedDataSet data:`, unifiedData);
-    console.log(`[EChartsUtils] Config:`, config);
-    
     // Use data adapter to convert UnifiedDataSet to ECharts format
     const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
-    console.log(`[EChartsUtils] Found adapter for ${chartType}:`, adapter ? 'Yes' : 'No');
     
     if (adapter) {
       // Pass data format hints from config to adapter
@@ -191,12 +183,8 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         ...(config?.series ? { series: config.series } : {})
       };
       
-      console.log(`[EChartsUtils] Adapter options:`, adapterOptions);
-      
       const chartOptions = adapter.adapt(unifiedData, chartType, adapterOptions);
-      console.log(`[EChartsUtils] Data adapter generated options:`, chartOptions);
       chart.setOption(chartOptions);
-      console.log(`[EChartsUtils] Chart updated with UnifiedDataSet data`);
     } else {
       console.warn(`[EChartsUtils] No adapter found for chart type: ${chartType}, falling back to legacy conversion`);
       updateChartWithLegacyData(chart, unifiedData);

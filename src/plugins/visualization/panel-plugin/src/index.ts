@@ -509,31 +509,25 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
             }
             
             const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
-            console.log(`[${this.metadata.id}] Initial data fetch for ${childConfig.id}:`, unifiedData);
             
             // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
             if (childConfig.pluginId === 'echarts') {
               childData = unifiedData;
-              console.log(`[${this.metadata.id}] Passing full UnifiedDataSet to ECharts plugin for initial render`);
             } else {
               // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
               childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
-              console.log(`[${this.metadata.id}] Extracted data for ${childConfig.pluginId} initial render:`, childData);
             }
             
             // Set up polling for data updates
             await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
-              console.log(`[${this.metadata.id}] Data update callback triggered for ${childConfig.id}:`, newData);
               let extractedData;
               if (childConfig.pluginId === 'echarts') {
                 extractedData = newData; // Pass full UnifiedDataSet for ECharts
-                console.log(`[${this.metadata.id}] Passing full UnifiedDataSet to ECharts plugin`);
               } else {
                 extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
                 console.log(`[${this.metadata.id}] Extracted data for ${childConfig.pluginId}:`, extractedData);
               }
               if (childPlugin.update) {
-                console.log(`[${this.metadata.id}] Calling update on ${childConfig.pluginId} plugin with data:`, extractedData);
                 await childPlugin.update(extractedData, childConfig.config);
               }
             });

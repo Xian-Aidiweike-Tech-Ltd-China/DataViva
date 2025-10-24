@@ -23,7 +23,6 @@ export class ChartMappingStrategies {
     const detection = DataPatternDetector.detect(unifiedData);
     const strategy = DataPatternDetector.getMappingStrategy(detection.pattern, chartType);
     
-    console.log(`[ChartMappingStrategies] Detected pattern: ${detection.pattern}, strategy: ${strategy}`);
     
     switch (strategy) {
       case 'direct_array_pairing':

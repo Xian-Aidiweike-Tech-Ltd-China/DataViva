@@ -163,7 +163,6 @@ export class DataSourceManager {
     
     // Emit typed event for data update
     const correlationId = generateCorrelationId();
-    console.log(`[DataSourceManager] Emitting data:updated event for ${config.id} with correlation ID: ${correlationId}`);
     eventBus.emitTyped({
       type: 'data:updated',
       timestamp: Date.now(),
@@ -224,7 +223,6 @@ export class DataSourceManager {
         
         // Emit typed event for data update
         const correlationId = generateCorrelationId();
-        console.log(`[DataSourceManager] Emitting data:updated event for ${config.id} (callback) with correlation ID: ${correlationId}`);
         eventBus.emitTyped({
           type: 'data:updated',
           timestamp: Date.now(),

@@ -135,8 +135,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
-    console.log(`[EChartsPlugin] Update called with data:`, data);
-    console.log(`[EChartsPlugin] Update called with config:`, config);
     
     this.setConfig({ ...this.getConfig(), ...config });
     
@@ -158,11 +156,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       // Use data parameter if provided, otherwise fall back to config.data
       const chartData = data || config?.data;
       if (chartData) {
-        console.log(`[EChartsPlugin] Updating chart with data:`, chartData);
         
         // Check if this is UnifiedDataSet format
         if (chartData.data && Array.isArray(chartData.data) && chartData.schema && chartData.metadata) {
-          console.log(`[EChartsPlugin] Detected UnifiedDataSet format, passing to data adapter`);
           const currentConfig = this.getConfig();
           updateChartData(this.chart, chartData, currentConfig);
         } else {
