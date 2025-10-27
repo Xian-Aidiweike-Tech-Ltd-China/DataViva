@@ -93,6 +93,7 @@
           
           <!-- Use Naive UI buttons when navigation type is 'buttons' -->
           <template v-else>
+            <!-- Render page navigation buttons -->
             <n-button 
               v-for="page in dashboard.pages" 
               :key="page.id"
@@ -106,7 +107,30 @@
               :style="getButtonStyle(page.id)"
               class="nav-button"
             >
+              <template v-if="page.icon">
+                <span class="nav-button-icon">{{ page.icon }}</span>
+              </template>
               {{ page.title }}
+            </n-button>
+            
+            <!-- Render custom navigation buttons -->
+            <n-button 
+              v-for="btn in dashboard.navigation.customButtons" 
+              :key="btn.id"
+              @click="handleCustomButton(btn)"
+              :disabled="btn.disabled"
+              :size="dashboard.navigation.buttonStyle?.size || 'small'"
+              :round="dashboard.navigation.buttonStyle?.shape === 'round'"
+              :circle="dashboard.navigation.buttonStyle?.shape === 'circle'"
+              :dashed="dashboard.navigation.buttonStyle?.variant === 'dashed'"
+              :text="dashboard.navigation.buttonStyle?.variant === 'text'"
+              :style="getCustomButtonStyle(btn)"
+              class="nav-button"
+            >
+              <template v-if="btn.icon">
+                <span class="nav-button-icon">{{ btn.icon }}</span>
+              </template>
+              {{ btn.label }}
             </n-button>
           </template>
         </div>
@@ -522,6 +546,49 @@ const getTabStyle = () => {
   if (tabStyle.padding) style.padding = tabStyle.padding;
   
   return style;
+};
+
+// Custom button style computation
+const getCustomButtonStyle = (button: any) => {
+  const buttonStyle = dashboard.value?.navigation?.buttonStyle;
+  
+  if (!buttonStyle && !button.style) return {};
+  
+  const style: any = {};
+  
+  // Apply custom button style first
+  if (button.style) {
+    if (button.style.color) style.backgroundColor = button.style.color;
+    if (button.style.textColor) style.color = button.style.textColor;
+    if (button.style.borderColor) style.borderColor = button.style.borderColor;
+    if (button.style.padding) style.padding = button.style.padding;
+    if (button.style.fontSize) style.fontSize = button.style.fontSize;
+    if (button.style.fontWeight) style.fontWeight = button.style.fontWeight;
+    if (button.style.borderRadius) style.borderRadius = button.style.borderRadius;
+    if (button.style.boxShadow) style.boxShadow = button.style.boxShadow;
+  }
+  
+  // Apply global button style as fallback
+  if (buttonStyle) {
+    if (!button.style?.color && buttonStyle.color) style.backgroundColor = buttonStyle.color;
+    if (!button.style?.textColor && buttonStyle.textColor) style.color = buttonStyle.textColor;
+    if (!button.style?.borderColor && buttonStyle.borderColor) style.borderColor = buttonStyle.borderColor;
+    if (!button.style?.padding && buttonStyle.padding) style.padding = buttonStyle.padding;
+    if (!button.style?.fontSize && buttonStyle.fontSize) style.fontSize = buttonStyle.fontSize;
+    if (!button.style?.fontWeight && buttonStyle.fontWeight) style.fontWeight = buttonStyle.fontWeight;
+    if (!button.style?.borderRadius && buttonStyle.borderRadius) style.borderRadius = buttonStyle.borderRadius;
+  }
+  
+  return style;
+};
+
+// Custom button handler
+const handleCustomButton = (button: any) => {
+  if (button.action === 'navigate' && button.target) {
+    switchPage(button.target);
+  } else if (button.action === 'custom' && button.customHandler) {
+    eventBus.emit(button.customHandler, { buttonId: button.id, label: button.label });
+  }
 };
 
 // Page switching method
@@ -1009,5 +1076,17 @@ onUnmounted(() => {
 .page-title {
   margin: 0;
   padding: 0;
+}
+
+/* Navigation button icon styles */
+.nav-button-icon {
+  margin-right: 0.5rem;
+  font-size: 1em;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.nav-button-icon:only-child {
+  margin-right: 0;
 }
 </style>

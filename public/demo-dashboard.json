@@ -488,8 +488,10 @@
   "navigation": {
     "type": "buttons",
     "position": {
-      "gridColumn": { "start": 5, "end": 9 },
-      "gridRow": { "start": 1, "end": 2 },
+      "top": "60px",
+      "left": "50%",
+      "transform": "translateX(-50%)",
+      "width": "auto",
       "zIndex": 20
     },
     "defaultPage": "overview",
@@ -504,6 +506,38 @@
       "gap": "0.5rem",
       "wrap": true
     },
+    "customButtons": [
+      {
+        "id": "refresh-btn",
+        "label": "刷新",
+        "icon": "🔄",
+        "action": "custom",
+        "customHandler": "refresh-dashboard",
+        "style": {
+          "color": "#48bb78",
+          "textColor": "#ffffff",
+          "padding": "8px 16px",
+          "fontSize": "14px",
+          "borderRadius": "6px",
+          "boxShadow": "0 2px 4px rgba(72, 187, 120, 0.3)"
+        }
+      },
+      {
+        "id": "settings-btn",
+        "label": "设置",
+        "icon": "⚙️",
+        "action": "custom",
+        "customHandler": "open-settings",
+        "style": {
+          "color": "#ed8936",
+          "textColor": "#ffffff",
+          "padding": "8px 16px",
+          "fontSize": "14px",
+          "borderRadius": "6px",
+          "boxShadow": "0 2px 4px rgba(237, 137, 54, 0.3)"
+        }
+      }
+    ],
     "buttonStyle": {
       "size": "small",
       "type": "primary",
@@ -538,8 +572,10 @@
     "showTitle": true,
     "showDescription": false,
     "position": {
-      "gridColumn": { "start": 5, "end": 9 },
-      "gridRow": { "start": 0, "end": 1 },
+      "top": "0",
+      "left": "0",
+      "width": "100%",
+      "height": "60px",
       "zIndex": 20
     },
     "titleAlignment": {
@@ -652,7 +688,7 @@
       "columns": 12,
       "rows": 6,
       "gap": "8px",
-      "padding": "16px"
+      "padding": "100px 16px 16px 16px"
     }
   },
   "theme": {

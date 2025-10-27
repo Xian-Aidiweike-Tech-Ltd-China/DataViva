@@ -21,6 +21,27 @@ export interface DashboardMetadata {
   tags?: string[];
 }
 
+export interface CustomNavigationButton {
+  id: string;
+  label: string;
+  icon?: string;
+  action: 'navigate' | 'custom';
+  target?: string; // page ID for navigate action
+  customHandler?: string; // custom event to emit
+  disabled?: boolean;
+  tooltip?: string;
+  style?: {
+    color?: string;
+    textColor?: string;
+    borderColor?: string;
+    padding?: string;
+    fontSize?: string;
+    fontWeight?: string | number;
+    borderRadius?: string;
+    boxShadow?: string;
+  };
+}
+
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons';
   position: 'top' | 'left' | 'right' | 'bottom' | UnifiedPosition;
@@ -33,6 +54,7 @@ export interface NavigationConfig {
     gap?: string;
     wrap?: boolean;
   };
+  customButtons?: CustomNavigationButton[];
   buttonStyle?: {
     size?: 'tiny' | 'small' | 'medium' | 'large';
     type?: 'primary' | 'default' | 'tertiary' | 'info' | 'success' | 'warning' | 'error';

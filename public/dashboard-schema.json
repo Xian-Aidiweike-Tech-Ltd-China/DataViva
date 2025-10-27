@@ -123,6 +123,12 @@
           },
           "additionalProperties": false
         },
+        "customButtons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CustomNavigationButton"
+          }
+        },
         "buttonStyle": {
           "type": "object",
           "properties": {
@@ -300,8 +306,7 @@
               "default": "8px"
             },
             "padding": {
-              "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -422,6 +427,54 @@
     }
   },
   "definitions": {
+    "CustomNavigationButton": {
+      "type": "object",
+      "required": ["id", "label", "action"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["navigate", "custom"]
+        },
+        "target": {
+          "type": "string"
+        },
+        "customHandler": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "tooltip": {
+          "type": "string"
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "textColor": { "type": "string" },
+            "borderColor": { "type": "string" },
+            "padding": { "type": "string" },
+            "fontSize": { "type": "string" },
+            "fontWeight": { "type": ["string", "number"] },
+            "borderRadius": { "type": "string" },
+            "boxShadow": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "UnifiedPosition": {
       "type": "object",
       "properties": {
@@ -447,7 +500,14 @@
         "y": { "type": "number" },
         "w": { "type": "number", "minimum": 1 },
         "h": { "type": "number", "minimum": 1 },
-        "zIndex": { "type": "integer" }
+        "zIndex": { "type": "integer" },
+        "top": { "type": ["string", "number"] },
+        "left": { "type": ["string", "number"] },
+        "right": { "type": ["string", "number"] },
+        "bottom": { "type": ["string", "number"] },
+        "width": { "type": ["string", "number"] },
+        "height": { "type": ["string", "number"] },
+        "transform": { "type": "string" }
       },
       "additionalProperties": false
     },
