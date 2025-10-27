@@ -810,6 +810,38 @@
             "fontSize": 12
           }
         }
+      },
+      "dashboard": {
+        "innerShadow": {
+          "top": {
+            "size": 10,
+            "blur": 30,
+            "spread": 0,
+            "color": "#0c467c"
+          },
+          "left": {
+            "size": 20,
+            "blur": 30,
+            "spread": 0,
+            "color": "#0c467c"
+          },
+          "right": {
+            "size": 20,
+            "blur": 30,
+            "spread": 0,
+            "color": "#0c467c"
+          }
+        }
+      },
+      "page": {
+        "innerShadow": {
+          "top": {
+            "size": 10,
+            "blur": 25,
+            "spread": 0,
+            "color": "#0c467c"
+          }
+        }
       }
     },
     "backgrounds": {

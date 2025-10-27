@@ -1,3 +1,17 @@
+export interface InnerShadowSide {
+  size?: number;
+  blur?: number;
+  spread?: number;
+  color?: string;
+}
+
+export interface InnerShadowConfig {
+  top?: InnerShadowSide;
+  bottom?: InnerShadowSide;
+  left?: InnerShadowSide;
+  right?: InnerShadowSide;
+}
+
 export interface DashboardConfig {
   version: string;
   metadata: DashboardMetadata;
@@ -10,6 +24,7 @@ export interface DashboardConfig {
   permissions?: PermissionConfig;
   header?: HeaderConfig;
   globalBackground?: BackgroundConfig;
+  innerShadow?: InnerShadowConfig;
 }
 
 export interface DashboardMetadata {
@@ -122,6 +137,7 @@ export interface PageConfig {
   styles?: StyleConfig;
   transition?: PageTransition;
   cache?: PageCacheConfig;
+  innerShadow?: InnerShadowConfig;
 }
 
 // Unified positioning interface for all dashboard elements

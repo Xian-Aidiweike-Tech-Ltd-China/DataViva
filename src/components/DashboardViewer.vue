@@ -7,7 +7,7 @@
       </button>
     </div>
     
-    <div v-else class="dashboard-container">
+    <div v-else class="dashboard-container" :style="getDashboardContainerStyle()">
       <!-- Global background layer - persists across page switches -->
       <div 
         v-if="dashboard?.globalBackground"
@@ -141,7 +141,7 @@
           :key="`page-${page.id}`"
           class="page-container"
           :class="{ 'page-visible': page.id === currentPageId, 'page-hidden': page.id !== currentPageId }"
-          :style="getPageBackgroundStyle(page)"
+          :style="getPageContainerStyle(page)"
         >
           <!-- Page plugins in their own grid -->
           <div class="page-grid" :style="getPageGridStyle(page)">
@@ -236,6 +236,25 @@ const getPageBackgroundStyle = (page: any) => {
   };
 };
 
+// Page container style (for inner shadows, etc.)
+const getPageContainerStyle = (page: any) => {
+  const style: any = {};
+  
+  // Get inner shadow from page config or theme
+  const pageInnerShadow = page?.innerShadow;
+  const themeInnerShadow = dashboard.value?.theme?.commonStyles?.page?.innerShadow;
+  const innerShadow = pageInnerShadow || themeInnerShadow;
+  
+  if (innerShadow) {
+    const boxShadow = generateInnerShadow(innerShadow);
+    if (boxShadow) {
+      style.boxShadow = boxShadow;
+    }
+  }
+  
+  return style;
+};
+
 // Helper function to generate multi-layer background styles
 const generateMultiLayerBackground = (background: any): Record<string, any> => {
   const styles: Record<string, any> = {};
@@ -310,6 +329,48 @@ const generateMultiLayerBackground = (background: any): Record<string, any> => {
   }
   
   return styles;
+};
+
+// Helper function to generate inner shadow styles
+const generateInnerShadow = (innerShadow: any): string => {
+  if (!innerShadow) return '';
+  
+  const shadows: string[] = [];
+  
+  // Generate inset shadows for each specified side
+  if (innerShadow.top) {
+    shadows.push(`inset 0 ${innerShadow.top.size || 10}px ${innerShadow.top.blur || 10}px -${innerShadow.top.spread || 0}px ${innerShadow.top.color || 'rgba(0, 0, 0, 0.3)'}`);
+  }
+  if (innerShadow.bottom) {
+    shadows.push(`inset 0 -${innerShadow.bottom.size || 10}px ${innerShadow.bottom.blur || 10}px -${innerShadow.bottom.spread || 0}px ${innerShadow.bottom.color || 'rgba(0, 0, 0, 0.3)'}`);
+  }
+  if (innerShadow.left) {
+    shadows.push(`inset ${innerShadow.left.size || 10}px 0 ${innerShadow.left.blur || 10}px -${innerShadow.left.spread || 0}px ${innerShadow.left.color || 'rgba(0, 0, 0, 0.3)'}`);
+  }
+  if (innerShadow.right) {
+    shadows.push(`inset -${innerShadow.right.size || 10}px 0 ${innerShadow.right.blur || 10}px -${innerShadow.right.spread || 0}px ${innerShadow.right.color || 'rgba(0, 0, 0, 0.3)'}`);
+  }
+  
+  return shadows.join(', ');
+};
+
+// Dashboard container style
+const getDashboardContainerStyle = () => {
+  const style: any = {};
+  
+  // Get inner shadow from dashboard config or theme
+  const dashboardInnerShadow = dashboard.value?.innerShadow;
+  const themeInnerShadow = dashboard.value?.theme?.commonStyles?.dashboard?.innerShadow;
+  const innerShadow = dashboardInnerShadow || themeInnerShadow;
+  
+  if (innerShadow) {
+    const boxShadow = generateInnerShadow(innerShadow);
+    if (boxShadow) {
+      style.boxShadow = boxShadow;
+    }
+  }
+  
+  return style;
 };
 
 // Dashboard outer grid style computation
