@@ -44,7 +44,7 @@
         </div>
       </div>
       
-      <div class="dashboard-grid-layout">
+      <div class="dashboard-grid-layout" :style="getDashboardGridStyle()">
         <!-- Global header - visible on all pages -->
         <div 
           v-if="dashboard?.header"
@@ -236,12 +236,48 @@ const getPageBackgroundStyle = (page: any) => {
   };
 };
 
-// Page grid style computation - uses global grid configuration
-const getPageGridStyle = (_page: any) => {
-  // Use global grid configuration from dashboard, not page-specific
+// Dashboard outer grid style computation
+const getDashboardGridStyle = () => {
   const gridConfig = (dashboard.value as any)?.layout?.grid || {};
   
-  // Use page parameter to avoid unused variable warning
+  const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
+  const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 6;
+  const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
+  const gridColor = gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
+  const gap = gridConfig.gap || '8px';
+  
+  const style: any = {
+    display: 'grid',
+    gridTemplateColumns: `repeat(${numColumns}, 1fr)`,
+    gridTemplateRows: `repeat(${numRows}, 1fr)`,
+    gap: gap
+  };
+  
+  // Show grid lines for debugging if enabled
+  if (showGrid) {
+    style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
+                             linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
+    style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+  }
+  
+  return style;
+};
+
+// Page grid style computation - uses global grid configuration
+const getPageGridStyle = (page: any) => {
+  // Use global grid configuration from dashboard
+  const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+  
+  // Page-specific grid overrides
+  const pageLayout = page?.layout || {};
+  const pageGridConfig = pageLayout.gridColumns ? {
+    columns: pageLayout.gridColumns,
+    rows: pageLayout.gridRows,
+    gap: `${pageLayout.gap}px`,
+    gridColor: pageLayout.gridColor,
+    showGrid: pageLayout.showGrid,
+    padding: pageLayout.padding
+  } : {};
   
   // Convert simple numbers to CSS grid template values
   const columns = typeof gridConfig.columns === 'number' 
@@ -252,17 +288,34 @@ const getPageGridStyle = (_page: any) => {
     ? `repeat(${gridConfig.rows}, 1fr)` 
     : gridConfig.rows || 'repeat(6, 1fr)';
   
-  return {
+  const numColumns = typeof pageGridConfig.columns !== 'undefined' ? pageGridConfig.columns : (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+  const numRows = typeof pageGridConfig.rows !== 'undefined' ? pageGridConfig.rows : (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
+  const showGrid = typeof pageGridConfig.showGrid !== 'undefined' ? pageGridConfig.showGrid : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
+  const gridColor = pageGridConfig.gridColor || gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
+  
+  const gap = pageGridConfig.gap || gridConfig.gap || '8px';
+  const padding = pageGridConfig.padding || gridConfig.padding || '0';
+  
+  const style: any = {
     display: 'grid',
     gridTemplateColumns: columns,
     gridTemplateRows: rows,
-    gap: gridConfig.gap || '8px',
-    padding: gridConfig.padding || '16px',
+    gap: gap,
+    padding: padding,
     width: '100%',
     height: '100%',
     minHeight: '100vh',
     boxSizing: 'border-box' as const
   };
+  
+  // Show grid lines for debugging if enabled
+  if (showGrid) {
+    style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
+                             linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
+    style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+  }
+  
+  return style;
 };
 
 // Unified positioning utility function
@@ -958,17 +1011,11 @@ onUnmounted(() => {
 .dashboard-grid-layout {
   flex: 1;
   overflow: auto;
-  padding: 0.75rem 1rem;
   background-color: transparent; /* Make content area transparent to show background */
   position: relative;
   z-index: 5; /* Ensure content appears above background but below header/nav */
   pointer-events: none; /* Allow events to pass through to background */
-  
-  /* Grid layout for header, navigation, and panels */
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(6, 1fr);
-  gap: 8px;
+  /* Grid properties are now set dynamically via :style binding */
 }
 
 /* Grid item styles */
@@ -978,6 +1025,8 @@ onUnmounted(() => {
   flex-direction: column;
   min-height: 0;
   pointer-events: auto; /* Allow grid items to receive events */
+  outline: 1px dashed rgba(0, 255, 0, 0.3);
+  outline-offset: -1px;
 }
 
 .grid-item .plugin-renderer {
