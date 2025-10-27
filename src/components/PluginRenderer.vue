@@ -7,6 +7,7 @@
     <div v-if="hasError" class="plugin-error">
       <p>⚠️ {{ hasError }}</p>
     </div>
+    <!-- Plugin content is rendered directly into this container -->
   </div>
 </template>
 
@@ -18,6 +19,10 @@ import { pluginRegistry as dynamicPluginRegistry } from '@/config/plugin-registr
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
+import { renderEngine } from '@/core/render-engine';
+
+// Debug: Check if render engine is available
+console.log('[PluginRenderer] Render engine imported:', !!renderEngine);
 import type { DataSourceConfig } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
@@ -69,16 +74,22 @@ const hasError = computed(() => {
 });
 
 const initializePlugin = async () => {
+  console.log(`[PluginRenderer] initializePlugin called for ${props.pluginId}`);
+  
   if (!containerRef.value) {
     console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId}`);
     return;
   }
 
+  console.log(`[PluginRenderer] Container dimensions: ${containerRef.value.clientWidth}x${containerRef.value.clientHeight}`);
+
   // Wait for container to have dimensions
   if (containerRef.value.clientWidth === 0 || containerRef.value.clientHeight === 0) {
+    console.log(`[PluginRenderer] Waiting for container dimensions...`);
     await new Promise<void>((resolve) => {
       const checkDimensions = () => {
         if (containerRef.value && containerRef.value.clientWidth > 0 && containerRef.value.clientHeight > 0) {
+          console.log(`[PluginRenderer] Container dimensions ready: ${containerRef.value.clientWidth}x${containerRef.value.clientHeight}`);
           resolve();
         } else {
           setTimeout(checkDimensions, 10);
@@ -92,127 +103,90 @@ const initializePlugin = async () => {
     loading.value = true;
     error.value = null;
 
-    // Check if we have a cached instance
-    const cachedPlugin = getCachedPlugin(props.pluginId, props.config);
-    if (cachedPlugin && cachedPlugin.instance) {
-      pluginInstance = cachedPlugin.instance;
-      
-      // Update the container reference
-      if (cachedPlugin.container && cachedPlugin.container !== containerRef.value) {
-        // Move the plugin content to the new container
-        if (cachedPlugin.container.children.length > 0) {
-          while (cachedPlugin.container.children.length > 0) {
-            containerRef.value.appendChild(cachedPlugin.container.children[0]);
-          }
-        }
+    console.log(`[PluginRenderer] Starting render for plugin ${props.pluginId}`);
+    console.log(`[PluginRenderer] Container:`, containerRef.value);
+    console.log(`[PluginRenderer] Config:`, props.config);
+    
+    // Use Render Engine to render the plugin
+    const result = await renderEngine.render(
+      props.pluginId,
+      containerRef.value,
+      pluginData.value,
+      {
+        config: props.config,
+        theme: props.theme,
+        allowPointerEvents: props.allowPointerEvents
       }
+    );
+
+    console.log(`[PluginRenderer] Render result:`, result);
+
+    if (result.success) {
+      pluginInstance = result.instance;
       
-      // Update the cached container reference
-      cachedPlugin.container = containerRef.value;
+      // Cache the plugin instance for backward compatibility
+      setCachedPlugin(props.pluginId, props.config, pluginInstance, containerRef.value);
       
-      // Update plugin with new config if it has changed
-      if (pluginInstance.update && props.config) {
-        await pluginInstance.update(pluginData.value, props.config);
-      }
-      
+      console.log(`✅ [PluginRenderer] Plugin ${props.pluginId} rendered successfully in ${result.duration?.toFixed(2)}ms`);
       loading.value = false;
-      return;
-    }
-
-    // Get plugin configuration from dynamic registry
-    const pluginConfig = dynamicPluginRegistry.getPlugin(props.pluginId);
-    
-    if (!pluginConfig) {
-      console.error(`❌ [PluginRenderer] Plugin not found in registry: ${props.pluginId}`);
-      throw new Error(`Plugin not found in registry: ${props.pluginId}`);
-    }
-
-    // Load plugin class using the plugin loader
-    const PluginClass = await pluginLoader.loadPlugin(props.pluginId);
-    
-    if (!PluginClass) {
-      console.error(`❌ [PluginRenderer] Failed to load plugin class: ${props.pluginId}`);
-      throw new Error(`Failed to load plugin class: ${props.pluginId}`);
-    }
-
-    // Create plugin instance
-    pluginInstance = new PluginClass();
-    await pluginInstance.initialize(props.config);
-
-    // Cache the plugin instance
-    setCachedPlugin(props.pluginId, props.config, pluginInstance, containerRef.value);
-
-    // Render the plugin
-    if (pluginInstance.render && containerRef.value) {
-      
-      // Validate container is a proper DOM element
-      if (!(containerRef.value instanceof HTMLElement)) {
-        throw new Error(`Container is not a valid HTMLElement: ${typeof containerRef.value}`);
-      }
-      
-      await pluginInstance.render(containerRef.value, pluginData.value, props.config);
     } else {
-      console.warn(`[PluginRenderer] Plugin ${props.pluginId} has no render method`);
+      throw new Error(result.error || 'Unknown render error');
     }
-
-    loading.value = false;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to load plugin';
+    const errorMessage = err instanceof Error ? err.message : 'Failed to load plugin';
+    error.value = errorMessage;
     console.error(`[PluginRenderer] Error initializing plugin ${props.pluginId}:`, err);
+    console.error(`[PluginRenderer] Error details:`, {
+      message: errorMessage,
+      stack: err instanceof Error ? err.stack : undefined,
+      error: err
+    });
     loading.value = false;
   }
+  
+  console.log(`[PluginRenderer] initializePlugin finished for ${props.pluginId}, loading=${loading.value}`);
 };
 
 // Watch for config changes
 watch(() => props.config, async (newConfig) => {
-  if (pluginInstance && pluginInstance.update) {
-    try {
-      await pluginInstance.update(pluginData.value, newConfig);
-    } catch (err) {
-      console.error(`Error updating plugin ${props.pluginId}:`, err);
-    }
+  try {
+    await renderEngine.update(props.pluginId, pluginData.value, newConfig);
+  } catch (err) {
+    console.error(`Error updating plugin ${props.pluginId}:`, err);
   }
 }, { deep: true });
 
 // Watch for data changes
 watch(() => pluginData.value, async (newData) => {
-  if (pluginInstance && pluginInstance.update) {
-    try {
-      await pluginInstance.update(newData, props.config);
-    } catch (err) {
-      console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
-    }
+  try {
+    await renderEngine.update(props.pluginId, newData, props.config);
+  } catch (err) {
+    console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
   }
 }, { deep: true });
 
 // Watch for container size changes with immediate execution
 watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {
-  if (newWidth !== oldWidth && pluginInstance && pluginInstance.resize) {
-    // Force immediate resize
-    setTimeout(() => pluginInstance.resize(), 0);
+  if (newWidth !== oldWidth && containerRef.value) {
+    handleResize();
   }
 }, { immediate: true });
 
 watch(() => containerRef.value?.offsetHeight, (newHeight, oldHeight) => {
-  if (newHeight !== oldHeight && pluginInstance && pluginInstance.resize) {
-    // Force immediate resize
-    setTimeout(() => pluginInstance.resize(), 0);
+  if (newHeight !== oldHeight && containerRef.value) {
+    handleResize();
   }
 }, { immediate: true });
 
 // Handle window resize with immediate execution
 const handleResize = () => {
-  if (pluginInstance && pluginInstance.resize) {
-    // Force immediate resize without debouncing for window resize
-    pluginInstance.resize();
-    
-    // Also force a second resize after a short delay to ensure it takes effect
-    setTimeout(() => {
-      if (pluginInstance && pluginInstance.resize) {
-        pluginInstance.resize();
-      }
-    }, 50);
-  }
+  if (!containerRef.value) return;
+  
+  renderEngine.resize(props.pluginId, {
+    width: containerRef.value.offsetWidth,
+    height: containerRef.value.offsetHeight,
+    container: containerRef.value
+  });
 };
 
 // ResizeObserver for container size changes
@@ -221,12 +195,18 @@ let mutationObserver: MutationObserver | null = null;
 
 // Listen for resize events from GridLayout
 const handleGridResize = (data: any) => {
-  if (pluginInstance && pluginInstance.resize) {
-    pluginInstance.resize();
-  }
+  if (!containerRef.value) return;
+  
+  renderEngine.resize(props.pluginId, {
+    width: containerRef.value.offsetWidth,
+    height: containerRef.value.offsetHeight,
+    container: containerRef.value
+  });
 };
 
 onMounted(async () => {
+  console.log(`[PluginRenderer] onMounted called for plugin ${props.pluginId}`);
+  
   // Initialize data source if configured
   if (dataSourceConfig.value) {
     try {
@@ -272,8 +252,25 @@ onMounted(async () => {
   eventBus.on('global:resize', handleResize);
 
   // Small delay to ensure DOM is fully ready
+  console.log(`[PluginRenderer] Waiting for DOM to be ready...`);
   await new Promise(resolve => setTimeout(resolve, 50));
-  await initializePlugin();
+  
+  console.log(`[PluginRenderer] Calling initializePlugin for ${props.pluginId}`);
+  
+  // Add timeout to ensure loading state doesn't stick forever
+  const loadingTimeout = setTimeout(() => {
+    console.error(`[PluginRenderer] Plugin ${props.pluginId} initialization timeout!`);
+    loading.value = false;
+    error.value = 'Initialization timeout';
+  }, 30000); // 30 second timeout
+  
+  try {
+    await initializePlugin();
+    clearTimeout(loadingTimeout);
+  } catch (err) {
+    clearTimeout(loadingTimeout);
+    throw err;
+  }
   
   // Add window resize listener
   window.addEventListener('resize', handleResize);
@@ -397,8 +394,13 @@ onUnmounted(() => {
     dataUpdateCallback = null;
   }
   
-  // Don't destroy cached instances - they should persist across page switches
-  // Only clear the local reference
+  // Destroy plugin using Render Engine (optional - for cleanup)
+  // Note: Render Engine handles cleanup automatically, but we can call it explicitly
+  // renderEngine.destroy(props.pluginId).catch(err => {
+  //   console.error(`[PluginRenderer] Error destroying plugin:`, err);
+  // });
+  
+  // Only clear the local reference (don't destroy cached instances)
   pluginInstance = null;
 });
 </script>
@@ -415,6 +417,18 @@ onUnmounted(() => {
   overflow: hidden; /* Prevent content from overflowing */
   box-sizing: border-box; /* Include padding and border in sizing */
   flex: 1; /* Take all available space in flex container */
+}
+
+/* Ensure loading and error overlays are positioned above content */
+.plugin-loading,
+.plugin-error {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.5);
 }
 
 /* Ensure chart containers have explicit height */
@@ -442,13 +456,13 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+
 .plugin-loading,
 .plugin-error {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
   padding: 2rem;
   text-align: center;
 }

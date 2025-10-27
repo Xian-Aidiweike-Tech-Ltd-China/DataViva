@@ -488,10 +488,9 @@
   "navigation": {
     "type": "buttons",
     "position": {
-      "top": "60px",
-      "left": "50%",
-      "transform": "translateX(-50%)",
-      "width": "auto",
+      "gridColumn": { "start": 1, "end": 13 },
+      "gridRow": { "start": 3, "end": 5 },
+      "height": "auto",
       "zIndex": 20
     },
     "defaultPage": "overview",
@@ -502,7 +501,7 @@
     },
     "alignment": {
       "horizontal": "center",
-      "vertical": "center",
+      "vertical": "top",
       "gap": "0.5rem",
       "wrap": true
     },
@@ -523,16 +522,6 @@
       "borderRadius": "6px",
       "boxShadow": "0 2px 4px rgba(0, 0, 0, 0.1)",
       "activeBoxShadow": "0 4px 8px rgba(66, 153, 225, 0.3)"
-    },
-    "background": {
-      "type": "solid",
-      "color": "rgba(0, 0, 0, 0.7)",
-      "blur": 10
-    },
-    "border": {
-      "width": "1px",
-      "color": "rgba(255, 255, 255, 0.2)",
-      "radius": 8
     },
     "padding": "8px 16px"
   },
