@@ -63,6 +63,12 @@ export class StandardRenderStrategy implements IRenderStrategy {
       
       console.log(`[StandardRenderStrategy] Plugin ${context.pluginId} initialized successfully`);
       
+      // Set theme if available
+      if (context.theme && instance.setTheme) {
+        console.log(`[StandardRenderStrategy] Setting theme for plugin ${context.pluginId}`);
+        instance.setTheme(context.theme);
+      }
+      
       // Render plugin
       if (instance.render && context.container) {
         // Validate container

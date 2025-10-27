@@ -242,6 +242,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Plugin state
   private childPlugins: ChildPluginInstance[] = [];
+  private theme: any = null;
 
   constructor() {
     super();
@@ -328,14 +329,38 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     const cardStyle = { ...this.defaultConfig().cardStyle, ...currentConfig.cardStyle };
     const contentStyle = { ...this.defaultConfig().contentStyle, ...currentConfig.contentStyle };
 
+    // Build panel styles with background support
+    let panelStyles: Record<string, any> = {};
+    
+    // Get theme background if available
+    const themeBackground = this.theme?.commonStyles?.panel?.background;
+    
+    // Merge theme background with config background (config takes priority)
+    const mergedBackground = currentConfig.background || themeBackground;
+    
+    // Handle panel background from config or theme
+    if (mergedBackground) {
+      // Remove background from cardStyle to avoid conflict
+      const { background, ...cardStyleWithoutBg } = cardStyle;
+      panelStyles = { 
+        ...cardStyleWithoutBg,
+        display: 'flex',
+        flexDirection: 'column',
+        ...this.generateBackgroundStyles(mergedBackground) 
+      };
+    } else {
+      // Use cardStyle as-is if no custom background
+      panelStyles = {
+        display: 'flex',
+        flexDirection: 'column',
+        ...cardStyle
+      };
+    }
+    
     // Create panel structure
       const panelDiv = document.createElement('div');
     panelDiv.className = 'panel-container';
-      panelDiv.style.cssText = `
-        display: flex;
-        flex-direction: column;
-      ${this.generateStyleCSS(cardStyle)};
-    `;
+      panelDiv.style.cssText = this.generateStyleCSS(panelStyles);
 
     // Create header if enabled
     if (currentConfig.showHeader) {
@@ -390,6 +415,9 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
   // Set theme
   setTheme(theme: string | object): void {
+    // Store theme for later use
+    this.theme = theme;
+    
     // Apply theme to panel and child plugins
     for (const child of this.childPlugins) {
       if (child.plugin.setTheme) {
@@ -676,6 +704,82 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         return `${cssProperty}: ${value}`;
       })
       .join('; ');
+  }
+
+  // Generate background styles based on background type
+  private generateBackgroundStyles(background: any): Record<string, any> {
+    const styles: Record<string, any> = {};
+    
+    if (!background) return styles;
+    
+    // Ensure background extends into border area
+    styles.backgroundOrigin = 'border-box';
+    
+    // Array to store multiple background layers (in order: color, pattern, gradient, image)
+    const backgroundLayers: string[] = [];
+    const backgroundSizes: string[] = [];
+    const backgroundPositions: string[] = [];
+    const backgroundRepeats: string[] = [];
+    
+    // 1. Solid color (bottom layer)
+    if (background.color && (!background.type || background.type === 'solid')) {
+      styles.backgroundColor = background.color;
+    }
+    
+    // 2. Pattern (second layer)
+    if (background.pattern) {
+      const pattern = background.pattern;
+      if (pattern.type === 'grid') {
+        backgroundLayers.push(`linear-gradient(${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px), linear-gradient(90deg, ${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px)`);
+        backgroundSizes.push(`${pattern.size || 30}px ${pattern.size || 30}px`);
+        backgroundPositions.push('center');
+        backgroundRepeats.push('repeat');
+      } else if (pattern.type === 'dots') {
+        backgroundLayers.push(`radial-gradient(circle, ${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px)`);
+        backgroundSizes.push(`${pattern.size || 30}px ${pattern.size || 30}px`);
+        backgroundPositions.push('center');
+        backgroundRepeats.push('repeat');
+      }
+    }
+    
+    // 3. Gradient (third layer)
+    if (background.gradient) {
+      const gradient = background.gradient;
+      const colors = gradient.colors.join(', ');
+      if (gradient.type === 'linear') {
+        const angle = gradient.angle || 0;
+        backgroundLayers.push(`linear-gradient(${angle}deg, ${colors})`);
+      } else {
+        const position = gradient.position || 'center';
+        backgroundLayers.push(`radial-gradient(${position}, ${colors})`);
+      }
+      backgroundSizes.push('100% 100%');
+      backgroundPositions.push('center');
+      backgroundRepeats.push('no-repeat');
+    }
+    
+    // 4. Image (top layer)
+    if (background.image && background.image.url) {
+      backgroundLayers.push(`url(${background.image.url})`);
+      backgroundSizes.push(background.image.size || '100% 100%');
+      backgroundPositions.push(background.image.position || 'center');
+      backgroundRepeats.push(background.image.repeat || 'no-repeat');
+    }
+    
+    // Apply combined backgrounds
+    if (backgroundLayers.length > 0) {
+      styles.backgroundImage = backgroundLayers.join(', ');
+      styles.backgroundSize = backgroundSizes.join(', ');
+      styles.backgroundPosition = backgroundPositions.join(', ');
+      styles.backgroundRepeat = backgroundRepeats.join(', ');
+    }
+    
+    // Apply opacity if specified at top level
+    if (background.opacity !== undefined) {
+      styles.opacity = background.opacity;
+    }
+    
+    return styles;
   }
 
 }

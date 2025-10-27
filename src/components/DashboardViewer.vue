@@ -236,6 +236,82 @@ const getPageBackgroundStyle = (page: any) => {
   };
 };
 
+// Helper function to generate multi-layer background styles
+const generateMultiLayerBackground = (background: any): Record<string, any> => {
+  const styles: Record<string, any> = {};
+  
+  if (!background) return styles;
+  
+  // Ensure background extends into border area
+  styles.backgroundOrigin = 'border-box';
+  
+  // Array to store multiple background layers (in order: color, pattern, gradient, image)
+  const backgroundLayers: string[] = [];
+  const backgroundSizes: string[] = [];
+  const backgroundPositions: string[] = [];
+  const backgroundRepeats: string[] = [];
+  
+  // 1. Solid color (bottom layer)
+  if (background.color && (!background.type || background.type === 'solid')) {
+    styles.backgroundColor = background.color;
+  }
+  
+  // 2. Pattern (second layer)
+  if (background.pattern) {
+    const pattern = background.pattern;
+    if (pattern.type === 'grid') {
+      backgroundLayers.push(`linear-gradient(${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px), linear-gradient(90deg, ${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px)`);
+      backgroundSizes.push(`${pattern.size || 30}px ${pattern.size || 30}px`);
+      backgroundPositions.push('center');
+      backgroundRepeats.push('repeat');
+    } else if (pattern.type === 'dots') {
+      backgroundLayers.push(`radial-gradient(circle, ${pattern.color || 'rgba(255,255,255,0.1)'} 1px, transparent 1px)`);
+      backgroundSizes.push(`${pattern.size || 30}px ${pattern.size || 30}px`);
+      backgroundPositions.push('center');
+      backgroundRepeats.push('repeat');
+    }
+  }
+  
+  // 3. Gradient (third layer)
+  if (background.gradient) {
+    const gradient = background.gradient;
+    const colors = gradient.colors.join(', ');
+    if (gradient.type === 'linear') {
+      const angle = gradient.angle || 0;
+      backgroundLayers.push(`linear-gradient(${angle}deg, ${colors})`);
+    } else {
+      const position = gradient.position || 'center';
+      backgroundLayers.push(`radial-gradient(${position}, ${colors})`);
+    }
+    backgroundSizes.push('100% 100%');
+    backgroundPositions.push('center');
+    backgroundRepeats.push('no-repeat');
+  }
+  
+  // 4. Image (top layer)
+  if (background.image && background.image.url) {
+    backgroundLayers.push(`url(${background.image.url})`);
+    backgroundSizes.push(background.image.size || '100% 100%');
+    backgroundPositions.push(background.image.position || 'center');
+    backgroundRepeats.push(background.image.repeat || 'no-repeat');
+  }
+  
+  // Apply combined backgrounds
+  if (backgroundLayers.length > 0) {
+    styles.backgroundImage = backgroundLayers.join(', ');
+    styles.backgroundSize = backgroundSizes.join(', ');
+    styles.backgroundPosition = backgroundPositions.join(', ');
+    styles.backgroundRepeat = backgroundRepeats.join(', ');
+  }
+  
+  // Apply opacity if specified at top level
+  if (background.opacity !== undefined) {
+    styles.opacity = background.opacity;
+  }
+  
+  return styles;
+};
+
 // Dashboard outer grid style computation
 const getDashboardGridStyle = () => {
   const gridConfig = (dashboard.value as any)?.layout?.grid || {};
@@ -402,11 +478,21 @@ const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
 const getHeaderStyle = (headerConfig: any) => {
   const baseStyle = getUnifiedPositionStyle(headerConfig.position, 10);
   
-  // Apply background from config
-  if (headerConfig.background) {
-    baseStyle.backgroundColor = headerConfig.background.color || 'rgba(255, 255, 255, 0.9)';
-    if (headerConfig.background.blur) {
-      baseStyle.backdropFilter = `blur(${headerConfig.background.blur}px)`;
+  // Get theme background if available
+  const themeBackground = dashboard.value?.theme?.commonStyles?.header?.background;
+  
+  // Merge theme background with config background (config takes priority)
+  const mergedBackground = headerConfig.background || themeBackground;
+  
+  // Apply background from config or theme using multi-layer support
+  if (mergedBackground) {
+    const bg = mergedBackground;
+    const bgStyles = generateMultiLayerBackground(bg);
+    Object.assign(baseStyle, bgStyles);
+    
+    // Apply blur if specified
+    if (bg.blur) {
+      baseStyle.backdropFilter = `blur(${bg.blur}px)`;
     }
   }
   
@@ -520,11 +606,20 @@ const getNavigationStyle = (navigationConfig: any) => {
     }
   }
   
-  // Apply background from config
-  if (navigationConfig.background) {
-    baseStyle.backgroundColor = navigationConfig.background.color || 'rgba(247, 250, 252, 0.9)';
-    if (navigationConfig.background.blur) {
-      baseStyle.backdropFilter = `blur(${navigationConfig.background.blur}px)`;
+  // Get theme background if available
+  const themeBackground = dashboard.value?.theme?.commonStyles?.navigation?.background;
+  
+  // Merge theme background with config background (config takes priority)
+  const mergedBackground = navigationConfig.background || themeBackground;
+  
+  // Apply background from config or theme using multi-layer support
+  if (mergedBackground) {
+    const bgStyles = generateMultiLayerBackground(mergedBackground);
+    Object.assign(baseStyle, bgStyles);
+    
+    // Apply blur if specified
+    if (mergedBackground.blur) {
+      baseStyle.backdropFilter = `blur(${mergedBackground.blur}px)`;
     }
   }
 
@@ -957,10 +1052,20 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-height: 60px;
+  box-sizing: border-box;
+  position: relative; /* Needed for absolute positioning of content */
 }
 
 .dashboard-header-layout * {
   pointer-events: auto; /* Re-enable events for interactive elements */
+}
+
+.header-content {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  box-sizing: border-box;
 }
 
 .header-content h2 {

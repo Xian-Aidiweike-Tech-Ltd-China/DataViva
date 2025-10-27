@@ -388,6 +388,22 @@ export interface ThemeConfig {
   name: string;
   inherit?: boolean;
   variables?: Record<string, any>;
+  tokens?: {
+    colors?: Record<string, string>;
+    spacing?: Record<string, string>;
+    typography?: {
+      fontSizes?: Record<string, string>;
+      fontWeights?: Record<string, string | number>;
+    };
+  };
+  commonStyles?: {
+    panel?: Record<string, any>;
+    header?: Record<string, any>;
+    navigation?: Record<string, any>;
+    content?: Record<string, any>;
+    table?: Record<string, any>;
+    [key: string]: any;
+  };
 }
 
 export interface PermissionConfig {
