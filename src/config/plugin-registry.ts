@@ -6,13 +6,22 @@
  */
 
 import type { PluginConfig, PluginRegistry } from './types';
-import { visualizationPlugins } from './plugins/visualization';
+import { pluginLists } from '@/plugins/index';
 import { dataSourcePlugins } from './plugins/data-source';
 import { utilityPlugins } from './plugins/utility';
 
 export const pluginRegistry: PluginRegistry = {
   plugins: [
-    ...visualizationPlugins,
+    ...pluginLists.map(list => ({
+      id: list.id,
+      name: list.name,
+      category: list.category,
+      importPath: list.importPath,
+      type: list.type,
+      description: list.description,
+      capabilities: list.capabilities,
+      configSchema: list.configSchema
+    })) as PluginConfig[],
     ...dataSourcePlugins,
     ...utilityPlugins
   ],

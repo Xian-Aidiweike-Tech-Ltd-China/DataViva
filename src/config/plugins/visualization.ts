@@ -213,5 +213,64 @@ export const visualizationPlugins: PluginConfig[] = [
         }
       }
     }
+  },
+  {
+    id: 'button-group',
+    name: 'Button Group Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/button-group-plugin/src/index',
+    type: 'control',
+    description: 'Customizable button group plugin with event handling and full style customization',
+    capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        buttons: {
+          type: 'array',
+          description: 'Array of button configurations',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              label: { type: 'string' },
+              icon: { type: 'string' },
+              action: {
+                type: 'string',
+                enum: ['event', 'navigate', 'custom', 'callback']
+              },
+              eventName: { type: 'string' },
+              target: { type: 'string' },
+              customHandler: { type: 'string' },
+              disabled: { type: 'boolean' },
+              tooltip: { type: 'string' },
+              visible: { type: 'boolean' },
+              buttonStyle: { type: 'object' }
+            },
+            required: ['id', 'label', 'action']
+          }
+        },
+        layout: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['horizontal', 'vertical'] },
+            direction: { type: 'string' },
+            wrap: { type: 'boolean' },
+            gap: { type: ['string', 'number'] }
+          }
+        },
+        alignment: {
+          type: 'object',
+          properties: {
+            horizontal: { type: 'string' },
+            vertical: { type: 'string' }
+          }
+        },
+        containerStyle: { type: 'object' },
+        enableActiveState: { type: 'boolean' },
+        activeButtonId: { type: 'string' }
+      },
+      required: ['buttons']
+    }
   }
 ];

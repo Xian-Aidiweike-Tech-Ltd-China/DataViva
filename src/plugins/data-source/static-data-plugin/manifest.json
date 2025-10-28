@@ -1,0 +1,12 @@
+{
+  "id": "static-data-plugin",
+  "name": "Static Data Plugin Plugin",
+  "version": "1.0.0",
+  "type": "data-source",
+  "category": "data-source",
+  "entry": "./src/index",
+  "description": "Static Data Plugin Plugin plugin for visualization platform",
+  "author": "Visualization Platform Team",
+  "capabilities": ["render","update","resize","fetch","poll"],
+  "platformVersion": "1.0.0"
+}

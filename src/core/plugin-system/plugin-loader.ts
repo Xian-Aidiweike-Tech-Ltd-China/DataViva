@@ -1,25 +1,15 @@
 /**
  * Plugin Loader
  * 
- * This file handles plugin loading with both static imports (for Vite compatibility)
- * and dynamic imports (for extensibility).
+ * This file handles plugin loading with auto-discovered plugins from plugin lists.
+ * Plugins are automatically registered via their plugin-list.ts files.
  */
 
-// Static imports for core plugins (required for Vite)
-import EchartsPlugin from '@/plugins/visualization/echarts-plugin/src/index';
-import TablePlugin from '@/plugins/visualization/table-plugin/src/index';
-import PanelPlugin from '@/plugins/visualization/panel-plugin/src/index';
-import GisPlugin from '@/plugins/visualization/gis-plugin/src/index';
-import HttpApiPlugin from '@/plugins/data-source/http-api-plugin/src/index';
+// Import auto-discovered plugins from the plugins index
+import { pluginClasses, pluginLists } from '@/plugins/index';
 
-// Static plugin mapping for Vite compatibility
-const staticPluginImports = {
-  'echarts': EchartsPlugin,
-  'table': TablePlugin,
-  'panel': PanelPlugin,
-  'gis-plugin': GisPlugin,
-  'http-api-plugin': HttpApiPlugin,
-};
+// Static plugin mapping is now auto-discovered from plugin lists
+const staticPluginImports = pluginClasses;
 
 // Dynamic plugin loader for extensibility
 const dynamicPluginCache = new Map<string, any>();
@@ -101,6 +91,14 @@ class PluginLoaderImpl implements PluginLoader {
    */
   getAvailablePlugins(): string[] {
     return Object.keys(staticPluginImports);
+  }
+
+  /**
+   * Get all plugin lists
+   * @returns Array of plugin configurations
+   */
+  getPluginLists(): typeof pluginLists {
+    return pluginLists;
   }
 
   /**
