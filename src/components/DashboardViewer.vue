@@ -187,6 +187,8 @@ const currentPage = computed<PageConfig | undefined>(() => {
 
 // Resolve data source reference to full configuration
 const resolveDataSource = (dataSourceRef: string | any): any => {
+  console.log('[DashboardViewer] Resolving data source:', dataSourceRef);
+  
   if (!dataSourceRef || typeof dataSourceRef !== 'string') {
     return dataSourceRef; // Return as-is if not a string reference
   }
@@ -194,8 +196,10 @@ const resolveDataSource = (dataSourceRef: string | any): any => {
   // Check if dashboard has dataSources section (new format)
   if (dashboard.value && (dashboard.value as any).dataSources) {
     const dataSources = (dashboard.value as any).dataSources;
+    console.log('[DashboardViewer] Available data sources:', Object.keys(dataSources));
     
     if (dataSources[dataSourceRef]) {
+      console.log('[DashboardViewer] Resolved data source:', dataSourceRef, 'to:', dataSources[dataSourceRef]);
       return dataSources[dataSourceRef];
     }
   }

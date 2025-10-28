@@ -511,12 +511,13 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         
         // If child has a data source, fetch data and set it up
         let childData = null;
+        let dataSourceConfig = childConfig.dataSource || null;
         if (childConfig.dataSource) {
           try {
             const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
             
             // Resolve data source reference if it's a string
-            let dataSourceConfig = childConfig.dataSource;
+            dataSourceConfig = childConfig.dataSource;
             if (typeof childConfig.dataSource === 'string') {
               // Try to get the dashboard data sources from the global store
               const dashboardStore = await import('@/stores/dashboard');
@@ -565,6 +566,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         // Render with config and data
         const finalConfig = {
           ...childConfig.config,
+          dataSource: dataSourceConfig,  // Pass full data source config including dataMapping
           ...(childData || {})
         };
         await childPlugin.render(childContainer, childData, finalConfig);
@@ -687,6 +689,26 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
 
       return chartData;
+    }
+
+    // For card plugins, extract the value object from the first data point
+    if (childConfig.pluginId === 'card') {
+      const dataPoint = unifiedData.data[0];
+      if (dataPoint && dataPoint.value) {
+        // Get the value object
+        let extractedData = dataPoint.value;
+        
+        // Handle nested unified data structure (HttpApiPlugin response wrapper)
+        if (extractedData && typeof extractedData === 'object' && 'data' in extractedData && 'metadata' in extractedData) {
+          // This is HttpApiPlugin's response structure, extract from the data field
+          if (extractedData.data && typeof extractedData.data === 'object') {
+            extractedData = extractedData.data;
+          }
+        }
+        
+        return extractedData;
+      }
+      return null;
     }
 
     // For other plugins, return the raw data

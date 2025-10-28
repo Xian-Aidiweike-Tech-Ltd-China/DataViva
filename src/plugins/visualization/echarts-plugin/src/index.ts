@@ -99,7 +99,10 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     }
     
     this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Merge config with data source defaults
+    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     // Use data parameter to avoid unused variable warning
     if (data) {
@@ -132,10 +135,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       this.showLoadingAnimation();
 
       let chartOptions: any;
-      if (config?.options) {
-        chartOptions = config.options;
+      if (mergedConfigWithDefaults?.options) {
+        chartOptions = mergedConfigWithDefaults.options;
       } else {
-        const mergedConfig = { ...this.getConfig(), ...config };
         chartOptions = convertConfigToOptions(mergedConfig);
       }
 
@@ -170,7 +172,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Merge config with data source defaults
+    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     if (data) {
       this.setData(data);
@@ -179,18 +183,19 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     try {
       // No loading animation for updates - only show during initial render
       
-      if (config?.options) {
-        const notMerge = config.notMerge !== undefined ? config.notMerge : true;
-        const lazyUpdate = config.lazyUpdate !== undefined ? config.lazyUpdate : false;
+      if (mergedConfigWithDefaults?.options) {
+        const notMerge = mergedConfigWithDefaults.notMerge !== undefined ? mergedConfigWithDefaults.notMerge : true;
+        const lazyUpdate = mergedConfigWithDefaults.lazyUpdate !== undefined ? mergedConfigWithDefaults.lazyUpdate : false;
 
-        this.chart.setOption(config.options, notMerge, lazyUpdate);
+        this.chart.setOption(mergedConfigWithDefaults.options, notMerge, lazyUpdate);
       } else {
-        const chartOptions = convertConfigToOptions(config);
+        const currentConfig = this.getConfig();
+        const chartOptions = convertConfigToOptions(currentConfig);
         this.chart.setOption(chartOptions);
       }
 
       // Use data parameter if provided, otherwise fall back to config.data
-      const chartData = data || config?.data;
+      const chartData = data || mergedConfigWithDefaults?.data;
       if (chartData) {
         
         // Check if this is UnifiedDataSet format
@@ -211,7 +216,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       } else {
       }
 
-      if (config?.resize !== false) {
+      if (mergedConfigWithDefaults?.resize !== false) {
         this.chart.resize();
       }
 
@@ -283,6 +288,59 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     setupEventHandlers(this.chart, events, (eventName: string, data: any) => {
       this.emit(eventName, data);
     });
+  }
+
+  /**
+   * Merge plugin config with data source defaults
+   * Data source dataMapping acts as defaults that can be overridden by plugin config
+   */
+  private mergeWithDataSourceDefaults(pluginConfig: any): any {
+    const merged = { ...pluginConfig };
+    
+    // Check if config has dataSource information
+    const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
+    
+    if (dataSourceConfig && typeof dataSourceConfig === 'object') {
+      const dataSourceMapping = dataSourceConfig.dataMapping;
+      
+      // Merge dataFormat from data source as defaults
+      if (dataSourceMapping && !merged.dataFormat) {
+        merged.dataFormat = {
+          xField: dataSourceMapping.xField,
+          yField: dataSourceMapping.yField,
+          nameField: dataSourceMapping.nameField,
+          valueField: dataSourceMapping.valueField,
+        };
+      }
+      
+      // If plugin config has partial dataFormat, merge with data source defaults
+      // Plugin config takes priority, but data source fills in missing fields
+      if (dataSourceMapping && merged.dataFormat) {
+        merged.dataFormat = {
+          ...merged.dataFormat,
+          xField: merged.dataFormat.xField || dataSourceMapping.xField,
+          yField: merged.dataFormat.yField || dataSourceMapping.yField,
+          nameField: merged.dataFormat.nameField || dataSourceMapping.nameField,
+          valueField: merged.dataFormat.valueField || dataSourceMapping.valueField,
+        };
+      }
+      
+      // Also preserve other fields from data source mapping
+      if (dataSourceMapping) {
+        Object.keys(dataSourceMapping).forEach(key => {
+          if (key !== 'xField' && key !== 'yField' && key !== 'nameField' && key !== 'valueField') {
+            if (!merged.dataFormat) {
+              merged.dataFormat = {};
+            }
+            if (!(key in merged.dataFormat)) {
+              merged.dataFormat[key] = dataSourceMapping[key];
+            }
+          }
+        });
+      }
+    }
+    
+    return merged;
   }
 
   private setupResizeHandler(): void {

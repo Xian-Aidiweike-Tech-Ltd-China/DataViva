@@ -96,7 +96,10 @@ export default class TablePlugin extends BaseVisualizationPlugin {
     }
     
     this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Merge config with data source defaults
+    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     if (data) {
       this.setData(data);
@@ -130,7 +133,9 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   }
 
   async update(data: any, config?: any): Promise<void> {
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Merge config with data source defaults
+    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     if (data) {
       this.setData(data);
@@ -942,5 +947,33 @@ export default class TablePlugin extends BaseVisualizationPlugin {
   // Attach event listeners
   private attachTableEventListeners(_container: HTMLElement): void {
     // Add basic event handling if needed
+  }
+
+  /**
+   * Merge plugin config with data source defaults
+   * Data source dataMapping acts as defaults that can be overridden by plugin config
+   */
+  private mergeWithDataSourceDefaults(pluginConfig: any): any {
+    const merged = { ...pluginConfig };
+    
+    // Check if config has dataSource information
+    const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
+    
+    if (dataSourceConfig && typeof dataSourceConfig === 'object') {
+      const dataSourceMapping = dataSourceConfig.dataMapping;
+      
+      // For table plugin, use nameField and valueField for column configuration
+      if (dataSourceMapping && !merged.columns) {
+        // Create columns from data source mapping if available
+        if (dataSourceMapping.nameField && dataSourceMapping.valueField) {
+          merged.columns = [
+            { key: dataSourceMapping.nameField, title: dataSourceMapping.nameField, sortable: true },
+            { key: dataSourceMapping.valueField, title: dataSourceMapping.valueField, sortable: true }
+          ];
+        }
+      }
+    }
+    
+    return merged;
   }
 }

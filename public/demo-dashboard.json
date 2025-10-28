@@ -514,6 +514,62 @@
         "nameField": "name",
         "valueField": "value"
       }
+    },
+    "test-card-data-source": {
+      "id": "test-card-data-source",
+      "type": "http",
+      "scope": "global",
+      "endpoint": "http://localhost:3001/api/test-card-data",
+      "refreshInterval": 5000,
+      "cache": {
+        "enabled": false
+      },
+      "dataSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "name": "title",
+            "type": "string",
+            "description": "Card title",
+            "required": true
+          },
+          "value": {
+            "name": "value",
+            "type": "number",
+            "description": "Card main value",
+            "required": true
+          },
+          "subtitle": {
+            "name": "subtitle",
+            "type": "string",
+            "description": "Card subtitle",
+            "required": false
+          },
+          "description": {
+            "name": "description",
+            "type": "string",
+            "description": "Card description text",
+            "required": false
+          },
+          "icon": {
+            "name": "icon",
+            "type": "string",
+            "description": "Card icon (emoji or icon identifier)",
+            "required": false
+          }
+        },
+        "required": [
+          "title",
+          "value"
+        ]
+      },
+      "dataMapping": {
+        "nameField": "title",
+        "valueField": "value",
+        "subtitleField": "subtitle",
+        "descriptionField": "description",
+        "iconField": "icon"
+      }
     }
   },
   "navigation": {
@@ -873,105 +929,6 @@
       },
       "plugins": [
         {
-          "id": "dashboard-controls",
-          "type": "control",
-          "pluginId": "button-group",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 1,
-              "end": 2
-            },
-            "zIndex": 100
-          },
-          "config": {
-            "buttons": [
-              {
-                "id": "refresh-btn",
-                "label": "刷新数据",
-                "icon": "🔄",
-                "action": "event",
-                "eventName": "data-refresh",
-                "tooltip": "Refresh all data sources",
-                "buttonStyle": {
-                  "type": "primary",
-                  "size": "medium",
-                  "color": "#4299e1",
-                  "textColor": "#ffffff",
-                  "padding": "8px 16px",
-                  "fontSize": "14px",
-                  "fontWeight": "500",
-                  "borderRadius": "6px",
-                  "boxShadow": "0 2px 4px rgba(0, 0, 0, 0.1)"
-                }
-              },
-              {
-                "id": "export-btn",
-                "label": "导出报表",
-                "icon": "📊",
-                "action": "event",
-                "eventName": "export-report",
-                "buttonStyle": {
-                  "type": "success",
-                  "size": "medium",
-                  "padding": "8px 16px",
-                  "fontSize": "14px",
-                  "fontWeight": "500",
-                  "borderRadius": "6px"
-                }
-              },
-              {
-                "id": "settings-btn",
-                "label": "设置",
-                "icon": "⚙️",
-                "action": "event",
-                "eventName": "open-settings",
-                "buttonStyle": {
-                  "type": "default",
-                  "size": "medium",
-                  "padding": "8px 16px",
-                  "fontSize": "14px",
-                  "borderRadius": "6px"
-                }
-              },
-              {
-                "id": "help-btn",
-                "label": "帮助",
-                "icon": "❓",
-                "action": "event",
-                "eventName": "show-help",
-                "disabled": false,
-                "buttonStyle": {
-                  "type": "info",
-                  "size": "medium",
-                  "padding": "8px 16px",
-                  "fontSize": "14px",
-                  "borderRadius": "6px"
-                }
-              }
-            ],
-            "layout": {
-              "type": "horizontal",
-              "direction": "row",
-              "gap": "12px",
-              "wrap": false
-            },
-            "alignment": {
-              "horizontal": "right",
-              "vertical": "middle"
-            },
-            "containerStyle": {
-              "padding": "12px 16px",
-              "backgroundColor": "transparent"
-            },
-            "enableActiveState": false
-          }
-        },
-        {
           "id": "energy-consumption-panel",
           "type": "visualization",
           "pluginId": "panel",
@@ -1099,91 +1056,6 @@
                 }
               }
             ]
-          }
-        },
-        {
-          "id": "filter-tabs",
-          "type": "control",
-          "pluginId": "button-group",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 2,
-              "end": 3
-            },
-            "zIndex": 50
-          },
-          "config": {
-            "buttons": [
-              {
-                "id": "filter-all",
-                "label": "全部",
-                "action": "event",
-                "eventName": "filter-all-data",
-                "buttonStyle": {
-                  "type": "primary",
-                  "size": "small",
-                  "shape": "round",
-                  "padding": "6px 12px",
-                  "fontSize": "12px",
-                  "color": "#4299e1",
-                  "textColor": "#ffffff"
-                }
-              },
-              {
-                "id": "filter-active",
-                "label": "运行中",
-                "action": "event",
-                "eventName": "filter-active-data",
-                "buttonStyle": {
-                  "type": "default",
-                  "size": "small",
-                  "shape": "round",
-                  "padding": "6px 12px",
-                  "fontSize": "12px"
-                }
-              },
-              {
-                "id": "filter-idle",
-                "label": "空闲",
-                "action": "event",
-                "eventName": "filter-idle-data",
-                "buttonStyle": {
-                  "type": "default",
-                  "size": "small",
-                  "shape": "round",
-                  "padding": "6px 12px",
-                  "fontSize": "12px"
-                }
-              },
-              {
-                "id": "filter-maintenance",
-                "label": "维护中",
-                "action": "event",
-                "eventName": "filter-maintenance-data",
-                "buttonStyle": {
-                  "type": "default",
-                  "size": "small",
-                  "shape": "round",
-                  "padding": "6px 12px",
-                  "fontSize": "12px"
-                }
-              }
-            ],
-            "layout": {
-              "type": "horizontal",
-              "gap": "0",
-              "wrap": false
-            },
-            "alignment": {
-              "horizontal": "left"
-            },
-            "enableActiveState": true,
-            "activeButtonId": "filter-all"
           }
         },
         {
@@ -2479,6 +2351,122 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "card-demo",
+      "title": "卡片示例",
+      "description": "Card plugin demonstration with HTTP API data",
+      "icon": "📋",
+      "order": 3,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gridRows": 24,
+        "gap": 8,
+        "padding": "0 16px"
+      },
+      "plugins": [
+        {
+          "id": "card-demo-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 4
+            },
+            "gridRow": {
+              "start": 3,
+              "end": 10
+            },
+            "zIndex": 10
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "卡片数据展示",
+            "showHeader": true,
+            "headerStyle": {
+              "padding": "12px 16px",
+              "paddingBottom": "0",
+              "background": "transparent",
+              "borderBottom": "none",
+              "fontWeight": "600",
+              "fontSize": "14px",
+              "color": "rgba(255, 255, 255, 0.9)",
+              "textAlign": "left",
+              "borderRadius": "0"
+            },
+            "cardStyle": {
+              "borderRadius": "8px",
+              "border": "none",
+              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+              "padding": "0",
+              "margin": "0",
+              "width": "100%",
+              "height": "100%",
+              "overflow": "hidden",
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            "contentStyle": {
+              "padding": "16px",
+              "background": "rgba(0, 0, 0, 0)",
+              "borderRadius": "0",
+              "overflow": "visible",
+              "flex": "1",
+              "color": "rgb(31, 34, 37)"
+            },
+            "children": [
+              {
+                "id": "test-card",
+                "pluginId": "card",
+                "dataSource": "test-card-data-source",
+                "config": {
+                  "layout": "vertical",
+                  "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                  },
+                  "cardStyle": {
+                    "backgroundColor": "transparent",
+                    "borderRadius": "0",
+                    "boxShadow": "none",
+                    "padding": "24px",
+                    "border": "none"
+                  },
+                  "titleStyle": {
+                    "fontSize": "18px",
+                    "fontWeight": "600",
+                    "color": "#1a73e8"
+                  },
+                  "valueStyle": {
+                    "fontSize": "42px",
+                    "fontWeight": "700",
+                    "color": "#1a73e8"
+                  },
+                  "subtitleStyle": {
+                    "fontSize": "14px",
+                    "fontWeight": "500",
+                    "color": "#666"
+                  },
+                  "descriptionStyle": {
+                    "fontSize": "12px",
+                    "color": "#888"
+                  },
+                  "iconStyle": {
+                    "fontSize": "56px"
+                  },
+                  "clickable": true,
+                  "hoverEffect": true
                 }
               }
             ]

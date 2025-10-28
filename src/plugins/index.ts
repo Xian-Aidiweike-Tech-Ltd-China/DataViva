@@ -7,6 +7,7 @@
 
 // Visualization plugins
 import buttonGroupPluginList from './visualization/button-group-plugin/plugin-list';
+import cardPluginList from './visualization/card-plugin/plugin-list';
 import echartsPluginList from './visualization/echarts-plugin/plugin-list';
 import tablePluginList from './visualization/table-plugin/plugin-list';
 import panelPluginList from './visualization/panel-plugin/plugin-list';
@@ -22,6 +23,7 @@ import staticDataPluginList from './data-source/static-data-plugin/plugin-list';
  */
 export const pluginLists = [
   buttonGroupPluginList.pluginList,
+  cardPluginList.pluginList,
   echartsPluginList.pluginList,
   tablePluginList.pluginList,
   panelPluginList.pluginList,
@@ -36,6 +38,7 @@ export const pluginLists = [
  */
 export const pluginClasses = {
   'button-group': buttonGroupPluginList.pluginClass,
+  'card': cardPluginList.pluginClass,
   'echarts': echartsPluginList.pluginClass,
   'table': tablePluginList.pluginClass,
   'panel': panelPluginList.pluginClass,

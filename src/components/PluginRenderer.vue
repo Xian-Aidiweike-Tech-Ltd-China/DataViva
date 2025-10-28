@@ -46,8 +46,10 @@ const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
 
 // Data source handling
 const dataSourceConfig = computed((): DataSourceConfig | null => {
-  const config = props.config?.dataSource || null;
-  return config as DataSourceConfig | null;
+  if (!props.config) return null;
+  const config = props.config.dataSource || null;
+  if (!config || typeof config !== 'object') return null;
+  return config as DataSourceConfig;
 });
 
 // Data source state
@@ -209,11 +211,14 @@ onMounted(async () => {
   
   // Initialize data source if configured
   if (dataSourceConfig.value) {
+    console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
     try {
       // Set up event listener for data updates
       const handleDataUpdate = (event: any) => {
+        console.log(`[PluginRenderer] Data update event received for ${props.pluginId}:`, event);
         if (event.pluginId === dataSourceConfig.value?.id) {
-          dataSourceData.value = event.data;
+          // Create a deep clone to ensure Vue reactivity triggers
+          dataSourceData.value = event.data ? JSON.parse(JSON.stringify(event.data)) : event.data;
           dataSourceLoading.value = false;
           dataSourceError.value = null;
         }
@@ -222,27 +227,34 @@ onMounted(async () => {
       // Listen for data updates via event system
       eventBus.onTyped('data:updated', handleDataUpdate);
       
-      // Store global handler for cleanup
-      (window as any).__globalDataHandlers = (window as any).__globalDataHandlers || new Set();
-      (window as any).__globalDataHandlers.add(globalHandler);
-      
       // Store the handler for cleanup
       (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
       (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
       // Fetch initial data
       dataSourceLoading.value = true;
+      if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
+        throw new Error(`Invalid data source configuration for ${props.pluginId}`);
+      }
+      console.log(`[PluginRenderer] Fetching data for ${props.pluginId} from source:`, dataSourceConfig.value.id);
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      console.log(`[PluginRenderer] Fetched data for ${props.pluginId}:`, unifiedData);
       
       dataSourceData.value = unifiedData;
       dataSourceLoading.value = false;
       
     } catch (err) {
-      console.error(`[PluginRenderer] Failed to initialize data source:`, err);
+      console.error(`[PluginRenderer] Failed to initialize data source for ${props.pluginId}:`, err);
+      console.error(`[PluginRenderer] Error details:`, {
+        message: err instanceof Error ? err.message : 'Unknown error',
+        stack: err instanceof Error ? err.stack : undefined,
+        error: err
+      });
       dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
       dataSourceLoading.value = false;
     }
   } else {
+    console.log(`[PluginRenderer] No data source configured for ${props.pluginId}`);
   }
 
   // Listen for grid resize events
