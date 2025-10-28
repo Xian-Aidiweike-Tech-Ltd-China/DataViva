@@ -1,6 +1,7 @@
 import { BasePlugin } from '../base/BasePlugin';
 // import type { PluginMetadata } from '@/types/plugin';
 
+// Test change - Base visualization plugin for all visualization plugins
 export abstract class BaseVisualizationPlugin extends BasePlugin {
   // Common visualization-specific methods
   abstract setTheme(theme: string | object): void;

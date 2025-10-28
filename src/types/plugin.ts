@@ -2,6 +2,11 @@ import type { PluginType } from './dashboard';
 import type { PluginCategory } from './plugin-manifest';
 import type { EventBus } from './event-bus';
 
+/**
+ * @deprecated Use interfaces from '@/core/plugin-system/interfaces' instead
+ * This file contains old plugin interface definitions that are maintained for backward compatibility.
+ * New plugins should use IPlugin, IDataSourcePlugin, IVisualizationPlugin from '@/core/plugin-system/interfaces'
+ */
 export interface PluginManifest {
   id: string;
   name: string;
@@ -30,6 +35,10 @@ export interface PluginAPI {
   showNotification(message: string, type?: 'info' | 'success' | 'warning' | 'error'): void;
 }
 
+/**
+ * @deprecated Use IPlugin from '@/core/plugin-system/interfaces' instead
+ * This is the old plugin interface maintained for backward compatibility.
+ */
 export interface IPlugin {
   id: string;
   name: string;
@@ -43,12 +52,20 @@ export interface IPlugin {
   transform?(data: any, transformations?: any[]): any;
 }
 
+/**
+ * @deprecated Use IDataSourcePlugin from '@/core/plugin-system/interfaces' instead
+ * This is the old data source interface maintained for backward compatibility.
+ */
 export interface IDataSourcePlugin extends IPlugin {
   fetchData(query?: any): Promise<any>;
   transformData(data: any, transformations?: any[]): any;
   testConnection(): Promise<boolean>;
 }
 
+/**
+ * @deprecated Use IVisualizationPlugin from '@/core/plugin-system/interfaces' instead
+ * This is the old visualization interface maintained for backward compatibility.
+ */
 export interface IVisualizationPlugin extends IPlugin {
   render(container: HTMLElement, data: any, config?: any): Promise<void>;
   update(data: any, config?: any): Promise<void>;
@@ -57,6 +74,7 @@ export interface IVisualizationPlugin extends IPlugin {
   getContainer(): HTMLElement | null;
 }
 
+// PluginMetadata is still actively used in the current architecture
 export interface PluginMetadata {
   id: string;
   name: string;
@@ -70,6 +88,9 @@ export interface PluginMetadata {
   category?: PluginCategory;
 }
 
+/**
+ * @deprecated This is part of the old plugin architecture. Use PluginRegistry from '@/core/plugin-system/registry' instead.
+ */
 export interface PluginRegistration {
   plugin: IPlugin;
   metadata: PluginMetadata;

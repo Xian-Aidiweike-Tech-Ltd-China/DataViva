@@ -31,12 +31,10 @@
         "type": "object",
         "properties": {
           "dates": {
-            "name": "dates",
             "type": "array",
             "description": "Date labels for x-axis",
             "required": true,
             "items": {
-              "name": "date",
               "type": "string",
               "constraints": {
                 "pattern": "^\\d{1,2}\\.\\d{2}$"
@@ -44,12 +42,10 @@
             }
           },
           "waterConsumption": {
-            "name": "waterConsumption",
             "type": "array",
             "description": "Water consumption values for y-axis",
             "required": true,
             "items": {
-              "name": "consumption",
               "type": "number",
               "constraints": {
                 "min": 0,
@@ -147,12 +143,10 @@
         "type": "object",
         "properties": {
           "equipment": {
-            "name": "equipment",
             "type": "array",
             "description": "Equipment names",
             "required": true,
             "items": {
-              "name": "equipmentName",
               "type": "string",
               "constraints": {
                 "minLength": 1,
@@ -161,12 +155,10 @@
             }
           },
           "daysRemaining": {
-            "name": "daysRemaining",
             "type": "array",
             "description": "Days remaining for maintenance",
             "required": true,
             "items": {
-              "name": "days",
               "type": "number",
               "constraints": {
                 "min": 0,
@@ -206,7 +198,6 @@
         "type": "object",
         "properties": {
           "dates": {
-            "name": "dates",
             "type": "array",
             "description": "Date labels for x-axis",
             "required": true,
