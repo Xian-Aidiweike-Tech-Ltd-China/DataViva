@@ -2556,6 +2556,208 @@
               }
             ]
           }
+        },
+        {
+          "id": "modal-button-group",
+          "type": "visualization",
+          "pluginId": "button-group",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": {
+              "start": 7,
+              "end": 9
+            },
+            "gridRow": {
+              "start": 6,
+              "end": 11
+            },
+            "zIndex": 10
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "buttons": [
+              {
+                "id": "open-modal-1",
+                "label": "Open Modal 1",
+                "icon": "📋",
+                "action": "event",
+                "eventName": "open-modal-1",
+                "buttonStyle": {
+                  "type": "primary",
+                  "size": "medium",
+                  "padding": "12px 24px",
+                  "fontSize": "14px",
+                  "fontWeight": "600"
+                }
+              },
+              {
+                "id": "open-modal-2",
+                "label": "Open Modal 2",
+                "icon": "📊",
+                "action": "event",
+                "eventName": "open-modal-2",
+                "buttonStyle": {
+                  "type": "primary",
+                  "size": "medium",
+                  "padding": "12px 24px",
+                  "fontSize": "14px",
+                  "fontWeight": "600"
+                }
+              }
+            ],
+            "layout": {
+              "type": "vertical",
+              "direction": "column",
+              "gap": "12px"
+            },
+            "alignment": {
+              "horizontal": "center",
+              "vertical": "middle"
+            },
+            "containerStyle": {
+              "padding": "20px",
+              "backgroundColor": "rgba(255, 255, 255, 0.95)",
+              "borderRadius": "8px",
+              "boxShadow": "0 2px 8px rgba(0, 0, 0, 0.1)"
+            }
+          }
+        },
+        {
+          "id": "demo-modal-1",
+          "type": "visualization",
+          "pluginId": "modal",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 13
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 13
+            },
+            "zIndex": 2000
+          },
+          "styles": {
+            "position": "fixed",
+            "zIndex": 2000
+          },
+          "config": {
+            "title": "Modal 1 - Information",
+            "modalId": "1",
+            "showHeader": true,
+            "showCloseButton": true,
+            "size": {
+              "width": "600px",
+              "height": "400px"
+            },
+            "position": {
+              "x": "center",
+              "y": "center"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 300,
+              "easing": "ease-in-out"
+            },
+            "backdrop": {
+              "show": true,
+              "color": "rgba(0, 0, 0, 0.5)",
+              "opacity": 0.5,
+              "closeOnClick": true
+            },
+            "closeOnEsc": true,
+            "centered": true,
+            "closable": true,
+            "maskClosable": true,
+            "zIndex": 2000,
+            "overlayStyle": {
+              "display": "none"
+            },
+            "children": [
+              {
+                "id": "modal-1-content",
+                "pluginId": "card",
+                "config": {
+                  "title": "Welcome to Modal 1",
+                  "value": "This is the first modal",
+                  "icon": "📋",
+                  "description": "This modal was opened by clicking the first button in the button group."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "demo-modal-2",
+          "type": "visualization",
+          "pluginId": "modal",
+          "version": "1.0.0",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 13
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 13
+            },
+            "zIndex": 2001
+          },
+          "styles": {
+            "position": "fixed",
+            "zIndex": 2001
+          },
+          "config": {
+            "title": "Modal 2 - Data Display",
+            "modalId": "2",
+            "showHeader": true,
+            "showCloseButton": true,
+            "size": {
+              "width": "700px",
+              "height": "500px"
+            },
+            "position": {
+              "x": "center",
+              "y": "center"
+            },
+            "animation": {
+              "type": "slide",
+              "duration": 300,
+              "easing": "ease-in-out"
+            },
+            "backdrop": {
+              "show": true,
+              "color": "rgba(0, 0, 0, 0.5)",
+              "opacity": 0.5,
+              "closeOnClick": true
+            },
+            "closeOnEsc": true,
+            "centered": true,
+            "closable": true,
+            "maskClosable": true,
+            "zIndex": 2001,
+            "overlayStyle": {
+              "display": "none"
+            },
+            "children": [
+              {
+                "id": "modal-2-chart",
+                "pluginId": "echarts",
+                "dataSource": "energy-consumption-source",
+                "config": {
+                  "chartType": "line",
+                  "title": {
+                    "text": "Energy Consumption Chart",
+                    "left": "center"
+                  }
+                }
+              }
+            ]
+          }
         }
       ]
     }

@@ -43,7 +43,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     this.isInitialized = true;
   }
 
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
     if (!(container instanceof HTMLElement)) {
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
@@ -71,7 +71,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     }
   }
 
-  async update(data: any, config?: any): Promise<void> {
+  async update(_data: any, config?: any): Promise<void> {
     this.setConfig({ ...this.getConfig(), ...config });
     
     if (config) {
@@ -89,7 +89,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     // Buttons are responsive by default
   }
 
-  setTheme(theme: string | object): void {
+  setTheme(_theme: string | object): void {
     // Theme can be applied via config
   }
 
@@ -155,16 +155,50 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     }
   }
 
+  /**
+   * Map alignment values to CSS flexbox values
+   */
+  private mapAlignmentValue(value: string | undefined, defaultVal: string): string {
+    if (!value) return defaultVal;
+    
+    const mapping: Record<string, string> = {
+      'left': 'flex-start',
+      'right': 'flex-end',
+      'center': 'center',
+      'top': 'flex-start',
+      'bottom': 'flex-end',
+      'middle': 'center',
+      'stretch': 'stretch',
+      'flex-start': 'flex-start',
+      'flex-end': 'flex-end',
+      'space-between': 'space-between',
+      'space-around': 'space-around',
+      'space-evenly': 'space-evenly'
+    };
+    
+    return mapping[value.toLowerCase()] || value;
+  }
+
   private getContainerStyle(): string {
+    const flexDirection = this.config.layout?.direction || 'row';
+    const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
+    
+    // For column layout: justifyContent controls vertical alignment, alignItems controls horizontal alignment
+    // For row layout: justifyContent controls horizontal alignment, alignItems controls vertical alignment
+    const horizontalAlign = this.mapAlignmentValue(this.config.alignment?.horizontal, 'flex-start');
+    const verticalAlign = this.mapAlignmentValue(this.config.alignment?.vertical, 'center');
+    
     const style: any = {
       display: 'flex',
-      flexDirection: this.config.layout?.direction || 'row',
+      flexDirection: flexDirection,
       gap: this.config.layout?.gap || '8px',
       flexWrap: this.config.layout?.wrap ? 'wrap' : 'nowrap',
-      justifyContent: this.config.alignment?.horizontal || 'flex-start',
-      alignItems: this.config.alignment?.vertical || 'center',
+      // Map alignment correctly based on layout direction
+      justifyContent: isColumn ? verticalAlign : horizontalAlign,
+      alignItems: isColumn ? horizontalAlign : verticalAlign,
       width: '100%',
       height: '100%',
+      boxSizing: 'border-box',
       ...this.config.containerStyle
     };
 
@@ -174,9 +208,26 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
   }
 
   private getButtonStyle(button: ButtonConfig): any {
-    if (!button.buttonStyle) return {};
+    if (!button.buttonStyle) {
+      // Default styles for vertical layout to prevent text truncation
+      const flexDirection = this.config.layout?.direction || 'row';
+      const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
+      
+      const defaultStyle: any = {};
+      if (isColumn) {
+        defaultStyle.width = '100%';
+        defaultStyle.minWidth = '0';
+        defaultStyle.whiteSpace = 'nowrap';
+        defaultStyle.overflow = 'hidden';
+        defaultStyle.textOverflow = 'ellipsis';
+      }
+      return defaultStyle;
+    }
     
     const isActive = this.config.enableActiveState && this.activeButtonId === button.id;
+    const flexDirection = this.config.layout?.direction || 'row';
+    const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
+    
     const style: any = {};
     
     // Apply colors based on active state
@@ -206,6 +257,18 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     if (button.buttonStyle.fontSize) style.fontSize = button.buttonStyle.fontSize;
     if (button.buttonStyle.fontWeight) style.fontWeight = button.buttonStyle.fontWeight;
     if (button.buttonStyle.borderRadius) style.borderRadius = button.buttonStyle.borderRadius;
+    
+    // For column layout, ensure buttons take full width and display text properly
+    if (isColumn) {
+      // Apply width and text handling for vertical layout
+      style.width = '100%';
+      style.minWidth = 'auto';
+      style.maxWidth = '100%';
+      // Allow text to wrap to multiple lines if needed
+      style.whiteSpace = 'normal';
+      style.wordWrap = 'break-word';
+      style.overflowWrap = 'break-word';
+    }
     
     // Box shadow
     if (isActive && button.buttonStyle.activeBoxShadow) {
