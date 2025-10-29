@@ -241,9 +241,11 @@ const getIconStyle = () => {
   const defaultStyle = getDefaultIconStyle();
   const configStyle = props.config.iconStyle || {};
   const alignmentStyle = getAlignmentStyle(props.config.iconAlignment);
+  const configWidth = props.config.iconWidth || configStyle.width;
   return {
     ...defaultStyle,
     ...configStyle,
+    ...(configWidth && { width: configWidth }),
     ...alignmentStyle
   };
 };
@@ -268,10 +270,16 @@ const getTitleWrapperStyle = () => {
     }
   }
   
+  const configWidth = props.config.titleWidth;
+  // Apply wrapper-specific styles if provided
+  const wrapperStyle = props.config.titleWrapperStyle || {};
+  
   return {
     ...marginStyle,
     alignItems,
     textAlign,
+    ...(configWidth && { width: configWidth }),
+    ...wrapperStyle,
     ...alignmentStyle
   };
 };
@@ -281,9 +289,11 @@ const getValueStyle = () => {
   const defaultStyle = getDefaultValueStyle();
   const configStyle = props.config.valueStyle || {};
   const alignmentStyle = getAlignmentStyle(props.config.valueAlignment);
+  const configWidth = props.config.valueWidth || configStyle.width;
   return {
     ...defaultStyle,
     ...configStyle,
+    ...(configWidth && { width: configWidth }),
     ...alignmentStyle
   };
 };
@@ -312,9 +322,11 @@ const getSubtitleStyle = () => {
 const getDescriptionStyle = () => {
   const defaultStyle = getDefaultDescriptionStyle();
   const configStyle = props.config.descriptionStyle || {};
+  const configWidth = props.config.descriptionWidth || configStyle.width;
   return {
     ...defaultStyle,
-    ...configStyle
+    ...configStyle,
+    ...(configWidth && { width: configWidth })
   };
 };
 </script>
@@ -337,18 +349,30 @@ const getDescriptionStyle = () => {
 
 .card-title {
   /* Text alignment controlled via inline styles from wrapper */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-subtitle {
   /* Text alignment controlled via inline styles from wrapper */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-value {
   /* All styles controlled via inline styles */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-description {
   /* All styles controlled via inline styles */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-icon {

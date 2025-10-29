@@ -547,12 +547,12 @@
     "type": "buttons",
     "position": {
       "gridColumn": {
-        "start": 6,
-        "end": 8
+        "start": 5,
+        "end": 9
       },
       "gridRow": {
         "start": 3,
-        "end": 7
+        "end": 5
       },
       "height": "auto",
       "zIndex": 20
@@ -565,7 +565,7 @@
     },
     "alignment": {
       "horizontal": "center",
-      "vertical": "flex-start",
+      "vertical": "center",
       "gap": "0.5rem",
       "wrap": false
     },
@@ -929,7 +929,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1059,7 +1059,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1219,7 +1219,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1356,7 +1356,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1406,7 +1406,7 @@
                   "striped": true,
                   "compact": true,
                   "headerStyle": {
-                    "color": "rgba(255, 255, 255, 0.9)",
+                    "color": "white",
                     "backgroundColor": "rgba(45, 55, 72, 0.8)"
                   },
                   "rowStyle": {
@@ -1453,7 +1453,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1515,7 +1515,7 @@
                   "striped": true,
                   "compact": true,
                   "headerStyle": {
-                    "color": "rgba(255, 255, 255, 0.9)",
+                    "color": "white",
                     "backgroundColor": "rgba(45, 55, 72, 0.8)"
                   },
                   "rowStyle": {
@@ -1562,7 +1562,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1677,7 +1677,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -1904,7 +1904,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2015,7 +2015,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2071,7 +2071,7 @@
                   "striped": true,
                   "compact": true,
                   "headerStyle": {
-                    "color": "rgba(255, 255, 255, 0.9)",
+                    "color": "white",
                     "backgroundColor": "rgba(45, 55, 72, 0.8)"
                   },
                   "rowStyle": {
@@ -2118,7 +2118,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2248,7 +2248,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2373,7 +2373,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2419,13 +2419,15 @@
                   "titleStyle": {
                     "fontSize": "18px",
                     "fontWeight": "600",
-                    "color": "#1a73e8"
+                    "color": "white"
                   },
                   "valueStyle": {
                     "fontSize": "42px",
                     "fontWeight": "700",
                     "color": "#1a73e8"
                   },
+                  "subtitle": "",
+                  "description": "",
                   "subtitleStyle": {
                     "fontSize": "14px",
                     "fontWeight": "500",
@@ -2475,7 +2477,7 @@
               "borderBottom": "none",
               "fontWeight": "600",
               "fontSize": "14px",
-              "color": "rgba(255, 255, 255, 0.9)",
+              "color": "white",
               "textAlign": "left",
               "borderRadius": "0"
             },
@@ -2521,13 +2523,15 @@
                   "titleStyle": {
                     "fontSize": "18px",
                     "fontWeight": "600",
-                    "color": "#1a73e8"
+                    "color": "white"
                   },
                   "valueStyle": {
                     "fontSize": "42px",
                     "fontWeight": "700",
                     "color": "#1a73e8"
                   },
+                  "subtitle": "",
+                  "description": "",
                   "subtitleStyle": {
                     "fontSize": "14px",
                     "fontWeight": "500",

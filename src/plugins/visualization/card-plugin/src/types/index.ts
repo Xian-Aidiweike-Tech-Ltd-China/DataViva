@@ -25,6 +25,12 @@ export interface CardConfig {
   valueAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
                    'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
   
+  // Element-specific widths
+  iconWidth?: string;
+  titleWidth?: string;
+  valueWidth?: string;
+  descriptionWidth?: string;
+  
   // Styling
   cardStyle?: {
     backgroundColor?: string;
@@ -38,6 +44,7 @@ export interface CardConfig {
   };
   
   titleStyle?: Record<string, any>;
+  titleWrapperStyle?: Record<string, any>; // For background, border, etc. on title+subtitle wrapper
   subtitleStyle?: Record<string, any>;
   valueStyle?: Record<string, any>;
   descriptionStyle?: Record<string, any>;
