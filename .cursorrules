@@ -1,0 +1,35 @@
+# Project Architecture Rules
+
+## After completing any code modification task, ALWAYS:
+
+1. **Plugin Consistency Check**
+   - Verify all plugins in `src/plugins/` follow the established architecture
+   - Ensure all visualization plugins extend `BaseVisualizationPlugin`
+   - Ensure all data source plugins extend `BasePlugin`
+   - Check that each plugin has proper `plugin-list.ts` with `pluginClass` export
+   - Verify plugin is registered in `src/plugins/index.ts`
+
+2. **Three-Layer Architecture Verification**
+   - **Core Layer** (`src/core/`): Verify no UI rendering, pure service layer
+   - **Presentation Layer** (`src/plugins/visualization/`): Only UI components
+   - **Data Source Layer** (`src/plugins/data-source/`): Only data fetching/transformation
+   - Ensure clear separation: Core provides services, plugins consume them
+
+3. **Third-Party Developer Readiness**
+   - Verify new plugins can be developed without modifying core files
+   - Ensure plugin templates in `src/plugins/templates/` are up to date
+   - Check that plugin structure follows the documented format in `docs/PLUGIN_DEVELOPMENT.md`
+
+## Plugin Registration Requirements
+Every new plugin MUST:
+- Have a `plugin-list.ts` file that exports both `pluginList` and `pluginClass`
+- Be imported and registered in `src/plugins/index.ts`
+- Follow the directory structure: `src/`, `manifest.json`, `package.json`, `README.md`
+
+## Architecture Violations to Watch For
+- Direct imports between plugins (use events instead)
+- Core layer doing UI rendering
+- Plugins modifying core files
+- Missing lifecycle methods in plugins
+- Inconsistent plugin structure
+

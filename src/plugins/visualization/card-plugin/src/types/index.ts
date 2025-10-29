@@ -17,6 +17,14 @@ export interface CardConfig {
     vertical?: 'top' | 'center' | 'bottom';
   };
   
+  // Element-specific alignments (overrides general alignment)
+  iconAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  titleAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  valueAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  
   // Styling
   cardStyle?: {
     backgroundColor?: string;

@@ -58,6 +58,19 @@ export default class CardPlugin extends BaseVisualizationPlugin {
       }
     }
 
+    // If static title/icon/subtitle are set in config, remove those fields from data
+    // to prevent data mapping from overriding the static values
+    const cleanedData = { ...extractedData };
+    if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
+      delete cleanedData.title;
+    }
+    if (mergedConfig.icon !== undefined && mergedConfig.icon !== null) {
+      delete cleanedData.icon;
+    }
+    if (mergedConfig.subtitle !== undefined && mergedConfig.subtitle !== null) {
+      delete cleanedData.subtitle;
+    }
+    
     // Unmount existing app if any
     if (this.app) {
       this.app.unmount();
@@ -67,10 +80,10 @@ export default class CardPlugin extends BaseVisualizationPlugin {
     container.innerHTML = '';
     this.app = createApp(Card, {
       config: mergedConfig,
-      data: extractedData,
+      data: cleanedData,
       onCardClick: (payload: any) => {
         if (payload.action) {
-          this.handleInteraction('click', payload, extractedData);
+          this.handleInteraction('click', payload, cleanedData);
           this.broadcastToPlugins('card-click', payload, { scope: 'dashboard' });
         }
       }
@@ -84,7 +97,23 @@ export default class CardPlugin extends BaseVisualizationPlugin {
     
     // Merge config with data source defaults
     const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
-    if (mergedConfigWithDefaults) { this.currentConfig = { ...this.currentConfig, ...mergedConfigWithDefaults }; }
+    const mergedConfig = mergedConfigWithDefaults ? { ...this.currentConfig, ...mergedConfigWithDefaults } : this.currentConfig;
+    this.currentConfig = mergedConfig;
+    
+    // If static title/icon/subtitle are set in config, remove those fields from data
+    let cleanedData = data;
+    if (data && typeof data === 'object') {
+      cleanedData = { ...data };
+      if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
+        delete cleanedData.title;
+      }
+      if (mergedConfig.icon !== undefined && mergedConfig.icon !== null) {
+        delete cleanedData.icon;
+      }
+      if (mergedConfig.subtitle !== undefined && mergedConfig.subtitle !== null) {
+        delete cleanedData.subtitle;
+      }
+    }
     
     // Re-mount Vue app with new data (render method handles data extraction)
     if (this.container && this.app) {
@@ -93,7 +122,7 @@ export default class CardPlugin extends BaseVisualizationPlugin {
     }
     
     if (this.container) {
-      await this.render(this.container, data, config);
+      await this.render(this.container, cleanedData, config);
     }
   }
 

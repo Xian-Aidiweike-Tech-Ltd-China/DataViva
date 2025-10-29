@@ -13,6 +13,7 @@ import tablePluginList from './visualization/table-plugin/plugin-list';
 import panelPluginList from './visualization/panel-plugin/plugin-list';
 import gisPluginList from './visualization/gis-plugin/plugin-list';
 import inputPluginList from './visualization/input-plugin/plugin-list';
+import navigationPluginList from './visualization/navigation-plugin/plugin-list';
 
 // Data source plugins
 import httpApiPluginList from './data-source/http-api-plugin/plugin-list';
@@ -29,6 +30,7 @@ export const pluginLists = [
   panelPluginList.pluginList,
   gisPluginList.pluginList,
   inputPluginList.pluginList,
+  navigationPluginList.pluginList,
   httpApiPluginList.pluginList,
   staticDataPluginList.pluginList,
 ];
@@ -44,6 +46,7 @@ export const pluginClasses = {
   'panel': panelPluginList.pluginClass,
   'gis-plugin': gisPluginList.pluginClass,
   'input': inputPluginList.pluginClass,
+  'navigation': navigationPluginList.pluginClass,
   'http-api-plugin': httpApiPluginList.pluginClass,
   'static-data-plugin': staticDataPluginList.pluginClass,
 };

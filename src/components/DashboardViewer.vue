@@ -657,12 +657,80 @@ const getDescriptionStyle = (headerConfig: any) => {
 
 // Navigation style computation
 const getNavigationStyle = (navigationConfig: any) => {
-  const baseStyle = getUnifiedPositionStyle(navigationConfig.position, 10);
+  // Use only flexbox for navigation, no grid positioning
+  const baseStyle: any = {
+    'z-index': navigationConfig.position?.zIndex || 10,
+    'pointer-events': 'auto',
+    position: 'absolute',
+  };
+  
+  // Apply position using normal CSS positioning
+  const position = navigationConfig.position;
+  if (position) {
+    if (position.top !== undefined) {
+      baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
+    }
+    if (position.left !== undefined) {
+      baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
+    }
+    if (position.right !== undefined) {
+      baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
+    }
+    if (position.bottom !== undefined) {
+      baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
+    }
+    if (position.width !== undefined) {
+      baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
+    }
+    if (position.height !== undefined) {
+      baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
+    }
+  }
+  
+  // Set flex direction based on position (vertical if narrow width, horizontal if wide)
+  if (position?.gridColumn && position?.gridRow) {
+    const colSpan = position.gridColumn.end - position.gridColumn.start;
+    const rowSpan = position.gridRow.end - position.gridRow.start;
+    
+    // If column is narrow and row is tall, use vertical layout
+    if (colSpan < rowSpan) {
+      baseStyle.flexDirection = 'column';
+      baseStyle.alignItems = navigationConfig.alignment?.horizontal || 'center';
+      baseStyle.justifyContent = navigationConfig.alignment?.vertical || 'flex-start';
+    } else {
+      // Otherwise use horizontal layout (default)
+      baseStyle.flexDirection = 'row';
+      baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
+      baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
+    }
+    
+    // Calculate absolute positioning from grid values
+    // Assuming 12-column grid with equal spacing
+    const totalColumns = 12;
+    const columnWidth = 100 / totalColumns;
+    
+    // Calculate left position based on grid column
+    baseStyle.left = `${(position.gridColumn.start - 1) * columnWidth}%`;
+    baseStyle.width = `${colSpan * columnWidth}%`;
+    
+    // Calculate top position based on grid row
+    // This will need to be adjusted based on your row height calculations
+    // For now, using a simple percentage approach
+    const totalRows = 26; // Based on your grid configuration
+    const rowHeight = 100 / totalRows;
+    
+    baseStyle.top = `${(position.gridRow.start - 1) * rowHeight}%`;
+    baseStyle.height = `${rowSpan * rowHeight}%`;
+    
+  } else {
+    // Default to horizontal layout if no grid positioning
+    baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
+    baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
+    baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
+  }
   
   // Apply alignment from config
   if (navigationConfig.alignment) {
-    baseStyle.justifyContent = navigationConfig.alignment.horizontal || 'center';
-    baseStyle.alignItems = navigationConfig.alignment.vertical || 'center';
     if (navigationConfig.alignment.gap) {
       baseStyle.gap = navigationConfig.alignment.gap;
     }

@@ -272,5 +272,56 @@ export const visualizationPlugins: PluginConfig[] = [
       },
       required: ['buttons']
     }
+  },
+  {
+    id: 'navigation',
+    name: 'Navigation Plugin',
+    category: 'visualization',
+    importPath: '@/plugins/visualization/navigation-plugin/src/index',
+    type: 'control',
+    description: 'Highly customizable navigation plugin for dashboard page switching',
+    capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
+    configSchema: {
+      type: 'object',
+      properties: {
+        type: {
+          type: 'string',
+          enum: ['buttons', 'tabs', 'sidebar', 'breadcrumb'],
+          description: 'Navigation type',
+          default: 'buttons'
+        },
+        pages: {
+          type: 'array',
+          description: 'Array of page configurations',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              icon: { type: 'string' },
+              disabled: { type: 'boolean' }
+            },
+            required: ['id', 'title']
+          }
+        },
+        direction: { type: 'string', enum: ['row', 'column'], default: 'row' },
+        alignment: {
+          type: 'object',
+          properties: {
+            horizontal: { type: 'string' },
+            vertical: { type: 'string' }
+          }
+        },
+        gap: { type: 'string', default: '8px' },
+        wrap: { type: 'boolean', default: false },
+        buttonStyle: { type: 'object' },
+        tabStyle: { type: 'object' },
+        sidebarStyle: { type: 'object' },
+        breadcrumbStyle: { type: 'object' },
+        containerStyle: { type: 'string' }
+      },
+      required: ['type', 'pages']
+    }
   }
 ];

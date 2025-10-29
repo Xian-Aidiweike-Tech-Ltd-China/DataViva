@@ -1,12 +1,21 @@
 <template>
   <div class="card-plugin" :style="getCardStyle()" @click="handleClick">
-    <div class="card-icon">
-      {{ cardData.icon || '📊' }}
+    <!-- Icon -->
+    <div v-if="effectiveIcon" class="card-icon" :style="getIconStyle()">
+      {{ effectiveIcon }}
     </div>
-    <div class="card-title">{{ cardData.title || 'Card Title' }}</div>
-    <div v-if="cardData.subtitle" class="card-subtitle">{{ cardData.subtitle }}</div>
-    <div class="card-value">{{ cardData.value || 'N/A' }}</div>
-    <div v-if="cardData.description" class="card-description">{{ cardData.description }}</div>
+    
+    <!-- Title and Subtitle wrapper -->
+    <div class="card-title-wrapper" :style="getTitleWrapperStyle()">
+      <div class="card-title" :style="getTitleStyle()">{{ effectiveTitle }}</div>
+      <div v-if="effectiveSubtitle" class="card-subtitle" :style="getSubtitleStyle()">{{ effectiveSubtitle }}</div>
+    </div>
+    
+    <!-- Value -->
+    <div class="card-value" :style="getValueStyle()">{{ cardData.value || 'N/A' }}</div>
+    
+    <!-- Description -->
+    <div v-if="cardData.description" class="card-description" :style="getDescriptionStyle()">{{ cardData.description }}</div>
   </div>
 </template>
 
@@ -24,74 +33,82 @@ const cardData = computed(() => {
     d = d.data[0].value || d;
   }
   
-  // Use dataFormat (new) or dataBinding (legacy) for field mapping
-  const nameField = props.config.dataFormat?.nameField || props.config.dataBinding?.titleField;
+  // Helper function to check if a value is explicitly set in config
+  const isExplicitlySet = (value: any) => {
+    return value !== undefined && value !== null;
+  };
+  
+  // Check which fields are explicitly set in config - they should NEVER be overridden by data
+  const hasStaticTitle = isExplicitlySet(props.config.title);
+  const hasStaticIcon = isExplicitlySet(props.config.icon);
+  const hasStaticSubtitle = isExplicitlySet(props.config.subtitle);
+  
+  // Only set up field mappings for fields that aren't static
+  const nameField = hasStaticTitle ? undefined : (props.config.dataFormat?.nameField || props.config.dataBinding?.titleField);
+  const iconField = hasStaticIcon ? undefined : (props.config.dataFormat?.iconField || props.config.dataBinding?.iconField);
+  const subtitleField = hasStaticSubtitle ? undefined : (props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField);
   const valueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
-  const subtitleField = props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField;
   const descriptionField = props.config.dataFormat?.descriptionField || props.config.dataBinding?.descriptionField;
-  const iconField = props.config.dataFormat?.iconField || props.config.dataBinding?.iconField;
   
   const result = {
-    title: nameField && d[nameField] !== undefined 
-      ? d[nameField] 
-      : (props.config.title || 'Card Title'),
-    subtitle: subtitleField && d[subtitleField] !== undefined
-      ? d[subtitleField]
-      : props.config.subtitle,
+    // Static config values take absolute priority - NEVER use data for these if set in config
+    title: hasStaticTitle 
+      ? props.config.title 
+      : (nameField && d[nameField] !== undefined ? d[nameField] : 'Card Title'),
+    icon: hasStaticIcon 
+      ? props.config.icon 
+      : (iconField && d[iconField] !== undefined ? d[iconField] : undefined),
+    subtitle: hasStaticSubtitle 
+      ? props.config.subtitle 
+      : (subtitleField && d[subtitleField] !== undefined ? d[subtitleField] : undefined),
     value: valueField && d[valueField] !== undefined
       ? d[valueField]
       : (props.config.value !== undefined ? props.config.value : 'N/A'),
     description: descriptionField && d[descriptionField] !== undefined
-      ? d[descriptionField]
+      ? d[descriptionField] 
       : props.config.description,
-    icon: iconField && d[iconField] !== undefined
-      ? d[iconField]
-      : props.config.icon,
   };
   
   return result;
 });
 
 const getCardStyle = () => {
-  // Determine flex direction based on layout mode
-  let flexDirection: 'row' | 'column' = 'column';
-  let alignItems: string = 'center';
-  let justifyContent: string = 'center';
-  
+  // Base card styles - layout mode determines overall structure
   const layout = props.config.layout || 'vertical';
   
-  switch (layout) {
-    case 'horizontal':
-      flexDirection = 'row';
-      alignItems = props.config.alignment?.vertical || 'center';
-      justifyContent = props.config.alignment?.horizontal || 'flex-start';
-      break;
-    case 'vertical':
-      flexDirection = 'column';
-      alignItems = props.config.alignment?.horizontal || 'center';
-      justifyContent = props.config.alignment?.vertical || 'center';
-      break;
-    case 'centered':
-      flexDirection = 'column';
-      alignItems = 'center';
-      justifyContent = 'center';
-      break;
-    default:
-      // 'custom' - let user override via cardStyle
-      flexDirection = 'column';
-      alignItems = 'center';
-      justifyContent = 'center';
-  }
-  
-  return {
+  let containerStyle: any = {
     backgroundColor: 'rgba(255, 255, 255, 0.95)', 
     padding: '20px', 
     width: '100%', 
     height: '100%', 
-    display: 'flex', 
-    flexDirection,
-    alignItems,
-    justifyContent,
+    position: 'relative'
+  };
+  
+  // If no individual alignments are set, use flexbox layout based on mode
+  const hasIndividualAlignments = 
+    props.config.iconAlignment || 
+    props.config.titleAlignment || 
+    props.config.valueAlignment;
+  
+  if (!hasIndividualAlignments) {
+    // Use flexbox for automatic arrangement
+    if (layout === 'horizontal') {
+      containerStyle.display = 'flex';
+      containerStyle.flexDirection = 'row';
+      containerStyle.alignItems = 'center';
+      containerStyle.justifyContent = 'flex-start';
+      containerStyle.gap = '16px';
+    } else {
+      containerStyle.display = 'flex';
+      containerStyle.flexDirection = 'column';
+      containerStyle.alignItems = 'center';
+      containerStyle.justifyContent = 'center';
+      containerStyle.gap = '8px';
+    }
+  }
+  
+  return {
+    ...containerStyle,
     ...props.config.cardStyle 
   };
 };
@@ -103,6 +120,203 @@ const handleClick = () => {
 };
 
 const emit = defineEmits<{ (e: 'card-click', payload: any): void; }>();
+
+// Computed properties for title, icon, and subtitle that prioritize config over computed cardData
+const effectiveTitle = computed(() => {
+  return props.config.title !== undefined && props.config.title !== null 
+    ? props.config.title 
+    : cardData.value.title;
+});
+
+const effectiveIcon = computed(() => {
+  return props.config.icon !== undefined && props.config.icon !== null 
+    ? props.config.icon 
+    : cardData.value.icon;
+});
+
+const effectiveSubtitle = computed(() => {
+  return props.config.subtitle !== undefined && props.config.subtitle !== null 
+    ? props.config.subtitle 
+    : cardData.value.subtitle;
+});
+
+// Helper function to convert alignment string to CSS positioning
+const getAlignmentStyle = (alignment: string | undefined): any => {
+  // If no alignment specified, return empty object to let parent flexbox handle it
+  if (!alignment) return {};
+  
+  const style: any = { position: 'absolute' };
+  
+  // Handle position strings like 'top-left', 'bottom-center', etc.
+  if (alignment.includes('-')) {
+    const [vertical, horizontal] = alignment.split('-');
+    
+    if (vertical === 'top') {
+      style.top = '0';
+    } else if (vertical === 'bottom') {
+      style.bottom = '0';
+    } else {
+      style.top = '50%';
+    }
+    
+    if (horizontal === 'left') {
+      style.left = '0';
+    } else if (horizontal === 'right') {
+      style.right = '0';
+    } else {
+      style.left = '50%';
+    }
+    
+    // Apply transforms for centering
+    const transforms = [];
+    if (vertical !== 'top' && vertical !== 'bottom') transforms.push('translateY(-50%)');
+    if (horizontal !== 'left' && horizontal !== 'right') transforms.push('translateX(-50%)');
+    if (transforms.length > 0) style.transform = transforms.join(' ');
+  } else {
+    // Handle simple positions
+    switch (alignment) {
+      case 'left':
+        style.left = '0';
+        style.top = '50%';
+        style.transform = 'translateY(-50%)';
+        break;
+      case 'right':
+        style.right = '0';
+        style.top = '50%';
+        style.transform = 'translateY(-50%)';
+        break;
+      case 'center':
+        style.top = '50%';
+        style.left = '50%';
+        style.transform = 'translate(-50%, -50%)';
+        break;
+      case 'top':
+        style.top = '0';
+        style.left = '50%';
+        style.transform = 'translateX(-50%)';
+        break;
+      case 'bottom':
+        style.bottom = '0';
+        style.left = '50%';
+        style.transform = 'translateX(-50%)';
+        break;
+      default:
+        return {};
+    }
+  }
+  
+  return style;
+};
+
+// Default styles for elements (without margins - handled by layout)
+const getDefaultIconStyle = () => ({
+  fontSize: '32px'
+});
+
+const getDefaultTitleStyle = () => ({
+  fontSize: '18px',
+  fontWeight: '600',
+  color: 'white'
+});
+
+const getDefaultSubtitleStyle = () => ({
+  fontSize: '14px',
+  fontWeight: '500',
+  color: '#666'
+});
+
+const getDefaultValueStyle = () => ({
+  fontSize: '42px',
+  fontWeight: '700',
+  color: '#1a73e8'
+});
+
+const getDefaultDescriptionStyle = () => ({
+  fontSize: '12px',
+  color: '#888'
+});
+
+// Icon alignment
+const getIconStyle = () => {
+  const defaultStyle = getDefaultIconStyle();
+  const configStyle = props.config.iconStyle || {};
+  const alignmentStyle = getAlignmentStyle(props.config.iconAlignment);
+  return {
+    ...defaultStyle,
+    ...configStyle,
+    ...alignmentStyle
+  };
+};
+
+// Title wrapper alignment (only for positioning, not styling)
+const getTitleWrapperStyle = () => {
+  const alignmentStyle = getAlignmentStyle(props.config.titleAlignment);
+  // Only add margin if using absolute positioning
+  const marginStyle = Object.keys(alignmentStyle).length > 0 ? { marginBottom: '8px' } : {};
+  
+  // Add alignment based on layout mode if not using absolute positioning
+  let alignItems = '';
+  let textAlign = '';
+  if (Object.keys(alignmentStyle).length === 0) {
+    const layout = props.config.layout || 'vertical';
+    if (layout === 'horizontal') {
+      alignItems = 'flex-start';
+      textAlign = 'left';
+    } else {
+      alignItems = 'center';
+      textAlign = 'center';
+    }
+  }
+  
+  return {
+    ...marginStyle,
+    alignItems,
+    textAlign,
+    ...alignmentStyle
+  };
+};
+
+// Value alignment
+const getValueStyle = () => {
+  const defaultStyle = getDefaultValueStyle();
+  const configStyle = props.config.valueStyle || {};
+  const alignmentStyle = getAlignmentStyle(props.config.valueAlignment);
+  return {
+    ...defaultStyle,
+    ...configStyle,
+    ...alignmentStyle
+  };
+};
+
+// Title style (for individual title styling)
+const getTitleStyle = () => {
+  const defaultStyle = getDefaultTitleStyle();
+  const configStyle = props.config.titleStyle || {};
+  return {
+    ...defaultStyle,
+    ...configStyle
+  };
+};
+
+// Subtitle style (for individual subtitle styling)
+const getSubtitleStyle = () => {
+  const defaultStyle = getDefaultSubtitleStyle();
+  const configStyle = props.config.subtitleStyle || {};
+  return {
+    ...defaultStyle,
+    ...configStyle
+  };
+};
+
+// Description alignment
+const getDescriptionStyle = () => {
+  const defaultStyle = getDefaultDescriptionStyle();
+  const configStyle = props.config.descriptionStyle || {};
+  return {
+    ...defaultStyle,
+    ...configStyle
+  };
+};
 </script>
 
 <style scoped>
@@ -110,92 +324,38 @@ const emit = defineEmits<{ (e: 'card-click', payload: any): void; }>();
   box-sizing: border-box; 
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
-/* Vertical layout (default) */
-.card-plugin:not([style*="flex-direction: row"]) .card-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.card-plugin:not([style*="flex-direction: row"]) .card-subtitle {
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  margin-bottom: 4px;
-}
-
-.card-plugin:not([style*="flex-direction: row"]) .card-value {
-  font-size: 42px;
-  font-weight: 700;
-  color: #1a73e8;
-  margin: 12px 0;
-}
-
-.card-plugin:not([style*="flex-direction: row"]) .card-description {
-  font-size: 12px;
-  color: #888;
-  margin-top: 8px;
-}
-
-.card-plugin:not([style*="flex-direction: row"]) .card-icon {
-  font-size: 56px;
-  margin-bottom: 16px;
-  line-height: 1;
-  overflow: visible;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: auto;
-  min-height: 56px;
-}
-
-/* Horizontal layout */
-.card-plugin[style*="flex-direction: row"] .card-icon {
-  font-size: 48px;
-  margin-right: 16px;
-  margin-bottom: 0;
-  line-height: 1;
-  overflow: visible;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: auto;
-  min-height: 48px;
-  flex-shrink: 0;
-}
-
-.card-plugin[style*="flex-direction: row"] .card-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.card-plugin[style*="flex-direction: row"] .card-subtitle {
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  margin-bottom: 0;
-}
-
-.card-plugin[style*="flex-direction: row"] .card-value {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1a73e8;
-  margin: 4px 0;
-}
-
-.card-plugin[style*="flex-direction: row"] .card-description {
-  font-size: 12px;
-  color: #888;
-  margin-top: 0;
-}
-
-/* Content wrapper for horizontal layout */
-.card-plugin[style*="flex-direction: row"] > div:not(.card-icon) {
+.card-title-wrapper {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* align-items controlled via inline styles */
 }
+
+.card-title {
+  /* Text alignment controlled via inline styles from wrapper */
+}
+
+.card-subtitle {
+  /* Text alignment controlled via inline styles from wrapper */
+}
+
+.card-value {
+  /* All styles controlled via inline styles */
+}
+
+.card-description {
+  /* All styles controlled via inline styles */
+}
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 </style>

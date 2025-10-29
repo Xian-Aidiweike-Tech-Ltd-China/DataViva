@@ -1,0 +1,33 @@
+{
+  "name": "navigation-plugin",
+  "version": "1.0.0",
+  "description": "Highly customizable navigation plugin for dashboard page switching",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest"
+  },
+  "keywords": [
+    "visualization",
+    "navigation",
+    "menu",
+    "sidebar",
+    "tabs",
+    "buttons",
+    "plugin"
+  ],
+  "author风度": "Visualization Platform Team",
+  "license": "MIT",
+  "dependencies": {
+    "visualization-platform": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^4.0.0",
+    "@types/node": "^14.0.0",
+    "jest": "^27.0.0",
+    "@types/jest": "^27.0.0"
+  }
+}
+
