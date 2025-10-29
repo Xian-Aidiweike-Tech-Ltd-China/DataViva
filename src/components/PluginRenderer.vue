@@ -124,6 +124,30 @@ const hasError = computed(() => {
   return error.value || (dataSourceConfig.value ? dataSourceError.value : null);
 });
 
+/**
+ * Direct plugin data update function
+ * 
+ * Bypasses Vue reactivity for performance - directly updates the plugin
+ * when data changes come from events or props.
+ * 
+ * @param data - Data to update the plugin with
+ * @private
+ */
+const updatePluginData = async (data: any): Promise<void> => {
+  if (!pluginInstance && !containerRef.value) {
+    console.warn(`[PluginRenderer] Cannot update plugin ${props.pluginId}: instance or container not ready`);
+    return;
+  }
+  
+  try {
+    console.log(`[PluginRenderer] Direct update for plugin ${props.pluginId} with data:`, data);
+    await renderEngine.update(props.pluginId, data, props.config);
+    console.log(`[PluginRenderer] Plugin ${props.pluginId} updated successfully via direct update`);
+  } catch (err) {
+    console.error(`[PluginRenderer] Error updating plugin ${props.pluginId} with new data:`, err);
+  }
+};
+
 const initializePlugin = async () => {
   console.log(`[PluginRenderer] initializePlugin called for ${props.pluginId}`);
   
@@ -202,20 +226,22 @@ const initializePlugin = async () => {
 // Watch for config changes
 watch(() => props.config, async (newConfig) => {
   try {
-    await renderEngine.update(props.pluginId, pluginData.value, newConfig);
+    // Use current pluginData value for config updates
+    const currentData = dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
+    await renderEngine.update(props.pluginId, currentData, newConfig);
   } catch (err) {
     console.error(`Error updating plugin ${props.pluginId}:`, err);
   }
 }, { deep: true });
 
-// Watch for data changes
-watch(() => pluginData.value, async (newData) => {
-  console.log(`[PluginRenderer] pluginData changed for ${props.pluginId}:`, newData);
-  try {
-    await renderEngine.update(props.pluginId, newData, props.config);
-    console.log(`[PluginRenderer] Plugin ${props.pluginId} updated successfully`);
-  } catch (err) {
-    console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
+// Watch ONLY for prop-based data changes (when no data source is configured)
+// Event-based updates are handled directly in handleDataUpdate for better performance
+watch(() => props.dataBinding, async (newData) => {
+  // Only handle prop updates if no data source is configured
+  // Data source updates are handled directly in the event handler
+  if (!dataSourceConfig.value && newData !== undefined && newData !== null) {
+    console.log(`[PluginRenderer] Prop data binding changed for ${props.pluginId}:`, newData);
+    await updatePluginData(newData);
   }
 }, { deep: true });
 
@@ -248,7 +274,7 @@ let resizeObserver: ResizeObserver | null = null;
 let mutationObserver: MutationObserver | null = null;
 
 // Listen for resize events from GridLayout
-const handleGridResize = (data: any) => {
+const handleGridResize = (_data: any) => {
   if (!containerRef.value) return;
   
   renderEngine.resize(props.pluginId, {
@@ -256,6 +282,35 @@ const handleGridResize = (data: any) => {
     height: containerRef.value.offsetHeight,
     container: containerRef.value
   });
+};
+
+/**
+ * Handle data update events from data sources
+ * 
+ * Uses direct update approach - bypasses Vue reactivity for better performance.
+ * Updates reactive state for UI (loading/error) but directly updates plugin.
+ * 
+ * @param event - Data update event from event bus
+ */
+const handleDataUpdate = (event: any) => {
+  console.log(`[PluginRenderer] Data update event received for ${props.pluginId}:`, event);
+  console.log(`[PluginRenderer] Event pluginId: ${event.pluginId}, Data source config ID: ${dataSourceConfig.value?.id}`);
+  
+  if (event.pluginId === dataSourceConfig.value?.id) {
+    console.log(`[PluginRenderer] Data update matched for ${props.pluginId}, updating data:`, event.data);
+    
+    // Update reactive state for UI (loading, error states)
+    dataSourceData.value = event.data ? JSON.parse(JSON.stringify(event.data)) : event.data;
+    dataSourceLoading.value = false;
+    dataSourceError.value = null;
+    
+    // DIRECT UPDATE - bypass Vue watch for better performance
+    updatePluginData(event.data).catch(err => {
+      console.error(`[PluginRenderer] Error in direct data update:`, err);
+    });
+  } else {
+    console.log(`[PluginRenderer] Data update NOT matched for ${props.pluginId}`);
+  }
 };
 
 onMounted(async () => {
@@ -268,21 +323,6 @@ onMounted(async () => {
   if (dataSourceConfig.value) {
     console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
     try {
-      // Set up event listener for data updates
-      const handleDataUpdate = (event: any) => {
-        console.log(`[PluginRenderer] Data update event received for ${props.pluginId}:`, event);
-        console.log(`[PluginRenderer] Event pluginId: ${event.pluginId}, Data source config ID: ${dataSourceConfig.value?.id}`);
-        if (event.pluginId === dataSourceConfig.value?.id) {
-          console.log(`[PluginRenderer] Data update matched for ${props.pluginId}, updating data:`, event.data);
-          // Create a deep clone to ensure Vue reactivity triggers
-          dataSourceData.value = event.data ? JSON.parse(JSON.stringify(event.data)) : event.data;
-          dataSourceLoading.value = false;
-          dataSourceError.value = null;
-        } else {
-          console.log(`[PluginRenderer] Data update NOT matched for ${props.pluginId}`);
-        }
-      };
-      
       // Listen for data updates via event system
       eventBus.onTyped('data:updated', handleDataUpdate);
       
@@ -299,10 +339,12 @@ onMounted(async () => {
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
       console.log(`[PluginRenderer] Fetched data for ${props.pluginId}:`, unifiedData);
       
+      // Update reactive state
       dataSourceData.value = unifiedData;
-      console.log(`[PluginRenderer] Set dataSourceData.value for ${props.pluginId}:`, dataSourceData.value);
-      console.log(`[PluginRenderer] Computed pluginData for ${props.pluginId}:`, pluginData.value);
       dataSourceLoading.value = false;
+      
+      // Note: Initial data will be passed to render() in initializePlugin()
+      // Subsequent updates will be handled by handleDataUpdate()
       
     } catch (err) {
       console.error(`[PluginRenderer] Failed to initialize data source for ${props.pluginId}:`, err);
@@ -355,20 +397,16 @@ onMounted(async () => {
   
   // Add ResizeObserver for container size changes
   if (containerRef.value && typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        
-        // Debounce resize calls to improve performance
-        if (resizeTimeout) {
-          clearTimeout(resizeTimeout);
-        }
-        resizeTimeout = window.setTimeout(() => {
-          if (pluginInstance && pluginInstance.resize) {
-            pluginInstance.resize();
-          }
-        }, 100);
+    resizeObserver = new ResizeObserver((_entries) => {
+      // Debounce resize calls to improve performance
+      if (resizeTimeout) {
+        clearTimeout(resizeTimeout);
       }
+      resizeTimeout = window.setTimeout(() => {
+        if (pluginInstance && pluginInstance.resize) {
+          pluginInstance.resize();
+        }
+      }, 100);
     });
     resizeObserver.observe(containerRef.value);
   }
@@ -454,18 +492,8 @@ onUnmounted(() => {
     resizeTimeout = null;
   }
   
-  // Cleanup data source
-  if (dataSourceConfig.value && dataUpdateCallback) {
-    try {
-      // Handle async cleanup without await in onUnmounted
-      dataSourceManager.removeDataUpdateCallback(dataSourceConfig.value, dataUpdateCallback)
-        .then(() => dataSourceManager.cleanup(dataSourceConfig.value))
-        .catch(err => console.error(`[PluginRenderer] Error cleaning up data source:`, err));
-    } catch (err) {
-      console.error(`[PluginRenderer] Error cleaning up data source:`, err);
-    }
-    dataUpdateCallback = null;
-  }
+  // Note: Data source cleanup is handled via event bus unsubscription above
+  // No additional cleanup needed for data source manager
   
   // Destroy plugin using Render Engine (optional - for cleanup)
   // Note: Render Engine handles cleanup automatically, but we can call it explicitly
