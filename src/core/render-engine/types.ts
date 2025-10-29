@@ -90,6 +90,8 @@ export interface RenderContext {
   theme?: any;
   /** Lifecycle state */
   state: PluginLifecycleState;
+  /** Plugin instance (set after successful render) */
+  instance?: any;
   /** Metadata */
   metadata?: {
     /** Render start time */

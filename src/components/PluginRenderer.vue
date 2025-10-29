@@ -632,7 +632,7 @@ onUnmounted(() => {
 .plugin-renderer .echarts-container {
   width: 100% !important;
   height: 100% !important;
-  min-height: 200px; /* Minimum height for charts */
+  min-height: 0 !important; /* Changed to 0 for adaptive height in panel children */
 }
 
 /* When allowPointerEvents is true, allow plugin to receive events normally */

@@ -11,7 +11,6 @@ import {
   convertConfigToOptions,
   setupEventHandlers,
   updateChartData,
-  createResizeHandler,
   getDefaultTheme,
   getSupportedRenderers,
   calculateOptimalDimensions
@@ -161,7 +160,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     // This ensures data is available via getData() for compatibility, but we prioritize the parameter
     if (data) {
       try {
-        this.setData(data);
+      this.setData(data);
       } catch (err) {
         // If setData fails (e.g., type mismatch), still store it for processing
         console.warn('[EChartsPlugin] setData failed, but will process data parameter directly:', err);
@@ -172,8 +171,23 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     // Set container dimensions
     container.style.width = '100%';
     container.style.height = '100%';
-    container.style.minHeight = '200px';
-    container.style.minWidth = '200px';
+    
+    // Check if min-height/min-width are already set (e.g., by PanelPlugin for adaptive height)
+    // Only set defaults if not already set - this allows parent containers to control sizing
+    const computedStyle = window.getComputedStyle(container);
+    const hasMinHeight = container.style.minHeight || 
+                         (computedStyle.minHeight && computedStyle.minHeight !== 'auto' && computedStyle.minHeight !== '0px');
+    const hasMinWidth = container.style.minWidth || 
+                        (computedStyle.minWidth && computedStyle.minWidth !== 'auto' && computedStyle.minWidth !== '0px');
+    
+    // Only set default minimums if parent hasn't already set them
+    // This is especially important for panel children which set min-height: 0 for adaptive behavior
+    if (!hasMinHeight) {
+      container.style.minHeight = '200px'; // Default minimum for standalone charts
+    }
+    if (!hasMinWidth) {
+      container.style.minWidth = '200px'; // Default minimum for standalone charts
+    }
 
     try {
       const mergedConfig = this.getConfig();
@@ -207,7 +221,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       } else {
         chartOptions = convertConfigToOptions(mergedConfig);
       }
-      
+
       console.log('[EChartsPlugin] ===== INITIAL RENDER DATA PROCESSING =====');
       console.log('[EChartsPlugin] Data parameter:', data);
       console.log('[EChartsPlugin] this.getData():', this.getData());
@@ -301,11 +315,26 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         console.warn('[EChartsPlugin] ⚠️ No initial data available during render!');
         console.warn('[EChartsPlugin] Data parameter was:', data);
         console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
+        
+        // Ensure chartOptions doesn't contain any undefined values that could render as "undefined" text
+        // Set empty series/data to show an empty chart instead of "undefined"
+        if (!chartOptions.series) {
+          chartOptions.series = [{ type: 'bar', data: [] }];
+        }
+        if (!chartOptions.xAxis) {
+          chartOptions.xAxis = { type: 'category', data: [] };
+        }
+        if (!chartOptions.yAxis) {
+          chartOptions.yAxis = { type: 'value' };
+        }
       }
       console.log('[EChartsPlugin] ===== END INITIAL RENDER DATA PROCESSING =====');
       
+      // Clean chartOptions to remove any undefined values that might render as "undefined" text
+      const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
+      
       // Set chart options with data (if processed) - this will render the chart with data immediately
-      this.chart.setOption(chartOptions);
+      this.chart.setOption(cleanOptions);
       
       // If data was UnifiedDataSet but adapter wasn't used, use updateChartData as fallback
       if (initialData && isUnifiedDataSet) {
@@ -318,10 +347,9 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       this.setupEventHandlers(config?.events || mergedConfig?.events);
       
-      // Set up resize handler if responsive
-      if (config?.responsive !== false && this.config.responsive) {
+      // Always set up resize handler for window and container resize
+      // This ensures charts resize properly when window or container size changes
       this.setupResizeHandler();
-      }
       
       // Hide loading animation when chart rendering is finished
       this.chart.on('finished', () => {
@@ -413,11 +441,38 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     }
   }
 
+  /**
+   * Resize the chart to match container dimensions
+   * Called by RenderEngine or when container/window size changes
+   */
   resize(): void {
-    if (this.chart && this.container) {
-        const width = this.container.offsetWidth;
-        const height = this.container.offsetHeight;
+    if (!this.chart || !this.container) {
+      console.warn('[EChartsPlugin] Cannot resize: chart or container not available');
+      return;
+    }
+    
+    try {
+      // Get container dimensions using multiple methods for reliability
+      const width = this.container.clientWidth || this.container.offsetWidth || this.container.getBoundingClientRect().width;
+      const height = this.container.clientHeight || this.container.offsetHeight || this.container.getBoundingClientRect().height;
+      
+      // Only resize if we have valid dimensions
+      if (width > 0 && height > 0) {
+        console.log(`[EChartsPlugin] Resizing chart to ${width}x${height}`);
                 this.chart.resize({ width, height });
+      } else {
+        console.warn(`[EChartsPlugin] Invalid container dimensions: ${width}x${height}, skipping resize`);
+        // Try to resize without explicit dimensions - ECharts will use container size
+        this.chart.resize();
+      }
+    } catch (error) {
+      console.error('[EChartsPlugin] Error during resize:', error);
+      // Fallback: let ECharts auto-detect size
+      try {
+        this.chart.resize();
+      } catch (fallbackError) {
+        console.error('[EChartsPlugin] Fallback resize also failed:', fallbackError);
+      }
     }
   }
 
@@ -530,20 +585,67 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     return merged;
   }
 
+  /**
+   * Set up resize handlers for both window resize and container size changes
+   * This ensures the chart automatically resizes when:
+   * - Browser window is resized
+   * - Container element size changes (via ResizeObserver)
+   */
   private setupResizeHandler(): void {
+    // Clean up existing handlers
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
+    
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
     }
 
-    this.resizeHandler = createResizeHandler(this.chart, this.container || null);
+    // Don't set up handlers if chart or container not ready
+    if (!this.chart || !this.container) {
+      console.warn('[EChartsPlugin] Cannot setup resize handler: chart or container not ready');
+      return;
+    }
+
+    // Create a debounced resize handler to avoid excessive resize calls
+    let resizeTimeout: number | null = null;
+    const debouncedResize = () => {
+      if (resizeTimeout) {
+        clearTimeout(resizeTimeout);
+      }
+      resizeTimeout = window.setTimeout(() => {
+        this.resize();
+      }, 150); // Debounce for 150ms
+    };
+
+    // Set up window resize listener
+    this.resizeHandler = debouncedResize;
     window.addEventListener('resize', this.resizeHandler);
 
+    // Set up ResizeObserver for container size changes (more accurate than window resize)
     if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(this.resizeHandler);
+      this.resizeObserver = new ResizeObserver((entries) => {
+        // Only resize if container dimensions actually changed
+        for (const entry of entries) {
+          const { width, height } = entry.contentRect;
+          if (width > 0 && height > 0) {
+            debouncedResize();
+            break;
+          }
+        }
+      });
+      
       if (this.container) {
       this.resizeObserver.observe(this.container);
+        console.log('[EChartsPlugin] ResizeObserver set up for container');
       }
+    } else {
+      console.warn('[EChartsPlugin] ResizeObserver not supported, only window resize will work');
     }
+    
+    console.log('[EChartsPlugin] Resize handlers set up successfully');
   }
 
   // Getters for plugin state

@@ -69,9 +69,13 @@ export interface PanelConfig {
 
 // Child plugin instance interface
 interface ChildPluginInstance {
-  plugin: any;
+  pluginId: string; // Composite plugin ID for RenderEngine operations (e.g., "echarts-panel-child-123")
+  instanceId: string; // Unique ID for this specific child instance (for tracking/identifying)
+  basePluginType?: string; // Base plugin type (e.g., 'echarts') for reference
+  instance: any; // Plugin instance from RenderEngine
   config: ChildPluginConfig;
   container: HTMLElement;
+  dataSourceCallback?: () => void; // Callback cleanup function
 }
 
 // Vue component for panel rendering
@@ -243,6 +247,9 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
   // Plugin state
   private childPlugins: ChildPluginInstance[] = [];
   private theme: any = null;
+  
+  // ResizeObserver for panel container size changes
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
     super();
@@ -360,13 +367,35 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     // Create panel structure
       const panelDiv = document.createElement('div');
     panelDiv.className = 'panel-container';
-      panelDiv.style.cssText = this.generateStyleCSS(panelStyles);
+    
+    // Ensure panel div fills container and uses flexbox for proper child distribution
+    const panelDivFinalStyles = {
+      ...panelStyles,
+      width: '100%',
+      height: '100%',
+      minHeight: '0',
+      boxSizing: 'border-box',
+      position: 'relative',
+      display: 'flex',
+      flexDirection: 'column'
+    };
+    
+      panelDiv.style.cssText = this.generateStyleCSS(panelDivFinalStyles);
 
     // Create header if enabled
     if (currentConfig.showHeader) {
       const header = document.createElement('div');
         header.className = 'panel-header';
-      header.style.cssText = this.generateStyleCSS(headerStyle);
+      
+      // Ensure header doesn't interfere with flex layout (should not grow/shrink)
+      const headerFinalStyles = {
+        ...headerStyle,
+        flexShrink: '0', // Don't shrink header
+        flexGrow: '0', // Don't grow header
+        flexBasis: 'auto' // Use natural height
+      };
+      
+      header.style.cssText = this.generateStyleCSS(headerFinalStyles);
       header.textContent = currentConfig.title || 'My Panel';
         panelDiv.appendChild(header);
       }
@@ -374,7 +403,21 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       // Create content area
       const contentDiv = document.createElement('div');
       contentDiv.className = 'panel-content';
-    contentDiv.style.cssText = this.generateStyleCSS(contentStyle);
+      
+      // Ensure content area uses flexbox and fills available space for child adaptivity
+      // Note: If contentStyle has padding, it will be applied but won't interfere with flex
+      const contentDivStyles = {
+        ...contentStyle,
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 0%', // Use 0% basis for better flex distribution
+        minHeight: '0', // Important for flex children to shrink properly
+        overflow: 'hidden', // Changed from 'auto' to 'hidden' to prevent scrolling issues with flex
+        position: 'relative', // Establish positioning context
+        boxSizing: 'border-box' // Ensure padding is included in height calculation
+      };
+      
+      contentDiv.style.cssText = this.generateStyleCSS(contentDivStyles);
 
     // Render child plugins
     if (currentConfig.children && currentConfig.children.length > 0) {
@@ -385,10 +428,52 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
 
       panelDiv.appendChild(contentDiv);
       container.appendChild(panelDiv);
-
+      
+      // Set up ResizeObserver to watch for panel container size changes
+      // This ensures child plugins resize when the panel container changes size
+      this.setupContainerResizeObserver();
+  }
+  
+  /**
+   * Set up ResizeObserver for panel container to handle size changes
+   * When the panel container resizes, trigger resize on all child plugins
+   */
+  private setupContainerResizeObserver(): void {
+    // Clean up existing observer
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    
+    if (!this.container) {
+      return;
+    }
+    
+    // Set up ResizeObserver if supported
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const { width, height } = entry.contentRect;
+          if (width > 0 && height > 0) {
+            // Container size changed, trigger resize on all children
+            console.log(`[${this.metadata.id}] Container resized to ${width}x${height}, resizing children`);
+            this.resize();
+            break;
+          }
+        }
+      });
+      
+      this.resizeObserver.observe(this.container);
+      console.log(`[${this.metadata.id}] ResizeObserver set up for panel container`);
+    } else {
+      console.warn(`[${this.metadata.id}] ResizeObserver not supported, children may not resize automatically`);
+    }
   }
 
-  // Update the panel
+  /**
+   * Update the panel
+   * Uses RenderEngine to update child plugins for consistency
+   */
   async update(data: any, config?: any): Promise<void> {
     try {
       this.setConfig({ ...this.getConfig(), ...config });
@@ -396,10 +481,16 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         this.setData(data);
       }
       
-      // Update child plugins
+      // Update child plugins directly using stored instances
+      // Note: We use instances directly because RenderEngine doesn't support multiple instances
+      // of the same plugin type (same pluginId) in its context tracking
       for (const child of this.childPlugins) {
-        if (child.plugin.update) {
-          await child.plugin.update(data, config);
+        try {
+          if (child.instance && child.instance.update) {
+            await child.instance.update(data, config || child.config.config);
+          }
+        } catch (error) {
+          console.error(`[${this.metadata.id}] Error updating child plugin ${child.instanceId}:`, error);
         }
       }
     } catch (error) {
@@ -408,31 +499,75 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     }
   }
 
-  // Resize the panel
+  /**
+   * Resize the panel and child plugins
+   * Triggers resize on all child plugin instances when panel container size changes
+   */
   resize(): void {
-    this.handleResize({ width: this.container?.clientWidth || 0, height: this.container?.clientHeight || 0, x: this.container?.offsetLeft || 0, y: this.container?.offsetTop || 0 });
+    if (!this.container) {
+      return;
+    }
+    
+    // Get current container dimensions
+    const containerWidth = this.container.clientWidth || this.container.offsetWidth;
+    const containerHeight = this.container.clientHeight || this.container.offsetHeight;
+    
+    console.log(`[${this.metadata.id}] Resizing panel and ${this.childPlugins.length} children to ${containerWidth}x${containerHeight}`);
+    
+    // Resize all child plugins
+    for (const child of this.childPlugins) {
+      try {
+        if (child.instance && child.instance.resize) {
+          // Child's resize method will get dimensions from its container
+          child.instance.resize();
+        }
+      } catch (error) {
+        console.error(`[${this.metadata.id}] Error resizing child plugin ${child.instanceId}:`, error);
+      }
+    }
   }
 
-  // Set theme
+  /**
+   * Set theme for panel and child plugins
+   * Uses plugin instances directly for theme updates (RenderEngine doesn't expose setTheme)
+   */
   setTheme(theme: string | object): void {
     // Store theme for later use
     this.theme = theme;
     
     // Apply theme to panel and child plugins
     for (const child of this.childPlugins) {
-      if (child.plugin.setTheme) {
-        child.plugin.setTheme(theme);
+      if (child.instance && child.instance.setTheme) {
+        child.instance.setTheme(theme);
       }
     }
   }
 
-  // Destroy the panel
+  /**
+   * Destroy the panel and child plugins
+   * Uses plugin instances directly for destroy (RenderEngine doesn't support multiple instances)
+   * Note: RenderEngine is still used for initial render to benefit from lifecycle management
+   */
   async destroy(): Promise<void> {
+    // Clean up ResizeObserver
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
     
-    // Destroy child plugins
+    // Destroy child plugins using stored instances directly
     for (const child of this.childPlugins) {
-      if (child.plugin.destroy) {
-        await child.plugin.destroy();
+      try {
+        if (child.instance && child.instance.destroy) {
+          await child.instance.destroy();
+        }
+      } catch (error) {
+        console.error(`[${this.metadata.id}] Error destroying child plugin ${child.instanceId}:`, error);
+      }
+      
+      // Clean up data source callbacks if any
+      if (child.dataSourceCallback) {
+        child.dataSourceCallback();
       }
     }
     
@@ -441,10 +576,14 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     if (this.container) {
       this.container.innerHTML = '';
     }
-    
   }
 
-  // Render child plugins
+  /**
+   * Render child plugins using RenderEngine for consistency
+   * 
+   * This method uses the centralized RenderEngine to manage child plugin lifecycle,
+   * ensuring consistency with the rest of the platform architecture.
+   */
   private async renderChildPlugins(container: HTMLElement): Promise<void> {
     const currentConfig = this.getConfig();
     const layout = currentConfig.layout || { type: 'flex', direction: 'column', gap: 16 };
@@ -457,16 +596,24 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
         grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
         gap: ${layout.gap || 16}px;
+        height: 100%;
+        width: 100%;
       `;
     } else if (layout.type === 'flex') {
+      const flexDirection = layout.direction || 'column';
       container.style.cssText = existingStyles + `
         display: flex;
-        flex-direction: ${layout.direction || 'column'};
+        flex-direction: ${flexDirection};
         gap: ${layout.gap || 16}px;
+        height: 100%;
+        width: 100%;
         ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
         ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
       `;
     }
+
+    // Import RenderEngine
+    const { renderEngine } = await import('@/core/render-engine');
 
     for (const childConfig of currentConfig.children || []) {
       try {
@@ -483,35 +630,91 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
           `;
         }
         
+        // Determine sizing properties based on layout type
+        let sizingStyles = '';
+        if (layout.type === 'flex') {
+          const flexDirection = layout.direction || 'column';
+          // For flex layouts, use flex-grow to make children adaptive
+          if (flexDirection === 'column') {
+            // Column layout: children grow vertically, full width
+            sizingStyles = `
+              flex: 1 1 0%;
+              width: 100%;
+              min-height: 0;
+              max-height: 100%;
+            `;
+          } else {
+            // Row layout: children grow horizontally, full height
+            sizingStyles = `
+              flex: 1 1 0%;
+              height: 100%;
+              min-width: 0;
+              max-width: 100%;
+            `;
+          }
+        } else if (layout.type === 'grid') {
+          // For grid layouts, use height: 100% to fill grid cell
+          sizingStyles = `
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            max-width: 100%;
+          `;
+        }
+        
+        // For adaptive height, min-height must be 0 (or very small) for flex children
+        // Only set a minimum if it's not a flex layout, or use a smaller value
+        let minHeightValue = '0'; // Default to 0 for adaptive flex behavior
+        let minWidthValue = '0';
+        
+        if (layout.type === 'grid') {
+          // Grid children can have a small minimum to ensure they're visible
+          minHeightValue = '100px';
+          minWidthValue = '100px';
+        } else {
+          // Flex children need min-height: 0 for proper adaptive behavior
+          // The flex: 1 1 0% will handle the sizing, and min-height: 0 allows shrinking
+          minHeightValue = '0';
+          minWidthValue = '0';
+        }
+        
+        // IMPORTANT: Set min-height/min-width AFTER sizingStyles to ensure they override
+        // The sizingStyles for flex already includes min-height: 0, but we set it again
+        // here to make absolutely sure it's applied
         childContainer.style.cssText = `
-          width: 100%;
-          height: 100%;
-          min-width: 200px;
-          min-height: 200px;
           border-radius: 4px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
+          position: relative;
+          ${sizingStyles}
+          min-width: ${minWidthValue} !important;
+          min-height: ${minHeightValue} !important;
           ${gridStyles}
         `;
 
-        // Load and instantiate child plugin
-        const { pluginLoader } = await import('@/core/plugin-system/plugin-loader');
-        const PluginClass = await pluginLoader.loadPlugin(childConfig.pluginId);
+        // Generate unique instance ID for tracking this specific child plugin instance
+        const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         
-        if (!PluginClass) {
-          throw new Error(`Plugin not found: ${childConfig.pluginId}`);
+        // The plugin type (e.g., 'echarts', 'table', 'card') - base plugin type for loading
+        const pluginType = childConfig.pluginId;
+        
+        if (!pluginType) {
+          throw new Error(`Child plugin config missing pluginId for child: ${childConfig.id || 'unknown'}`);
         }
-
-        const childPlugin = new PluginClass();
         
-        // Initialize child plugin with data source support
-        await childPlugin.initialize(childConfig.config);
+        // Create composite plugin ID for RenderEngine: combines plugin type with unique instance ID
+        // Format: "echarts-panel-child-123" allows RenderEngine to track unique instances
+        // StandardRenderStrategy will extract "echarts" for plugin registry lookup
+        const compositePluginId = `${pluginType}-panel-child-${uniqueInstanceId}`;
         
-        // If child has a data source, fetch data and set it up
-        let childData = null;
+        // If child has a data source, fetch data before rendering
+        // Initialize childData as undefined (not null) to avoid string conversion issues
+        let childData: any = undefined;
         let dataSourceConfig = childConfig.dataSource || null;
+        let dataSourceCallbackCleanup: (() => void) | undefined;
+        
         if (childConfig.dataSource) {
           try {
             const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
@@ -528,54 +731,99 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                   dataSourceConfig = dataSources[childConfig.dataSource];
                 } else {
                   console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources`);
-                  return;
+                  continue; // Skip this child plugin
                 }
               } else {
                 console.warn(`[${this.metadata.id}] Dashboard dataSources not available for resolution`);
-                return;
+                continue; // Skip this child plugin
               }
             }
             
             const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
             
-            // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
-            if (childConfig.pluginId === 'echarts') {
-              childData = unifiedData;
+            // Validate that we got data
+            if (!unifiedData) {
+              console.warn(`[${this.metadata.id}] No data returned from data source for child plugin ${childConfig.id}`);
+              // Continue to render but with undefined data - plugin should handle gracefully
+              childData = undefined;
             } else {
-              // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
-              childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+              // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
+              if (childConfig.pluginId === 'echarts') {
+                childData = unifiedData;
+              } else {
+                // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
+                childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+              }
             }
             
             // Set up polling for data updates
+            // Store references for the callback closure
+            const callbackInstanceId = uniqueInstanceId;
+            const callbackChildId = childConfig.id;
+            const callbackPluginType = childConfig.pluginId;
+            
             await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
               let extractedData;
-              if (childConfig.pluginId === 'echarts') {
+              if (callbackPluginType === 'echarts') {
                 extractedData = newData; // Pass full UnifiedDataSet for ECharts
               } else {
                 extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
               }
-              if (childPlugin.update) {
-                await childPlugin.update(extractedData, childConfig.config);
+              
+              // Use RenderEngine to update the plugin with the composite plugin ID
+              // This ensures we're updating the correct unique instance
+              const { renderEngine } = await import('@/core/render-engine');
+              const childInstance = this.childPlugins.find(c => 
+                c.instanceId === callbackInstanceId || 
+                (c.config.id === callbackChildId && c.config.pluginId === callbackPluginType)
+              );
+              if (childInstance) {
+                await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
+              } else {
+                console.warn(`[${this.metadata.id}] Child instance not found for update: ${callbackChildId} (instanceId: ${callbackInstanceId})`);
               }
             });
+            
+            // Store cleanup function (would be called if dataSourceManager provided one)
+            // For now, we'll track this in the instance
           } catch (error) {
             console.error(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
           }
         }
         
-        // Render with config and data
+        // Build final config with data source info
         const finalConfig = {
           ...childConfig.config,
           dataSource: dataSourceConfig,  // Pass full data source config including dataMapping
-          ...(childData || {})
         };
-        await childPlugin.render(childContainer, childData, finalConfig);
 
-        // Store child plugin instance
+        // Use RenderEngine to render the child plugin with unique composite plugin ID
+        // Composite ID format: "echarts-panel-child-123" allows each child to have a unique instance
+        // StandardRenderStrategy extracts base plugin type ("echarts") for registry lookup
+        const renderResult = await renderEngine.render(
+          compositePluginId,
+          childContainer,
+          childData || undefined, // Convert null to undefined to avoid displaying "undefined"
+          {
+            config: finalConfig,
+            theme: this.theme
+          }
+        );
+
+        if (!renderResult.success) {
+          throw new Error(renderResult.error || 'Failed to render child plugin');
+        }
+
+        // Store child plugin instance reference
+        // Note: We store compositePluginId for RenderEngine operations (e.g., update, destroy)
         this.childPlugins.push({
-          plugin: childPlugin,
+          pluginId: compositePluginId, // Composite ID for RenderEngine operations (e.g., "echarts-panel-child-123")
+          instanceId: uniqueInstanceId, // Unique ID for this specific child instance (for tracking/identifying)
+          basePluginType: pluginType, // Base plugin type (e.g., 'echarts') for reference
+          instance: renderResult.instance,
           config: childConfig,
-          container: childContainer
+          container: childContainer,
+          dataSourceCallback: dataSourceCallbackCleanup
         });
 
         container.appendChild(childContainer);
