@@ -3,7 +3,33 @@ import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 
+/**
+ * HTTP API Data Source Plugin
+ * 
+ * Fetches data from HTTP REST APIs with support for:
+ * - Multiple endpoints configuration
+ * - Automatic polling with configurable intervals
+ * - Response caching with TTL
+ * - Event-based data updates
+ * - Authentication headers
+ * - Request timeout handling
+ * 
+ * @class HttpApiPlugin
+ * @extends BasePlugin
+ * @category data-source
+ * @example
+ * ```typescript
+ * const plugin = new HttpApiPlugin();
+ * await plugin.initialize(null, {
+ *   endpoints: { default: 'https://api.example.com/data' },
+ *   polling: { enabled: true, interval: 10000 },
+ *   cacheTTL: 300000
+ * });
+ * const data = await plugin.fetchData();
+ * ```
+ */
 export default class HttpApiPlugin extends BasePlugin {
+  /** Plugin metadata describing capabilities and configuration */
   readonly metadata: PluginMetadata = {
     id: 'http-api-plugin',
     name: 'HTTP API Plugin',
@@ -47,10 +73,16 @@ export default class HttpApiPlugin extends BasePlugin {
   // 'control' is a valid PluginType in dashboard.ts
   // which includes: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
   
-  // Plugin state
+  /** Map of endpoint keys to URLs */
   private endpoints: Map<string, string> = new Map();
+  
+  /** Cache map storing data and timestamps for TTL checking */
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
+  
+  /** Set of callback functions to notify on data updates */
   private eventCallbacks: Set<(data: any) => void> = new Set();
+  
+  /** Map of polling interval timers per endpoint */
   private pollingIntervals: Map<string, NodeJS.Timeout> = new Map();
   // private _config: any = {};
 
@@ -58,8 +90,18 @@ export default class HttpApiPlugin extends BasePlugin {
     super();
   }
 
+  /**
+   * Initialize the plugin with configuration
+   * 
+   * Sets up endpoints, starts polling if enabled, and prepares the plugin for data fetching.
+   * 
+   * @param _context - Plugin context (unused for data source plugins)
+   * @param config - Configuration object containing endpoints, polling settings, etc.
+   * @returns Promise that resolves when initialization is complete
+   * @public
+   */
   async initialize(_context?: any, config?: any): Promise<void> {
-    this.setConfig(config || {});
+    await this.setConfig(config || {});
     
     
     // Set up endpoints
@@ -73,14 +115,42 @@ export default class HttpApiPlugin extends BasePlugin {
     
     // Start polling if enabled
     if (currentConfig.polling?.enabled) {
-      this.startPolling();
+      await this.startPolling();
     }
   }
 
+  /**
+   * Render method (not applicable for data source plugins)
+   * 
+   * @param _container - Container element (unused)
+   * @param _data - Data (unused)
+   * @param _config - Configuration (unused)
+   * @returns Promise that resolves immediately
+   * @public
+   */
   async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins don't render UI
   }
 
+  /**
+   * Fetch data from the configured HTTP endpoint
+   * 
+   * Supports caching with TTL, query parameters, and automatic error handling.
+   * Emits data update events after successful fetch.
+   * 
+   * @param query - Optional query parameters and endpoint selection
+   * @param query.endpoint - Endpoint key to use (defaults to 'default')
+   * @param query.params - Query parameters to append to URL
+   * @returns Promise resolving to unified data response
+   * @public
+   * @example
+   * ```typescript
+   * const result = await plugin.fetchData({
+   *   endpoint: 'energy-data',
+   *   params: { limit: 100 }
+   * });
+   * ```
+   */
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
     const endpointKey = query?.endpoint || 'default';
     const endpointUrl = this.endpoints.get(endpointKey);
@@ -163,6 +233,14 @@ export default class HttpApiPlugin extends BasePlugin {
     }
   }
 
+  /**
+   * Test connection to the configured endpoints
+   * 
+   * Uses HEAD request to check if the endpoint is reachable.
+   * 
+   * @returns Promise resolving to true if connection is successful, false otherwise
+   * @public
+   */
   async testConnection(): Promise<boolean> {
     if (this.endpoints.size === 0) {
       return false;
@@ -255,7 +333,7 @@ export default class HttpApiPlugin extends BasePlugin {
     return this.currentConfig;
   }
 
-  setConfig(config: any): void {
+  async setConfig(config: any): Promise<void> {
     this.currentConfig = { ...this.currentConfig, ...config };
     
     // Update endpoints if provided
@@ -270,7 +348,7 @@ export default class HttpApiPlugin extends BasePlugin {
     if (config.polling) {
       this.stopAllPolling();
       if (config.polling.enabled) {
-        this.startPolling();
+        await this.startPolling();
       }
     }
   }
@@ -318,7 +396,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   // Start polling for all endpoints
-  private startPolling(): void {
+  private async startPolling(): Promise<void> {
     const config = this.getConfig();
     
     if (!config.polling?.enabled) {
@@ -326,12 +404,12 @@ export default class HttpApiPlugin extends BasePlugin {
     }
     
     for (const [endpointKey, endpointUrl] of this.endpoints.entries()) {
-      this.startEndpointPolling(endpointKey, endpointUrl);
+      await this.startEndpointPolling(endpointKey, endpointUrl);
     }
   }
 
   // Start polling for a specific endpoint
-  private startEndpointPolling(endpointKey: string, _endpointUrl: string): void {
+  private async startEndpointPolling(endpointKey: string, _endpointUrl: string): Promise<void> {
     if (this.pollingIntervals.has(endpointKey)) {
       this.stopEndpointPolling(endpointKey);
     }
@@ -339,18 +417,50 @@ export default class HttpApiPlugin extends BasePlugin {
     const config = this.getConfig();
     const intervalMs = config.polling?.interval || config.pollingInterval || 30000;
     
+    // Fetch data immediately when polling starts (async but not awaited)
+    this.fetchDataAndNotify(endpointKey, config).catch(err => {
+      console.error(`[${this.metadata.id}] Initial fetch error for endpoint ${endpointKey}:`, err);
+    });
+    
+    // Then set up interval for subsequent fetches
     const interval = setInterval(async () => {
-      try {
-        const response = await this.fetchData({ endpoint: endpointKey });
-        if (response.data && !response.errors) {
-          this.notifySubscribers(response.data);
-        }
-      } catch (error) {
-        console.error(`[${this.metadata.id}] Polling error for endpoint ${endpointKey}:`, error);
-      }
+      await this.fetchDataAndNotify(endpointKey, config);
     }, intervalMs);
     
     this.pollingIntervals.set(endpointKey, interval);
+  }
+  
+  // Helper method to fetch data and notify subscribers
+  private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
+    try {
+      console.log(`[${this.metadata.id}] Fetching data for endpoint: ${endpointKey}, config:`, config);
+      const response = await this.fetchData({ endpoint: endpointKey });
+      console.log(`[${this.metadata.id}] Fetched data for endpoint ${endpointKey}:`, response);
+      if (response.data && !response.errors) {
+        this.notifySubscribers(response.data);
+        
+        // Also emit typed event for PluginRenderer to catch
+        // Get the data source config from metadata or parameter
+        console.log(`[${this.metadata.id}] Checking config.id for emitting event:`, config?.id);
+        if (config && config.id) {
+          console.log(`[${this.metadata.id}] Emitting data:updated event with pluginId:`, config.id);
+          const { eventBus } = await import('@/core/event-bus');
+          eventBus.emitTyped({
+            type: 'data:updated',
+            timestamp: Date.now(),
+            source: this.metadata.id,
+            pluginId: config.id,
+            data: response.data,
+            correlationId: `poll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+          });
+          console.log(`[${this.metadata.id}] Event emitted successfully`);
+        } else {
+          console.warn(`[${this.metadata.id}] No config.id available, cannot emit event`);
+        }
+      }
+    } catch (error) {
+      console.error(`[${this.metadata.id}] Polling error for endpoint ${endpointKey}:`, error);
+    }
   }
 
   // Stop polling for a specific endpoint
@@ -478,6 +588,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   private notifySubscribers(data: any): void {
+    console.log(`[${this.metadata.id}] notifySubscribers called with data:`, data, `number of callbacks:`, this.eventCallbacks.size);
     for (const callback of this.eventCallbacks) {
       try {
         callback(data);
@@ -722,7 +833,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
-    this.setConfig({ ...this.getConfig(), ...config });
+    await this.setConfig({ ...this.getConfig(), ...config });
   }
 
   async destroy(): Promise<void> {

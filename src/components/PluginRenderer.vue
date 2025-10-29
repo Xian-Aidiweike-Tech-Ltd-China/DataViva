@@ -45,12 +45,61 @@ let pluginInstance: any = null;
 const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
 
 // Data source handling
-const dataSourceConfig = computed((): DataSourceConfig | null => {
-  if (!props.config) return null;
+const dataSourceConfig = ref<DataSourceConfig | null>(null);
+
+// Resolve data source configuration for this plugin
+const resolveDataSourceConfig = async (): Promise<void> => {
+  if (!props.config) return;
+  
+  // For Panel plugins, check children for data sources
+  if (props.pluginId === 'panel' && props.config.children) {
+    // Find the first child with a data source
+    const childWithDataSource = props.config.children.find((child: any) => child.dataSource);
+    if (childWithDataSource) {
+      console.log(`[PluginRenderer] Panel plugin has child with data source:`, childWithDataSource.dataSource);
+      // Resolve the data source reference
+      const resolvedConfig = await resolveDataSourceReference(childWithDataSource.dataSource);
+      dataSourceConfig.value = resolvedConfig;
+      return;
+    }
+  }
+  
+  // Regular data source handling
   const config = props.config.dataSource || null;
-  if (!config || typeof config !== 'object') return null;
-  return config as DataSourceConfig;
-});
+  if (config && typeof config === 'object') {
+    dataSourceConfig.value = config as DataSourceConfig;
+  }
+};
+
+// Resolve data source reference to full configuration
+const resolveDataSourceReference = async (dataSourceRef: string | any): Promise<DataSourceConfig | null> => {
+  if (!dataSourceRef || typeof dataSourceRef !== 'string') {
+    return dataSourceRef; // Return as-is if not a string reference
+  }
+  
+  // Try to get dashboard data sources from the global store
+  try {
+    const { useDashboardStore } = await import('@/stores/dashboard');
+    const dashboardStore = useDashboardStore();
+    const dashboard = dashboardStore.currentDashboard;
+    
+    if (dashboard && (dashboard as any).dataSources) {
+      const dataSources = (dashboard as any).dataSources;
+      console.log(`[PluginRenderer] Available data sources:`, Object.keys(dataSources));
+      
+      if (dataSources[dataSourceRef]) {
+        console.log(`[PluginRenderer] Resolved data source:`, dataSourceRef, 'to:', dataSources[dataSourceRef]);
+        return dataSources[dataSourceRef];
+      }
+    }
+  } catch (error) {
+    console.warn(`[PluginRenderer] Could not access dashboard store:`, error);
+  }
+  
+  // Fallback: return null if not found
+  console.warn(`[PluginRenderer] Data source ${dataSourceRef} not found in dataSources section`);
+  return null;
+};
 
 // Data source state
 let dataSourceData = ref<UnifiedDataSet | null>(null);
@@ -108,6 +157,7 @@ const initializePlugin = async () => {
     console.log(`[PluginRenderer] Starting render for plugin ${props.pluginId}`);
     console.log(`[PluginRenderer] Container:`, containerRef.value);
     console.log(`[PluginRenderer] Config:`, props.config);
+    console.log(`[PluginRenderer] Data being passed to render:`, pluginData.value);
     
     // Use Render Engine to render the plugin
     const result = await renderEngine.render(
@@ -160,8 +210,10 @@ watch(() => props.config, async (newConfig) => {
 
 // Watch for data changes
 watch(() => pluginData.value, async (newData) => {
+  console.log(`[PluginRenderer] pluginData changed for ${props.pluginId}:`, newData);
   try {
     await renderEngine.update(props.pluginId, newData, props.config);
+    console.log(`[PluginRenderer] Plugin ${props.pluginId} updated successfully`);
   } catch (err) {
     console.error(`Error updating plugin ${props.pluginId} with new data:`, err);
   }
@@ -209,6 +261,9 @@ const handleGridResize = (data: any) => {
 onMounted(async () => {
   console.log(`[PluginRenderer] onMounted called for plugin ${props.pluginId}`);
   
+  // Resolve data source configuration
+  await resolveDataSourceConfig();
+  
   // Initialize data source if configured
   if (dataSourceConfig.value) {
     console.log(`[PluginRenderer] Initializing data source for ${props.pluginId}:`, dataSourceConfig.value);
@@ -216,11 +271,15 @@ onMounted(async () => {
       // Set up event listener for data updates
       const handleDataUpdate = (event: any) => {
         console.log(`[PluginRenderer] Data update event received for ${props.pluginId}:`, event);
+        console.log(`[PluginRenderer] Event pluginId: ${event.pluginId}, Data source config ID: ${dataSourceConfig.value?.id}`);
         if (event.pluginId === dataSourceConfig.value?.id) {
+          console.log(`[PluginRenderer] Data update matched for ${props.pluginId}, updating data:`, event.data);
           // Create a deep clone to ensure Vue reactivity triggers
           dataSourceData.value = event.data ? JSON.parse(JSON.stringify(event.data)) : event.data;
           dataSourceLoading.value = false;
           dataSourceError.value = null;
+        } else {
+          console.log(`[PluginRenderer] Data update NOT matched for ${props.pluginId}`);
         }
       };
       
@@ -236,11 +295,13 @@ onMounted(async () => {
       if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
-      console.log(`[PluginRenderer] Fetching data for ${props.pluginId} from source:`, dataSourceConfig.value.id);
+      console.log(`[PluginRenderer] Fetching data for ${props.pluginId} from source:`, dataSourceConfig.value.id, 'full config:', dataSourceConfig.value);
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
       console.log(`[PluginRenderer] Fetched data for ${props.pluginId}:`, unifiedData);
       
       dataSourceData.value = unifiedData;
+      console.log(`[PluginRenderer] Set dataSourceData.value for ${props.pluginId}:`, dataSourceData.value);
+      console.log(`[PluginRenderer] Computed pluginData for ${props.pluginId}:`, pluginData.value);
       dataSourceLoading.value = false;
       
     } catch (err) {

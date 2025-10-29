@@ -2,14 +2,53 @@ import { PluginEvent, TypedEventCallback, EventTypeMap, EventFilter } from './ty
 
 type EventCallback = (data?: any) => void | Promise<void>;
 
+/**
+ * Central event bus for the visualization platform
+ * 
+ * Provides a pub-sub mechanism for plugins and components to communicate
+ * through typed and untyped events. Maintains event history for debugging
+ * and audit purposes.
+ * 
+ * @class EventBus
+ * @example
+ * ```typescript
+ * // Subscribe to an event
+ * eventBus.onTyped('data:updated', (event) => {
+ *   console.log('Data updated:', event.data);
+ * });
+ * 
+ * // Emit an event
+ * await eventBus.emitTyped({
+ *   type: 'data:updated',
+ *   timestamp: Date.now(),
+ *   pluginId: 'my-plugin',
+ *   data: { value: 123 }
+ * });
+ * ```
+ */
 export class EventBus {
+  /** Map of event names to registered callbacks */
   private events: Map<string, EventCallback[]> = new Map();
+  
+  /** Map of one-time event callbacks that are removed after execution */
   private onceEvents: Map<string, EventCallback[]> = new Map();
+  
+  /** Map of typed event callbacks */
   private typedEvents: Map<string, TypedEventCallback[]> = new Map();
+  
+  /** History of all events for debugging and audit */
   private eventHistory: PluginEvent[] = [];
+  
+  /** Maximum number of events to keep in history */
   private maxHistorySize = 1000;
   
   // Legacy methods for backward compatibility
+  /**
+   * Subscribe to an event (legacy method)
+   * 
+   * @param event - Event name
+   * @param callback - Callback function to execute when event is emitted
+   */
   on(event: string, callback: EventCallback): void {
     if (!this.events.has(event)) {
       this.events.set(event, []);
@@ -17,6 +56,12 @@ export class EventBus {
     this.events.get(event)!.push(callback);
   }
   
+  /**
+   * Unsubscribe from an event (legacy method)
+   * 
+   * @param event - Event name
+   * @param callback - Callback function to remove
+   */
   off(event: string, callback: EventCallback): void {
     const callbacks = this.events.get(event);
     if (callbacks) {
@@ -35,6 +80,13 @@ export class EventBus {
     }
   }
   
+  /**
+   * Emit an event to all subscribers (legacy method)
+   * 
+   * @param event - Event name
+   * @param data - Optional data to pass to callbacks
+   * @returns Promise that resolves when all callbacks have executed
+   */
   async emit(event: string, data?: any): Promise<void> {
     // Regular events
     const callbacks = this.events.get(event);

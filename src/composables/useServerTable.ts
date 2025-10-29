@@ -3,31 +3,79 @@ import { pluginRegistry } from '@/core/plugin-system/registry';
 import type { PluginInstanceConfig } from '@/types/dashboard';
 // import type { IPlugin } from '@/types/plugin';
 
+/**
+ * Plugin response interface
+ */
 interface PluginResponse {
+  /** Array of table data rows */
   data: any[];
+  
+  /** Metadata about the data (pagination, totals, etc.) */
   meta?: {
     totalItems?: number;
     total?: number;
     [key: string]: any;
   };
+  
   [key: string]: any;
 }
 
+/**
+ * Server table configuration options
+ */
 interface ServerTableOptions {
+  /** Data source ID */
   sourceId?: string;  // Made optional since we can use pluginId + endpoint
+  
+  /** Plugin ID to use for fetching data */
   pluginId?: string;
+  
+  /** Endpoint URL */
   endpoint?: string;
+  
+  /** Initial page number (default: 1) */
   initialPage?: number;
+  
+  /** Items per page (default: 10) */
   pageSize?: number;
+  
+  /** Field to sort by */
   sortField?: string;
+  
+  /** Sort order: 'asc' or 'desc' (default: 'asc') */
   sortOrder?: 'asc' | 'desc';
+  
+  /** Filter parameters */
   filters?: Record<string, any>;
+  
+  /** Data transformation functions */
   transformations?: any[];  // Simplified for now
+  
+  /** Auto-load data on mount (default: true) */
   autoLoad?: boolean;
 }
 
 const DEFAULT_PLUGIN_ID = 'http-api-plugin';
 
+/**
+ * Vue composable for server-side table with pagination, sorting, and filtering
+ * 
+ * Provides reactive state and methods for managing a data table that fetches
+ * data from a server API with pagination, sorting, filtering, and row selection.
+ * 
+ * @param options - Configuration options for the server table
+ * @returns Object containing reactive state and methods
+ * @public
+ * @example
+ * ```typescript
+ * const { data, loading, currentPage, fetchData, nextPage } = useServerTable({
+ *   sourceId: 'my-data-source',
+ *   pageSize: 20,
+ *   sortField: 'created_at',
+ *   sortOrder: 'desc'
+ * });
+ * ```
+ */
 export function useServerTable(options: ServerTableOptions) {
   // State
   const loading = ref(false);

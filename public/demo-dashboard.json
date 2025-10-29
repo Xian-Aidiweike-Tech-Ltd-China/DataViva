@@ -23,7 +23,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/energy-consumption",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -246,7 +246,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/environmental-metrics",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -520,7 +520,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/test-card-data",
-      "refreshInterval": 5000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -2424,7 +2424,13 @@
                   "valueStyle": {
                     "fontSize": "42px",
                     "fontWeight": "700",
-                    "color": "#1a73e8"
+                    "color": "white",
+                    "backgroundImage": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojNDI5OWUxO3N0b3Atb3BhY2l0eToxIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMyYjZjYjA7c3RvcC1vcGFjaXR5OjEiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyYWRpZW50KSIgLz4KPC9zdmc+",
+                    "backgroundSize": "cover",
+                    "backgroundPosition": "center",
+                    "backgroundRepeat": "no-repeat",
+                    "borderRadius": "8px",
+                    "padding": "8px 16px"
                   },
                   "subtitle": "",
                   "description": "",

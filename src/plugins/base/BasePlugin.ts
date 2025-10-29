@@ -5,10 +5,37 @@ import { PluginUtils } from '@/core/plugin-system/plugin-utils';
 import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
 import { PluginEvent } from '@/core/event-bus/typed-events';
 
+/**
+ * Base class for all plugins in the visualization platform
+ * 
+ * Provides core functionality for plugin lifecycle management, data handling,
+ * event communication, and utility methods. All plugins should extend this class.
+ * 
+ * @abstract
+ * @class BasePlugin
+ * @example
+ * ```typescript
+ * class MyPlugin extends BasePlugin {
+ *   readonly metadata = { id: 'my-plugin', ... };
+ *   
+ *   async initialize(context, config) { ... }
+ *   async render(container, data, config) { ... }
+ *   async update(data, config) { ... }
+ *   async destroy() { ... }
+ * }
+ * ```
+ */
 export abstract class BasePlugin {
+  /** Plugin metadata containing id, name, version, type, and capabilities */
   abstract readonly metadata: PluginMetadata;
+  
+  /** DOM container element where the plugin renders */
   protected container?: HTMLElement;
+  
+  /** Current data stored by the plugin */
   protected currentData?: UnifiedDataSet;
+  
+  /** Current configuration stored by the plugin */
   protected currentConfig?: any;
 
   // Implement IPlugin interface properties
@@ -50,19 +77,74 @@ export abstract class BasePlugin {
   }
   
   // Lifecycle methods
+  /**
+   * Initialize the plugin with context and configuration
+   * 
+   * @param context - Plugin context containing environment information
+   * @param config - Plugin configuration object
+   * @returns Promise that resolves when initialization is complete
+   */
   abstract initialize(context?: any, config?: any): Promise<void>;
+  
+  /**
+   * Render the plugin in the given container with data
+   * 
+   * @param container - DOM element to render the plugin into
+   * @param data - Data to display
+   * @param config - Optional configuration override
+   * @returns Promise that resolves when rendering is complete
+   */
   abstract render(container: HTMLElement, data: any, config?: any): Promise<void>;
+  
+  /**
+   * Update the plugin with new data or configuration
+   * 
+   * @param data - New data to display
+   * @param config - Optional configuration changes
+   * @returns Promise that resolves when update is complete
+   */
   abstract update(data: any, config?: any): Promise<void>;
+  
+  /**
+   * Destroy the plugin and cleanup resources
+   * 
+   * @returns Promise that resolves when cleanup is complete
+   */
   abstract destroy(): Promise<void>;
   
   // Enhanced helper methods using the new systems
-  protected emit(event: string, payload?: any): void {
+  /**
+   * Emit an event
+   * 
+   * @param _event - Event name
+   * @param _payload - Optional event payload
+   */
+  protected emit(_event: string, _payload?: any): void {
+    // Base implementation - to be overridden by plugins
   }
 
+  /**
+   * Emit a typed event through the event bus
+   * 
+   * @param event - Typed event object
+   * @template T - Event type extending PluginEvent
+   */
   protected emitTypedEvent<T extends PluginEvent>(event: T): void {
     PluginUtils.emitEvent(event);
   }
 
+  /**
+   * Transform raw data to unified format
+   * 
+   * @param rawData - Raw data from source
+   * @param sourceType - Type of data source
+   * @param options - Transformation options
+   * @param options.dataId - Unique identifier for the data
+   * @param options.dataName - Name of the data
+   * @param options.source - Source system identifier
+   * @param options.version - Data version
+   * @returns Promise resolving to unified data set
+   */
   protected async transformData(
     rawData: any,
     sourceType: string,
@@ -76,10 +158,28 @@ export abstract class BasePlugin {
     return PluginUtils.transformData(rawData, sourceType, options);
   }
 
+  /**
+   * Validate data quality
+   * 
+   * @param data - Data to validate
+   * @returns Validation result with errors and warnings
+   */
   protected validateData(data: UnifiedDataSet): DataValidationResult {
     return PluginUtils.validateData(data);
   }
 
+  /**
+   * Request data or action from another plugin
+   * 
+   * @param targetPluginId - ID of the target plugin
+   * @param method - Method name to call on the target plugin
+   * @param parameters - Parameters to pass to the method
+   * @param options - Request options
+   * @param options.timeout - Request timeout in milliseconds
+   * @param options.priority - Request priority level
+   * @returns Promise resolving to the response from the target plugin
+   * @template T - Expected return type
+   */
   protected async requestFromPlugin<T = any>(
     targetPluginId: string,
     method: string,
@@ -92,6 +192,16 @@ export abstract class BasePlugin {
     return PluginUtils.request<T>(targetPluginId, method, parameters, options);
   }
 
+  /**
+   * Broadcast a message to other plugins
+   * 
+   * @param topic - Message topic
+   * @param payload - Message payload
+   * @param options - Broadcast options
+   * @param options.scope - Scope of the broadcast
+   * @param options.priority - Message priority
+   * @param options.ttl - Time to live in milliseconds
+   */
   protected broadcastToPlugins(
     topic: string,
     payload: any,
@@ -104,6 +214,15 @@ export abstract class BasePlugin {
     PluginUtils.broadcast(topic, payload, options);
   }
 
+  /**
+   * Subscribe to broadcasts from other plugins
+   * 
+   * @param topic - Topic to subscribe to
+   * @param callback - Callback function when message is received
+   * @param options - Subscription options
+   * @param options.scope - Scope of the subscription
+   * @returns Unsubscribe function
+   */
   protected subscribeToBroadcasts(
     topic: string,
     callback: (payload: any, message: any) => void,

@@ -1,20 +1,58 @@
 import { reactive } from 'vue';
 
+/**
+ * Cached plugin instance interface
+ */
 interface CachedPluginInstance {
+  /** The plugin instance */
   instance: any;
+  
+  /** Container element where the plugin renders */
   container: HTMLElement | null;
+  
+  /** Timestamp when the instance was last used */
   lastUsed: number;
+  
+  /** Plugin ID */
   pluginId: string;
+  
+  /** Plugin configuration */
   config: any;
 }
 
+/**
+ * Plugin cache for storing and retrieving plugin instances
+ * 
+ * Provides caching functionality to avoid recreating plugin instances,
+ * improving performance by reusing initialized plugins within a TTL period.
+ * 
+ * @class PluginCache
+ * @example
+ * ```typescript
+ * const cache = new PluginCache();
+ * const cached = cache.get('my-plugin', { config: {} });
+ * if (!cached) {
+ *   const instance = await createPlugin();
+ *   cache.set('my-plugin', { config: {} }, instance, container);
+ * }
+ * ```
+ */
 class PluginCache {
+  /** Reactive cache map storing plugin instances */
   private cache = reactive<Map<string, CachedPluginInstance>>(new Map());
+  
+  /** Maximum number of cached instances (default: 50) */
   private maxCacheSize = 50; // Maximum number of cached instances
+  
+  /** Cache TTL in milliseconds (default: 5 minutes) */
   private maxAge = 5 * 60 * 1000; // 5 minutes in milliseconds
 
   /**
-   * Get a cached plugin instance
+   * Get a cached plugin instance if available and not expired
+   * 
+   * @param pluginId - Plugin identifier
+   * @param config - Plugin configuration object
+   * @returns Cached instance or null if not found or expired
    */
   get(pluginId: string, config: any): CachedPluginInstance | null {
     const key = this.generateKey(pluginId, config);
@@ -37,6 +75,13 @@ class PluginCache {
 
   /**
    * Cache a plugin instance
+   * 
+   * Automatically cleans up old entries when cache size limit is reached.
+   * 
+   * @param pluginId - Plugin identifier
+   * @param config - Plugin configuration object
+   * @param instance - Plugin instance to cache
+   * @param container - DOM container element
    */
   set(pluginId: string, config: any, instance: any, container: HTMLElement | null): void {
     const key = this.generateKey(pluginId, config);
@@ -56,7 +101,9 @@ class PluginCache {
   }
 
   /**
-   * Remove a cached instance
+   * Remove a cached instance and destroy it
+   * 
+   * @param key - Cache key to remove
    */
   remove(key: string): void {
     const cached = this.cache.get(key);
@@ -71,7 +118,7 @@ class PluginCache {
   }
 
   /**
-   * Clear all cached instances
+   * Clear all cached instances and destroy them
    */
   clear(): void {
     for (const [, cached] of this.cache) {
@@ -155,6 +202,27 @@ class PluginCache {
 // Global plugin cache instance
 const pluginCache = new PluginCache();
 
+/**
+ * Vue composable for plugin caching
+ * 
+ * Provides reactive access to the plugin cache with methods to get, set, remove, clear, and get statistics.
+ * 
+ * @returns Object containing cache methods and getter for stats
+ * @public
+ * @example
+ * ```typescript
+ * const { get, set, clear, getStats } = usePluginCache();
+ * 
+ * // Cache a plugin instance
+ * set('my-plugin', { config: {} }, pluginInstance, container);
+ * 
+ * // Retrieve cached instance
+ * const cached = get('my-plugin', { config: {} });
+ * 
+ * // Get cache statistics
+ * const stats = getStats();
+ * ```
+ */
 export function usePluginCache() {
   return {
     get: (pluginId: string, config: any) => pluginCache.get(pluginId, config),

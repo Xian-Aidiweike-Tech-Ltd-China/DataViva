@@ -18,7 +18,26 @@ import {
 } from './utils';
 import type { EChartsPluginConfig } from './types';
 
+/**
+ * ECharts visualization plugin
+ * 
+ * Provides chart visualization capabilities using Apache ECharts.
+ * Supports various chart types including line, bar, pie, scatter, and more.
+ * 
+ * @class EchartsPlugin
+ * @extends BaseVisualizationPlugin
+ * @example
+ * ```typescript
+ * const plugin = new EchartsPlugin();
+ * await plugin.initialize();
+ * await plugin.render(container, data, {
+ *   type: 'bar',
+ *   dataFormat: { xField: 'category', yField: 'value' }
+ * });
+ * ```
+ */
 export default class EchartsPlugin extends BaseVisualizationPlugin {
+  /** Plugin metadata */
   readonly metadata: PluginMetadata = {
     id: 'echarts',
     name: 'ECharts Plugin',
@@ -32,17 +51,34 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   };
 
   // Plugin state
+  /** ECharts instance */
   private chart: echarts.ECharts | null = null;
+  
+  /** ECharts library reference */
   private echarts: typeof echarts | null = null;
+  
+  /** DOM container element */
   protected container: HTMLElement | undefined = undefined;
+  
+  /** Plugin configuration */
   private config: EChartsPluginConfig = {
     ...DEFAULT_ECHARTS_CONFIG,
     renderer: 'canvas' as const
   };
+  
+  /** ResizeObserver for container size changes */
   private resizeObserver: ResizeObserver | null = null;
+  
+  /** Window resize handler */
   private resizeHandler: (() => void) | null = null;
+  
+  /** Initialization state */
   private isInitialized: boolean = false;
+  
+  /** Rendering state */
   private isRendered: boolean = false;
+  
+  /** Loading state */
   private isLoading: boolean = false;
 
   constructor() {
@@ -50,7 +86,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
   }
 
   /**
-   * Show loading animation
+   * Show loading animation on the chart
    */
   private showLoadingAnimation(): void {
     if (!this.chart) return;
@@ -75,6 +111,14 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     }
   }
 
+  /**
+   * Initialize the plugin with ECharts library
+   * 
+   * @param _context - Plugin context (not used)
+   * @param config - Plugin configuration
+   * @returns Promise that resolves when initialization is complete
+   * @throws Error if ECharts library cannot be loaded
+   */
   async initialize(_context?: any, config?: any): Promise<void> {
     this.config = { ...DEFAULT_ECHARTS_CONFIG, ...config };
     
@@ -89,6 +133,14 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     this.isInitialized = true;
   }
 
+  /**
+   * Render the chart in the given container
+   * 
+   * @param container - DOM element to render the chart into
+   * @param data - Data to display in the chart
+   * @param config - Optional configuration override
+   * @returns Promise that resolves when rendering is complete
+   */
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     if (!this.echarts) {
       throw new Error('ECharts not initialized');
@@ -143,6 +195,32 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
 
       this.chart.setOption(chartOptions);
       this.setupEventHandlers(config?.events || mergedConfig?.events);
+      
+      // Process data if available during initial render
+      const initialData = this.getData();
+      console.log('[EChartsPlugin] Initial data during render:', initialData);
+      if (initialData) {
+        // Check if this is UnifiedDataSet format
+        if (initialData.data && Array.isArray(initialData.data) && initialData.schema && initialData.metadata) {
+          console.log('[EChartsPlugin] Processing UnifiedDataSet format');
+          updateChartData(this.chart, initialData, mergedConfig);
+        } else {
+          // Extract data from unified format if needed
+          let extractedData: any = initialData;
+          if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
+            console.log('[EChartsPlugin] Extracting from unified format, data:', initialData.data);
+            // This is unified data format, extract the actual data
+            const firstItem = initialData.data[0];
+            if (firstItem && firstItem.value) {
+              extractedData = firstItem.value;
+            }
+          }
+          console.log('[EChartsPlugin] Calling updateChartData with:', extractedData);
+          updateChartData(this.chart, extractedData, mergedConfig);
+        }
+      } else {
+        console.warn('[EChartsPlugin] No initial data available during render');
+      }
       
       // Set up resize handler if responsive
       if (config?.responsive !== false && this.config.responsive) {

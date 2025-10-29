@@ -12,15 +12,36 @@ import type { DataSourceConfig } from '@/types/dashboard';
 import type { IDataSourcePlugin } from '@/core/plugin-system/interfaces';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
-// Generate correlation ID for tracking data flow
+/**
+ * Generate correlation ID for tracking data flow
+ * 
+ * @returns Unique correlation ID string
+ */
 const generateCorrelationId = (): string => {
   return `ds-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 };
 
+/**
+ * Mapping between data source types and their plugin IDs
+ */
 export interface DataSourceTypeMapping {
   [type: string]: string; // type -> pluginId mapping
 }
 
+/**
+ * Manages data source plugins and provides unified access to data
+ * 
+ * @class DataSourceManager
+ * @example
+ * ```typescript
+ * const dataSourceManager = DataSourceManager.getInstance();
+ * const data = await dataSourceManager.fetchData({
+ *   id: 'energy-source',
+ *   type: 'http',
+ *   endpoint: 'http://api.example.com/data'
+ * });
+ * ```
+ */
 export class DataSourceManager {
   private static instance: DataSourceManager;
   private dataSourceInstances: Map<string, IDataSourcePlugin> = new Map();
@@ -34,6 +55,12 @@ export class DataSourceManager {
 
   private constructor() {}
 
+  /**
+   * Get singleton instance of DataSourceManager
+   * 
+   * @returns Singleton instance
+   * @static
+   */
   static getInstance(): DataSourceManager {
     if (!DataSourceManager.instance) {
       DataSourceManager.instance = new DataSourceManager();
@@ -43,13 +70,20 @@ export class DataSourceManager {
 
   /**
    * Register a data source type mapping
+   * 
+   * @param type - Data source type (e.g., 'http', 'websocket')
+   * @param pluginId - Plugin ID for this data source type
    */
   registerTypeMapping(type: string, pluginId: string): void {
     this.typeMappings[type] = pluginId;
   }
 
   /**
-   * Get data source instance for a given configuration
+   * Get or create a data source plugin instance
+   * 
+   * @param config - Data source configuration
+   * @returns Promise resolving to the data source plugin instance
+   * @throws Error if no plugin is registered for the data source type
    */
   async getDataSourceInstance(config: DataSourceConfig): Promise<IDataSourcePlugin> {
     const instanceKey = `${config.type}-${config.id}`;
@@ -94,6 +128,9 @@ export class DataSourceManager {
   private convertToPluginConfig(config: DataSourceConfig): any {
     const pluginConfig: any = {};
     
+    // Store the data source ID so the plugin can emit events with it
+    pluginConfig.id = config.id;
+    
     // Map dashboard config to plugin config
     if (config.endpoint) {
       pluginConfig.endpoints = {
@@ -136,6 +173,10 @@ export class DataSourceManager {
 
   /**
    * Fetch data from a data source and transform to unified format
+   * 
+   * @param config - Data source configuration
+   * @param query - Optional query parameters
+   * @returns Promise resolving to unified data set
    */
   async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> {
     const instance = await this.getDataSourceInstance(config);
