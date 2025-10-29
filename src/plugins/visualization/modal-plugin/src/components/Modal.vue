@@ -1,57 +1,59 @@
 <template>
-  <div
-    v-if="isVisible"
-    class="modal-overlay"
-    :style="overlayStyles"
-    @click="handleBackdropClick"
-  >
+  <Teleport to="#modal-root">
     <div
-      class="modal-container"
-      :style="modalStyles"
-      @click.stop
+      v-if="isVisible"
+      class="modal-overlay"
+      :style="overlayStyles"
+      @click="handleBackdropClick"
     >
-      <!-- Header -->
       <div
-        v-if="config.showHeader"
-        class="modal-header"
-        :style="headerStyles"
+        class="modal-container"
+        :style="modalStyles"
+        @click.stop
       >
-        <div class="modal-title">{{ config.title }}</div>
-        <button
-          v-if="config.showCloseButton"
-          class="modal-close-button"
-          @click="handleClose"
+        <!-- Header -->
+        <div
+          v-if="config.showHeader"
+          class="modal-header"
+          :style="headerStyles"
         >
-          ×
-        </button>
-      </div>
+          <div class="modal-title">{{ config.title }}</div>
+          <button
+            v-if="config.showCloseButton"
+            class="modal-close-button"
+            @click="handleClose"
+          >
+            ×
+          </button>
+        </div>
 
-      <!-- Body -->
-      <div
-        class="modal-body"
-        ref="bodyElement"
-        :style="bodyStyles"
-      >
-        <!-- Child plugins will be rendered here programmatically -->
-      </div>
-
-      <!-- Footer -->
-      <div
-        v-if="config.showFooter && config.footerButtons"
-        class="modal-footer"
-        :style="footerStyles"
-      >
-        <button
-          v-for="button in config.footerButtons"
-          :key="button.id"
-          :class="`modal-button modal-button-${button.type || 'default'}`"
-          @click="handleFooterButtonClick(button)"
+        <!-- Body -->
+        <div
+          class="modal-body"
+          ref="bodyElement"
+          :style="bodyStyles"
         >
-          {{ button.label }}
-        </button>
+          <!-- Child plugins will be rendered here programmatically -->
+        </div>
+
+        <!-- Footer -->
+        <div
+          v-if="config.showFooter && config.footerButtons"
+          class="modal-footer"
+          :style="footerStyles"
+        >
+          <button
+            v-for="button in config.footerButtons"
+            :key="button.id"
+            :class="`modal-button modal-button-${button.type || 'default'}`"
+            @click="handleFooterButtonClick(button)"
+          >
+            {{ button.label }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">

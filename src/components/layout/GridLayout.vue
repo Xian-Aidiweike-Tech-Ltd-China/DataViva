@@ -37,43 +37,6 @@ const props = defineProps<{
 
 const gridRef = ref<HTMLElement | null>(null);
 
-// Track modal visibility states reactively
-const modalVisibilityStates = ref<Record<string, boolean>>({});
-
-// Initialize modal visibility from config
-watch(() => props.page.plugins, (plugins) => {
-  if (plugins) {
-    plugins.forEach(plugin => {
-      if (plugin.pluginId === 'modal') {
-        const isHidden = plugin.config?.overlayStyle?.display === 'none';
-        modalVisibilityStates.value[plugin.id] = !isHidden; // true if visible, false if hidden
-      }
-    });
-  }
-}, { immediate: true });
-
-// Listen for modal visibility changes
-const handleVisibilityChanged = (event: any) => {
-  if (event.pluginId && event.data) {
-    // Use the pluginId from event.data (which contains the instance ID) or from event.pluginId
-    const pluginInstanceId = event.data?.pluginId || event.pluginId;
-    
-    // Find the plugin by its instance ID and update visibility state
-    const plugin = props.page.plugins.find(p => p.id === pluginInstanceId);
-    if (plugin && plugin.pluginId === 'modal') {
-      modalVisibilityStates.value[plugin.id] = event.data.visible;
-    }
-  }
-};
-
-onMounted(() => {
-  eventBus.on('plugin:visibility-changed', handleVisibilityChanged);
-});
-
-onUnmounted(() => {
-  eventBus.off('plugin:visibility-changed', handleVisibilityChanged);
-});
-
 // Watch for grid container size changes and trigger resize for all plugins
 watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && newWidth && newWidth > 0) {
@@ -128,24 +91,19 @@ const gridStyle = computed(() => {
 const getItemStyle = (plugin: PluginInstanceConfig) => {
   const { position } = plugin;
   
-  // Check if this is a hidden modal plugin (should not take up grid space)
-  // Check both initial config and runtime visibility state
-  const initialHidden = plugin.pluginId === 'modal' && 
-                        plugin.config?.overlayStyle?.display === 'none';
-  const runtimeHidden = plugin.pluginId === 'modal' && 
-                        modalVisibilityStates.value[plugin.id] === false;
-  const isHiddenModal = initialHidden || runtimeHidden;
+  // Modals are teleported to #modal-root, so they should never take grid space
+  const isModal = plugin.pluginId === 'modal';
   
   const baseStyle: any = {
     minWidth: 0, // Prevents content from overflowing
-    minHeight: isHiddenModal ? 0 : '100px', // No minimum height for hidden modals
+    minHeight: isModal ? 0 : '100px', // No minimum height for modals (teleported)
     position: 'relative' as const, // Enable z-index stacking
     zIndex: (position as any)?.zIndex || 10, // Ensure items appear above background
     pointerEvents: 'auto' as const, // Ensure panels are interactive
   };
   
-  // Hide modal plugins from grid layout when they're not shown
-  if (isHiddenModal) {
+  // Hide modal plugins from grid layout (they're teleported to modal-root)
+  if (isModal) {
     baseStyle.display = 'none'; // Remove from grid layout entirely
     baseStyle.height = '0';
     baseStyle.width = '0';

@@ -3,6 +3,8 @@
     <main class="app-main">
       <dashboard-viewer />
     </main>
+    <!-- Modal portal container for teleporting modals outside the layout system -->
+    <div id="modal-root"></div>
   </div>
 </template>
 
@@ -77,6 +79,13 @@ onMounted(async () => {
   font-family: Arial, sans-serif;
   margin: 0;
   padding: 0;
+  position: relative;
+}
+
+/* Modal root container - separate layer for modals */
+#modal-root {
+  position: relative;
+  z-index: 1000; /* Base z-index for modal layer */
 }
 
 .app-main {

@@ -227,28 +227,18 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       }
     });
 
-    // Ensure container doesn't interfere with page layout when modal is hidden
-    // Use display: none to completely remove from grid layout flow
-    if (startHidden) {
-      container.style.display = 'none'; // Remove from grid layout entirely
-      container.style.pointerEvents = 'none';
-      container.style.visibility = 'hidden';
-      container.style.height = '0';
-      container.style.width = '0';
-      container.style.overflow = 'hidden';
-      container.style.position = 'fixed';
-      container.style.top = '0';
-      container.style.left = '0';
-      container.style.zIndex = '-1'; // Negative z-index when hidden so it's behind everything
-    } else {
-      container.style.display = ''; // Restore display (inherit from grid layout)
-      container.style.pointerEvents = 'auto';
-      container.style.visibility = 'visible';
-      // Restore z-index from config if available
-      if (currentConfig.zIndex) {
-        container.style.zIndex = String(currentConfig.zIndex);
-      }
-    }
+    // Since modals are teleported to #modal-root, always hide the container
+    // to prevent it from taking up space in the grid layout
+    container.style.display = 'none';
+    container.style.pointerEvents = 'none';
+    container.style.visibility = 'hidden';
+    container.style.height = '0';
+    container.style.width = '0';
+    container.style.overflow = 'hidden';
+    container.style.position = 'absolute';
+    container.style.top = '0';
+    container.style.left = '0';
+    container.style.zIndex = '-1';
 
     // Mount the Vue app
     this.vueApp.mount(container);
@@ -477,29 +467,16 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     if (currentConfig.destroyOnClose) {
       this.destroy();
     } else {
-      // Update reactive ref to trigger v-if hiding in Vue
+      // Update reactive ref to trigger v-if hiding in Vue (modal teleported to #modal-root)
       this.isOpen = false;
       this.isOpenRef.value = false;
       
-      // Hide container to prevent it from covering page content and remove from grid layout
-      if (this.container) {
-        this.container.style.display = 'none'; // Remove from grid layout entirely
-        this.container.style.pointerEvents = 'none';
-        this.container.style.visibility = 'hidden';
-        this.container.style.height = '0';
-        this.container.style.width = '0';
-        this.container.style.overflow = 'hidden';
-        this.container.style.position = 'fixed';
-        this.container.style.top = '0';
-        this.container.style.left = '0';
-        this.container.style.zIndex = '-1'; // Negative z-index when hidden so it's behind everything
-      }
+      // Container is already hidden in render() since modals are teleported
+      // No need to modify container styles here
       
-      // Emit event to notify grid layout that modal is now hidden
-      // Use the plugin instance ID from config, not the plugin type ID
+      // Emit event for informational purposes (other components may listen)
       const pluginInstanceId = currentConfig?.id || this.metadata.id;
       const { eventBus } = await import('@/core/event-bus');
-      // Use emit instead of emitTyped since this is a custom event type
       eventBus.emit('plugin:visibility-changed', {
         timestamp: Date.now(),
         source: this.metadata.id,
