@@ -16,6 +16,7 @@ import {
   getSupportedRenderers,
   calculateOptimalDimensions
 } from './utils';
+import { DataAdapterRegistry } from '@/core/data-adapters';
 import type { EChartsPluginConfig } from './types';
 
 /**
@@ -193,20 +194,20 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       // Show loading animation after chart is initialized
       this.showLoadingAnimation();
 
-      let chartOptions: any;
-      if (mergedConfigWithDefaults?.options) {
-        chartOptions = mergedConfigWithDefaults.options;
-      } else {
-        chartOptions = convertConfigToOptions(mergedConfig);
-      }
-
-      this.chart.setOption(chartOptions);
-      this.setupEventHandlers(config?.events || mergedConfig?.events);
-      
-      // Process data if available during initial render
+      // Process data FIRST before building chart options to avoid showing "undefined"
       // IMPORTANT: Use the data parameter directly (don't rely on this.getData() which might not be set yet)
       // The data parameter is what was passed from PluginRenderer/RenderEngine
       const initialData = data || this.getData();
+      let isUnifiedDataSet = false;
+      
+      // Build initial chart options structure
+      let chartOptions: any;
+      if (mergedConfigWithDefaults?.options) {
+        chartOptions = { ...mergedConfigWithDefaults.options };
+      } else {
+        chartOptions = convertConfigToOptions(mergedConfig);
+      }
+      
       console.log('[EChartsPlugin] ===== INITIAL RENDER DATA PROCESSING =====');
       console.log('[EChartsPlugin] Data parameter:', data);
       console.log('[EChartsPlugin] this.getData():', this.getData());
@@ -215,11 +216,11 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       if (initialData) {
         // Check if this is UnifiedDataSet format (has data array, schema, and metadata)
-        const isUnifiedDataSet = initialData.data && 
-                                 Array.isArray(initialData.data) && 
-                                 initialData.schema && 
-                                 initialData.metadata &&
-                                 typeof initialData.id === 'string';
+        isUnifiedDataSet = initialData.data && 
+                          Array.isArray(initialData.data) && 
+                          initialData.schema && 
+                          initialData.metadata &&
+                          typeof initialData.id === 'string';
         
         if (isUnifiedDataSet) {
           console.log('[EChartsPlugin] Detected UnifiedDataSet format');
@@ -230,8 +231,34 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
             dataLength: initialData.data.length,
             schemaFields: initialData.schema.fields?.length || 0
           });
-          updateChartData(this.chart, initialData, mergedConfig);
-          console.log('[EChartsPlugin] Chart data updated with UnifiedDataSet');
+          
+          // Process data and merge into chart options BEFORE setting option
+          const chartType = mergedConfig?.chartType || 'bar';
+          const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+          
+          if (adapter) {
+            const adapterOptions = {
+              chartType: chartType,
+              ...(mergedConfig?.dataFormat ? {
+                xField: mergedConfig.dataFormat.xField,
+                yField: mergedConfig.dataFormat.yField,
+                nameField: mergedConfig.dataFormat.nameField,
+                valueField: mergedConfig.dataFormat.valueField,
+                ...mergedConfig.dataFormat
+              } : {}),
+              ...(mergedConfig?.dataMapping ? { dataMapping: mergedConfig.dataMapping } : {}),
+              ...(mergedConfig?.validation ? { validation: mergedConfig.validation } : {}),
+              ...(mergedConfig?.series ? { series: mergedConfig.series } : {})
+            };
+            
+            const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
+            // Merge data options into chart options BEFORE setting option
+            chartOptions = { ...chartOptions, ...dataOptions };
+            console.log('[EChartsPlugin] Chart options merged with data from adapter');
+          } else {
+            // Fallback: updateChartData will be called after setOption
+            console.warn('[EChartsPlugin] No adapter found, will use updateChartData after setOption');
+          }
         } else {
           // Try to detect if it's a UnifiedDataResponse with nested data
           if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
@@ -276,6 +303,20 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
       }
       console.log('[EChartsPlugin] ===== END INITIAL RENDER DATA PROCESSING =====');
+      
+      // Set chart options with data (if processed) - this will render the chart with data immediately
+      this.chart.setOption(chartOptions);
+      
+      // If data was UnifiedDataSet but adapter wasn't used, use updateChartData as fallback
+      if (initialData && isUnifiedDataSet) {
+        const chartType = mergedConfig?.chartType || 'bar';
+        const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+        if (!adapter) {
+          updateChartData(this.chart, initialData, mergedConfig);
+        }
+      }
+      
+      this.setupEventHandlers(config?.events || mergedConfig?.events);
       
       // Set up resize handler if responsive
       if (config?.responsive !== false && this.config.responsive) {
