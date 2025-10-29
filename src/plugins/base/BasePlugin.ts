@@ -248,9 +248,22 @@ export abstract class BasePlugin {
   }
 
   // Data management helpers
+  /**
+   * Set internal data storage
+   * 
+   * **Direct Data Flow**: This method only stores data internally.
+   * It does NOT emit events - visualization plugins are data consumers, not producers.
+   * 
+   * Only data source plugins should emit `data:updated` events (during polling operations).
+   * Visualization plugins receive data directly via `render()` and `update()` method parameters.
+   * 
+   * @param data - Unified data set to store
+   * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
+   */
   protected setData(data: UnifiedDataSet): void {
     this.currentData = data;
-    this.emitTypedEvent(PluginUtils.createDataUpdateEvent(this.metadata.id, data));
+    // Do NOT emit data:updated events here - visualization plugins are consumers
+    // Events are only emitted by data source plugins during polling (see HttpApiPlugin)
   }
 
   protected getData(): UnifiedDataSet | undefined {

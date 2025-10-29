@@ -156,9 +156,16 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
     const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
-    // Use data parameter to avoid unused variable warning
+    // Store data for later retrieval - but we'll use the data parameter directly during render
+    // This ensures data is available via getData() for compatibility, but we prioritize the parameter
     if (data) {
-      this.setData(data);
+      try {
+        this.setData(data);
+      } catch (err) {
+        // If setData fails (e.g., type mismatch), still store it for processing
+        console.warn('[EChartsPlugin] setData failed, but will process data parameter directly:', err);
+        this.currentData = data as any;
+      }
     }
     
     // Set container dimensions
@@ -197,30 +204,78 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       this.setupEventHandlers(config?.events || mergedConfig?.events);
       
       // Process data if available during initial render
-      const initialData = this.getData();
-      console.log('[EChartsPlugin] Initial data during render:', initialData);
+      // IMPORTANT: Use the data parameter directly (don't rely on this.getData() which might not be set yet)
+      // The data parameter is what was passed from PluginRenderer/RenderEngine
+      const initialData = data || this.getData();
+      console.log('[EChartsPlugin] ===== INITIAL RENDER DATA PROCESSING =====');
+      console.log('[EChartsPlugin] Data parameter:', data);
+      console.log('[EChartsPlugin] this.getData():', this.getData());
+      console.log('[EChartsPlugin] Using initialData:', initialData);
+      console.log('[EChartsPlugin] Config:', mergedConfig);
+      
       if (initialData) {
-        // Check if this is UnifiedDataSet format
-        if (initialData.data && Array.isArray(initialData.data) && initialData.schema && initialData.metadata) {
-          console.log('[EChartsPlugin] Processing UnifiedDataSet format');
+        // Check if this is UnifiedDataSet format (has data array, schema, and metadata)
+        const isUnifiedDataSet = initialData.data && 
+                                 Array.isArray(initialData.data) && 
+                                 initialData.schema && 
+                                 initialData.metadata &&
+                                 typeof initialData.id === 'string';
+        
+        if (isUnifiedDataSet) {
+          console.log('[EChartsPlugin] Detected UnifiedDataSet format');
+          console.log('[EChartsPlugin] UnifiedDataSet structure:', {
+            id: initialData.id,
+            name: initialData.name,
+            type: initialData.type,
+            dataLength: initialData.data.length,
+            schemaFields: initialData.schema.fields?.length || 0
+          });
           updateChartData(this.chart, initialData, mergedConfig);
+          console.log('[EChartsPlugin] Chart data updated with UnifiedDataSet');
         } else {
-          // Extract data from unified format if needed
-          let extractedData: any = initialData;
+          // Try to detect if it's a UnifiedDataResponse with nested data
           if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
-            console.log('[EChartsPlugin] Extracting from unified format, data:', initialData.data);
-            // This is unified data format, extract the actual data
+            console.log('[EChartsPlugin] Detected array data, checking UnifiedDataPoint format');
             const firstItem = initialData.data[0];
-            if (firstItem && firstItem.value) {
-              extractedData = firstItem.value;
+            // Check if it's UnifiedDataPoint format
+            if (firstItem && (firstItem.id || firstItem.value !== undefined)) {
+              console.log('[EChartsPlugin] Extracting from UnifiedDataPoint array format');
+              // This might be UnifiedDataPoint array - try to wrap it in UnifiedDataSet
+              const unifiedDataSet = {
+                id: initialData.id || 'chart-data',
+                name: initialData.name || 'Chart Data',
+                type: initialData.type || 'tabular',
+                data: initialData.data,
+                schema: initialData.schema || { fields: [] },
+                metadata: initialData.metadata || { source: 'unknown', lastUpdated: Date.now(), version: '1.0.0' }
+              };
+              console.log('[EChartsPlugin] Wrapped as UnifiedDataSet:', unifiedDataSet);
+              updateChartData(this.chart, unifiedDataSet, mergedConfig);
+              console.log('[EChartsPlugin] Chart data updated with wrapped UnifiedDataSet');
+            } else {
+              console.log('[EChartsPlugin] Plain array format, extracting values');
+              // Plain array - extract values
+              const extractedData = initialData.data.map((item: any) => {
+                if (typeof item === 'object' && item !== null) {
+                  return item.value !== undefined ? item.value : item;
+                }
+                return item;
+              });
+              console.log('[EChartsPlugin] Extracted data:', extractedData);
+              updateChartData(this.chart, extractedData, mergedConfig);
             }
+          } else {
+            // Fallback: pass data as-is
+            console.log('[EChartsPlugin] Using data as-is (fallback)');
+            updateChartData(this.chart, initialData, mergedConfig);
           }
-          console.log('[EChartsPlugin] Calling updateChartData with:', extractedData);
-          updateChartData(this.chart, extractedData, mergedConfig);
         }
       } else {
-        console.warn('[EChartsPlugin] No initial data available during render');
+        console.warn('[EChartsPlugin] ⚠️ No initial data available during render!');
+        console.warn('[EChartsPlugin] Data parameter was:', data);
+        console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
       }
+      console.log('[EChartsPlugin] ===== END INITIAL RENDER DATA PROCESSING =====');
       
       // Set up resize handler if responsive
       if (config?.responsive !== false && this.config.responsive) {
@@ -229,13 +284,26 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       // Hide loading animation when chart rendering is finished
       this.chart.on('finished', () => {
+        console.log('[EChartsPlugin] Chart finished rendering event fired');
         this.hideLoadingAnimation();
         this.isRendered = true;
       });
       
+      // Hide loading animation immediately after data processing
+      // Don't wait for 'finished' event if we've already processed data
+      if (initialData) {
+        // Small delay to ensure chart has time to render the data
+        setTimeout(() => {
+          console.log('[EChartsPlugin] Hiding loading animation after data processing');
+          this.hideLoadingAnimation();
+          this.isRendered = true;
+        }, 100);
+      }
+      
       // Fallback: hide loading animation after a short delay if finished event doesn't fire
       setTimeout(() => {
         if (this.isLoading) {
+          console.log('[EChartsPlugin] Fallback: hiding loading animation after timeout');
           this.hideLoadingAnimation();
           this.isRendered = true;
         }

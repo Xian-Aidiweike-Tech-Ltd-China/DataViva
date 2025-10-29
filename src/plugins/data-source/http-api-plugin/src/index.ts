@@ -430,17 +430,30 @@ export default class HttpApiPlugin extends BasePlugin {
     this.pollingIntervals.set(endpointKey, interval);
   }
   
-  // Helper method to fetch data and notify subscribers
+  /**
+   * Helper method to fetch data and notify subscribers
+   * 
+   * **Event Flow**: This method is used during polling operations to emit events
+   * for asynchronous data updates. Events are emitted here for decoupled communication.
+   * 
+   * Direct callbacks (via notifySubscribers) are also called for parent-child direct communication.
+   * 
+   * @param endpointKey - Endpoint key to fetch
+   * @param config - Configuration containing data source ID
+   * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
+   */
   private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
     try {
       console.log(`[${this.metadata.id}] Fetching data for endpoint: ${endpointKey}, config:`, config);
       const response = await this.fetchData({ endpoint: endpointKey });
       console.log(`[${this.metadata.id}] Fetched data for endpoint ${endpointKey}:`, response);
       if (response.data && !response.errors) {
+        // Direct callback notification (direct data flow for callbacks)
+        // This is for parent-child direct communication (e.g., Panel → Child plugins)
         this.notifySubscribers(response.data);
         
-        // Also emit typed event for PluginRenderer to catch
-        // Get the data source config from metadata or parameter
+        // Event emission for asynchronous, decoupled updates (event flow)
+        // This allows PluginRenderer and other plugins to listen to polling updates
         console.log(`[${this.metadata.id}] Checking config.id for emitting event:`, config?.id);
         if (config && config.id) {
           console.log(`[${this.metadata.id}] Emitting data:updated event with pluginId:`, config.id);

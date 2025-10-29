@@ -7,19 +7,9 @@
 
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { DataTransformer } from '@/core/data/transformer';
-import { eventBus } from '@/core/event-bus';
 import type { DataSourceConfig } from '@/types/dashboard';
 import type { IDataSourcePlugin } from '@/core/plugin-system/interfaces';
 import type { UnifiedDataSet } from '@/types/data-protocol';
-
-/**
- * Generate correlation ID for tracking data flow
- * 
- * @returns Unique correlation ID string
- */
-const generateCorrelationId = (): string => {
-  return `ds-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-};
 
 /**
  * Mapping between data source types and their plugin IDs
@@ -174,9 +164,14 @@ export class DataSourceManager {
   /**
    * Fetch data from a data source and transform to unified format
    * 
+   * **Direct Data Flow**: This method returns data directly for synchronous operations.
+   * For polling/async updates, events are emitted by the data source plugin itself
+   * (see HttpApiPlugin polling mechanism).
+   * 
    * @param config - Data source configuration
    * @param query - Optional query parameters
    * @returns Promise resolving to unified data set
+   * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
   async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> {
     const instance = await this.getDataSourceInstance(config);
@@ -196,17 +191,8 @@ export class DataSourceManager {
       console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
     }
     
-    // Emit typed event for data update
-    const correlationId = generateCorrelationId();
-    eventBus.emitTyped({
-      type: 'data:updated',
-      timestamp: Date.now(),
-      source: 'data-source-manager',
-      pluginId: config.id,
-      data: unifiedData,
-      correlationId: correlationId
-    });
-    
+    // Return data directly - no event emission here
+    // Events are only emitted during polling/async operations (see HttpApiPlugin)
     return unifiedData;
   }
 
@@ -233,6 +219,17 @@ export class DataSourceManager {
 
   /**
    * Set up data update callback for a data source
+   * 
+   * **Direct Data Flow**: This sets up callbacks for direct data delivery when data source
+   * plugins notify subscribers (e.g., during polling). This is for direct callback-based
+   * updates, not event-based.
+   * 
+   * Note: Events are emitted separately by data source plugins (e.g., HttpApiPlugin) during
+   * polling operations. This callback is for direct parent-child communication (e.g., Panel → Child).
+   * 
+   * @param config - Data source configuration
+   * @param callback - Callback function to receive unified data
+   * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
   async setupDataUpdateCallback(config: DataSourceConfig, callback: (data: UnifiedDataSet) => void): Promise<void> {
     const instance = await this.getDataSourceInstance(config);
@@ -253,19 +250,9 @@ export class DataSourceManager {
           console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
         }
         
-        // Call the callback with unified data
+        // Call the callback with unified data (direct data flow)
+        // Note: Events are emitted by the data source plugin itself (see HttpApiPlugin)
         callback(unifiedData);
-        
-        // Emit typed event for data update
-        const correlationId = generateCorrelationId();
-        eventBus.emitTyped({
-          type: 'data:updated',
-          timestamp: Date.now(),
-          source: 'data-source-manager',
-          pluginId: config.id,
-          data: unifiedData,
-          correlationId: correlationId
-        });
       } catch (error) {
         console.error(`[DataSourceManager] Error transforming data for ${config.id}:`, error);
       }
