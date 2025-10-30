@@ -55,11 +55,9 @@ export class StandardRenderStrategy implements IRenderStrategy {
    */
   async render(context: RenderContext): Promise<RenderResult> {
     try {
-      console.log(`[StandardRenderStrategy] Starting render for ${context.pluginId}`);
       
       // Extract base plugin type for registry lookup (handles composite IDs)
       const basePluginType = this.extractBasePluginType(context.pluginId);
-      console.log(`[StandardRenderStrategy] Extracted base plugin type: ${basePluginType} from ${context.pluginId}`);
       
       // Get plugin configuration from registry using base plugin type
       const pluginConfig = pluginRegistry.getPlugin(basePluginType);
@@ -69,7 +67,7 @@ export class StandardRenderStrategy implements IRenderStrategy {
         throw new Error(`Plugin not found in registry: ${basePluginType} (from ${context.pluginId})`);
       }
 
-      console.log(`[StandardRenderStrategy] Plugin config found:`, pluginConfig);
+      
 
       // Load plugin class using base plugin type
       const PluginClass = await pluginLoader.loadPlugin(basePluginType);
@@ -79,20 +77,20 @@ export class StandardRenderStrategy implements IRenderStrategy {
         throw new Error(`Failed to load plugin class: ${basePluginType} (from ${context.pluginId})`);
       }
 
-      console.log(`[StandardRenderStrategy] Plugin class loaded successfully for ${basePluginType}`);
+      
 
       // Create plugin instance
       const instance = new PluginClass();
       
       // Initialize plugin
-      console.log(`[StandardRenderStrategy] Initializing plugin instance ${context.pluginId} (type: ${basePluginType}) with config:`, context.config);
+      console.log(`[StandardRenderStrategy] Initializing plugin instance ${context.pluginId} (type: ${basePluginType})`);
       await instance.initialize(context.config || {});
       
       console.log(`[StandardRenderStrategy] Plugin ${context.pluginId} initialized successfully`);
       
       // Set theme if available
       if (context.theme && instance.setTheme) {
-        console.log(`[StandardRenderStrategy] Setting theme for plugin ${context.pluginId}`);
+        
         instance.setTheme(context.theme);
       }
       
@@ -117,9 +115,8 @@ export class StandardRenderStrategy implements IRenderStrategy {
           context.container.style.boxSizing = 'border-box';
         }
         
-        console.log(`[StandardRenderStrategy] Rendering plugin ${context.pluginId} into container`);
         await instance.render(context.container, context.data, context.config);
-        console.log(`[StandardRenderStrategy] Plugin ${context.pluginId} rendered successfully`);
+        
       } else {
         console.warn(`[StandardRenderStrategy] Plugin ${context.pluginId} has no render method or container`);
       }

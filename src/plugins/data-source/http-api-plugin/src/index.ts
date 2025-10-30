@@ -444,9 +444,7 @@ export default class HttpApiPlugin extends BasePlugin {
    */
   private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
     try {
-      console.log(`[${this.metadata.id}] Fetching data for endpoint: ${endpointKey}, config:`, config);
       const response = await this.fetchData({ endpoint: endpointKey });
-      console.log(`[${this.metadata.id}] Fetched data for endpoint ${endpointKey}:`, response);
       if (response.data && !response.errors) {
         // Direct callback notification (direct data flow for callbacks)
         // This is for parent-child direct communication (e.g., Panel → Child plugins)
@@ -454,9 +452,7 @@ export default class HttpApiPlugin extends BasePlugin {
         
         // Event emission for asynchronous, decoupled updates (event flow)
         // This allows PluginRenderer and other plugins to listen to polling updates
-        console.log(`[${this.metadata.id}] Checking config.id for emitting event:`, config?.id);
         if (config && config.id) {
-          console.log(`[${this.metadata.id}] Emitting data:updated event with pluginId:`, config.id);
           const { eventBus } = await import('@/core/event-bus');
           eventBus.emitTyped({
             type: 'data:updated',
@@ -466,7 +462,6 @@ export default class HttpApiPlugin extends BasePlugin {
             data: response.data,
             correlationId: `poll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
           });
-          console.log(`[${this.metadata.id}] Event emitted successfully`);
         } else {
           console.warn(`[${this.metadata.id}] No config.id available, cannot emit event`);
         }
@@ -601,7 +596,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   private notifySubscribers(data: any): void {
-    console.log(`[${this.metadata.id}] notifySubscribers called with data:`, data, `number of callbacks:`, this.eventCallbacks.size);
+    
     for (const callback of this.eventCallbacks) {
       try {
         callback(data);

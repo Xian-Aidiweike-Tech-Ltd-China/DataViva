@@ -1,616 +1,415 @@
-/**
- * Modal Plugin
- * 
- * A highly customizable modal/dialog plugin that can contain child plugins.
- * Extends BaseVisualizationPlugin to support full plugin lifecycle and composability.
- */
-
-import { createApp, h } from 'vue';
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
-import Modal from './components/Modal.vue';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-import type {
-  ModalConfig,
-  ModalChildPluginConfig
-} from './types';
 
-/**
- * Child plugin instance interface
- */
-interface ChildPluginInstance {
-  /** Composite plugin ID for RenderEngine operations */
-  pluginId: string;
-  /** Unique ID for this specific child instance */
-  instanceId: string;
-  /** Base plugin type (e.g., 'echarts') */
-  basePluginType?: string;
-  /** Plugin instance from RenderEngine */
-  instance: any;
-  /** Child plugin configuration */
-  config: ModalChildPluginConfig;
-  /** Container element */
-  container: HTMLElement;
-  /** Data source callback cleanup */
-  dataSourceCallback?: () => void;
+type CssLength = string | number;
+
+interface ModalSize {
+  width?: CssLength;
+  height?: CssLength;
+  minWidth?: CssLength;
+  minHeight?: CssLength;
+  maxWidth?: CssLength;
+  maxHeight?: CssLength;
 }
 
-/**
- * Modal Plugin Class
- * 
- * Provides a highly customizable modal/dialog component that can:
- * - Display content or child plugins
- * - Support custom positioning and sizing
- * - Handle animations and backdrop
- * - Manage z-index and layering
- * - Respond to keyboard and click events
- * 
- * @example
- * ```json
- * {
- *   "pluginId": "modal",
- *   "config": {
- *     "title": "Edit Settings",
- *     "size": { "width": "600px", "height": "400px" },
- *     "position": { "x": "center", "y": "center" },
- *     "backdrop": { "show": true, "closeOnClick": true },
- *     "closeOnEsc": true,
- *     "children": [
- *       {
- *         "id": "settings-form",
- *         "pluginId": "input",
- *         "config": { ... }
- *       }
- *     ]
- *   }
- * }
- * ```
- */
+interface ModalPosition {
+  x?: number | 'center';
+  y?: number | 'center';
+  initialX?: number;
+  initialY?: number;
+  bounds?: 'viewport' | { top?: number; left?: number; right?: number; bottom?: number } | string;
+  snap?: number;
+}
+
+interface ModalBackdrop {
+  show?: boolean;
+  color?: string;
+  opacity?: number;
+  closeOnClick?: boolean;
+  blur?: number;
+}
+
+interface ModalAnimation {
+  type?: 'none' | 'fade' | 'scale' | 'slide';
+  direction?: 'up' | 'down' | 'left' | 'right';
+  duration?: number;
+  easing?: string;
+}
+
+export interface ModalConfig {
+  modalId: string;
+  open?: boolean;
+  title?: string;
+  showHeader?: boolean;
+  showCloseButton?: boolean;
+  size?: ModalSize;
+  mode?: 'fixed' | 'draggable';
+  position?: ModalPosition;
+  backdrop?: ModalBackdrop;
+  closeOnEsc?: boolean;
+  closable?: boolean;
+  zIndex?: number;
+  className?: string;
+  style?: Record<string, string | number>;
+  overlayClassName?: string;
+  overlayStyle?: Record<string, string | number>;
+  aria?: {
+    label?: string;
+    labelledby?: string;
+    describedby?: string;
+    role?: 'dialog' | 'alertdialog';
+  };
+  footer?: {
+    show?: boolean;
+    align?: 'start' | 'center' | 'end' | 'space-between';
+  };
+  // Events to listen for
+  openEventName?: string;   // e.g., 'open-modal-1'
+  closeEventName?: string;  // e.g., 'close-modal-1'
+}
+
+const DEFAULT_CONFIG: Required<Pick<ModalConfig,
+  'open' | 'showHeader' | 'showCloseButton' | 'mode' | 'backdrop' | 'closeOnEsc' | 'closable' | 'zIndex'>> & Partial<ModalConfig> = {
+  open: false,
+  showHeader: true,
+  showCloseButton: true,
+  mode: 'fixed',
+  backdrop: { show: true, color: 'rgba(0,0,0,0.5)', opacity: 0.5, closeOnClick: true },
+  closeOnEsc: true,
+  closable: true,
+  zIndex: 2000
+};
+
+function toPx(val?: CssLength): string | undefined {
+  if (val === undefined) return undefined;
+  return typeof val === 'number' ? `${val}px` : val;
+}
+
 export default class ModalPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'modal',
     name: 'Modal Plugin',
     version: '1.0.0',
     type: 'control' as PluginType,
-    description: 'Highly customizable modal/dialog plugin for displaying content and child plugins',
+    description: 'Highly customizable modal with fixed and draggable modes',
     author: 'Visualization Platform Team',
-    capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'modal-control'],
+    capabilities: ['render', 'update', 'resize', 'interactive'],
     category: 'visualization',
     configSchema: {
       type: 'object',
       properties: {
+        modalId: { type: 'string' },
+        open: { type: 'boolean' },
         title: { type: 'string' },
-        showHeader: { type: 'boolean', default: true },
-        showFooter: { type: 'boolean', default: false },
-        position: { type: 'object' },
+        showHeader: { type: 'boolean' },
+        showCloseButton: { type: 'boolean' },
         size: { type: 'object' },
-        animation: { type: 'object' },
+        mode: { type: 'string', enum: ['fixed', 'draggable'] },
+        position: { type: 'object' },
         backdrop: { type: 'object' },
-        closeOnEsc: { type: 'boolean', default: true },
-        showCloseButton: { type: 'boolean', default: true },
+        closeOnEsc: { type: 'boolean' },
+        closable: { type: 'boolean' },
         zIndex: { type: 'number' },
-        layout: { type: 'object' },
-        children: { type: 'array' },
-        centered: { type: 'boolean', default: true },
-        closable: { type: 'boolean', default: true },
-        maskClosable: { type: 'boolean', default: true },
-        destroyOnClose: { type: 'boolean', default: false }
-      }
+        className: { type: 'string' },
+        style: { type: 'object' },
+        overlayClassName: { type: 'string' },
+        overlayStyle: { type: 'object' },
+        aria: { type: 'object' },
+        footer: { type: 'object' },
+        openEventName: { type: 'string' },
+        closeEventName: { type: 'string' }
+      },
+      required: ['modalId']
     }
   };
 
-  /** Plugin state */
-  private childPlugins: ChildPluginInstance[] = [];
-  private vueApp: any = null;
-  private isOpen: boolean = false;
-  private isOpenRef: { value: boolean } = { value: false };
-  private theme: any = null;
-  private resizeObserver: ResizeObserver | null = null;
-  private originalOverflow: string = '';
-  private eventUnsubscribes: Array<() => void> = [];
-  private bodyElementRef: HTMLElement | null = null;
+  private config: ModalConfig = { ...DEFAULT_CONFIG, modalId: 'modal' } as ModalConfig;
+  protected container: HTMLElement | undefined;
+  private overlayEl: HTMLDivElement | null = null;
+  private modalEl: HTMLDivElement | null = null;
+  private headerEl: HTMLDivElement | null = null;
+  private bodyEl: HTMLDivElement | null = null;
+  private footerEl: HTMLDivElement | null = null;
+  private dragState: { startX: number; startY: number; origLeft: number; origTop: number; dragging: boolean } | null = null;
+  private lastActiveEl: Element | null = null;
+  private isInitialized = false;
 
-  constructor() {
-    super();
+  async initialize(config?: any): Promise<void> {
+    this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };
+    this.isInitialized = true;
+    this.setupEventSubscriptions();
   }
 
-  /**
-   * Default configuration
-   */
-  defaultConfig(): ModalConfig {
-    return {
-      title: 'Modal',
-      showHeader: true,
-      showFooter: false,
-      showCloseButton: true,
-      position: {
-        x: 'center',
-        y: 'center'
-      },
-      size: {
-        width: 'medium',
-        height: 'auto'
-      },
-      animation: {
-        type: 'fade',
-        duration: 300,
-        easing: 'ease-in-out'
-      },
-      backdrop: {
-        show: true,
-        color: 'rgba(0, 0, 0, 0.5)',
-        opacity: 0.5,
-        closeOnClick: true
-      },
-      closeOnEsc: true,
-      zIndex: 1100,
-      centered: true,
-      closable: true,
-      maskClosable: true,
-      destroyOnClose: false,
-      layout: {
-        type: 'flex',
-        direction: 'column',
-        gap: 16
-      },
-      children: []
-    };
-  }
-
-  /**
-   * Initialize the modal plugin
-   */
-  async initialize(_context?: any, config?: any): Promise<void> {
-    this.setConfig(config || {});
-  }
-
-  /**
-   * Render the modal
-   */
   async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
-    if (!container) {
-      throw new Error('Container element is required');
-    }
-
     this.container = container;
-    this.setConfig({ ...this.defaultConfig(), ...this.getConfig(), ...config });
-    const currentConfig = this.getConfig();
+    if (config) this.config = { ...this.config, ...config };
 
-    // Clear container and destroy existing Vue app
-    if (this.vueApp) {
-      this.vueApp.unmount();
-      this.vueApp = null;
-    }
-    container.innerHTML = '';
+    // Render into #modal-root layer
+    const portal = document.getElementById('modal-root');
+    if (!portal) throw new Error('Modal root element #modal-root not found');
 
-    // Store original body overflow
-    this.originalOverflow = document.body.style.overflow;
-
-    // Determine initial open state based on overlayStyle
-    const startHidden = currentConfig.overlayStyle && currentConfig.overlayStyle.display === 'none';
-    this.isOpen = !startHidden;
-    this.isOpenRef.value = this.isOpen;
-
-    // Create Vue app with Modal component
-    const self = this;
-    this.vueApp = createApp({
-      render() {
-        return h(Modal, {
-          config: currentConfig,
-          isOpen: self.isOpenRef.value,
-          onClose: () => {
-            self.close();
-          },
-          onFooterButtonClick: (button: any) => {
-            self.handleFooterButtonClick(button);
-          },
-          ref: (el: any) => {
-            if (el && el.bodyElement && !self.bodyElementRef) {
-              self.bodyElementRef = el.bodyElement;
-              // Render child plugins once body element is available
-              if (currentConfig.children && currentConfig.children.length > 0 && self.isOpen && self.bodyElementRef) {
-                self.renderChildPlugins(self.bodyElementRef, currentConfig).catch(err => {
-                  console.error(`[${self.metadata.id}] Error rendering child plugins:`, err);
-                });
-              }
-              // Setup resize observer once body element is available
-              if (self.bodyElementRef) {
-                self.setupResizeObserver();
-              }
-            }
-          }
-        });
-      },
-      updated() {
-        // Force reactivity update when isOpenRef changes
-        this.$forceUpdate();
+    // Create overlay if needed
+    if (!this.overlayEl) {
+      this.overlayEl = document.createElement('div');
+      this.overlayEl.className = `modal-overlay${this.config.overlayClassName ? ` ${this.config.overlayClassName}` : ''}`;
+      this.overlayEl.style.position = 'fixed';
+      this.overlayEl.style.inset = '0';
+      this.overlayEl.style.display = this.config.open ? 'flex' : 'none';
+      portal.appendChild(this.overlayEl);
+      if (this.config.backdrop?.show !== false) {
+        this.applyOverlayStyle();
       }
-    });
-
-    // Since modals are teleported to #modal-root, always hide the container
-    // to prevent it from taking up space in the grid layout
-    container.style.display = 'none';
-    container.style.pointerEvents = 'none';
-    container.style.visibility = 'hidden';
-    container.style.height = '0';
-    container.style.width = '0';
-    container.style.overflow = 'hidden';
-    container.style.position = 'absolute';
-    container.style.top = '0';
-    container.style.left = '0';
-    container.style.zIndex = '-1';
-
-    // Mount the Vue app
-    this.vueApp.mount(container);
-
-    // Setup event listeners for modal control
-    this.setupEventListeners(currentConfig);
-
-    // If starting hidden, don't prevent body scroll
-    if (startHidden) {
-      document.body.style.overflow = this.originalOverflow;
-    } else {
-      document.body.style.overflow = 'hidden';
+      this.overlayEl.addEventListener('mousedown', (e) => {
+        if (!this.config.closable) return;
+        if (e.target === this.overlayEl && (this.config.backdrop?.closeOnClick ?? true)) {
+          this.close();
+        }
+      });
     }
+
+    // Create modal element
+    if (!this.modalEl) {
+      this.modalEl = document.createElement('div');
+      this.modalEl.className = `modal${this.config.className ? ` ${this.config.className}` : ''}`;
+      this.modalEl.setAttribute('role', this.config.aria?.role || 'dialog');
+      this.modalEl.setAttribute('aria-modal', 'true');
+      if (this.config.aria?.label) this.modalEl.setAttribute('aria-label', this.config.aria.label);
+      if (this.config.aria?.labelledby) this.modalEl.setAttribute('aria-labelledby', this.config.aria.labelledby);
+      if (this.config.aria?.describedby) this.modalEl.setAttribute('aria-describedby', this.config.aria.describedby);
+      this.modalEl.style.position = 'fixed';
+      this.modalEl.style.zIndex = String((this.config.zIndex || 2000) + 1);
+      this.modalEl.tabIndex = -1;
+
+      // Header
+      if (this.config.showHeader !== false) {
+        this.headerEl = document.createElement('div');
+        this.headerEl.className = 'modal-header';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'modal-title';
+        titleEl.textContent = this.config.title || '';
+        this.headerEl.appendChild(titleEl);
+        if (this.config.showCloseButton !== false && this.config.closable !== false) {
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'modal-close';
+          closeBtn.type = 'button';
+          closeBtn.textContent = '×';
+          closeBtn.addEventListener('click', () => this.close());
+          this.headerEl.appendChild(closeBtn);
+        }
+        this.modalEl.appendChild(this.headerEl);
+      }
+
+      // Body (child plugins are rendered by framework into container given; we provide a host)
+      this.bodyEl = document.createElement('div');
+      this.bodyEl.className = 'modal-body';
+      // Move the plugin-rendered container into body
+      // We render children inside container; ensure container is attached
+      // The platform will mount this plugin into `container`, so we relocate that area into modal body
+      this.bodyEl.appendChild(container);
+      this.modalEl.appendChild(this.bodyEl);
+
+      // Footer (optional, empty host)
+      if (this.config.footer?.show) {
+        this.footerEl = document.createElement('div');
+        this.footerEl.className = 'modal-footer';
+        if (this.config.footer.align) {
+          const map: Record<string, string> = {
+            'start': 'flex-start', 'center': 'center', 'end': 'flex-end', 'space-between': 'space-between'
+          };
+          (this.footerEl.style as any).justifyContent = map[this.config.footer.align] || 'flex-end';
+        }
+        this.modalEl.appendChild(this.footerEl);
+      }
+
+      this.overlayEl!.appendChild(this.modalEl);
+    }
+
+    this.applyModalStyleAndPosition();
+    this.applyAnimation(true);
+    this.attachKeyboardHandlers();
+    if (this.config.mode === 'draggable') this.enableDragging();
+
+    // Initial open/close state
+    if (this.config.open) this.open(); else this.hide();
   }
 
-  /**
-   * Handle footer button click
-   */
-  private handleFooterButtonClick(button: any): void {
-    if (button.action) {
-      this.broadcastToPlugins(button.action, {
-        buttonId: button.id,
-        label: button.label,
-        timestamp: Date.now()
-      }, { scope: 'dashboard' });
-    }
-  }
-
-  /**
-   * Update the modal
-   */
   async update(_data: any, config?: any): Promise<void> {
-    try {
-      this.setConfig({ ...this.getConfig(), ...config });
-
-      // Force Vue to re-render with new config
-      if (this.vueApp && this.vueApp._instance) {
-        this.vueApp._instance.$forceUpdate();
-      }
-
-      // Update child plugins
-      for (const child of this.childPlugins) {
-        try {
-          const { renderEngine } = await import('@/core/render-engine');
-          await renderEngine.update(child.pluginId, undefined, child.config.config);
-        } catch (error) {
-          console.error(`[${this.metadata.id}] Error updating child plugin ${child.instanceId}:`, error);
-        }
-      }
-    } catch (error) {
-      console.error(`[${this.metadata.id}] Error updating ModalPlugin:`, error);
-      throw error;
-    }
+    if (config) this.config = { ...this.config, ...config };
+    this.applyOverlayStyle();
+    this.applyModalStyleAndPosition();
+    if (this.config.open) this.open(); else this.hide();
   }
 
-  /**
-   * Resize the modal and child plugins
-   */
   resize(): void {
-    // Resize all child plugins
-    for (const child of this.childPlugins) {
-      try {
-        if (child.instance && child.instance.resize) {
-          child.instance.resize();
-        }
-      } catch (error) {
-        console.error(`[${this.metadata.id}] Error resizing child plugin ${child.instanceId}:`, error);
-      }
+    // Re-center if fixed and using center
+    if (this.config.mode === 'fixed') {
+      this.applyModalStyleAndPosition();
     }
   }
 
-  /**
-   * Set theme for modal and child plugins
-   */
-  setTheme(theme: string | object): void {
-    this.theme = theme;
-    
-    // Apply theme to child plugins
-    for (const child of this.childPlugins) {
-      if (child.instance && child.instance.setTheme) {
-        child.instance.setTheme(theme);
-      }
-    }
-  }
+  setTheme(_theme: string | object): void {}
 
-  /**
-   * Setup event listeners for modal control
-   */
-  private setupEventListeners(config: ModalConfig): void {
-    // If modal has a modalId, listen for open/close events
-    const modalId = config.modalId;
-    if (!modalId) {
-      return;
-    }
-
-    // Listen for open event
-    const openUnsubscribe = this.subscribeToBroadcasts(`open-modal-${modalId}`, () => {
-      this.open();
-    });
-
-    // Listen for close event
-    const closeUnsubscribe = this.subscribeToBroadcasts(`close-modal-${modalId}`, () => {
-      this.close();
-    });
-
-    this.eventUnsubscribes.push(openUnsubscribe, closeUnsubscribe);
-  }
-
-  /**
-   * Destroy the modal and cleanup
-   */
   async destroy(): Promise<void> {
-    // Clean up event listeners
-    this.eventUnsubscribes.forEach(unsubscribe => unsubscribe());
-    this.eventUnsubscribes = [];
-
-    // Clean up ResizeObserver
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-      this.resizeObserver = null;
-    }
-
-    // Restore body overflow
-    document.body.style.overflow = this.originalOverflow;
-
-    // Destroy child plugins
-    for (const child of this.childPlugins) {
-      try {
-        if (child.instance && child.instance.destroy) {
-          await child.instance.destroy();
-        }
-      } catch (error) {
-        console.error(`[${this.metadata.id}] Error destroying child plugin ${child.instanceId}:`, error);
-      }
-      
-      // Clean up data source callbacks
-      if (child.dataSourceCallback) {
-        child.dataSourceCallback();
-      }
-    }
-
-    this.childPlugins = [];
-
-    // Destroy Vue app
-    if (this.vueApp) {
-      this.vueApp.unmount();
-      this.vueApp = null;
-    }
-
-    // Clear container
-    if (this.container) {
-      this.container.innerHTML = '';
-    }
-
-    this.bodyElementRef = null;
-    this.isOpen = false;
-    this.isOpenRef.value = false;
+    this.teardownEventSubscriptions();
+    this.detachKeyboardHandlers();
+    if (this.modalEl && this.modalEl.parentElement) this.modalEl.parentElement.removeChild(this.modalEl);
+    if (this.overlayEl && this.overlayEl.parentElement) this.overlayEl.parentElement.removeChild(this.overlayEl);
+    this.modalEl = null;
+    this.overlayEl = null;
+    this.headerEl = null;
+    this.bodyEl = null;
+    this.footerEl = null;
+    this.dragState = null;
   }
 
-  /**
-   * Open the modal programmatically
-   */
-  async open(): Promise<void> {
-    if (this.isOpen) {
-      return;
-    }
+  // --- Internal helpers ---
+  private open(): void {
+    if (!this.overlayEl || !this.modalEl) return;
+    this.lastActiveEl = document.activeElement;
+    this.overlayEl.style.display = 'flex';
+    this.modalEl.focus();
+  }
 
-    this.isOpen = true;
-    this.isOpenRef.value = true;
-    
-    // Make container visible and interactive when modal opens
-    if (this.container) {
-      this.container.style.display = ''; // Restore display (inherit from grid layout)
-      this.container.style.pointerEvents = 'auto';
-      this.container.style.visibility = 'visible';
-      // Reset dimensions to allow modal to size itself
-      this.container.style.height = '';
-      this.container.style.width = '';
-      this.container.style.overflow = '';
-      // Restore z-index from config
-      const currentConfig = this.getConfig();
-      if (currentConfig.zIndex) {
-        this.container.style.zIndex = String(currentConfig.zIndex);
-      }
-    }
-    
-    // Emit event to notify grid layout that modal is now visible
-    // Use the plugin instance ID from config, not the plugin type ID
-    const pluginInstanceId = (this.getConfig() as any)?.id || this.metadata.id;
-    const { eventBus } = await import('@/core/event-bus');
-    // Use emit instead of emitTyped since this is a custom event type
-    eventBus.emit('plugin:visibility-changed', {
-      timestamp: Date.now(),
-      source: this.metadata.id,
-      pluginId: pluginInstanceId,
-      data: { visible: true, pluginId: pluginInstanceId }
-    });
-    
-    // Trigger Vue reactivity update
-    if (this.vueApp && this.vueApp._instance) {
-      this.vueApp._instance.$forceUpdate();
-    }
-    
-    // Prevent body scroll when modal opens
-    document.body.style.overflow = 'hidden';
-    
-    // Render child plugins if body element is available
-    const currentConfig = this.getConfig();
-    if (currentConfig.children && currentConfig.children.length > 0 && this.bodyElementRef) {
-      this.renderChildPlugins(this.bodyElementRef, currentConfig).catch(err => {
-        console.error(`[${this.metadata.id}] Error rendering child plugins on open:`, err);
-      });
+  private hide(): void {
+    if (!this.overlayEl) return;
+    this.overlayEl.style.display = 'none';
+  }
+
+  private close(): void {
+    if (!this.config.closable) return;
+    this.config.open = false;
+    this.hide();
+    // restore focus
+    if (this.lastActiveEl instanceof HTMLElement) {
+      try { this.lastActiveEl.focus(); } catch {}
     }
   }
 
-  /**
-   * Close the modal programmatically
-   */
-  async close(): Promise<void> {
-    if (!this.isOpen) {
-      return;
+  private applyOverlayStyle(): void {
+    if (!this.overlayEl) return;
+    const backdrop = this.config.backdrop ?? {};
+    const color = backdrop.color ?? 'rgba(0,0,0,0.5)';
+    const opacity = backdrop.opacity ?? 0.5;
+    this.overlayEl.style.backgroundColor = color;
+    this.overlayEl.style.opacity = String(opacity);
+    this.overlayEl.style.zIndex = String(this.config.zIndex ?? 2000);
+    if (backdrop.blur) {
+      (this.overlayEl.style as any).backdropFilter = `blur(${backdrop.blur}px)`;
+    }
+    if (this.config.overlayStyle) {
+      Object.entries(this.config.overlayStyle).forEach(([k, v]) => (this.overlayEl!.style as any)[k] = String(v));
+    }
+  }
+
+  private applyModalStyleAndPosition(): void {
+    if (!this.modalEl) return;
+    const size = this.config.size || {};
+    const style = this.config.style || {};
+    const px = (v?: CssLength) => toPx(v) ?? '';
+    this.modalEl.style.width = px(size.width) || '';
+    this.modalEl.style.height = px(size.height) || '';
+    this.modalEl.style.maxWidth = px(size.maxWidth) || '90vw';
+    this.modalEl.style.maxHeight = px(size.maxHeight) || '90vh';
+    this.modalEl.style.minWidth = px(size.minWidth) || '';
+    this.modalEl.style.minHeight = px(size.minHeight) || '';
+    Object.entries(style).forEach(([k, v]) => (this.modalEl!.style as any)[k] = String(v));
+
+    const pos = this.config.position || {};
+    let left = 0; let top = 0;
+    const rect = this.modalEl.getBoundingClientRect();
+    const vw = window.innerWidth; const vh = window.innerHeight;
+    const resolve = (axis: 'x' | 'y', val?: number | 'center', sizePx = 0, viewSize = 0) => {
+      if (val === 'center') return Math.max(0, (viewSize - sizePx) / 2);
+      if (typeof val === 'number') return Math.max(0, val);
+      return axis === 'x' ? Math.max(0, (vw - sizePx) / 2) : Math.max(0, (vh - sizePx) / 2);
+    };
+    left = resolve('x', pos.x, rect.width, vw);
+    top = resolve('y', pos.y, rect.height, vh);
+
+    if (this.config.mode === 'draggable') {
+      if (typeof pos.initialX === 'number') left = pos.initialX;
+      if (typeof pos.initialY === 'number') top = pos.initialY;
     }
 
-    const currentConfig = this.getConfig();
-    
-    if (currentConfig.destroyOnClose) {
-      this.destroy();
-    } else {
-      // Update reactive ref to trigger v-if hiding in Vue (modal teleported to #modal-root)
-      this.isOpen = false;
-      this.isOpenRef.value = false;
-      
-      // Container is already hidden in render() since modals are teleported
-      // No need to modify container styles here
-      
-      // Emit event for informational purposes (other components may listen)
-      const pluginInstanceId = currentConfig?.id || this.metadata.id;
-      const { eventBus } = await import('@/core/event-bus');
-      eventBus.emit('plugin:visibility-changed', {
-        timestamp: Date.now(),
-        source: this.metadata.id,
-        pluginId: pluginInstanceId,
-        data: { visible: false, pluginId: pluginInstanceId }
-      });
-      
-      // Trigger Vue reactivity update
-      if (this.vueApp && this.vueApp._instance) {
-        this.vueApp._instance.$forceUpdate();
+    this.modalEl.style.left = `${left}px`;
+    this.modalEl.style.top = `${top}px`;
+  }
+
+  private enableDragging(): void {
+    if (!this.modalEl) return;
+    const handle = this.headerEl || this.modalEl;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      this.dragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: parseFloat(this.modalEl!.style.left || '0'),
+        origTop: parseFloat(this.modalEl!.style.top || '0'),
+        dragging: true
+      };
+      (this.modalEl as any).style.willChange = 'transform';
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp, { once: true });
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!this.dragState?.dragging || !this.modalEl) return;
+      const dx = e.clientX - this.dragState.startX;
+      const dy = e.clientY - this.dragState.startY;
+      const snap = this.config.position?.snap || 0;
+      let nextLeft = this.dragState.origLeft + dx;
+      let nextTop = this.dragState.origTop + dy;
+      if (snap > 0) {
+        nextLeft = Math.round(nextLeft / snap) * snap;
+        nextTop = Math.round(nextTop / snap) * snap;
       }
-      
-      // Restore body scroll when modal closes
-      document.body.style.overflow = this.originalOverflow;
+      // Constrain to viewport
+      const vw = window.innerWidth; const vh = window.innerHeight;
+      const rect = this.modalEl.getBoundingClientRect();
+      nextLeft = Math.min(Math.max(0, nextLeft), Math.max(0, vw - rect.width));
+      nextTop = Math.min(Math.max(0, nextTop), Math.max(0, vh - rect.height));
+      this.modalEl.style.left = `${nextLeft}px`;
+      this.modalEl.style.top = `${nextTop}px`;
+    };
+    const onPointerUp = () => {
+      if (this.modalEl) (this.modalEl as any).style.willChange = '';
+      if (this.dragState) this.dragState.dragging = false;
+      document.removeEventListener('pointermove', onPointerMove);
+    };
+    handle.addEventListener('pointerdown', onPointerDown);
+  }
+
+  private attachKeyboardHandlers(): void {
+    if (!this.config.closeOnEsc) return;
+    this.onKeydown = this.onKeydown.bind(this);
+    document.addEventListener('keydown', this.onKeydown);
+  }
+  private detachKeyboardHandlers(): void {
+    if (this.onKeydown) document.removeEventListener('keydown', this.onKeydown);
+  }
+  private onKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && this.config.closeOnEsc && this.config.closable) {
+      this.close();
     }
   }
 
-  /**
-   * Setup resize observer for modal body element
-   */
-  private setupResizeObserver(): void {
-    // Clean up existing observer
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-      this.resizeObserver = null;
-    }
-
-    if (typeof ResizeObserver === 'undefined' || !this.bodyElementRef) {
-      return;
-    }
-
-    this.resizeObserver = new ResizeObserver(() => {
-      this.resize();
-    });
-    
-    this.resizeObserver.observe(this.bodyElementRef);
+  private setupEventSubscriptions(): void {
+    // generic names based on modalId
+    const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
+    const closeName = this.config.closeEventName || `close-modal-${this.config.modalId}`;
+    this.subscribeToBroadcasts(openName, () => {
+      console.warn(`[ModalPlugin] Open event received: ${openName}`);
+      this.config.open = true; this.open();
+    }, { scope: 'dashboard' });
+    this.subscribeToBroadcasts(closeName, () => {
+      console.warn(`[ModalPlugin] Close event received: ${closeName}`);
+      this.close();
+    }, { scope: 'dashboard' });
   }
 
-  /**
-   * Render child plugins
-   */
-  private async renderChildPlugins(container: HTMLElement, config: ModalConfig): Promise<void> {
-    const layout = config.layout || this.defaultConfig().layout!;
-    
-    // Setup container layout
-    const existingStyles = container.style.cssText;
-    if (layout.type === 'grid') {
-      container.style.cssText = existingStyles + `
-        display: grid;
-        grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
-        grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
-        gap: ${layout.gap || 16}px;
-        height: 100%;
-        width: 100%;
-      `;
-    } else if (layout.type === 'flex') {
-      const flexDirection = layout.direction || 'column';
-      container.style.cssText = existingStyles + `
-        display: flex;
-        flex-direction: ${flexDirection};
-        gap: ${layout.gap || 16}px;
-        height: 100%;
-        width: 100%;
-        ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
-        ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
-      `;
-    }
-
-    const { renderEngine } = await import('@/core/render-engine');
-
-    for (const childConfig of config.children || []) {
-      try {
-        const childContainer = document.createElement('div');
-        childContainer.className = 'modal-child-container';
-        
-        // Setup child container sizing
-        let sizingStyles = '';
-        if (layout.type === 'flex') {
-          sizingStyles = `flex: 1 1 0%; min-height: 0; width: 100%;`;
-        } else if (layout.type === 'grid') {
-          sizingStyles = `width: 100%; height: 100%;`;
-        }
-        
-        childContainer.style.cssText = `
-          ${sizingStyles}
-          min-width: 0;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          box-sizing: border-box;
-        `;
-
-        const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        const pluginType = childConfig.pluginId;
-        const compositePluginId = `${pluginType}-modal-child-${uniqueInstanceId}`;
-
-        let childData: any = undefined;
-        if (childConfig.dataSource) {
-          try {
-            const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
-            const unifiedData = await dataSourceManager.fetchData(childConfig.dataSource);
-            childData = unifiedData || undefined;
-          } catch (error) {
-            console.error(`[${this.metadata.id}] Failed to fetch data for child:`, error);
-          }
-        }
-
-        const renderResult = await renderEngine.render(
-          compositePluginId,
-          childContainer,
-          childData || undefined,
-          {
-            config: childConfig.config || {},
-            theme: this.theme
-          }
-        );
-
-        if (renderResult.success) {
-          this.childPlugins.push({
-            pluginId: compositePluginId,
-            instanceId: uniqueInstanceId,
-            basePluginType: pluginType,
-            instance: renderResult.instance,
-            config: childConfig,
-            container: childContainer
-          });
-        }
-
-        container.appendChild(childContainer);
-      } catch (error) {
-        console.error(`[${this.metadata.id}] Failed to render child plugin:`, error);
-      }
-    }
+  private teardownEventSubscriptions(): void {
+    // Base class should handle unsubscription on destroy; no-op here
   }
-
 }
+
 

@@ -222,11 +222,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         chartOptions = convertConfigToOptions(mergedConfig);
       }
 
-      console.log('[EChartsPlugin] ===== INITIAL RENDER DATA PROCESSING =====');
-      console.log('[EChartsPlugin] Data parameter:', data);
-      console.log('[EChartsPlugin] this.getData():', this.getData());
-      console.log('[EChartsPlugin] Using initialData:', initialData);
-      console.log('[EChartsPlugin] Config:', mergedConfig);
+      
       
       if (initialData) {
         // Check if this is UnifiedDataSet format (has data array, schema, and metadata)
@@ -237,14 +233,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
                           typeof initialData.id === 'string';
         
         if (isUnifiedDataSet) {
-          console.log('[EChartsPlugin] Detected UnifiedDataSet format');
-          console.log('[EChartsPlugin] UnifiedDataSet structure:', {
-            id: initialData.id,
-            name: initialData.name,
-            type: initialData.type,
-            dataLength: initialData.data.length,
-            schemaFields: initialData.schema.fields?.length || 0
-          });
+          
           
           // Process data and merge into chart options BEFORE setting option
           const chartType = mergedConfig?.chartType || 'bar';
@@ -268,7 +257,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
             chartOptions = { ...chartOptions, ...dataOptions };
-            console.log('[EChartsPlugin] Chart options merged with data from adapter');
+            
           } else {
             // Fallback: updateChartData will be called after setOption
             console.warn('[EChartsPlugin] No adapter found, will use updateChartData after setOption');
@@ -276,11 +265,11 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
         } else {
           // Try to detect if it's a UnifiedDataResponse with nested data
           if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
-            console.log('[EChartsPlugin] Detected array data, checking UnifiedDataPoint format');
+            
             const firstItem = initialData.data[0];
             // Check if it's UnifiedDataPoint format
             if (firstItem && (firstItem.id || firstItem.value !== undefined)) {
-              console.log('[EChartsPlugin] Extracting from UnifiedDataPoint array format');
+              
               // This might be UnifiedDataPoint array - try to wrap it in UnifiedDataSet
               const unifiedDataSet = {
                 id: initialData.id || 'chart-data',
@@ -290,11 +279,10 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
                 schema: initialData.schema || { fields: [] },
                 metadata: initialData.metadata || { source: 'unknown', lastUpdated: Date.now(), version: '1.0.0' }
               };
-              console.log('[EChartsPlugin] Wrapped as UnifiedDataSet:', unifiedDataSet);
               updateChartData(this.chart, unifiedDataSet, mergedConfig);
-              console.log('[EChartsPlugin] Chart data updated with wrapped UnifiedDataSet');
+              
             } else {
-              console.log('[EChartsPlugin] Plain array format, extracting values');
+              
               // Plain array - extract values
               const extractedData = initialData.data.map((item: any) => {
                 if (typeof item === 'object' && item !== null) {
@@ -302,12 +290,11 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
                 }
                 return item;
               });
-              console.log('[EChartsPlugin] Extracted data:', extractedData);
               updateChartData(this.chart, extractedData, mergedConfig);
             }
           } else {
             // Fallback: pass data as-is
-            console.log('[EChartsPlugin] Using data as-is (fallback)');
+            
             updateChartData(this.chart, initialData, mergedConfig);
           }
         }
@@ -328,7 +315,7 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           chartOptions.yAxis = { type: 'value' };
         }
       }
-      console.log('[EChartsPlugin] ===== END INITIAL RENDER DATA PROCESSING =====');
+      
       
       // Clean chartOptions to remove any undefined values that might render as "undefined" text
       const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
@@ -353,7 +340,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       // Hide loading animation when chart rendering is finished
       this.chart.on('finished', () => {
-        console.log('[EChartsPlugin] Chart finished rendering event fired');
         this.hideLoadingAnimation();
         this.isRendered = true;
       });
@@ -363,7 +349,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       if (initialData) {
         // Small delay to ensure chart has time to render the data
         setTimeout(() => {
-          console.log('[EChartsPlugin] Hiding loading animation after data processing');
           this.hideLoadingAnimation();
           this.isRendered = true;
         }, 100);
@@ -372,7 +357,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       // Fallback: hide loading animation after a short delay if finished event doesn't fire
       setTimeout(() => {
         if (this.isLoading) {
-          console.log('[EChartsPlugin] Fallback: hiding loading animation after timeout');
           this.hideLoadingAnimation();
           this.isRendered = true;
         }

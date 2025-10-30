@@ -184,7 +184,7 @@ export class RenderEngine {
     const delay = Math.pow(2, attempt) * 100;
     await new Promise(resolve => setTimeout(resolve, delay));
 
-    console.log(`[RenderEngine] Retrying render for ${pluginId} (attempt ${attempt + 1}/${this.config.maxRetryAttempts})`);
+    
     
     // Call render again but without retry - disable error recovery for inner call
     const startTime = performance.now();

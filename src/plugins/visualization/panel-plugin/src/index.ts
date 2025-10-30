@@ -456,7 +456,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
           const { width, height } = entry.contentRect;
           if (width > 0 && height > 0) {
             // Container size changed, trigger resize on all children
-            console.log(`[${this.metadata.id}] Container resized to ${width}x${height}, resizing children`);
             this.resize();
             break;
           }
@@ -464,7 +463,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       });
       
       this.resizeObserver.observe(this.container);
-      console.log(`[${this.metadata.id}] ResizeObserver set up for panel container`);
+      
     } else {
       console.warn(`[${this.metadata.id}] ResizeObserver not supported, children may not resize automatically`);
     }
@@ -512,7 +511,7 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     const containerWidth = this.container.clientWidth || this.container.offsetWidth;
     const containerHeight = this.container.clientHeight || this.container.offsetHeight;
     
-    console.log(`[${this.metadata.id}] Resizing panel and ${this.childPlugins.length} children to ${containerWidth}x${containerHeight}`);
+    
     
     // Resize all child plugins
     for (const child of this.childPlugins) {

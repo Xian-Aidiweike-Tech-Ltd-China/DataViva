@@ -12,10 +12,7 @@ import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { CesiumCameraUtils } from '../utils';
 
-// Debug Cesium import
-console.log('[CesiumMap] Cesium imported:', !!Cesium);
-console.log('[CesiumMap] Cesium.Viewer:', !!Cesium?.Viewer);
-console.log('[CesiumMap] Cesium.createWorldTerrainAsync:', !!Cesium?.createWorldTerrainAsync);
+//
 
 const props = defineProps<{
   config: {
@@ -69,9 +66,6 @@ let dataSource: Cesium.CustomDataSource | null = null;
 
 // Initialize Cesium viewer
 const initViewer = () => {
-  console.log('[CesiumMap] initViewer called');
-  console.log('[CesiumMap] Container element:', cesiumContainer.value);
-  console.log('[CesiumMap] Container dimensions:', cesiumContainer.value?.clientWidth, 'x', cesiumContainer.value?.clientHeight);
   
   if (!cesiumContainer.value) {
     console.warn('[CesiumMap] Container not ready');
@@ -79,14 +73,11 @@ const initViewer = () => {
   }
 
   try {
-    console.log('[CesiumMap] Initializing Cesium viewer...');
-    console.log('[CesiumMap] Cesium object available:', !!Cesium);
-    console.log('[CesiumMap] Cesium.Viewer available:', !!Cesium.Viewer);
+    
     
     // Set Cesium Ion access token if provided
     if (props.config?.options?.accessToken) {
       Cesium.Ion.defaultAccessToken = props.config.options.accessToken;
-      console.log('[CesiumMap] Cesium Ion access token set');
     } else {
       console.warn('[CesiumMap] No Cesium Ion access token provided');
     }
@@ -114,29 +105,24 @@ const initViewer = () => {
     // Add terrain provider if specified
     if (props.config?.options?.terrainProvider) {
       options.terrainProvider = props.config.options.terrainProvider;
-      console.log('[CesiumMap] Using provided terrain provider');
     } else {
       // Use simple ellipsoid terrain for now to avoid async issues
-      console.log('[CesiumMap] Using ellipsoid terrain provider');
       options.terrainProvider = new Cesium.EllipsoidTerrainProvider();
     }
 
     // Add imagery provider if specified, otherwise use Cesium default
     if (props.config?.options?.imageryProvider) {
       options.imageryProvider = props.config.options.imageryProvider;
-      console.log('[CesiumMap] Using provided imagery provider');
     } else {
-      console.log('[CesiumMap] Using Cesium default imagery provider');
+      
     }
 
-    console.log('[CesiumMap] Final options:', options);
-    console.log('[CesiumMap] Creating Cesium Viewer...');
+    
     
     // Create the Cesium Viewer
     try {
       viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
       console.log('[CesiumMap] Cesium viewer created successfully');
-      console.log('[CesiumMap] Viewer object:', viewer.value);
       
       // Set camera position immediately after viewer creation
       if (props.config?.options?.camera?.position) {

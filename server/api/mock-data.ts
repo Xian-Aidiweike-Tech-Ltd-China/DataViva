@@ -89,57 +89,46 @@ const generatePerformanceData = () => [
 
 // API endpoints
 router.get('/energy-consumption', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /energy-consumption at ${new Date().toISOString()}`);
   res.json(generateEnergyConsumption());
 });
 
 router.get('/equipment-status', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /equipment-status at ${new Date().toISOString()}`);
   res.json(generateEquipmentStatus());
 });
 
 router.get('/material-consumption', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /material-consumption at ${new Date().toISOString()}`);
   res.json(generateMaterialConsumption());
 });
 
 router.get('/environmental-metrics', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /environmental-metrics at ${new Date().toISOString()}`);
   res.json(generateEnvironmentalMetrics());
 });
 
 router.get('/alarm-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /alarm-data at ${new Date().toISOString()}`);
   res.json(generateAlarmData());
 });
 
 router.get('/production-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /production-data at ${new Date().toISOString()}`);
   res.json(generateProductionData());
 });
 
 router.get('/temperature-trend', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /temperature-trend at ${new Date().toISOString()}`);
   res.json(generateTemperatureTrend());
 });
 
 router.get('/quality-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /quality-data at ${new Date().toISOString()}`);
   res.json(generateQualityData());
 });
 
 router.get('/safety-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /safety-data at ${new Date().toISOString()}`);
   res.json(generateSafetyData());
 });
 
 router.get('/maintenance-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /maintenance-data at ${new Date().toISOString()}`);
   res.json(generateMaintenanceData());
 });
 
 router.get('/performance-data', (req: Request, res: Response) => {
-  console.log(`[Mock API] GET /performance-data at ${new Date().toISOString()}`);
   res.json(generatePerformanceData());
 });
 

@@ -85,7 +85,6 @@ onMounted(async () => {
 /* Modal root container - separate layer for modals */
 #modal-root {
   position: relative;
-  z-index: 1000; /* Base z-index for modal layer */
 }
 
 .app-main {

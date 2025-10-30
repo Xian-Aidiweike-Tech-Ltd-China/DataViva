@@ -1,5 +1,4 @@
 import { createApp, h } from 'vue';
-import { NButton } from 'naive-ui';
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
@@ -24,6 +23,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
   private vueApp: any = null;
   private activeButtonId: string = '';
   private isInitialized: boolean = false;
+  private containerDiv: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -110,9 +110,15 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     const visibleButtons = this.config.buttons.filter(btn => btn.visible !== false);
 
     // Create container div
+    // Remove previous container div if present
+    if (this.containerDiv && this.container.contains(this.containerDiv)) {
+      this.container.removeChild(this.containerDiv);
+    }
+
     const containerDiv = document.createElement('div');
     containerDiv.style.cssText = this.getContainerStyle();
     this.container.appendChild(containerDiv);
+    this.containerDiv = containerDiv;
 
     // Create Vue app
     this.vueApp = createApp({
@@ -121,24 +127,16 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
           style: this.getContainerStyle()
         }, [
           visibleButtons.map(button => 
-            h(NButton, {
+            h('button', {
               key: button.id,
               disabled: button.disabled,
-              size: button.buttonStyle?.size || 'medium',
-              type: button.buttonStyle?.type || 'default',
-              dashed: button.buttonStyle?.variant === 'dashed',
-              text: button.buttonStyle?.variant === 'text',
-              round: button.buttonStyle?.shape === 'round',
-              circle: button.buttonStyle?.shape === 'circle',
               onClick: () => this.handleButtonClick(button),
-              style: this.getButtonStyle(button),
-              class: 'button-group-button'
-            }, {
-              default: () => [
-                button.icon ? h('span', { style: this.getIconStyle(button) }, button.icon) : null,
-                button.label
-              ]
-            })
+              style: this.getButtonStyleString(button, this.isActive(button.id)),
+              class: 'navigation-button'
+            }, [
+              button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
+              button.label
+            ])
           )
         ]);
       }
@@ -153,6 +151,10 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
       this.vueApp.unmount();
       this.vueApp = null;
     }
+    if (this.container && this.containerDiv && this.container.contains(this.containerDiv)) {
+      this.container.removeChild(this.containerDiv);
+    }
+    this.containerDiv = null;
   }
 
   /**
@@ -207,77 +209,50 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
       .join('; ');
   }
 
-  private getButtonStyle(button: ButtonConfig): any {
-    if (!button.buttonStyle) {
-      // Default styles for vertical layout to prevent text truncation
-      const flexDirection = this.config.layout?.direction || 'row';
-      const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
-      
-      const defaultStyle: any = {};
-      if (isColumn) {
-        defaultStyle.width = '100%';
-        defaultStyle.minWidth = '0';
-        defaultStyle.whiteSpace = 'nowrap';
-        defaultStyle.overflow = 'hidden';
-        defaultStyle.textOverflow = 'ellipsis';
-      }
-      return defaultStyle;
-    }
-    
-    const isActive = this.config.enableActiveState && this.activeButtonId === button.id;
+  private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
+    // Defaults aligned with navigation plugin
+    const basePadding = button.buttonStyle?.padding || '8px 16px';
+    const baseFontSize = button.buttonStyle?.fontSize || '14px';
+    const baseBorderRadius = button.buttonStyle?.borderRadius || '4px';
+    const baseBorder = button.buttonStyle?.borderColor ? `1px solid ${button.buttonStyle.borderColor}` : '1px solid #e0e0e0';
+    const baseBg = button.buttonStyle?.backgroundColor || 'transparent';
+    const baseColor = button.buttonStyle?.textColor || '#333';
+    const activeBg = button.buttonStyle?.activeColor || '#1890ff';
+    const activeColor = button.buttonStyle?.activeTextColor || '#ffffff';
+    const activeBorder = button.buttonStyle?.activeBorderColor ? `1px solid ${button.buttonStyle.activeBorderColor}` : baseBorder;
+
     const flexDirection = this.config.layout?.direction || 'row';
     const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
-    
-    const style: any = {};
-    
-    // Apply colors based on active state
-    if (button.buttonStyle.color && !isActive) {
-      style.backgroundColor = button.buttonStyle.color;
-    }
-    if (button.buttonStyle.activeColor && isActive) {
-      style.backgroundColor = button.buttonStyle.activeColor;
-    }
-    
-    if (button.buttonStyle.textColor && !isActive) {
-      style.color = button.buttonStyle.textColor;
-    }
-    if (button.buttonStyle.activeTextColor && isActive) {
-      style.color = button.buttonStyle.activeTextColor;
-    }
-    
-    if (button.buttonStyle.borderColor && !isActive) {
-      style.borderColor = button.buttonStyle.borderColor;
-    }
-    if (button.buttonStyle.activeBorderColor && isActive) {
-      style.borderColor = button.buttonStyle.activeBorderColor;
-    }
-    
-    // Apply other styles
-    if (button.buttonStyle.padding) style.padding = button.buttonStyle.padding;
-    if (button.buttonStyle.fontSize) style.fontSize = button.buttonStyle.fontSize;
-    if (button.buttonStyle.fontWeight) style.fontWeight = button.buttonStyle.fontWeight;
-    if (button.buttonStyle.borderRadius) style.borderRadius = button.buttonStyle.borderRadius;
-    
-    // For column layout, ensure buttons take full width and display text properly
-    if (isColumn) {
-      // Apply width and text handling for vertical layout
-      style.width = '100%';
-      style.minWidth = 'auto';
-      style.maxWidth = '100%';
-      // Allow text to wrap to multiple lines if needed
-      style.whiteSpace = 'normal';
-      style.wordWrap = 'break-word';
-      style.overflowWrap = 'break-word';
-    }
-    
-    // Box shadow
-    if (isActive && button.buttonStyle.activeBoxShadow) {
-      style.boxShadow = button.buttonStyle.activeBoxShadow;
-    } else if (!isActive && button.buttonStyle.boxShadow) {
-      style.boxShadow = button.buttonStyle.boxShadow;
-    }
-    
-    return style;
+
+    const widthRules = isColumn
+      ? 'width: 100%; min-width: auto; max-width: 100%; white-space: normal; word-wrap: break-word; overflow-wrap: break-word;'
+      : '';
+
+    const boxShadow = isActive
+      ? (button.buttonStyle?.activeBoxShadow || '')
+      : (button.buttonStyle?.boxShadow || '');
+
+    const bg = isActive ? activeBg : (button.buttonStyle?.color || baseBg);
+    const color = isActive ? activeColor : baseColor;
+    const border = isActive ? activeBorder : baseBorder;
+
+    return [
+      `padding: ${basePadding}`,
+      `font-size: ${baseFontSize}`,
+      `border-radius: ${baseBorderRadius}`,
+      `border: ${border}`,
+      `background-color: ${bg}`,
+      `color: ${color}`,
+      'cursor: pointer',
+      'transition: all 0.2s',
+      widthRules,
+      boxShadow ? `box-shadow: ${boxShadow}` : ''
+    ].filter(Boolean).join('; ');
+  }
+
+  private isActive(buttonId: string): boolean {
+    if (!this.config.enableActiveState) return false;
+    return this.activeButtonId === buttonId;
   }
 
   private getIconStyle(button: ButtonConfig): any {
@@ -307,6 +282,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
     switch (button.action) {
       case 'event':
         if (button.eventName) {
+          console.warn(`[ButtonGroupPlugin] Broadcasting event: ${button.eventName}`);
           this.broadcastToPlugins(button.eventName, {
             buttonId: button.id,
             label: button.label,

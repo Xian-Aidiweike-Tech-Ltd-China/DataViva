@@ -198,11 +198,10 @@ export class EChartsAdapter extends BaseDataAdapter {
   }
 
   private adaptToBarChart(data: UnifiedDataPoint[], options?: any): any {
-    console.log('[EChartsAdapter] adaptToBarChart called with data:', data, 'options:', options);
     
     // Auto-detect x and y fields
     const fields = this.detectChartFields(data, options);
-    console.log('[EChartsAdapter] Detected fields:', fields);
+    
     
     if (!fields.xField || !fields.yField) {
       console.warn('[EChartsAdapter] Could not detect x/y fields for bar chart');
@@ -212,13 +211,12 @@ export class EChartsAdapter extends BaseDataAdapter {
     // Handle special case where data contains arrays that need to be paired
     if (data.length === 1 && typeof data[0].value === 'object' && !Array.isArray(data[0].value)) {
       const objData = data[0].value;
-      console.log('[EChartsAdapter] Single object data:', objData);
       
       // Check if the fields are arrays (common for time series data)
       if (Array.isArray((objData as any)[fields.xField]) && Array.isArray((objData as any)[fields.yField])) {
         const xData = (objData as any)[fields.xField];
         const yData = (objData as any)[fields.yField];
-        console.log('[EChartsAdapter] X data:', xData, 'Y data:', yData);
+        
         
         
         return {
