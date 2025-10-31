@@ -36,12 +36,12 @@ export class StandardRenderStrategy implements IRenderStrategy {
   private extractBasePluginType(pluginId: string): string {
     // If pluginId contains a dash and looks like a composite ID (e.g., "echarts-panel-child-123"),
     // extract the base plugin type (the part before the first meaningful separator)
-    // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", etc.
+    // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", "table-modal-instance-789", etc.
     const dashIndex = pluginId.indexOf('-');
     if (dashIndex > 0) {
-      // Check if it's likely a composite ID (has panel/instance/child keywords after dash)
+      // Check if it's likely a composite ID (has panel/modal/instance/child keywords after dash)
       const parts = pluginId.split('-');
-      if (parts.length > 2 && (parts[1] === 'panel' || parts[1] === 'instance' || parts[1] === 'child')) {
+      if (parts.length > 2 && (parts[1] === 'panel' || parts[1] === 'modal' || parts[1] === 'instance' || parts[1] === 'child')) {
         // Extract base plugin type (first part)
         return parts[0];
       }

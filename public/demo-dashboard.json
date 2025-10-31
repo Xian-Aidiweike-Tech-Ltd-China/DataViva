@@ -1642,7 +1642,50 @@
             "mode": "draggable",
             "size": { "width": "600px", "height": "400px" },
             "openEventName": "button-1",
-            "closeEventName": "close-modal-1"
+            "closeEventName": "close-modal-1",
+            "children": [
+              {
+                "id": "modal-1-table",
+                "pluginId": "table",
+                "config": {
+                  "title": "",
+                  "columns": [
+                    {
+                      "key": "name",
+                      "title": "Name",
+                      "sortable": true,
+                      "width": "30%"
+                    },
+                    {
+                      "key": "value",
+                      "title": "Value",
+                      "sortable": true,
+                      "width": "35%"
+                    },
+                    {
+                      "key": "status",
+                      "title": "Status",
+                      "sortable": false,
+                      "width": "35%"
+                    }
+                  ],
+                  "pagination": {
+                    "enabled": true,
+                    "pageSize": 10
+                  },
+                  "striped": true,
+                  "compact": false,
+                  "headerStyle": {
+                    "color": "#333",
+                    "backgroundColor": "#f5f5f5"
+                  },
+                  "rowStyle": {
+                    "color": "#666"
+                  },
+                  "backgroundColor": "transparent"
+                }
+              }
+            ]
           }
         },
         {

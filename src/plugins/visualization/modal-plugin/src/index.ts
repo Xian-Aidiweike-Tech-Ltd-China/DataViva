@@ -37,6 +37,29 @@ interface ModalAnimation {
   easing?: string;
 }
 
+interface ChildPluginConfig {
+  id?: string;
+  pluginId: string;
+  config?: any;
+  dataSource?: any;
+  gridColumn?: { start: number; end: number };
+  gridRow?: { start: number; end: number };
+  showEvent?: string; // Event name that shows this child
+  hideEvent?: string; // Event name that hides this child
+  visible?: boolean; // Default visibility state
+}
+
+interface ChildPluginInstance {
+  pluginId: string;
+  instanceId: string;
+  basePluginType: string;
+  instance: any;
+  config: ChildPluginConfig;
+  container: HTMLElement;
+  dataSourceCallback?: () => void;
+  visible: boolean; // Current visibility state
+}
+
 export interface ModalConfig {
   modalId: string;
   open?: boolean;
@@ -67,6 +90,8 @@ export interface ModalConfig {
   // Events to listen for
   openEventName?: string;   // e.g., 'open-modal-1'
   closeEventName?: string;  // e.g., 'close-modal-1'
+  // Children plugins
+  children?: ChildPluginConfig[];
 }
 
 const DEFAULT_CONFIG: Required<Pick<ModalConfig,
@@ -118,14 +143,14 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         aria: { type: 'object' },
         footer: { type: 'object' },
         openEventName: { type: 'string' },
-        closeEventName: { type: 'string' }
+        closeEventName: { type: 'string' },
+        children: { type: 'array' }
       },
       required: ['modalId']
     }
   };
 
   private config: ModalConfig = { ...DEFAULT_CONFIG, modalId: 'modal' } as ModalConfig;
-  protected container: HTMLElement | undefined;
   private overlayEl: HTMLDivElement | null = null;
   private modalEl: HTMLDivElement | null = null;
   private headerEl: HTMLDivElement | null = null;
@@ -134,11 +159,11 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
   private dragState: { startX: number; startY: number; origLeft: number; origTop: number; dragging: boolean } | null = null;
   private dragHandlers: { onPointerDown?: (e: PointerEvent) => void; onPointerMove?: (e: PointerEvent) => void; onPointerUp?: () => void } | null = null;
   private lastActiveEl: Element | null = null;
-  private isInitialized = false;
+  private childPlugins: ChildPluginInstance[] = [];
+  private theme: any = null;
 
   async initialize(config?: any): Promise<void> {
     this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };
-    this.isInitialized = true;
     this.setupEventSubscriptions();
   }
 
@@ -169,24 +194,30 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       });
     }
 
-    // Create modal element
-    if (!this.modalEl) {
-      this.modalEl = document.createElement('div');
-      this.modalEl.className = `modal${this.config.className ? ` ${this.config.className}` : ''}`;
-      this.modalEl.setAttribute('role', this.config.aria?.role || 'dialog');
-      this.modalEl.setAttribute('aria-modal', 'true');
-      if (this.config.aria?.label) this.modalEl.setAttribute('aria-label', this.config.aria.label);
-      if (this.config.aria?.labelledby) this.modalEl.setAttribute('aria-labelledby', this.config.aria.labelledby);
-      if (this.config.aria?.describedby) this.modalEl.setAttribute('aria-describedby', this.config.aria.describedby);
-      this.modalEl.style.position = 'fixed';
-      this.modalEl.style.zIndex = String((this.config.zIndex || 2000) + 1);
-      this.modalEl.style.pointerEvents = 'all';
-      this.modalEl.tabIndex = -1;
+      // Create modal element
+      if (!this.modalEl) {
+        this.modalEl = document.createElement('div');
+        this.modalEl.className = `modal${this.config.className ? ` ${this.config.className}` : ''}`;
+        this.modalEl.setAttribute('role', this.config.aria?.role || 'dialog');
+        this.modalEl.setAttribute('aria-modal', 'true');
+        if (this.config.aria?.label) this.modalEl.setAttribute('aria-label', this.config.aria.label);
+        if (this.config.aria?.labelledby) this.modalEl.setAttribute('aria-labelledby', this.config.aria.labelledby);
+        if (this.config.aria?.describedby) this.modalEl.setAttribute('aria-describedby', this.config.aria.describedby);
+        this.modalEl.style.position = 'fixed';
+        this.modalEl.style.zIndex = String((this.config.zIndex || 2000) + 1);
+        this.modalEl.style.pointerEvents = 'all';
+        this.modalEl.tabIndex = -1;
+        // Set modal as flex column container - this is crucial for proper scrolling
+        this.modalEl.style.display = 'flex';
+        this.modalEl.style.flexDirection = 'column';
+        this.modalEl.style.overflow = 'hidden'; // Prevent modal itself from scrolling
 
       // Header
       if (this.config.showHeader !== false) {
         this.headerEl = document.createElement('div');
         this.headerEl.className = 'modal-header';
+        // Header should not shrink and should be fixed height
+        this.headerEl.style.flexShrink = '0';
         const titleEl = document.createElement('div');
         titleEl.className = 'modal-title';
         titleEl.textContent = this.config.title || '';
@@ -202,12 +233,27 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         this.modalEl.appendChild(this.headerEl);
       }
 
-      // Body (child plugins are rendered by framework into container given; we provide a host)
+      // Body (child plugins are rendered into container)
       this.bodyEl = document.createElement('div');
       this.bodyEl.className = 'modal-body';
-      // Move the plugin-rendered container into body
-      // We render children inside container; ensure container is attached
-      // The platform will mount this plugin into `container`, so we relocate that area into modal body
+      // Body should take remaining space and scroll when content overflows
+      this.bodyEl.style.cssText = `
+        padding: 16px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        flex: 1 1 0%;
+        min-height: 0;
+        width: 100%;
+        box-sizing: border-box;
+      `;
+      // Use container as the children container
+      container.style.cssText = `
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      `;
       this.bodyEl.appendChild(container);
       this.modalEl.appendChild(this.bodyEl);
 
@@ -215,6 +261,8 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       if (this.config.footer?.show) {
         this.footerEl = document.createElement('div');
         this.footerEl.className = 'modal-footer';
+        // Footer should not shrink and should be fixed height
+        this.footerEl.style.flexShrink = '0';
         if (this.config.footer.align) {
           const map: Record<string, string> = {
             'start': 'flex-start', 'center': 'center', 'end': 'flex-end', 'space-between': 'space-between'
@@ -225,6 +273,16 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       }
 
       this.overlayEl!.appendChild(this.modalEl);
+      
+      // Render children if any (only on first creation)
+      if (this.config.children && this.config.children.length > 0) {
+        await this.renderChildPlugins(container);
+      }
+    } else {
+      // Modal already exists, check if we need to render children
+      if (this.config.children && this.config.children.length > 0 && this.childPlugins.length === 0 && this.container) {
+        await this.renderChildPlugins(this.container);
+      }
     }
 
     this.applyModalStyleAndPosition();
@@ -237,7 +295,33 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
+    const previousChildren = this.config.children ? [...this.config.children] : [];
     if (config) this.config = { ...this.config, ...config };
+    
+    // Check if children changed and re-render if needed
+    const childrenChanged = JSON.stringify(previousChildren) !== JSON.stringify(this.config.children || []);
+    if (childrenChanged && this.config.children && this.config.children.length > 0 && this.container) {
+      // Clear existing children
+      for (const child of this.childPlugins) {
+        try {
+          const { renderEngine } = await import('@/core/render-engine');
+          await renderEngine.destroy(child.pluginId);
+          if (child.container.parentNode) {
+            child.container.parentNode.removeChild(child.container);
+          }
+          if (child.dataSourceCallback) {
+            child.dataSourceCallback();
+          }
+        } catch (error) {
+          console.error(`[${this.metadata.id}] Error destroying child plugin ${child.instanceId}:`, error);
+        }
+      }
+      this.childPlugins = [];
+      
+      // Render new children
+      await this.renderChildPlugins(this.container);
+    }
+    
     this.applyOverlayStyle();
     this.applyModalStyleAndPosition();
     if (this.config.open) this.open(); else this.hide();
@@ -250,9 +334,28 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     }
   }
 
-  setTheme(_theme: string | object): void {}
+  setTheme(theme: string | object): void {
+    this.theme = theme;
+  }
 
   async destroy(): Promise<void> {
+    // Destroy child plugins
+    const { renderEngine } = await import('@/core/render-engine');
+    for (const child of this.childPlugins) {
+      try {
+        await renderEngine.destroy(child.pluginId);
+        if (child.container.parentNode) {
+          child.container.parentNode.removeChild(child.container);
+        }
+        if (child.dataSourceCallback) {
+          child.dataSourceCallback();
+        }
+      } catch (error) {
+        console.error(`[${this.metadata.id}] Error destroying child plugin ${child.instanceId}:`, error);
+      }
+    }
+    this.childPlugins = [];
+    
     this.teardownEventSubscriptions();
     this.detachKeyboardHandlers();
     if (this.modalEl && this.modalEl.parentElement) this.modalEl.parentElement.removeChild(this.modalEl);
@@ -374,7 +477,7 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     
     // Calculate position: center modal (modal center = viewport center)
     // Formula: left = (viewport width / 2) - (modal width / 2)
-    const resolve = (axis: 'x' | 'y', val?: number | 'center', modalSize = 0, viewSize = 0) => {
+    const resolve = (_axis: 'x' | 'y', val?: number | 'center', modalSize = 0, viewSize = 0) => {
       if (val === 'center' || val === undefined) {
         // Center the modal: position top-left so modal center aligns with viewport center
         return Math.max(0, (viewSize - modalSize) / 2);
@@ -395,6 +498,72 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
 
     this.modalEl.style.left = `${left}px`;
     this.modalEl.style.top = `${top}px`;
+  }
+
+  /**
+   * Apply animation to modal
+   */
+  private applyAnimation(show: boolean): void {
+    if (!this.modalEl || !this.overlayEl) return;
+    
+    // Get animation config from backdrop or default
+    const animationType = (this.config.backdrop as any)?.animation?.type || 'fade';
+    const duration = (this.config.backdrop as any)?.animation?.duration || 300;
+    const easing = (this.config.backdrop as any)?.animation?.easing || 'ease-in-out';
+    
+    if (animationType === 'none') {
+      return;
+    }
+    
+    // Apply transition styles
+    const transition = `${duration}ms ${easing}`;
+    
+    if (animationType === 'fade') {
+      this.modalEl.style.transition = `opacity ${transition}`;
+      this.overlayEl.style.transition = `opacity ${transition}`;
+      if (show) {
+        this.modalEl.style.opacity = '0';
+        this.overlayEl.style.opacity = '0';
+        requestAnimationFrame(() => {
+          this.modalEl!.style.opacity = '1';
+          this.overlayEl!.style.opacity = '1';
+        });
+      }
+    } else if (animationType === 'scale') {
+      this.modalEl.style.transition = `opacity ${transition}, transform ${transition}`;
+      this.overlayEl.style.transition = `opacity ${transition}`;
+      if (show) {
+        this.modalEl.style.opacity = '0';
+        this.modalEl.style.transform = 'scale(0.9)';
+        this.overlayEl.style.opacity = '0';
+        requestAnimationFrame(() => {
+          this.modalEl!.style.opacity = '1';
+          this.modalEl!.style.transform = 'scale(1)';
+          this.overlayEl!.style.opacity = '1';
+        });
+      }
+    } else if (animationType === 'slide') {
+      const direction = (this.config.backdrop as any)?.animation?.direction || 'up';
+      let transformValue = '';
+      switch (direction) {
+        case 'up': transformValue = 'translateY(20px)'; break;
+        case 'down': transformValue = 'translateY(-20px)'; break;
+        case 'left': transformValue = 'translateX(20px)'; break;
+        case 'right': transformValue = 'translateX(-20px)'; break;
+      }
+      this.modalEl.style.transition = `opacity ${transition}, transform ${transition}`;
+      this.overlayEl.style.transition = `opacity ${transition}`;
+      if (show) {
+        this.modalEl.style.opacity = '0';
+        this.modalEl.style.transform = transformValue;
+        this.overlayEl.style.opacity = '0';
+        requestAnimationFrame(() => {
+          this.modalEl!.style.opacity = '1';
+          this.modalEl!.style.transform = 'translate(0, 0)';
+          this.overlayEl!.style.opacity = '1';
+        });
+      }
+    }
   }
 
   private disableDragging(): void {
@@ -500,6 +669,311 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
 
   private teardownEventSubscriptions(): void {
     // Base class should handle unsubscription on destroy; no-op here
+  }
+
+  /**
+   * Setup visibility event listeners for a child plugin
+   */
+  private setupChildVisibilityListeners(childInstance: ChildPluginInstance): void {
+    const { showEvent, hideEvent } = childInstance.config;
+
+    // Handle show events
+    if (showEvent) {
+      this.subscribeToBroadcasts(showEvent, () => {
+        this.showChild(childInstance);
+      }, { scope: 'dashboard' });
+    }
+
+    // Handle hide events
+    if (hideEvent) {
+      this.subscribeToBroadcasts(hideEvent, () => {
+        this.hideChild(childInstance);
+      }, { scope: 'dashboard' });
+    }
+  }
+
+  /**
+   * Show a child plugin
+   */
+  private showChild(childInstance: ChildPluginInstance): void {
+    if (!childInstance.container) return;
+    childInstance.container.style.display = 'block';
+    childInstance.visible = true;
+    
+    // Resize the plugin if it has a resize method
+    if (childInstance.instance && typeof childInstance.instance.resize === 'function') {
+      try {
+        childInstance.instance.resize();
+      } catch (error) {
+        console.warn(`[${this.metadata.id}] Error resizing child plugin ${childInstance.instanceId}:`, error);
+      }
+    }
+  }
+
+  /**
+   * Hide a child plugin
+   */
+  private hideChild(childInstance: ChildPluginInstance): void {
+    if (!childInstance.container) return;
+    childInstance.container.style.display = 'none';
+    childInstance.visible = false;
+  }
+
+  /**
+   * Render child plugins inside the modal body
+   */
+  private async renderChildPlugins(container: HTMLElement): Promise<void> {
+    if (!this.config.children || this.config.children.length === 0) {
+      return;
+    }
+
+    // Import RenderEngine
+    const { renderEngine } = await import('@/core/render-engine');
+
+    for (const childConfig of this.config.children) {
+      try {
+        // Create container for child plugin
+        const childContainer = document.createElement('div');
+        childContainer.className = 'modal-child-plugin-container';
+        childContainer.style.cssText = `
+          width: 100%;
+          flex: 1 1 0%;
+          min-height: 200px;
+          max-height: 100%;
+          overflow: visible;
+          border-radius: 4px;
+          box-sizing: border-box;
+          position: relative;
+        `;
+
+        // Generate unique instance ID
+        const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const pluginType = childConfig.pluginId;
+        
+        if (!pluginType) {
+          throw new Error(`Child plugin config missing pluginId for child: ${childConfig.id || 'unknown'}`);
+        }
+
+        // Create composite plugin ID for RenderEngine
+        // Pattern: "pluginType-modal-instance-{id}" 
+        // The extractBasePluginType will extract "table" from "table-modal-instance-123"
+        const compositePluginId = `${pluginType}-modal-instance-${uniqueInstanceId}`;
+
+        // Handle data source if provided
+        let childData: any = undefined;
+        let dataSourceConfig = childConfig.dataSource || null;
+        let dataSourceCallbackCleanup: (() => void) | undefined;
+
+        if (childConfig.dataSource) {
+          try {
+            const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+            
+            // Resolve data source reference if it's a string
+            dataSourceConfig = childConfig.dataSource;
+            if (typeof childConfig.dataSource === 'string') {
+              const dashboardStore = await import('@/stores/dashboard');
+              const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+              if (dashboard && (dashboard as any).dataSources) {
+                const dataSources = (dashboard as any).dataSources;
+                if (dataSources[childConfig.dataSource]) {
+                  dataSourceConfig = dataSources[childConfig.dataSource];
+                } else {
+                  console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found`);
+                  continue;
+                }
+              } else {
+                console.warn(`[${this.metadata.id}] Dashboard dataSources not available`);
+                continue;
+              }
+            }
+            
+            const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
+            
+            if (unifiedData) {
+              if (childConfig.pluginId === 'echarts') {
+                childData = unifiedData;
+              } else {
+                childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+              }
+            }
+
+            // Set up polling for data updates
+            const callbackInstanceId = uniqueInstanceId;
+            const callbackChildId = childConfig.id;
+            const callbackPluginType = childConfig.pluginId;
+            
+            await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
+              let extractedData;
+              if (callbackPluginType === 'echarts') {
+                extractedData = newData;
+              } else {
+                extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
+              }
+              
+              const childInstance = this.childPlugins.find(c => 
+                c.instanceId === callbackInstanceId || 
+                (c.config.id === callbackChildId && c.config.pluginId === callbackPluginType)
+              );
+              if (childInstance) {
+                await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
+              }
+            });
+          } catch (error) {
+            console.error(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
+          }
+        }
+
+        // Build final config
+        const finalConfig = {
+          ...childConfig.config,
+          dataSource: dataSourceConfig,
+        };
+
+        // For table plugins without data source, ensure we pass at least empty array
+        let dataToRender = childData;
+        if (!childData && childConfig.pluginId === 'table') {
+          // Table expects data as an array
+          dataToRender = [];
+        }
+
+        // Render the child plugin
+        const renderResult = await renderEngine.render(
+          compositePluginId,
+          childContainer,
+          dataToRender !== undefined ? dataToRender : undefined,
+          {
+            config: finalConfig,
+            theme: this.theme
+          }
+        );
+
+        if (!renderResult.success) {
+          throw new Error(renderResult.error || 'Failed to render child plugin');
+        }
+
+        // Set initial visibility
+        const defaultVisible = childConfig.visible !== undefined ? childConfig.visible : true;
+        childContainer.style.display = defaultVisible ? 'block' : 'none';
+
+        // Store child plugin instance reference
+        const childInstance: ChildPluginInstance = {
+          pluginId: compositePluginId,
+          instanceId: uniqueInstanceId,
+          basePluginType: pluginType,
+          instance: renderResult.instance,
+          config: childConfig,
+          container: childContainer,
+          dataSourceCallback: dataSourceCallbackCleanup,
+          visible: defaultVisible
+        };
+        this.childPlugins.push(childInstance);
+
+        // Setup visibility event listeners if configured
+        if (childConfig.showEvent || childConfig.hideEvent) {
+          this.setupChildVisibilityListeners(childInstance);
+        }
+
+        container.appendChild(childContainer);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        console.error(`[${this.metadata.id}] Failed to render child plugin ${childConfig.id}:`, error);
+        console.error(`[${this.metadata.id}] Error details:`, errorMessage);
+        
+        // Create error placeholder
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'modal-child-plugin-error';
+        errorDiv.style.cssText = `
+          width: 100%;
+          height: 200px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #ffebee;
+          color: #c62828;
+          border: 1px solid #ffcdd2;
+          border-radius: 4px;
+          margin-bottom: 16px;
+          padding: 16px;
+          text-align: center;
+        `;
+        errorDiv.innerHTML = `
+          <div>
+            <strong>Error loading plugin: ${childConfig.pluginId}</strong><br/>
+            <small>${errorMessage}</small>
+          </div>
+        `;
+        container.appendChild(errorDiv);
+      }
+    }
+  }
+
+  /**
+   * Extract data from UnifiedDataSet to plugin-specific format
+   */
+  private extractDataFromUnifiedDataSet(unifiedData: any, childConfig: ChildPluginConfig): any {
+    if (!unifiedData || !unifiedData.data) {
+      console.warn(`[${this.metadata.id}] No data in UnifiedDataSet for child ${childConfig.id}`);
+      return null;
+    }
+
+    // For table plugins, extract data array
+    if (childConfig.pluginId === 'table') {
+      const originalData = unifiedData.data[0]?.value || {};
+
+      // Check if this is already an array of objects
+      if (Array.isArray(originalData)) {
+        const dataArray = originalData;
+        const columns = dataArray.length > 0 ? Object.keys(dataArray[0]).map(key => ({
+          key: key,
+          title: key,
+          type: typeof dataArray[0][key] === 'number' ? 'number' : 'string'
+        })) : [];
+
+        return {
+          data: dataArray,
+          columns: columns
+        };
+      }
+
+      // Legacy format: Convert object data to array format
+      const dataArray: any[] = [];
+      const keys = Object.keys(originalData);
+      
+      if (keys.length > 0) {
+        const arrayKeys = keys.filter(key => Array.isArray(originalData[key]));
+        if (arrayKeys.length > 0) {
+          const maxLength = Math.max(...arrayKeys.map(key => originalData[key].length));
+          
+          for (let i = 0; i < maxLength; i++) {
+            const row: any = {};
+            keys.forEach(key => {
+              if (Array.isArray(originalData[key])) {
+                row[key] = originalData[key][i] || '';
+              } else {
+                row[key] = originalData[key];
+              }
+            });
+            dataArray.push(row);
+          }
+        } else {
+          dataArray.push(originalData);
+        }
+      }
+
+      const columns = keys.map(key => ({
+        key: key,
+        title: key,
+        type: Array.isArray(originalData[key]) ? 'array' : 'string'
+      }));
+
+      return {
+        data: dataArray,
+        columns: columns
+      };
+    }
+
+    // For other plugins, return the original data
+    return unifiedData.data[0]?.value || unifiedData;
   }
 }
 
