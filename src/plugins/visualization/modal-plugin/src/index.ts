@@ -75,7 +75,7 @@ const DEFAULT_CONFIG: Required<Pick<ModalConfig,
   showHeader: true,
   showCloseButton: true,
   mode: 'fixed',
-  backdrop: { show: true, color: 'rgba(0,0,0,0.5)', opacity: 0.5, closeOnClick: true },
+  backdrop: { show: true, color: 'rgba(0,0,0,0.5)', closeOnClick: true },
   closeOnEsc: true,
   closable: true,
   zIndex: 2000
@@ -132,6 +132,7 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
   private bodyEl: HTMLDivElement | null = null;
   private footerEl: HTMLDivElement | null = null;
   private dragState: { startX: number; startY: number; origLeft: number; origTop: number; dragging: boolean } | null = null;
+  private dragHandlers: { onPointerDown?: (e: PointerEvent) => void; onPointerMove?: (e: PointerEvent) => void; onPointerUp?: () => void } | null = null;
   private lastActiveEl: Element | null = null;
   private isInitialized = false;
 
@@ -179,6 +180,7 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       if (this.config.aria?.describedby) this.modalEl.setAttribute('aria-describedby', this.config.aria.describedby);
       this.modalEl.style.position = 'fixed';
       this.modalEl.style.zIndex = String((this.config.zIndex || 2000) + 1);
+      this.modalEl.style.pointerEvents = 'all';
       this.modalEl.tabIndex = -1;
 
       // Header
@@ -268,7 +270,12 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     if (!this.overlayEl || !this.modalEl) return;
     this.lastActiveEl = document.activeElement;
     this.overlayEl.style.display = 'flex';
-    this.modalEl.focus();
+    // Recalculate position when opening to ensure proper centering
+    // Use requestAnimationFrame to ensure DOM has updated
+    requestAnimationFrame(() => {
+      this.applyModalStyleAndPosition();
+      this.modalEl?.focus();
+    });
   }
 
   private hide(): void {
@@ -290,15 +297,35 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     if (!this.overlayEl) return;
     const backdrop = this.config.backdrop ?? {};
     const color = backdrop.color ?? 'rgba(0,0,0,0.5)';
-    const opacity = backdrop.opacity ?? 0.5;
-    this.overlayEl.style.backgroundColor = color;
-    this.overlayEl.style.opacity = String(opacity);
     this.overlayEl.style.zIndex = String(this.config.zIndex ?? 2000);
-    if (backdrop.blur) {
-      (this.overlayEl.style as any).backdropFilter = `blur(${backdrop.blur}px)`;
-    }
+    
+    // Apply overlayStyle first if it exists
     if (this.config.overlayStyle) {
       Object.entries(this.config.overlayStyle).forEach(([k, v]) => (this.overlayEl!.style as any)[k] = String(v));
+    }
+    
+    // Check if overlayStyle is set in config or if modal is draggable
+    const hasOverlayStyle = this.config.overlayStyle && Object.keys(this.config.overlayStyle).length > 0;
+    const isDraggable = this.config.mode === 'draggable';
+    
+    if (hasOverlayStyle || isDraggable) {
+      // Set overlay background to "none" and pointer-events to "none"
+      this.overlayEl.style.background = 'none';
+      this.overlayEl.style.pointerEvents = 'none';
+    } else {
+      // Default: overlay blocks events (pointer-events defaults to 'auto')
+      // Don't set opacity by default (no opacity: 0.5)
+      this.overlayEl.style.pointerEvents = 'auto';
+      if (backdrop.color) {
+        this.overlayEl.style.backgroundColor = color;
+      }
+      if (backdrop.opacity !== undefined) {
+        this.overlayEl.style.opacity = String(backdrop.opacity);
+      }
+    }
+    
+    if (backdrop.blur) {
+      (this.overlayEl.style as any).backdropFilter = `blur(${backdrop.blur}px)`;
     }
   }
 
@@ -314,18 +341,52 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     this.modalEl.style.minWidth = px(size.minWidth) || '';
     this.modalEl.style.minHeight = px(size.minHeight) || '';
     Object.entries(style).forEach(([k, v]) => (this.modalEl!.style as any)[k] = String(v));
+    // Always ensure modal has pointer-events: all
+    this.modalEl.style.pointerEvents = 'all';
 
     const pos = this.config.position || {};
-    let left = 0; let top = 0;
-    const rect = this.modalEl.getBoundingClientRect();
-    const vw = window.innerWidth; const vh = window.innerHeight;
-    const resolve = (axis: 'x' | 'y', val?: number | 'center', sizePx = 0, viewSize = 0) => {
-      if (val === 'center') return Math.max(0, (viewSize - sizePx) / 2);
-      if (typeof val === 'number') return Math.max(0, val);
-      return axis === 'x' ? Math.max(0, (vw - sizePx) / 2) : Math.max(0, (vh - sizePx) / 2);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    
+    // Get modal dimensions - prefer configured size, fallback to rendered size
+    const getModalWidth = (): number => {
+      const width = px(size.width);
+      if (width) {
+        const num = parseFloat(width);
+        if (!isNaN(num)) return num;
+      }
+      const rect = this.modalEl!.getBoundingClientRect();
+      return rect.width || 600; // fallback
     };
-    left = resolve('x', pos.x, rect.width, vw);
-    top = resolve('y', pos.y, rect.height, vh);
+    
+    const getModalHeight = (): number => {
+      const height = px(size.height);
+      if (height) {
+        const num = parseFloat(height);
+        if (!isNaN(num)) return num;
+      }
+      const rect = this.modalEl!.getBoundingClientRect();
+      return rect.height || 400; // fallback
+    };
+    
+    const modalWidth = getModalWidth();
+    const modalHeight = getModalHeight();
+    
+    // Calculate position: center modal (modal center = viewport center)
+    // Formula: left = (viewport width / 2) - (modal width / 2)
+    const resolve = (axis: 'x' | 'y', val?: number | 'center', modalSize = 0, viewSize = 0) => {
+      if (val === 'center' || val === undefined) {
+        // Center the modal: position top-left so modal center aligns with viewport center
+        return Math.max(0, (viewSize - modalSize) / 2);
+      }
+      if (typeof val === 'number') return Math.max(0, val);
+      // Default to center
+      return Math.max(0, (viewSize - modalSize) / 2);
+    };
+    
+    // Default to 'center' if position values are not specified
+    let left = resolve('x', pos.x, modalWidth, vw);
+    let top = resolve('y', pos.y, modalHeight, vh);
 
     if (this.config.mode === 'draggable') {
       if (typeof pos.initialX === 'number') left = pos.initialX;
@@ -336,22 +397,28 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     this.modalEl.style.top = `${top}px`;
   }
 
+  private disableDragging(): void {
+    if (!this.modalEl || !this.dragHandlers) return;
+    const handle = this.headerEl || this.modalEl;
+    if (this.dragHandlers.onPointerDown) {
+      handle.removeEventListener('pointerdown', this.dragHandlers.onPointerDown);
+    }
+    if (this.dragHandlers.onPointerMove) {
+      document.removeEventListener('pointermove', this.dragHandlers.onPointerMove);
+    }
+    if (this.dragHandlers.onPointerUp) {
+      document.removeEventListener('pointerup', this.dragHandlers.onPointerUp);
+    }
+    this.dragHandlers = null;
+  }
+
   private enableDragging(): void {
     if (!this.modalEl) return;
+    
+    // Remove existing handlers first to avoid duplicates
+    this.disableDragging();
+    
     const handle = this.headerEl || this.modalEl;
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      this.dragState = {
-        startX: e.clientX,
-        startY: e.clientY,
-        origLeft: parseFloat(this.modalEl!.style.left || '0'),
-        origTop: parseFloat(this.modalEl!.style.top || '0'),
-        dragging: true
-      };
-      (this.modalEl as any).style.willChange = 'transform';
-      document.addEventListener('pointermove', onPointerMove);
-      document.addEventListener('pointerup', onPointerUp, { once: true });
-    };
     const onPointerMove = (e: PointerEvent) => {
       if (!this.dragState?.dragging || !this.modalEl) return;
       const dx = e.clientX - this.dragState.startX;
@@ -371,11 +438,35 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
       this.modalEl.style.left = `${nextLeft}px`;
       this.modalEl.style.top = `${nextTop}px`;
     };
+    
     const onPointerUp = () => {
       if (this.modalEl) (this.modalEl as any).style.willChange = '';
       if (this.dragState) this.dragState.dragging = false;
-      document.removeEventListener('pointermove', onPointerMove);
+      if (this.dragHandlers?.onPointerMove) {
+        document.removeEventListener('pointermove', this.dragHandlers.onPointerMove);
+      }
     };
+    
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      this.dragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: parseFloat(this.modalEl!.style.left || '0'),
+        origTop: parseFloat(this.modalEl!.style.top || '0'),
+        dragging: true
+      };
+      (this.modalEl as any).style.willChange = 'transform';
+      if (this.dragHandlers?.onPointerMove) {
+        document.addEventListener('pointermove', this.dragHandlers.onPointerMove);
+      }
+      if (this.dragHandlers?.onPointerUp) {
+        document.addEventListener('pointerup', this.dragHandlers.onPointerUp, { once: true });
+      }
+    };
+    
+    // Store handlers for cleanup
+    this.dragHandlers = { onPointerDown, onPointerMove, onPointerUp };
     handle.addEventListener('pointerdown', onPointerDown);
   }
 

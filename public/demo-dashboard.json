@@ -1635,51 +1635,12 @@
           "type": "visualization",
           "pluginId": "modal",
           "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 1,
-              "end": 13
-            },
-            "zIndex": 2000
-          },
-          "styles": {
-            "position": "fixed",
-            "zIndex": 2000
-          },
           "config": {
             "title": "Modal 1 - Information",
             "modalId": "1",
             "open": false,
-            "showHeader": true,
-            "showCloseButton": true,
             "mode": "draggable",
-            "size": {
-              "width": "600px",
-              "height": "400px"
-            },
-            "position": {
-              "x": "center",
-              "y": "center",
-              "snap": 8
-            },
-            "animation": {
-              "type": "fade",
-              "duration": 300,
-              "easing": "ease-in-out"
-            },
-            "backdrop": {
-              "show": true,
-              "color": "rgba(0, 0, 0, 0.5)",
-              "opacity": 0.5,
-              "closeOnClick": true
-            },
-            "closeOnEsc": true,
-            "closable": true,
-            "zIndex": 2000,
+            "size": { "width": "600px", "height": "400px" },
             "openEventName": "button-1",
             "closeEventName": "close-modal-1"
           }
@@ -1689,52 +1650,29 @@
           "type": "visualization",
           "pluginId": "modal",
           "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 1,
-              "end": 13
-            },
-            "zIndex": 2001
-          },
-          "styles": {
-            "position": "fixed",
-            "zIndex": 2001
-          },
           "config": {
             "title": "Modal 2 - Data Display",
             "modalId": "2",
             "open": false,
-            "showHeader": true,
-            "showCloseButton": true,
             "mode": "fixed",
-            "size": {
-              "width": "700px",
-              "height": "500px"
-            },
-            "position": {
-              "x": "center",
-              "y": "center"
-            },
-            "animation": {
-              "type": "slide",
-              "duration": 300,
-              "easing": "ease-in-out"
-            },
-            "backdrop": {
-              "show": true,
-              "color": "rgba(0, 0, 0, 0.5)",
-              "opacity": 0.5,
-              "closeOnClick": true
-            },
-            "closeOnEsc": true,
-            "closable": true,
-            "zIndex": 2001,
+            "size": { "width": "700px", "height": "500px" },
             "openEventName": "button-2",
             "closeEventName": "close-modal-2"
+          }
+        },
+        {
+          "id": "demo-modal-3",
+          "type": "visualization",
+          "pluginId": "modal",
+          "version": "1.0.0",
+          "config": {
+            "title": "Modal 3 - Draggable",
+            "modalId": "3",
+            "open": false,
+            "mode": "draggable",
+            "size": { "width": "650px", "height": "450px" },
+            "openEventName": "button-3",
+            "closeEventName": "close-modal-3"
           }
         }
       ]
@@ -2700,6 +2638,13 @@
                 "icon": "",
                 "action": "event",
                 "eventName": "button-2"
+              },
+              {
+                "id": "button-3",
+                "label": "Button 3",
+                "icon": "",
+                "action": "event",
+                "eventName": "button-3"
               }
             ],
             "layout": {
