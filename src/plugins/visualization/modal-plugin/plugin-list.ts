@@ -37,8 +37,36 @@ export const pluginList: PluginListConfig = {
       overlayStyle: { type: 'object' },
       aria: { type: 'object' },
       footer: { type: 'object' },
+      layout: { 
+        type: 'object',
+        description: 'Layout configuration for children (flex/grid/absolute)',
+        properties: {
+          type: { type: 'string', enum: ['flex', 'grid', 'absolute'] },
+          direction: { type: 'string', enum: ['row', 'column'] },
+          gap: { type: 'number' },
+          justifyContent: { type: 'string' },
+          alignItems: { type: 'string' },
+          gridColumns: { type: 'number' },
+          gridRows: { type: 'number' }
+        }
+      },
       openEventName: { type: 'string' },
-      closeEventName: { type: 'string' }
+      closeEventName: { type: 'string' },
+      children: { 
+        type: 'array',
+        description: 'Child plugin configurations',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            pluginId: { type: 'string' },
+            config: { type: 'object' },
+            gridColumn: { type: 'object' },
+            gridRow: { type: 'object' },
+            position: { type: 'object' }
+          }
+        }
+      }
     },
     required: ['modalId']
   }

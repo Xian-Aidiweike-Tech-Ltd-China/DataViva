@@ -57,6 +57,16 @@ export interface ChildPluginConfig {
   // Simplified grid positioning similar to page layout
   gridColumn?: { start: number; end: number };
   gridRow?: { start: number; end: number };
+  // Absolute positioning for absolute layout
+  absolute?: {
+    top?: string | number;
+    left?: string | number;
+    right?: string | number;
+    bottom?: string | number;
+    width?: string | number;
+    height?: string | number;
+    zIndex?: number;
+  };
 }
 
 export interface PanelConfig {
@@ -598,6 +608,12 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         height: 100%;
         width: 100%;
       `;
+    } else if (layout.type === 'absolute') {
+      container.style.cssText = existingStyles + `
+        position: relative;
+        height: 100%;
+        width: 100%;
+      `;
     } else if (layout.type === 'flex') {
       const flexDirection = layout.direction || 'column';
       container.style.cssText = existingStyles + `
@@ -620,22 +636,48 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         const childContainer = document.createElement('div');
         childContainer.className = 'child-plugin-container';
         
-        // Apply grid positioning if specified
-        let gridStyles = '';
-        if (layout.type === 'grid' && childConfig.gridColumn && childConfig.gridRow) {
-          gridStyles = `
-            grid-column: ${childConfig.gridColumn.start} / ${childConfig.gridColumn.end};
-            grid-row: ${childConfig.gridRow.start} / ${childConfig.gridRow.end};
-          `;
-        }
-        
-        // Determine sizing properties based on layout type
+        // Apply positioning styles based on layout type
+        let positioningStyles = '';
         let sizingStyles = '';
-        if (layout.type === 'flex') {
+        let minHeightValue = '0';
+        let minWidthValue = '0';
+        
+        if (layout.type === 'absolute') {
+          // Absolute positioning layout
+          const absPos = childConfig.absolute || {};
+          positioningStyles = `
+            position: absolute;
+            ${absPos.top !== undefined ? `top: ${typeof absPos.top === 'number' ? absPos.top + 'px' : absPos.top};` : ''}
+            ${absPos.left !== undefined ? `left: ${typeof absPos.left === 'number' ? absPos.left + 'px' : absPos.left};` : ''}
+            ${absPos.right !== undefined ? `right: ${typeof absPos.right === 'number' ? absPos.right + 'px' : absPos.right};` : ''}
+            ${absPos.bottom !== undefined ? `bottom: ${typeof absPos.bottom === 'number' ? absPos.bottom + 'px' : absPos.bottom};` : ''}
+            ${absPos.width !== undefined ? `width: ${typeof absPos.width === 'number' ? absPos.width + 'px' : absPos.width};` : ''}
+            ${absPos.height !== undefined ? `height: ${typeof absPos.height === 'number' ? absPos.height + 'px' : absPos.height};` : ''}
+            ${absPos.zIndex !== undefined ? `z-index: ${absPos.zIndex};` : ''}
+          `;
+          sizingStyles = ''; // Absolute positioning handles sizing
+        } else if (layout.type === 'grid') {
+          // Grid positioning
+          let gridStyles = '';
+          if (childConfig.gridColumn && childConfig.gridRow) {
+            gridStyles = `
+              grid-column: ${childConfig.gridColumn.start} / ${childConfig.gridColumn.end};
+              grid-row: ${childConfig.gridRow.start} / ${childConfig.gridRow.end};
+            `;
+          }
+          positioningStyles = gridStyles;
+          sizingStyles = `
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            max-width: 100%;
+          `;
+          minHeightValue = '100px';
+          minWidthValue = '100px';
+        } else {
+          // Flex layout (default)
           const flexDirection = layout.direction || 'column';
-          // For flex layouts, use flex-grow to make children adaptive
           if (flexDirection === 'column') {
-            // Column layout: children grow vertically, full width
             sizingStyles = `
               flex: 1 1 0%;
               width: 100%;
@@ -643,7 +685,6 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
               max-height: 100%;
             `;
           } else {
-            // Row layout: children grow horizontally, full height
             sizingStyles = `
               flex: 1 1 0%;
               height: 100%;
@@ -651,46 +692,22 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
               max-width: 100%;
             `;
           }
-        } else if (layout.type === 'grid') {
-          // For grid layouts, use height: 100% to fill grid cell
-          sizingStyles = `
-            width: 100%;
-            height: 100%;
-            max-height: 100%;
-            max-width: 100%;
-          `;
-        }
-        
-        // For adaptive height, min-height must be 0 (or very small) for flex children
-        // Only set a minimum if it's not a flex layout, or use a smaller value
-        let minHeightValue = '0'; // Default to 0 for adaptive flex behavior
-        let minWidthValue = '0';
-        
-        if (layout.type === 'grid') {
-          // Grid children can have a small minimum to ensure they're visible
-          minHeightValue = '100px';
-          minWidthValue = '100px';
-        } else {
-          // Flex children need min-height: 0 for proper adaptive behavior
-          // The flex: 1 1 0% will handle the sizing, and min-height: 0 allows shrinking
           minHeightValue = '0';
           minWidthValue = '0';
         }
         
         // IMPORTANT: Set min-height/min-width AFTER sizingStyles to ensure they override
-        // The sizingStyles for flex already includes min-height: 0, but we set it again
-        // here to make absolutely sure it's applied
         childContainer.style.cssText = `
           border-radius: 4px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
-          position: relative;
+          position: ${layout.type === 'absolute' ? 'absolute' : 'relative'};
+          ${positioningStyles}
           ${sizingStyles}
           min-width: ${minWidthValue} !important;
           min-height: ${minHeightValue} !important;
-          ${gridStyles}
         `;
 
         // Generate unique instance ID for tracking this specific child plugin instance

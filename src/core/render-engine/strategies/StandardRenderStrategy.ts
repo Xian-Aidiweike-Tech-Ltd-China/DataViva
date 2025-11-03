@@ -31,19 +31,32 @@ export class StandardRenderStrategy implements IRenderStrategy {
    * Extract base plugin type from composite plugin ID
    * 
    * Handles composite IDs like "echarts-panel-child-123" by extracting the base type "echarts"
+   * Also handles plugin types with dashes like "button-group-modal-instance-modal-tabs" -> "button-group"
    * This allows multiple instances of the same plugin type with unique IDs
    */
   private extractBasePluginType(pluginId: string): string {
     // If pluginId contains a dash and looks like a composite ID (e.g., "echarts-panel-child-123"),
     // extract the base plugin type (the part before the first meaningful separator)
-    // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", "table-modal-instance-789", etc.
+    // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", "table-modal-instance-789",
+    // "button-group-modal-instance-modal-tabs", etc.
     const dashIndex = pluginId.indexOf('-');
     if (dashIndex > 0) {
-      // Check if it's likely a composite ID (has panel/modal/instance/child keywords after dash)
+      // Split into parts to check for composite ID patterns
       const parts = pluginId.split('-');
-      if (parts.length > 2 && (parts[1] === 'panel' || parts[1] === 'modal' || parts[1] === 'instance' || parts[1] === 'child')) {
-        // Extract base plugin type (first part)
-        return parts[0];
+      
+      // Separator keywords that indicate a composite ID
+      const separatorKeywords = ['panel', 'modal', 'instance', 'child'];
+      
+      // Find the first occurrence of a separator keyword
+      const separatorIndex = parts.findIndex((part, index) => 
+        index > 0 && separatorKeywords.includes(part)
+      );
+      
+      if (separatorIndex > 0) {
+        // Extract base plugin type (all parts before the separator)
+        // e.g., "button-group-modal-instance-..." -> "button-group"
+        // e.g., "echarts-panel-child-..." -> "echarts"
+        return parts.slice(0, separatorIndex).join('-');
       }
     }
     // Not a composite ID, return as-is

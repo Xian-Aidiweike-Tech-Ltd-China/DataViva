@@ -37,13 +37,35 @@ interface ModalAnimation {
   easing?: string;
 }
 
+interface ModalLayout {
+  type?: 'flex' | 'grid' | 'absolute';
+  direction?: 'row' | 'column';
+  gap?: number;
+  justifyContent?: 'start' | 'end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
+  alignItems?: 'start' | 'end' | 'center' | 'stretch' | 'baseline';
+  // Grid layout options
+  gridColumns?: number;
+  gridRows?: number;
+}
+
 interface ChildPluginConfig {
   id?: string;
   pluginId: string;
   config?: any;
   dataSource?: any;
+  // Grid positioning
   gridColumn?: { start: number; end: number };
   gridRow?: { start: number; end: number };
+  // Absolute positioning
+  position?: {
+    top?: string | number;
+    left?: string | number;
+    right?: string | number;
+    bottom?: string | number;
+    width?: string | number;
+    height?: string | number;
+    zIndex?: number;
+  };
   showEvent?: string; // Event name that shows this child
   hideEvent?: string; // Event name that hides this child
   visible?: boolean; // Default visibility state
@@ -87,6 +109,8 @@ export interface ModalConfig {
     show?: boolean;
     align?: 'start' | 'center' | 'end' | 'space-between';
   };
+  // Layout for children
+  layout?: ModalLayout;
   // Events to listen for
   openEventName?: string;   // e.g., 'open-modal-1'
   closeEventName?: string;  // e.g., 'close-modal-1'
@@ -218,6 +242,10 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         this.headerEl.className = 'modal-header';
         // Header should not shrink and should be fixed height
         this.headerEl.style.flexShrink = '0';
+        // Set grab cursor for draggable modals (use !important to override any CSS)
+        if (this.config.mode === 'draggable') {
+          this.headerEl.style.setProperty('cursor', 'grab', 'important');
+        }
         const titleEl = document.createElement('div');
         titleEl.className = 'modal-title';
         titleEl.textContent = this.config.title || '';
@@ -231,6 +259,11 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
           this.headerEl.appendChild(closeBtn);
         }
         this.modalEl.appendChild(this.headerEl);
+      }
+      
+      // Also set cursor on modal element itself if draggable and no header
+      if (this.config.mode === 'draggable' && !this.headerEl) {
+        this.modalEl.style.setProperty('cursor', 'grab', 'important');
       }
 
       // Body (child plugins are rendered into container)
@@ -247,13 +280,37 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         box-sizing: border-box;
       `;
       // Use container as the children container
-      container.style.cssText = `
-        width: 100%;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      `;
+      // Apply layout configuration (default to flex column if not specified)
+      const layout = this.config.layout || { type: 'flex', direction: 'column', gap: 16 };
+      
+      if (layout.type === 'grid') {
+        container.style.cssText = `
+          width: 100%;
+          height: 100%;
+          display: grid;
+          grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
+          grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
+          gap: ${layout.gap || 16}px;
+        `;
+      } else if (layout.type === 'absolute') {
+        container.style.cssText = `
+          width: 100%;
+          height: 100%;
+          position: relative;
+        `;
+      } else {
+        // Default to flex layout
+        const flexDirection = layout.direction || 'column';
+        container.style.cssText = `
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: ${flexDirection};
+          gap: ${layout.gap || 16}px;
+          ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
+          ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
+        `;
+      }
       this.bodyEl.appendChild(container);
       this.modalEl.appendChild(this.bodyEl);
 
@@ -578,6 +635,11 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     if (this.dragHandlers.onPointerUp) {
       document.removeEventListener('pointerup', this.dragHandlers.onPointerUp);
     }
+    // Reset cursor when disabling dragging
+    if (handle) {
+      handle.style.cursor = '';
+    }
+    document.body.style.cursor = '';
     this.dragHandlers = null;
   }
 
@@ -588,8 +650,19 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     this.disableDragging();
     
     const handle = this.headerEl || this.modalEl;
+    
+    // Set grab cursor on hover for draggable modals (use !important to override any CSS)
+    handle.style.setProperty('cursor', 'grab', 'important');
+    
     const onPointerMove = (e: PointerEvent) => {
       if (!this.dragState?.dragging || !this.modalEl) return;
+      
+      // Change cursor to grabbing while dragging
+      if (handle) {
+        handle.style.cursor = 'grabbing';
+      }
+      document.body.style.cursor = 'grabbing';
+      
       const dx = e.clientX - this.dragState.startX;
       const dy = e.clientY - this.dragState.startY;
       const snap = this.config.position?.snap || 0;
@@ -611,6 +684,13 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     const onPointerUp = () => {
       if (this.modalEl) (this.modalEl as any).style.willChange = '';
       if (this.dragState) this.dragState.dragging = false;
+      
+      // Reset cursor
+      if (handle) {
+        handle.style.cursor = 'grab';
+      }
+      document.body.style.cursor = '';
+      
       if (this.dragHandlers?.onPointerMove) {
         document.removeEventListener('pointermove', this.dragHandlers.onPointerMove);
       }
@@ -618,6 +698,13 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      
+      // Change cursor to grabbing on mouse down
+      if (handle) {
+        handle.style.cursor = 'grabbing';
+      }
+      document.body.style.cursor = 'grabbing';
+      
       this.dragState = {
         startX: e.clientX,
         startY: e.clientY,
@@ -730,25 +817,126 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
     // Import RenderEngine
     const { renderEngine } = await import('@/core/render-engine');
 
-    for (const childConfig of this.config.children) {
+    // Get layout configuration
+    const layout = this.config.layout || { type: 'flex', direction: 'column', gap: 16 };
+    
+    // Group consecutive button-group plugins to render them on the same row (only for flex layouts)
+    let buttonGroupRowStart = -1;
+    let buttonGroupRowEnd = -1;
+    
+    if (layout.type === 'flex' && layout.direction === 'column') {
+      for (let i = 0; i < this.config.children.length; i++) {
+        const child = this.config.children[i];
+        if (child.pluginId === 'button-group') {
+          if (buttonGroupRowStart === -1) {
+            buttonGroupRowStart = i;
+          }
+          buttonGroupRowEnd = i;
+        } else if (buttonGroupRowStart !== -1) {
+          // End of consecutive button groups
+          break;
+        }
+      }
+    }
+    
+    // Create a row container for consecutive button groups at the start (flex column layout only)
+    let buttonGroupRowContainer: HTMLDivElement | null = null;
+    if (layout.type === 'flex' && layout.direction === 'column' && buttonGroupRowStart === 0 && buttonGroupRowEnd > buttonGroupRowStart) {
+      buttonGroupRowContainer = document.createElement('div');
+      buttonGroupRowContainer.className = 'modal-button-group-row';
+      buttonGroupRowContainer.style.cssText = `
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 16px;
+        flex: 0 0 auto;
+      `;
+      container.appendChild(buttonGroupRowContainer);
+    }
+
+    for (let i = 0; i < this.config.children.length; i++) {
+      const childConfig = this.config.children[i];
       try {
+        // Generate unique instance ID
+        const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const pluginType = childConfig.pluginId;
+        
+        // Determine container styles based on layout type
+        // Also determine if this child is in a button group row (for flex column layouts)
+        const isInButtonGroupRow = layout.type === 'flex' && layout.direction === 'column' && 
+                                   buttonGroupRowContainer && i >= buttonGroupRowStart && i <= buttonGroupRowEnd;
+        let containerStyles = '';
+        
+        if (layout.type === 'absolute') {
+          // Absolute positioning layout
+          const pos = childConfig.position || {};
+          containerStyles = `
+            position: absolute;
+            ${pos.top !== undefined ? `top: ${typeof pos.top === 'number' ? pos.top + 'px' : pos.top};` : ''}
+            ${pos.left !== undefined ? `left: ${typeof pos.left === 'number' ? pos.left + 'px' : pos.left};` : ''}
+            ${pos.right !== undefined ? `right: ${typeof pos.right === 'number' ? pos.right + 'px' : pos.right};` : ''}
+            ${pos.bottom !== undefined ? `bottom: ${typeof pos.bottom === 'number' ? pos.bottom + 'px' : pos.bottom};` : ''}
+            ${pos.width !== undefined ? `width: ${typeof pos.width === 'number' ? pos.width + 'px' : pos.width};` : ''}
+            ${pos.height !== undefined ? `height: ${typeof pos.height === 'number' ? pos.height + 'px' : pos.height};` : ''}
+            ${pos.zIndex !== undefined ? `z-index: ${pos.zIndex};` : ''}
+            box-sizing: border-box;
+          `;
+        } else if (layout.type === 'grid') {
+          // Grid layout
+          let gridStyles = '';
+          if (childConfig.gridColumn && childConfig.gridRow) {
+            gridStyles = `
+              grid-column: ${childConfig.gridColumn.start} / ${childConfig.gridColumn.end};
+              grid-row: ${childConfig.gridRow.start} / ${childConfig.gridRow.end};
+            `;
+          }
+          containerStyles = `
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            max-width: 100%;
+            ${gridStyles}
+          `;
+        } else {
+          // Flex layout (default)
+          const isControlPlugin = pluginType === 'button-group' || pluginType === 'navigation' || pluginType === 'filter';
+          const flexStyle = isControlPlugin 
+            ? 'flex: 0 0 auto; min-height: auto;' 
+            : 'flex: 1 1 0%; min-height: 200px;';
+          
+          // For button groups in a row, use flex: 1 to share space
+          const rowFlexStyle = isInButtonGroupRow ? 'flex: 1 1 0%;' : '';
+          
+          if (layout.direction === 'row') {
+            containerStyles = `
+              ${rowFlexStyle || (isControlPlugin ? 'flex: 0 0 auto;' : 'flex: 1 1 0%;')}
+              ${isControlPlugin ? 'min-width: auto;' : ''}
+              height: 100%;
+              min-height: 0;
+              max-height: 100%;
+            `;
+          } else {
+            // Column direction
+            containerStyles = `
+              ${isInButtonGroupRow ? rowFlexStyle : 'width: 100%;'}
+              ${!isInButtonGroupRow ? flexStyle : 'min-height: auto;'}
+              max-height: 100%;
+            `;
+          }
+        }
+        
         // Create container for child plugin
         const childContainer = document.createElement('div');
         childContainer.className = 'modal-child-plugin-container';
         childContainer.style.cssText = `
-          width: 100%;
-          flex: 1 1 0%;
-          min-height: 200px;
-          max-height: 100%;
+          ${containerStyles}
           overflow: visible;
           border-radius: 4px;
           box-sizing: border-box;
-          position: relative;
+          position: ${layout.type === 'absolute' ? 'absolute' : 'relative'};
         `;
-
-        // Generate unique instance ID
-        const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        const pluginType = childConfig.pluginId;
         
         if (!pluginType) {
           throw new Error(`Child plugin config missing pluginId for child: ${childConfig.id || 'unknown'}`);
@@ -873,7 +1061,12 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
           this.setupChildVisibilityListeners(childInstance);
         }
 
-        container.appendChild(childContainer);
+        // Append to row container if in button group row, otherwise to main container
+        if (isInButtonGroupRow && buttonGroupRowContainer) {
+          buttonGroupRowContainer.appendChild(childContainer);
+        } else {
+          container.appendChild(childContainer);
+        }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(`[${this.metadata.id}] Failed to render child plugin ${childConfig.id}:`, error);
