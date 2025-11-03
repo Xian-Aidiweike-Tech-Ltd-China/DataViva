@@ -243,6 +243,16 @@ export interface ResponsiveConfig {
   mobileFirst: boolean;
 }
 
+export interface PluginEventHandlers {
+  onClick?: string;
+  onHover?: string;
+  onDataUpdate?: string;
+  onError?: string;
+  onRender?: string;
+  onResize?: string;
+  [key: string]: string | undefined; // Allow custom event handlers
+}
+
 export interface PluginInstanceConfig {
   id: string;
   type: PluginType;
@@ -256,6 +266,8 @@ export interface PluginInstanceConfig {
   crossPage?: CrossPageConfig;
   interactions?: PluginInteractions;
   visibility?: VisibilityConfig;
+  events?: PluginEventHandlers;
+  onEvent?: Record<string, string>; // Map of event names to handler event names
 }
 
 export type PluginType = 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'static' | 'visualization';

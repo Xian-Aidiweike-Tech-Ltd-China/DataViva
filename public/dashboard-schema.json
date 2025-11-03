@@ -625,6 +625,48 @@
         "styles": {
           "type": "object",
           "description": "Plugin-specific styles"
+        },
+        "events": {
+          "type": "object",
+          "description": "Event handlers for plugin interactions",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Event name to listen for"
+          },
+          "properties": {
+            "onClick": {
+              "type": "string",
+              "description": "Event name emitted when plugin is clicked"
+            },
+            "onHover": {
+              "type": "string",
+              "description": "Event name emitted when plugin is hovered"
+            },
+            "onDataUpdate": {
+              "type": "string",
+              "description": "Event name emitted when plugin data is updated"
+            },
+            "onError": {
+              "type": "string",
+              "description": "Event name emitted when plugin encounters an error"
+            },
+            "onRender": {
+              "type": "string",
+              "description": "Event name emitted when plugin is rendered"
+            },
+            "onResize": {
+              "type": "string",
+              "description": "Event name emitted when plugin is resized"
+            }
+          }
+        },
+        "onEvent": {
+          "type": "object",
+          "description": "Map of event names to handler event names for custom event handling",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Target event name to broadcast when source event occurs"
+          }
         }
       },
       "additionalProperties": false
