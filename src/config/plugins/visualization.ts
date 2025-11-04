@@ -309,54 +309,79 @@ export const visualizationPlugins: PluginConfig[] = [
     }
   },
   {
-    id: 'navigation',
-    name: 'Navigation Plugin',
+    id: 'view-switcher',
+    name: 'View Switcher Plugin',
     category: 'visualization',
-    importPath: '@/plugins/visualization/navigation-plugin/src/index',
+    importPath: '@/plugins/visualization/view-switcher-plugin/src/index',
     type: 'control',
-    description: 'Highly customizable navigation plugin for dashboard page switching',
-    capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
+    description: 'Container plugin for switching between multiple views with configurable button group and layout',
+    capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'interactive'],
     configSchema: {
       type: 'object',
       properties: {
-        type: {
-          type: 'string',
-          enum: ['buttons', 'tabs', 'sidebar', 'breadcrumb'],
-          description: 'Navigation type',
-          default: 'buttons'
-        },
-        pages: {
+        views: {
           type: 'array',
-          description: 'Array of page configurations',
+          description: 'Array of view configurations',
           minItems: 1,
           items: {
             type: 'object',
             properties: {
               id: { type: 'string' },
-              title: { type: 'string' },
+              label: { type: 'string' },
               icon: { type: 'string' },
-              disabled: { type: 'boolean' }
+              disabled: { type: 'boolean' },
+              visible: { type: 'boolean' },
+              plugins: {
+                type: 'array',
+                description: 'Child plugins for this view'
+              }
             },
-            required: ['id', 'title']
+            required: ['id', 'label']
           }
         },
-        direction: { type: 'string', enum: ['row', 'column'], default: 'row' },
-        alignment: {
+        defaultView: { type: 'string' },
+        buttonGroup: {
           type: 'object',
           properties: {
-            horizontal: { type: 'string' },
-            vertical: { type: 'string' }
+            position: { type: 'string', enum: ['top', 'bottom', 'left', 'right', 'absolute'] },
+            orientation: { type: 'string', enum: ['horizontal', 'vertical'] },
+            alignment: { type: 'object' },
+            gap: { type: ['string', 'number'] },
+            wrap: { type: 'boolean' },
+            style: { type: 'object' },
+            buttonStyle: { type: 'object' },
+            absolute: { type: 'object' }
           }
         },
-        gap: { type: 'string', default: '8px' },
-        wrap: { type: 'boolean', default: false },
-        buttonStyle: { type: 'object' },
-        tabStyle: { type: 'object' },
-        sidebarStyle: { type: 'object' },
-        breadcrumbStyle: { type: 'object' },
-        containerStyle: { type: 'string' }
+        layout: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['grid', 'flex', 'absolute'] },
+            gridColumns: { type: 'number' },
+            gridRows: { type: 'number' },
+            direction: { type: 'string', enum: ['row', 'column'] },
+            justifyContent: { type: 'string' },
+            alignItems: { type: 'string' },
+            gap: { type: ['number', 'string'] }
+          }
+        },
+        containerStyle: { type: 'object' },
+        animation: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['none', 'fade', 'slide', 'zoom'] },
+            duration: { type: 'number' },
+            easing: { type: 'string' }
+          }
+        },
+        events: {
+          type: 'object',
+          properties: {
+            onViewChange: { type: 'string' }
+          }
+        }
       },
-      required: ['type', 'pages']
+      required: ['views']
     }
   }
 ];

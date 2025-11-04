@@ -182,7 +182,9 @@ export const PANEL_PLUGIN_SCHEMA = {
             }
           },
           visible: { type: 'boolean', description: 'Child plugin visibility', default: true },
-          locked: { type: 'boolean', description: 'Child plugin locked state', default: false }
+          locked: { type: 'boolean', description: 'Child plugin locked state', default: false },
+          showEvent: { type: 'string', description: 'Event name that shows this child plugin' },
+          hideEvent: { type: 'string', description: 'Event name that hides this child plugin' }
         },
         required: ['id', 'type']
       }

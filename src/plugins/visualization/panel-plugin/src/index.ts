@@ -67,6 +67,10 @@ export interface ChildPluginConfig {
     height?: string | number;
     zIndex?: number;
   };
+  // Event-based visibility control
+  showEvent?: string; // Event name that shows this child
+  hideEvent?: string; // Event name that hides this child
+  visible?: boolean; // Default visibility state
 }
 
 export interface PanelConfig {
@@ -86,6 +90,7 @@ interface ChildPluginInstance {
   config: ChildPluginConfig;
   container: HTMLElement;
   dataSourceCallback?: () => void; // Callback cleanup function
+  visible: boolean; // Current visibility state
 }
 
 // Vue component for panel rendering
@@ -830,17 +835,28 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
           throw new Error(renderResult.error || 'Failed to render child plugin');
         }
 
+        // Set initial visibility
+        const defaultVisible = childConfig.visible !== undefined ? childConfig.visible : true;
+        childContainer.style.display = defaultVisible ? 'block' : 'none';
+
         // Store child plugin instance reference
         // Note: We store compositePluginId for RenderEngine operations (e.g., update, destroy)
-        this.childPlugins.push({
+        const childInstance: ChildPluginInstance = {
           pluginId: compositePluginId, // Composite ID for RenderEngine operations (e.g., "echarts-panel-child-123")
           instanceId: uniqueInstanceId, // Unique ID for this specific child instance (for tracking/identifying)
           basePluginType: pluginType, // Base plugin type (e.g., 'echarts') for reference
           instance: renderResult.instance,
           config: childConfig,
           container: childContainer,
-          dataSourceCallback: dataSourceCallbackCleanup
-        });
+          dataSourceCallback: dataSourceCallbackCleanup,
+          visible: defaultVisible
+        };
+        this.childPlugins.push(childInstance);
+
+        // Setup visibility event listeners if configured
+        if (childConfig.showEvent || childConfig.hideEvent) {
+          this.setupChildVisibilityListeners(childInstance);
+        }
 
         container.appendChild(childContainer);
       } catch (error) {
@@ -863,6 +879,135 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
         `;
         errorDiv.textContent = `Error loading plugin: ${childConfig.pluginId}`;
         container.appendChild(errorDiv);
+      }
+    }
+    
+    // After all children are rendered, setup button-group content switching
+    this.setupButtonGroupContentSwitching();
+  }
+
+  /**
+   * Setup visibility event listeners for a child plugin
+   */
+  private setupChildVisibilityListeners(childInstance: ChildPluginInstance): void {
+    const { showEvent, hideEvent } = childInstance.config;
+
+    // Handle show events
+    if (showEvent) {
+      this.subscribeToBroadcasts(showEvent, () => {
+        this.showChild(childInstance);
+      }, { scope: 'dashboard' });
+    }
+
+    // Handle hide events
+    if (hideEvent) {
+      this.subscribeToBroadcasts(hideEvent, () => {
+        this.hideChild(childInstance);
+      }, { scope: 'dashboard' });
+    }
+  }
+
+  /**
+   * Show a child plugin
+   */
+  private showChild(childInstance: ChildPluginInstance): void {
+    if (!childInstance.container) return;
+    childInstance.container.style.display = 'block';
+    childInstance.visible = true;
+    
+    // Resize the plugin if it has a resize method
+    if (childInstance.instance && typeof childInstance.instance.resize === 'function') {
+      try {
+        childInstance.instance.resize();
+      } catch (error) {
+        console.warn(`[${this.metadata.id}] Error resizing child plugin ${childInstance.instanceId}:`, error);
+      }
+    }
+  }
+
+  /**
+   * Hide a child plugin
+   */
+  private hideChild(childInstance: ChildPluginInstance): void {
+    if (!childInstance.container) return;
+    childInstance.container.style.display = 'none';
+    childInstance.visible = false;
+  }
+
+  /**
+   * Setup automatic content switching for button-group children
+   * When a button-group child emits an event, automatically show/hide content children
+   * that listen to that event via their showEvent/hideEvent properties
+   */
+  private setupButtonGroupContentSwitching(): void {
+    const currentConfig = this.getConfig();
+    if (!currentConfig.children || currentConfig.children.length === 0) {
+      return;
+    }
+
+    // Find all button-group children and extract their button event names
+    const buttonGroupChildren = currentConfig.children.filter(child => child.pluginId === 'button-group');
+    
+    if (buttonGroupChildren.length === 0) {
+      return;
+    }
+
+    // Collect all unique event names from button-group buttons
+    const buttonEventNames = new Set<string>();
+    
+    for (const buttonGroupChild of buttonGroupChildren) {
+      const buttons = buttonGroupChild.config?.buttons || [];
+      for (const button of buttons) {
+        if (button.action === 'event' && button.eventName) {
+          buttonEventNames.add(button.eventName);
+        }
+      }
+    }
+
+    // For each button event, subscribe to it and switch content accordingly
+    for (const eventName of buttonEventNames) {
+      this.subscribeToBroadcasts(eventName, (payload) => {
+        console.warn(`[${this.metadata.id}] Button event received: ${eventName}`, payload);
+        this.handleButtonContentSwitch(eventName);
+      }, { scope: 'dashboard' });
+    }
+  }
+
+  /**
+   * Handle content switching when a button event is triggered
+   * Shows children that have this event as their showEvent
+   * Hides children that have this event as their hideEvent
+   * Also hides all other content views (except button-groups) to ensure only one view is visible at a time
+   */
+  private handleButtonContentSwitch(eventName: string): void {
+    // First, hide all content children (except button-groups) that should be hidden
+    for (const childInstance of this.childPlugins) {
+      // Skip button-group children themselves
+      if (childInstance.basePluginType === 'button-group') {
+        continue;
+      }
+
+      // Hide child if event matches hideEvent
+      if (childInstance.config.hideEvent === eventName) {
+        this.hideChild(childInstance);
+      }
+    }
+
+    // Then show the child that matches the showEvent
+    // And hide all other content children to ensure only one view is visible
+    for (const childInstance of this.childPlugins) {
+      // Skip button-group children themselves
+      if (childInstance.basePluginType === 'button-group') {
+        continue;
+      }
+
+      // Show child if event matches showEvent
+      if (childInstance.config.showEvent === eventName) {
+        this.showChild(childInstance);
+      } else if (childInstance.visible) {
+        // Hide other visible content children that don't match the showEvent
+        // This ensures only the selected view is visible
+        this.hideChild(childInstance);
       }
     }
   }

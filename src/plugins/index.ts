@@ -12,9 +12,8 @@ import echartsPluginList from './visualization/echarts-plugin/plugin-list';
 import tablePluginList from './visualization/table-plugin/plugin-list';
 import panelPluginList from './visualization/panel-plugin/plugin-list';
 import gisPluginList from './visualization/gis-plugin/plugin-list';
-import inputPluginList from './visualization/input-plugin/plugin-list';
-import navigationPluginList from './visualization/navigation-plugin/plugin-list';
 import modalPluginList from './visualization/modal-plugin/plugin-list';
+import viewSwitcherPluginList from './visualization/view-switcher-plugin/plugin-list';
 
 // Data source plugins
 import httpApiPluginList from './data-source/http-api-plugin/plugin-list';
@@ -30,9 +29,8 @@ export const pluginLists = [
   tablePluginList.pluginList,
   panelPluginList.pluginList,
   gisPluginList.pluginList,
-  inputPluginList.pluginList,
-  navigationPluginList.pluginList,
   modalPluginList.pluginList,
+  viewSwitcherPluginList.pluginList,
   httpApiPluginList.pluginList,
   staticDataPluginList.pluginList,
 ];
@@ -47,9 +45,8 @@ export const pluginClasses = {
   'table': tablePluginList.pluginClass,
   'panel': panelPluginList.pluginClass,
   'gis-plugin': gisPluginList.pluginClass,
-  'input': inputPluginList.pluginClass,
-  'navigation': navigationPluginList.pluginClass,
   'modal': modalPluginList.pluginClass,
+  'view-switcher': viewSwitcherPluginList.pluginClass,
   'http-api-plugin': httpApiPluginList.pluginClass,
   'static-data-plugin': staticDataPluginList.pluginClass,
 };

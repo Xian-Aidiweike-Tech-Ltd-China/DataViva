@@ -83,6 +83,49 @@ export interface CardConfig {
       config?: any;
     };
   }>;
+  
+  // Custom tooltip configuration
+  tooltip?: {
+    enabled?: boolean;
+    // Which elements to show tooltip on
+    target?: 'value' | 'title' | 'subtitle' | 'description' | 'icon' | 'all';
+    // Tooltip content
+    content?: string; // Static content
+    contentField?: string; // Field name from data to use as content
+    // Tooltip positioning
+    position?: 'top' | 'bottom' | 'left' | 'right' | 'auto';
+    // Tooltip trigger
+    trigger?: 'hover' | 'click' | 'focus' | 'always';
+    // Display options
+    showDelay?: number; // milliseconds
+    hideDelay?: number; // milliseconds
+    // Styling
+    style?: {
+      backgroundColor?: string;
+      color?: string;
+      fontSize?: string;
+      fontWeight?: string | number;
+      padding?: string;
+      borderRadius?: string;
+      border?: string;
+      boxShadow?: string;
+      maxWidth?: string;
+      maxHeight?: string;
+      zIndex?: number;
+    };
+    // Animation
+    animation?: {
+      enabled?: boolean;
+      type?: 'fade' | 'slide' | 'scale' | 'none';
+      duration?: number; // milliseconds
+    };
+    // Arrow
+    arrow?: {
+      enabled?: boolean;
+      size?: number; // pixels
+      color?: string;
+    };
+  };
 }
 
 export default CardConfig;

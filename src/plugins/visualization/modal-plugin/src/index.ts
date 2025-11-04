@@ -56,7 +56,17 @@ interface ChildPluginConfig {
   // Grid positioning
   gridColumn?: { start: number; end: number };
   gridRow?: { start: number; end: number };
-  // Absolute positioning
+  // Absolute positioning (preferred, matches panel plugin)
+  absolute?: {
+    top?: string | number;
+    left?: string | number;
+    right?: string | number;
+    bottom?: string | number;
+    width?: string | number;
+    height?: string | number;
+    zIndex?: number;
+  };
+  // Legacy position property (for backward compatibility)
   position?: {
     top?: string | number;
     left?: string | number;
@@ -65,6 +75,12 @@ interface ChildPluginConfig {
     width?: string | number;
     height?: string | number;
     zIndex?: number;
+  };
+  // Flex positioning (for flex layout)
+  flex?: {
+    order?: number;
+    flex?: string;
+    alignSelf?: string;
   };
   showEvent?: string; // Event name that shows this child
   hideEvent?: string; // Event name that hides this child
@@ -784,6 +800,7 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
    */
   private showChild(childInstance: ChildPluginInstance): void {
     if (!childInstance.container) return;
+    // Use block display - plugins handle their own internal styling
     childInstance.container.style.display = 'block';
     childInstance.visible = true;
     
@@ -807,6 +824,83 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
   }
 
   /**
+   * Setup automatic content switching for button-group children
+   * When a button-group child emits an event, automatically show/hide content children
+   * that listen to that event via their showEvent/hideEvent properties
+   */
+  private setupButtonGroupContentSwitching(): void {
+    if (!this.config.children || this.config.children.length === 0) {
+      return;
+    }
+
+    // Find all button-group children and extract their button event names
+    const buttonGroupChildren = this.config.children.filter(child => child.pluginId === 'button-group');
+    
+    if (buttonGroupChildren.length === 0) {
+      return;
+    }
+
+    // Collect all unique event names from button-group buttons
+    const buttonEventNames = new Set<string>();
+    
+    for (const buttonGroupChild of buttonGroupChildren) {
+      const buttons = buttonGroupChild.config?.buttons || [];
+      for (const button of buttons) {
+        if (button.action === 'event' && button.eventName) {
+          buttonEventNames.add(button.eventName);
+        }
+      }
+    }
+
+    // For each button event, subscribe to it and switch content accordingly
+    for (const eventName of buttonEventNames) {
+      this.subscribeToBroadcasts(eventName, (payload) => {
+        console.warn(`[${this.metadata.id}] Button event received: ${eventName}`, payload);
+        this.handleButtonContentSwitch(eventName);
+      }, { scope: 'dashboard' });
+    }
+  }
+
+  /**
+   * Handle content switching when a button event is triggered
+   * Shows children that have this event as their showEvent
+   * Hides children that have this event as their hideEvent
+   * Also hides all other content views (except button-groups) to ensure only one view is visible at a time
+   */
+  private handleButtonContentSwitch(eventName: string): void {
+    // First, hide all content children (except button-groups) that should be hidden
+    for (const childInstance of this.childPlugins) {
+      // Skip button-group children themselves
+      if (childInstance.basePluginType === 'button-group') {
+        continue;
+      }
+
+      // Hide child if event matches hideEvent
+      if (childInstance.config.hideEvent === eventName) {
+        this.hideChild(childInstance);
+      }
+    }
+
+    // Then show the child that matches the showEvent
+    // And hide all other content children to ensure only one view is visible
+    for (const childInstance of this.childPlugins) {
+      // Skip button-group children themselves
+      if (childInstance.basePluginType === 'button-group') {
+        continue;
+      }
+
+      // Show child if event matches showEvent
+      if (childInstance.config.showEvent === eventName) {
+        this.showChild(childInstance);
+      } else if (childInstance.visible) {
+        // Hide other visible content children that don't match the showEvent
+        // This ensures only the selected view is visible
+        this.hideChild(childInstance);
+      }
+    }
+  }
+
+  /**
    * Render child plugins inside the modal body
    */
   private async renderChildPlugins(container: HTMLElement): Promise<void> {
@@ -819,6 +913,39 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
 
     // Get layout configuration
     const layout = this.config.layout || { type: 'flex', direction: 'column', gap: 16 };
+    
+    // Set up container layout (same as panel plugin)
+    const existingStyles = container.style.cssText;
+    if (layout.type === 'grid') {
+      container.style.cssText = existingStyles + `
+        display: grid;
+        grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
+        grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
+        gap: ${layout.gap || 16}px;
+        height: 100%;
+        width: 100%;
+        box-sizing: border-box;
+      `;
+    } else if (layout.type === 'absolute') {
+      container.style.cssText = existingStyles + `
+        position: relative;
+        height: 100%;
+        width: 100%;
+        box-sizing: border-box;
+      `;
+    } else if (layout.type === 'flex') {
+      const flexDirection = layout.direction || 'column';
+      container.style.cssText = existingStyles + `
+        display: flex;
+        flex-direction: ${flexDirection};
+        gap: ${layout.gap || 16}px;
+        height: 100%;
+        width: 100%;
+        box-sizing: border-box;
+        ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
+        ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
+      `;
+    }
     
     // Group consecutive button-group plugins to render them on the same row (only for flex layouts)
     let buttonGroupRowStart = -1;
@@ -863,28 +990,33 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         const pluginType = childConfig.pluginId;
         
-        // Determine container styles based on layout type
+        // Determine container styles based on layout type (same as panel plugin)
         // Also determine if this child is in a button group row (for flex column layouts)
         const isInButtonGroupRow = layout.type === 'flex' && layout.direction === 'column' && 
                                    buttonGroupRowContainer && i >= buttonGroupRowStart && i <= buttonGroupRowEnd;
-        let containerStyles = '';
+        
+        // Apply positioning styles based on layout type
+        let positioningStyles = '';
+        let sizingStyles = '';
+        let minHeightValue = '0';
+        let minWidthValue = '0';
         
         if (layout.type === 'absolute') {
-          // Absolute positioning layout
-          const pos = childConfig.position || {};
-          containerStyles = `
+          // Absolute positioning layout - prefer 'absolute' property, fallback to 'position' for backward compatibility
+          const absPos = childConfig.absolute || childConfig.position || {};
+          positioningStyles = `
             position: absolute;
-            ${pos.top !== undefined ? `top: ${typeof pos.top === 'number' ? pos.top + 'px' : pos.top};` : ''}
-            ${pos.left !== undefined ? `left: ${typeof pos.left === 'number' ? pos.left + 'px' : pos.left};` : ''}
-            ${pos.right !== undefined ? `right: ${typeof pos.right === 'number' ? pos.right + 'px' : pos.right};` : ''}
-            ${pos.bottom !== undefined ? `bottom: ${typeof pos.bottom === 'number' ? pos.bottom + 'px' : pos.bottom};` : ''}
-            ${pos.width !== undefined ? `width: ${typeof pos.width === 'number' ? pos.width + 'px' : pos.width};` : ''}
-            ${pos.height !== undefined ? `height: ${typeof pos.height === 'number' ? pos.height + 'px' : pos.height};` : ''}
-            ${pos.zIndex !== undefined ? `z-index: ${pos.zIndex};` : ''}
-            box-sizing: border-box;
+            ${absPos.top !== undefined ? `top: ${typeof absPos.top === 'number' ? absPos.top + 'px' : absPos.top};` : ''}
+            ${absPos.left !== undefined ? `left: ${typeof absPos.left === 'number' ? absPos.left + 'px' : absPos.left};` : ''}
+            ${absPos.right !== undefined ? `right: ${typeof absPos.right === 'number' ? absPos.right + 'px' : absPos.right};` : ''}
+            ${absPos.bottom !== undefined ? `bottom: ${typeof absPos.bottom === 'number' ? absPos.bottom + 'px' : absPos.bottom};` : ''}
+            ${absPos.width !== undefined ? `width: ${typeof absPos.width === 'number' ? absPos.width + 'px' : absPos.width};` : ''}
+            ${absPos.height !== undefined ? `height: ${typeof absPos.height === 'number' ? absPos.height + 'px' : absPos.height};` : ''}
+            ${absPos.zIndex !== undefined ? `z-index: ${absPos.zIndex};` : ''}
           `;
+          sizingStyles = ''; // Absolute positioning handles sizing
         } else if (layout.type === 'grid') {
-          // Grid layout
+          // Grid positioning
           let gridStyles = '';
           if (childConfig.gridColumn && childConfig.gridRow) {
             gridStyles = `
@@ -892,50 +1024,86 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
               grid-row: ${childConfig.gridRow.start} / ${childConfig.gridRow.end};
             `;
           }
-          containerStyles = `
+          positioningStyles = gridStyles;
+          sizingStyles = `
             width: 100%;
             height: 100%;
             max-height: 100%;
             max-width: 100%;
-            ${gridStyles}
           `;
+          minHeightValue = '100px';
+          minWidthValue = '100px';
         } else {
           // Flex layout (default)
-          const isControlPlugin = pluginType === 'button-group' || pluginType === 'navigation' || pluginType === 'filter';
-          const flexStyle = isControlPlugin 
-            ? 'flex: 0 0 auto; min-height: auto;' 
-            : 'flex: 1 1 0%; min-height: 200px;';
+          const isControlPlugin = pluginType === 'button-group' || pluginType === 'filter';
+          const flexConfig = childConfig.flex || {};
+          const flexDirection = layout.direction || 'column';
           
-          // For button groups in a row, use flex: 1 to share space
-          const rowFlexStyle = isInButtonGroupRow ? 'flex: 1 1 0%;' : '';
-          
-          if (layout.direction === 'row') {
-            containerStyles = `
-              ${rowFlexStyle || (isControlPlugin ? 'flex: 0 0 auto;' : 'flex: 1 1 0%;')}
-              ${isControlPlugin ? 'min-width: auto;' : ''}
-              height: 100%;
-              min-height: 0;
-              max-height: 100%;
-            `;
+          if (flexDirection === 'column') {
+            if (isInButtonGroupRow) {
+              sizingStyles = `
+                ${flexConfig.flex || 'flex: 1 1 0%;'}
+                width: 100%;
+                min-height: auto;
+              `;
+            } else if (isControlPlugin) {
+              sizingStyles = `
+                flex: 0 0 auto;
+                width: 100%;
+                min-height: auto;
+              `;
+            } else {
+              sizingStyles = `
+                ${flexConfig.flex || 'flex: 1 1 0%;'}
+                width: 100%;
+                min-height: 0;
+                max-height: 100%;
+              `;
+            }
           } else {
-            // Column direction
-            containerStyles = `
-              ${isInButtonGroupRow ? rowFlexStyle : 'width: 100%;'}
-              ${!isInButtonGroupRow ? flexStyle : 'min-height: auto;'}
-              max-height: 100%;
-            `;
+            // Row direction
+            if (isControlPlugin) {
+              sizingStyles = `
+                flex: 0 0 auto;
+                height: 100%;
+                min-width: auto;
+              `;
+            } else {
+              sizingStyles = `
+                ${flexConfig.flex || 'flex: 1 1 0%;'}
+                height: 100%;
+                min-width: 0;
+                max-width: 100%;
+              `;
+            }
           }
+          
+          // Apply flex-specific properties
+          if (flexConfig.order !== undefined) {
+            sizingStyles += `\norder: ${flexConfig.order};`;
+          }
+          if (flexConfig.alignSelf) {
+            sizingStyles += `\nalign-self: ${flexConfig.alignSelf};`;
+          }
+          
+          minHeightValue = '0';
+          minWidthValue = '0';
         }
         
         // Create container for child plugin
         const childContainer = document.createElement('div');
         childContainer.className = 'modal-child-plugin-container';
         childContainer.style.cssText = `
-          ${containerStyles}
-          overflow: visible;
           border-radius: 4px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
           box-sizing: border-box;
           position: ${layout.type === 'absolute' ? 'absolute' : 'relative'};
+          ${positioningStyles}
+          ${sizingStyles}
+          min-width: ${minWidthValue} !important;
+          min-height: ${minHeightValue} !important;
         `;
         
         if (!pluginType) {
@@ -1011,17 +1179,35 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
           }
         }
 
-        // Build final config
+        // For table plugins, extract data from config if no data source is provided
+        let dataToRender = childData;
+        if (!childData && childConfig.pluginId === 'table') {
+          // Table can have data in config.data, extract it for the data parameter
+          if (childConfig.config?.data && Array.isArray(childConfig.config.data)) {
+            dataToRender = childConfig.config.data;
+            console.warn(`[${this.metadata.id}] Extracted table data from config:`, dataToRender.length, 'rows');
+          } else {
+            // No data found, pass empty array
+            dataToRender = [];
+            console.warn(`[${this.metadata.id}] No data found for table plugin ${childConfig.id}`);
+          }
+        }
+
+        // Build final config - ensure data is in config for table plugin fallback
         const finalConfig = {
           ...childConfig.config,
           dataSource: dataSourceConfig,
         };
-
-        // For table plugins without data source, ensure we pass at least empty array
-        let dataToRender = childData;
-        if (!childData && childConfig.pluginId === 'table') {
-          // Table expects data as an array
-          dataToRender = [];
+        
+        // For table plugins, always ensure data is in config (even if empty array)
+        // This is the fallback the table plugin uses: this.getData() || this.config.data
+        if (childConfig.pluginId === 'table') {
+          if (dataToRender && Array.isArray(dataToRender) && dataToRender.length > 0) {
+            finalConfig.data = dataToRender;
+          } else if (!finalConfig.data) {
+            // Ensure data property exists even if empty
+            finalConfig.data = [];
+          }
         }
 
         // Render the child plugin
@@ -1041,6 +1227,8 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
 
         // Set initial visibility
         const defaultVisible = childConfig.visible !== undefined ? childConfig.visible : true;
+        // Use block display - plugins handle their own internal styling
+        // The container already has flex properties from containerStyles
         childContainer.style.display = defaultVisible ? 'block' : 'none';
 
         // Store child plugin instance reference
@@ -1098,6 +1286,9 @@ export default class ModalPlugin extends BaseVisualizationPlugin {
         container.appendChild(errorDiv);
       }
     }
+    
+    // After all children are rendered, setup button-group content switching
+    this.setupButtonGroupContentSwitching();
   }
 
   /**

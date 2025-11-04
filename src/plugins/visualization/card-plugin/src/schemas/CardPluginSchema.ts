@@ -22,7 +22,23 @@ export const CardPluginSchema = {
     hoverEffect: { type: 'boolean' },
     onClick: { type: 'string' },
     onHover: { type: 'string' },
-    dataBinding: { type: 'object' }
+    dataBinding: { type: 'object' },
+    tooltip: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        target: { type: 'string', enum: ['value', 'title', 'subtitle', 'description', 'icon', 'all'] },
+        content: { type: 'string' },
+        contentField: { type: 'string' },
+        position: { type: 'string', enum: ['top', 'bottom', 'left', 'right', 'auto'] },
+        trigger: { type: 'string', enum: ['hover', 'click', 'focus', 'always'] },
+        showDelay: { type: 'number' },
+        hideDelay: { type: 'number' },
+        style: { type: 'object' },
+        animation: { type: 'object' },
+        arrow: { type: 'object' }
+      }
+    }
   }
 };
 

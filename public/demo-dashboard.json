@@ -1703,140 +1703,141 @@
             "closeEventName": "close-modal-2",
             "children": [
               {
-                "id": "modal-action-button-group",
-                "pluginId": "button-group",
-                "visible": true,
+                "id": "modal-view-switcher",
+                "pluginId": "view-switcher",
                 "config": {
-                  "buttons": [
+                  "views": [
                     {
-                      "id": "modal-button-1",
-                      "label": "Button 1",
-                      "icon": "",
-                      "action": "event",
-                      "eventName": "modal-button-1",
-                      "buttonStyle": {
-                        "type": "default",
-                        "size": "medium"
-                      }
+                      "id": "table-view",
+                      "label": "Table View",
+                      "icon": "📊",
+                      "plugins": [
+                        {
+                          "id": "table-view-plugin",
+                          "pluginId": "table",
+                          "config": {
+                            "title": "",
+                            "columns": [
+                              {
+                                "key": "id",
+                                "title": "ID",
+                                "sortable": true,
+                                "width": "15%"
+                              },
+                              {
+                                "key": "name",
+                                "title": "Name",
+                                "sortable": true,
+                                "width": "30%"
+                              },
+                              {
+                                "key": "value",
+                                "title": "Value",
+                                "sortable": true,
+                                "width": "25%"
+                              },
+                              {
+                                "key": "status",
+                                "title": "Status",
+                                "sortable": false,
+                                "width": "30%"
+                              }
+                            ],
+                            "data": [
+                              { "id": 1, "name": "Item 1", "value": 100, "status": "Active" },
+                              { "id": 2, "name": "Item 2", "value": 200, "status": "Active" },
+                              { "id": 3, "name": "Item 3", "value": 150, "status": "Inactive" },
+                              { "id": 4, "name": "Item 4", "value": 300, "status": "Active" },
+                              { "id": 5, "name": "Item 5", "value": 250, "status": "Pending" },
+                              { "id": 6, "name": "Item 6", "value": 180, "status": "Active" },
+                              { "id": 7, "name": "Item 7", "value": 220, "status": "Inactive" },
+                              { "id": 8, "name": "Item 8", "value": 120, "status": "Active" },
+                              { "id": 9, "name": "Item 9", "value": 350, "status": "Active" },
+                              { "id": 10, "name": "Item 10", "value": 275, "status": "Pending" },
+                              { "id": 11, "name": "Item 11", "value": 190, "status": "Active" },
+                              { "id": 12, "name": "Item 12", "value": 210, "status": "Active" }
+                            ],
+                            "pagination": {
+                              "enabled": true,
+                              "pageSize": 10
+                            },
+                            "striped": true,
+                            "compact": false,
+                            "headerStyle": {
+                              "color": "#333",
+                              "backgroundColor": "#f5f5f5"
+                            },
+                            "rowStyle": {
+                              "color": "#666"
+                            },
+                            "backgroundColor": "transparent"
+                          }
+                        }
+                      ]
                     },
                     {
-                      "id": "modal-button-2",
-                      "label": "Button 2",
-                      "icon": "",
-                      "action": "event",
-                      "eventName": "modal-button-2",
-                      "buttonStyle": {
-                        "type": "default",
-                        "size": "medium"
-                      }
+                      "id": "chart-view",
+                      "label": "Chart View",
+                      "icon": "📈",
+                      "plugins": [
+                        {
+                          "id": "chart-view-plugin",
+                          "pluginId": "echarts",
+                          "config": {
+                            "title": "Sample Chart",
+                            "chartType": "line",
+                            "xAxis": {
+                              "type": "category",
+                              "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                            },
+                            "yAxis": {
+                              "type": "value"
+                            },
+                            "series": [
+                              {
+                                "name": "Sales",
+                                "type": "line",
+                                "data": [120, 132, 101, 134, 90, 230, 210],
+                                "smooth": true
+                              }
+                            ],
+                            "grid": {
+                              "left": "10%",
+                              "right": "10%",
+                              "top": "15%",
+                              "bottom": "15%"
+                            }
+                          }
+                        }
+                      ]
                     }
                   ],
+                  "defaultView": "table-view",
+                  "buttonGroup": {
+                    "position": "top",
+                    "orientation": "horizontal",
+                    "alignment": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    },
+                    "gap": "8px",
+                    "wrap": false,
+                    "buttonStyle": {
+                      "size": "medium",
+                      "type": "default",
+                      "activeColor": "#1890ff",
+                      "activeTextColor": "#ffffff"
+                    }
+                  },
                   "layout": {
-                    "type": "horizontal",
-                    "gap": "8px"
+                    "type": "flex",
+                    "direction": "column",
+                    "gap": 16
                   },
-                  "alignment": {
-                    "horizontal": "center",
-                    "vertical": "middle"
-                  },
-                  "enableActiveState": true
-                }
-              },
-              {
-                "id": "table-view",
-                "pluginId": "table",
-                "visible": true,
-                "showEvent": "show-table-view",
-                "hideEvent": "show-chart-view",
-                "config": {
-                  "title": "",
-                  "columns": [
-                    {
-                      "key": "id",
-                      "title": "ID",
-                      "sortable": true,
-                      "width": "15%"
-                    },
-                    {
-                      "key": "name",
-                      "title": "Name",
-                      "sortable": true,
-                      "width": "30%"
-                    },
-                    {
-                      "key": "value",
-                      "title": "Value",
-                      "sortable": true,
-                      "width": "25%"
-                    },
-                    {
-                      "key": "status",
-                      "title": "Status",
-                      "sortable": false,
-                      "width": "30%"
-                    }
-                  ],
-                  "pagination": {
-                    "enabled": true,
-                    "pageSize": 10
-                  },
-                  "striped": true,
-                  "compact": false,
-                  "headerStyle": {
-                    "color": "#333",
-                    "backgroundColor": "#f5f5f5"
-                  },
-                  "rowStyle": {
-                    "color": "#666"
-                  },
-                  "backgroundColor": "transparent"
-                }
-              },
-              {
-                "id": "chart-view",
-                "pluginId": "echarts",
-                "visible": false,
-                "showEvent": "show-chart-view",
-                "hideEvent": "show-table-view",
-                "config": {
-                  "title": "Sample Chart",
-                  "chartType": "line",
-                  "xAxis": {
-                    "type": "category",
-                    "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                  },
-                  "yAxis": {
-                    "type": "value"
-                  },
-                  "series": [
-                    {
-                      "name": "Sales",
-                      "type": "line",
-                      "data": [120, 132, 101, 134, 90, 230, 210],
-                      "smooth": true
-                    }
-                  ],
-                  "grid": {
-                    "left": "10%",
-                    "right": "10%",
-                    "top": "15%",
-                    "bottom": "15%"
-                  }
-                }
-              },
-              {
-                "id": "info-view",
-                "pluginId": "card",
-                "visible": false,
-                "showEvent": "show-info-view",
-                "hideEvent": "show-table-view",
-                "config": {
-                  "title": "Information View",
-                  "content": "This is an information card view. You can display any content here using the card plugin or other visualization plugins.",
-                  "cardStyle": {
-                    "padding": "20px",
-                    "backgroundColor": "#f9f9f9",
-                    "borderRadius": "8px"
+                  "animation": {
+                    "type": "fade",
+                    "duration": 300,
+                    "easing": "ease-in-out"
                   }
                 }
               }

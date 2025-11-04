@@ -1,0 +1,1094 @@
+# Plugin Development Manual
+
+## Table of Contents
+
+1. [Introduction](#introduction)
+2. [Plugin Architecture](#plugin-architecture)
+3. [Getting Started](#getting-started)
+4. [Plugin Structure](#plugin-structure)
+5. [Base Classes](#base-classes)
+6. [Plugin Lifecycle](#plugin-lifecycle)
+7. [Data Handling](#data-handling)
+8. [Communication](#communication)
+9. [Configuration](#configuration)
+10. [Best Practices](#best-practices)
+11. [Examples](#examples)
+12. [Troubleshooting](#troubleshooting)
+13. [Advanced Topics](#advanced-topics)
+
+---
+
+## Introduction
+
+### What is a Plugin?
+
+A plugin is a self-contained module that extends the platform's functionality. Plugins can be:
+- **Visualization Plugins**: Render data as charts, tables, maps, etc.
+- **Data Source Plugins**: Fetch data from various sources
+- **Utility Plugins**: Provide helper functions and utilities
+
+### Why Use Plugins?
+
+- **Extensibility**: Add new functionality without modifying core code
+- **Modularity**: Each plugin is independent and reusable
+- **Maintainability**: Clear separation of concerns
+- **Reusability**: Plugins can be used across multiple dashboards
+
+### Plugin Categories
+
+#### Visualization Plugins
+- **Location**: `src/plugins/visualization/`
+- **Purpose**: Render visual representations of data
+- **Examples**: Charts, tables, maps, panels, controls
+
+#### Data Source Plugins
+- **Location**: `src/plugins/data-source/`
+- **Purpose**: Fetch and provide data
+- **Examples**: HTTP API, static data, databases
+
+---
+
+## Plugin Architecture
+
+### Plugin System Overview
+
+```
+┌─────────────────────────────────────────┐
+│         Plugin Registry                 │
+│  (Auto-discovers plugins from lists)   │
+└──────────────────┬──────────────────────┘
+                   │
+                   ▼
+┌─────────────────────────────────────────┐
+│         Plugin Loader                   │
+│  (Loads plugin classes statically)      │
+└──────────────────┬──────────────────────┘
+                   │
+                   ▼
+┌─────────────────────────────────────────┐
+│      Plugin Instance Manager            │
+│  (Creates and manages plugin instances)│
+└──────────────────┬──────────────────────┘
+                   │
+                   ▼
+┌─────────────────────────────────────────┐
+│         Plugin Renderer                │
+│  (Renders plugins in containers)        │
+└─────────────────────────────────────────┘
+```
+
+### Plugin Registration Flow
+
+1. **Plugin List File** (`plugin-list.ts`) defines plugin metadata
+2. **Plugin Index** (`src/plugins/index.ts`) imports plugin list
+3. **Plugin Loader** discovers and loads plugin class
+4. **Plugin Registry** registers plugin with validation
+5. **Plugin Instance** is created when needed
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and Yarn
+- TypeScript knowledge
+- Vue 3 basics (for visualization plugins)
+- Understanding of the platform architecture
+
+### Quick Start: Create a Plugin
+
+#### Option 1: Using Plugin Creator Tool
+
+```bash
+yarn create-plugin
+```
+
+Follow the prompts to:
+1. Select plugin type (visualization/data-source)
+2. Enter plugin name and ID
+3. Choose template
+4. Generate plugin structure
+
+#### Option 2: Manual Creation
+
+1. **Create Plugin Directory**:
+```bash
+mkdir -p src/plugins/visualization/my-plugin/src
+```
+
+2. **Create Plugin Class** (`src/index.ts`):
+```typescript
+import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+export default class MyPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'my-plugin',
+    name: 'My Plugin',
+    version: '1.0.0',
+    type: 'chart' as PluginType,
+    description: 'My custom plugin',
+    author: 'Your Name',
+    capabilities: ['render', 'update', 'resize'],
+    category: 'visualization',
+    configSchema: { /* ... */ }
+  };
+
+  async initialize(config?: any): Promise<void> { /* ... */ }
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> { /* ... */ }
+  async update(data: any, config?: any): Promise<void> { /* ... */ }
+  async destroy(): Promise<void> { /* ... */ }
+  resize(): void { /* ... */ }
+  setTheme(theme: string | object): void { /* ... */ }
+}
+```
+
+3. **Create Plugin List** (`plugin-list.ts`):
+```typescript
+import MyPlugin from './src/index';
+import type { PluginListConfig } from '@/types/plugin-list';
+
+export const pluginList: PluginListConfig = {
+  id: 'my-plugin',
+  name: 'My Plugin',
+  category: 'visualization',
+  type: 'chart',
+  description: 'My custom plugin',
+  capabilities: ['render', 'update', 'resize'],
+  configSchema: { /* ... */ }
+};
+
+export const pluginClass = MyPlugin;
+export default { pluginList, pluginClass };
+```
+
+4. **Register Plugin** (`src/plugins/index.ts`):
+```typescript
+import myPluginList from './visualization/my-plugin/plugin-list';
+
+export const pluginLists = [
+  // ... existing plugins
+  myPluginList.pluginList,
+];
+
+export const pluginClasses = {
+  // ... existing plugins
+  'my-plugin': myPluginList.pluginClass,
+};
+```
+
+---
+
+## Plugin Structure
+
+### Required Files
+
+```
+my-plugin/
+├── src/
+│   └── index.ts              # Main plugin class (REQUIRED)
+├── plugin-list.ts            # Plugin registration (REQUIRED)
+├── package.json              # Plugin metadata (REQUIRED)
+└── README.md                 # Documentation (RECOMMENDED)
+```
+
+### Optional Files
+
+```
+my-plugin/
+├── src/
+│   ├── components/           # Vue components (OPTIONAL)
+│   │   └── index.ts
+│   ├── utils/               # Utility functions (OPTIONAL)
+│   │   └── index.ts
+│   ├── types/               # TypeScript types (OPTIONAL)
+│   │   └── index.ts
+│   ├── schemas/             # Configuration schemas (OPTIONAL)
+│   │   └── index.ts
+│   └── services/            # External integrations (OPTIONAL)
+│       └── index.ts
+├── tests/                   # Unit tests (OPTIONAL)
+│   └── index.test.ts
+├── manifest.json            # Plugin manifest (OPTIONAL)
+└── README.md                # Documentation
+```
+
+### File Descriptions
+
+#### `src/index.ts` (Required)
+Main plugin class that extends `BasePlugin` or `BaseVisualizationPlugin`.
+
+#### `plugin-list.ts` (Required)
+Plugin registration file that exports `pluginList` and `pluginClass`.
+
+#### `package.json` (Required)
+Plugin metadata including name, version, dependencies.
+
+#### `components/` (Optional)
+Vue components for rendering UI.
+
+#### `utils/` (Optional)
+Utility functions specific to the plugin.
+
+#### `types/` (Optional)
+TypeScript type definitions.
+
+#### `schemas/` (Optional)
+Configuration schemas for validation.
+
+---
+
+## Base Classes
+
+### BasePlugin
+
+**Location**: `src/plugins/base/BasePlugin.ts`
+
+**Base class for all plugins**.
+
+#### Properties
+
+```typescript
+abstract readonly metadata: PluginMetadata;
+protected container?: HTMLElement;
+protected currentData?: UnifiedDataSet;
+protected currentConfig?: any;
+```
+
+#### Required Methods
+
+```typescript
+abstract initialize(context?, config?): Promise<void>
+abstract render(container, data, config?): Promise<void>
+abstract update(data, config?): Promise<void>
+abstract destroy(): Promise<void>
+```
+
+#### Helper Methods
+
+**Data Transformation**:
+```typescript
+protected async transformData(
+  rawData: any,
+  sourceType: string,
+  options?: { dataId?, dataName?, source?, version? }
+): Promise<UnifiedDataSet>
+
+protected validateData(data: UnifiedDataSet): DataValidationResult
+```
+
+**Plugin Communication**:
+```typescript
+protected async requestFromPlugin<T>(
+  targetPluginId: string,
+  method: string,
+  parameters?: any[],
+  options?: { timeout?, priority? }
+): Promise<T>
+
+protected broadcastToPlugins(
+  topic: string,
+  payload: any,
+  options?: { scope?, priority?, ttl? }
+): void
+
+protected subscribeToBroadcasts(
+  topic: string,
+  callback: (payload: any) => void,
+  options?: { scope? }
+): () => void
+```
+
+**Events**:
+```typescript
+protected handleInteraction(
+  interactionType: 'click' | 'hover' | 'select' | ...,
+  elementId?: string,
+  data?: any,
+  coordinates?: { x: number, y: number }
+): void
+
+protected emitTypedEvent<T extends PluginEvent>(event: T): void
+protected onTypedEvent<T>(eventType: T, callback: (event) => void): void
+```
+
+**Utilities**:
+```typescript
+protected debounce<T>(func: T, wait: number): T
+protected throttle<T>(func: T, limit: number): T
+protected deepClone<T>(obj: T): T
+protected deepEqual(obj1: any, obj2: any): boolean
+protected generateId(): string
+```
+
+### BaseVisualizationPlugin
+
+**Location**: `src/plugins/visualization/BaseVisualizationPlugin.ts`
+
+**Extends BasePlugin for visualization plugins**.
+
+#### Additional Methods
+
+```typescript
+abstract resize(): void
+abstract setTheme(theme: string | object): void
+```
+
+#### Usage Example
+
+```typescript
+export default class MyChartPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = { /* ... */ };
+
+  async initialize(config?: any): Promise<void> {
+    // Initialize chart library
+  }
+
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    // Render chart
+  }
+
+  async update(data: any, config?: any): Promise<void> {
+    // Update chart data
+  }
+
+  resize(): void {
+    // Handle resize
+  }
+
+  setTheme(theme: string | object): void {
+    // Apply theme
+  }
+
+  async destroy(): Promise<void> {
+    // Cleanup
+  }
+}
+```
+
+---
+
+## Plugin Lifecycle
+
+### Lifecycle Stages
+
+```
+1. Registration
+   ↓
+2. Instantiation
+   ↓
+3. Initialization (initialize())
+   ↓
+4. Rendering (render())
+   ↓
+5. Updates (update())
+   ↓
+6. Destruction (destroy())
+```
+
+### Stage Details
+
+#### 1. Registration
+
+**When**: Plugin is discovered and registered with the system.
+
+**What Happens**:
+- Plugin list file is imported
+- Plugin metadata is validated
+- Plugin class is registered in plugin registry
+
+**Developer Action**: None (automatic).
+
+#### 2. Instantiation
+
+**When**: Plugin instance is needed (dashboard loading).
+
+**What Happens**:
+- Plugin class is instantiated: `new PluginClass()`
+- Plugin instance is created
+
+**Developer Action**: None (automatic).
+
+#### 3. Initialization
+
+**When**: `initialize()` is called.
+
+**Purpose**: Set up plugin, load dependencies, prepare for rendering.
+
+**Example**:
+```typescript
+async initialize(context?: any, config?: any): Promise<void> {
+  // Load external libraries
+  this.chartLibrary = await import('some-chart-library');
+  
+  // Set configuration
+  this.setConfig(config || this.getDefaultConfig());
+  
+  // Validate configuration
+  if (!this.validateConfig(this.getConfig())) {
+    throw new Error('Invalid configuration');
+  }
+  
+  // Initialize state
+  this.isInitialized = true;
+}
+```
+
+#### 4. Rendering
+
+**When**: `render()` is called.
+
+**Purpose**: Render plugin in container with data.
+
+**Example**:
+```typescript
+async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  // Validate container
+  if (!container) {
+    throw new Error('Container is required');
+  }
+
+  // Store container reference
+  this.container = container;
+
+  // Merge configuration
+  this.setConfig({ ...this.getConfig(), ...config });
+
+  // Store data
+  if (data) {
+    this.setData(data);
+  }
+
+  // Clear container
+  container.innerHTML = '';
+
+  // Render visualization
+  const chart = this.chartLibrary.createChart(container, {
+    data: this.getData(),
+    config: this.getConfig()
+  });
+
+  // Store chart instance
+  this.chart = chart;
+}
+```
+
+#### 5. Updates
+
+**When**: `update()` is called (data or config changes).
+
+**Purpose**: Update visualization with new data or configuration.
+
+**Example**:
+```typescript
+async update(data: any, config?: any): Promise<void> {
+  if (!this.container || !this.chart) {
+    return;
+  }
+
+  // Update configuration
+  if (config) {
+    this.setConfig({ ...this.getConfig(), ...config });
+  }
+
+  // Update data
+  if (data) {
+    this.setData(data);
+  }
+
+  // Update chart
+  this.chart.update({
+    data: this.getData(),
+    config: this.getConfig()
+  });
+}
+```
+
+#### 6. Destruction
+
+**When**: `destroy()` is called (plugin is removed).
+
+**Purpose**: Clean up resources, remove event listeners, dispose objects.
+
+**Example**:
+```typescript
+async destroy(): Promise<void> {
+  // Dispose chart
+  if (this.chart) {
+    this.chart.dispose();
+    this.chart = null;
+  }
+
+  // Remove event listeners
+  if (this.resizeHandler) {
+    window.removeEventListener('resize', this.resizeHandler);
+    this.resizeHandler = null;
+  }
+
+  // Clear container
+  if (this.container) {
+    this.container.innerHTML = '';
+  }
+
+  // Reset state
+  this.isInitialized = false;
+}
+```
+
+---
+
+## Data Handling
+
+### Data Formats
+
+#### UnifiedDataSet Format
+
+All data flows through the UnifiedDataSet format:
+
+```typescript
+interface UnifiedDataSet {
+  id: string;
+  name: string;
+  source: string;
+  version: string;
+  timestamp: number;
+  metadata: {
+    totalRecords: number;
+    fields: Field[];
+    dataQuality: 'excellent' | 'good' | 'fair' | 'poor';
+  };
+  data: any[];
+  schema?: any;
+}
+```
+
+#### Receiving Data
+
+**In render() and update()**:
+```typescript
+async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  // Data may be UnifiedDataSet or already transformed
+  if (data) {
+    this.setData(data);
+  }
+
+  // Use data
+  const chartData = this.transformDataForChart(this.getData());
+  this.renderChart(chartData);
+}
+```
+
+#### Transforming Data
+
+**Use Data Adapters**:
+```typescript
+import { UniversalDataMapper } from '@/core/data-adapters';
+
+const result = UniversalDataMapper.mapData(unifiedData, {
+  chartType: 'bar',
+  dataFormat: {
+    xField: 'category',
+    yField: 'value'
+  }
+});
+```
+
+#### Data Validation
+
+**Validate data quality**:
+```typescript
+const validation = this.validateData(unifiedData);
+if (validation.errors.length > 0) {
+  console.error('Data validation errors:', validation.errors);
+}
+```
+
+---
+
+## Communication
+
+### Communication Patterns
+
+#### 1. Request/Response
+
+**Use Case**: Direct communication with specific plugin.
+
+```typescript
+// Request data from another plugin
+const data = await this.requestFromPlugin(
+  'data-source-plugin-id',
+  'getData',
+  [{ source: 'api-endpoint' }],
+  { timeout: 5000 }
+);
+```
+
+#### 2. Broadcast/Subscribe
+
+**Use Case**: One plugin notifies many plugins.
+
+```typescript
+// Publisher
+this.broadcastToPlugins('data-refresh', {
+  source: 'button-click',
+  timestamp: Date.now()
+}, {
+  scope: 'dashboard',
+  priority: 'high'
+});
+
+// Subscriber
+const unsubscribe = this.subscribeToBroadcasts(
+  'data-refresh',
+  (payload) => {
+    console.log('Data refresh requested:', payload);
+    this.refreshData();
+  },
+  { scope: 'dashboard' }
+);
+
+// Cleanup
+this.on('destroy', () => {
+  unsubscribe();
+});
+```
+
+#### 3. Typed Events
+
+**Use Case**: Platform-wide events with type safety.
+
+```typescript
+// Emit interaction event
+this.handleInteraction('click', 'button-id', {
+  action: 'refresh'
+});
+
+// Listen to data update event
+this.onTypedEvent('data:updated', (event) => {
+  console.log('Data updated:', event.data);
+  this.update(event.data);
+});
+```
+
+---
+
+## Configuration
+
+### Configuration Schema
+
+**Define in `plugin-list.ts`**:
+```typescript
+export const pluginList: PluginListConfig = {
+  // ...
+  configSchema: {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'Chart title',
+        default: 'My Chart'
+      },
+      showLegend: {
+        type: 'boolean',
+        description: 'Show legend',
+        default: true
+      },
+      colors: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Color palette',
+        default: ['#409EFF', '#67C23A', '#E6A23C']
+      }
+    },
+    required: ['title']
+  }
+};
+```
+
+### Accessing Configuration
+
+```typescript
+// Get current config
+const config = this.getConfig();
+
+// Set config
+this.setConfig({ ...config, title: 'New Title' });
+
+// Get default config
+const defaultConfig = this.getDefaultConfig();
+
+// Validate config
+if (!this.validateConfig(config)) {
+  throw new Error('Invalid configuration');
+}
+```
+
+### Configuration Validation
+
+**Override `validateConfig()`**:
+```typescript
+validateConfig(config: any): boolean {
+  if (!config || typeof config !== 'object') {
+    return false;
+  }
+
+  // Validate required fields
+  if (!config.title || typeof config.title !== 'string') {
+    return false;
+  }
+
+  // Validate types
+  if (config.showLegend !== undefined && typeof config.showLegend !== 'boolean') {
+    return false;
+  }
+
+  return true;
+}
+```
+
+---
+
+## Best Practices
+
+### 1. Plugin Organization
+
+- ✅ Keep plugin code self-contained
+- ✅ Use relative imports within plugin
+- ✅ Export clear default class
+- ✅ Separate concerns (components, utils, types)
+
+### 2. Error Handling
+
+```typescript
+async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  try {
+    // Render logic
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Render error:`, error);
+    this.handleError(error);
+    this.showError(container, 'Failed to render visualization');
+  }
+}
+```
+
+### 3. Resource Cleanup
+
+```typescript
+async destroy(): Promise<void> {
+  // Remove event listeners
+  if (this.resizeObserver) {
+    this.resizeObserver.disconnect();
+    this.resizeObserver = null;
+  }
+
+  // Clear timers
+  if (this.updateTimer) {
+    clearInterval(this.updateTimer);
+    this.updateTimer = null;
+  }
+
+  // Dispose external libraries
+  if (this.chart) {
+    this.chart.dispose();
+    this.chart = null;
+  }
+
+  // Clear DOM
+  if (this.container) {
+    this.container.innerHTML = '';
+  }
+}
+```
+
+### 4. Performance Optimization
+
+- ✅ Debounce resize handlers
+- ✅ Cache computed values
+- ✅ Use virtual scrolling for large datasets
+- ✅ Optimize re-renders
+- ✅ Lazy load heavy dependencies
+
+**Example**:
+```typescript
+private resizeHandler = this.debounce(() => {
+  if (this.chart) {
+    this.chart.resize();
+  }
+}, 300);
+```
+
+### 5. Type Safety
+
+```typescript
+// Define types
+interface MyPluginConfig {
+  title: string;
+  showLegend: boolean;
+  colors: string[];
+}
+
+// Use types
+async render(container: HTMLElement, data: any, config?: MyPluginConfig): Promise<void> {
+  const typedConfig = config as MyPluginConfig;
+  // ...
+}
+```
+
+### 6. Documentation
+
+```typescript
+/**
+ * My Custom Plugin
+ * 
+ * Renders data as a custom visualization.
+ * 
+ * @example
+ * ```typescript
+ * const plugin = new MyPlugin();
+ * await plugin.initialize({ title: 'My Chart' });
+ * await plugin.render(container, data);
+ * ```
+ */
+export default class MyPlugin extends BaseVisualizationPlugin {
+  // ...
+}
+```
+
+---
+
+## Examples
+
+### Example 1: Simple Chart Plugin
+
+```typescript
+import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+export default class SimpleChartPlugin extends BaseVisualizationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'simple-chart',
+    name: 'Simple Chart',
+    version: '1.0.0',
+    type: 'chart' as PluginType,
+    description: 'A simple chart visualization',
+    author: 'Developer',
+    capabilities: ['render', 'update', 'resize'],
+    category: 'visualization',
+    configSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', default: 'Chart' },
+        height: { type: 'number', default: 400 }
+      }
+    }
+  };
+
+  private chart?: HTMLCanvasElement;
+  private ctx?: CanvasRenderingContext2D;
+
+  async initialize(config?: any): Promise<void> {
+    this.setConfig(config || {});
+  }
+
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    this.container = container;
+    this.setConfig({ ...this.getConfig(), ...config });
+
+    container.innerHTML = '';
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = container.clientWidth;
+    canvas.height = this.getConfig().height || 400;
+    
+    this.chart = canvas;
+    this.ctx = canvas.getContext('2d')!;
+    
+    container.appendChild(canvas);
+    
+    if (data) {
+      this.renderChart(data);
+    }
+  }
+
+  private renderChart(data: any): void {
+    if (!this.ctx) return;
+    
+    const ctx = this.ctx;
+    const width = this.chart!.width;
+    const height = this.chart!.height;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    // Draw chart
+    // ... chart drawing logic
+  }
+
+  async update(data: any, config?: any): Promise<void> {
+    if (config) {
+      this.setConfig({ ...this.getConfig(), ...config });
+    }
+    if (data) {
+      this.renderChart(data);
+    }
+  }
+
+  resize(): void {
+    if (this.chart && this.container) {
+      this.chart.width = this.container.clientWidth;
+      this.chart.height = this.getConfig().height || 400;
+      if (this.getData()) {
+        this.renderChart(this.getData());
+      }
+    }
+  }
+
+  setTheme(theme: string | object): void {
+    // Apply theme
+  }
+
+  async destroy(): Promise<void> {
+    if (this.chart) {
+      this.chart.remove();
+      this.chart = undefined;
+      this.ctx = undefined;
+    }
+  }
+}
+```
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+#### Plugin Not Found
+
+**Problem**: `Plugin not found: my-plugin`
+
+**Solutions**:
+1. Check `plugin-list.ts` exists in plugin directory
+2. Verify registration in `src/plugins/index.ts`
+3. Ensure plugin ID matches in both files
+4. Check plugin class export is correct
+
+#### Import Errors
+
+**Problem**: `Cannot import plugin class`
+
+**Solutions**:
+1. Check `src/index.ts` exports default class
+2. Verify imports in `plugin-list.ts` use relative paths
+3. Ensure all dependencies are installed
+4. Check TypeScript compilation errors
+
+#### Configuration Not Working
+
+**Problem**: Configuration not being applied
+
+**Solutions**:
+1. Check `configSchema` is properly defined
+2. Verify `validateConfig()` returns true
+3. Check configuration is merged correctly in `render()`
+4. Ensure default values are set
+
+#### Rendering Issues
+
+**Problem**: Plugin not rendering
+
+**Solutions**:
+1. Check container element is valid
+2. Verify data format is correct
+3. Check for JavaScript errors in console
+4. Ensure `render()` is called after `initialize()`
+
+#### Memory Leaks
+
+**Problem**: Memory usage increasing over time
+
+**Solutions**:
+1. Ensure all event listeners are removed in `destroy()`
+2. Clear intervals and timers
+3. Dispose external library instances
+4. Clear DOM references
+
+---
+
+## Advanced Topics
+
+### Custom Data Adapters
+
+Create custom data adapters for specific data formats:
+
+```typescript
+import { UniversalDataMapper } from '@/core/data-adapters';
+
+class CustomAdapter {
+  static mapData(data: UnifiedDataSet, options: any) {
+    // Custom mapping logic
+    return mappedData;
+  }
+}
+```
+
+### Plugin Dependencies
+
+Declare plugin dependencies:
+
+```typescript
+readonly metadata: PluginMetadata = {
+  // ...
+  dependencies: ['required-plugin-id']
+};
+```
+
+### Dynamic Plugin Loading
+
+Load plugins at runtime:
+
+```typescript
+const pluginModule = await import('./my-plugin');
+const PluginClass = pluginModule.default;
+const instance = new PluginClass();
+```
+
+### Plugin Testing
+
+Write unit tests for plugins:
+
+```typescript
+import { describe, it, expect } from 'jest';
+import MyPlugin from '../src/index';
+
+describe('MyPlugin', () => {
+  it('should initialize correctly', async () => {
+    const plugin = new MyPlugin();
+    await plugin.initialize({ title: 'Test' });
+    expect(plugin).toBeDefined();
+  });
+
+  it('should render correctly', async () => {
+    const plugin = new MyPlugin();
+    const container = document.createElement('div');
+    await plugin.initialize();
+    await plugin.render(container, { data: [] });
+    expect(container.children.length).toBeGreaterThan(0);
+  });
+});
+```
+
+---
+
+## Conclusion
+
+This manual provides comprehensive guidance for developing plugins for the visualization platform. Follow the best practices, use the provided base classes, and leverage the platform's communication and data handling capabilities to create powerful, extensible plugins.
+
+For more information, see:
+- [Platform Architecture Documentation](./COMPREHENSIVE_ARCHITECTURE.md)
+- [Existing Plugin Examples](../src/plugins/visualization/)
+- [Plugin Templates](../src/plugins/templates/)
+

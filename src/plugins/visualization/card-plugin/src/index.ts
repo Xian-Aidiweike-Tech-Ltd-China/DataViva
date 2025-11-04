@@ -46,9 +46,12 @@ export default class CardPlugin extends BaseVisualizationPlugin {
     // Only do minimal extraction if data is still in UnifiedDataSet format (for standalone usage)
     let extractedData = data;
     
-    if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
+    // Handle null/undefined data
+    if (!data) {
+      extractedData = {};
+    } else if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
       // Handle UnifiedDataSet format (for standalone usage, not in panel)
-      extractedData = data.data[0].value || data.data[0];
+      extractedData = data.data[0].value || data.data[0] || {};
       
       // Handle nested unified data structure (HttpApiPlugin response wrapper)
       if (extractedData && typeof extractedData === 'object' && 'data' in extractedData && 'metadata' in extractedData) {
@@ -56,11 +59,14 @@ export default class CardPlugin extends BaseVisualizationPlugin {
           extractedData = extractedData.data;
         }
       }
+    } else if (typeof extractedData !== 'object' || extractedData === null) {
+      // Ensure extractedData is an object
+      extractedData = {};
     }
 
     // If static title/icon/subtitle are set in config, remove those fields from data
     // to prevent data mapping from overriding the static values
-    const cleanedData = { ...extractedData };
+    const cleanedData = extractedData && typeof extractedData === 'object' ? { ...extractedData } : {};
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
       delete cleanedData.title;
     }
@@ -88,41 +94,15 @@ export default class CardPlugin extends BaseVisualizationPlugin {
         }
       }
     });
+    
     this.app.mount(container);
   }
 
   async update(data: any, config?: CardConfig): Promise<void> {
-    // Store data and config
-    if (data) { this.setData(data); }
-    
-    // Merge config with data source defaults
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
-    const mergedConfig = mergedConfigWithDefaults ? { ...this.currentConfig, ...mergedConfigWithDefaults } : this.currentConfig;
-    this.currentConfig = mergedConfig;
-    
-    // If static title/icon/subtitle are set in config, remove those fields from data
-    let cleanedData = data;
-    if (data && typeof data === 'object') {
-      cleanedData = { ...data };
-      if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
-        delete cleanedData.title;
-      }
-      if (mergedConfig.icon !== undefined && mergedConfig.icon !== null) {
-        delete cleanedData.icon;
-      }
-      if (mergedConfig.subtitle !== undefined && mergedConfig.subtitle !== null) {
-        delete cleanedData.subtitle;
-      }
-    }
-    
-    // Re-mount Vue app with new data (render method handles data extraction)
-    if (this.container && this.app) {
-      this.app.unmount();
-      this.app = null;
-    }
-    
+    // Simply call render with the new data and config
+    // Render handles all the data extraction and Vue app remounting
     if (this.container) {
-      await this.render(this.container, cleanedData, config);
+      await this.render(this.container, data, config);
     }
   }
 

@@ -45,7 +45,13 @@ export class StandardRenderStrategy implements IRenderStrategy {
       const parts = pluginId.split('-');
       
       // Separator keywords that indicate a composite ID
-      const separatorKeywords = ['panel', 'modal', 'instance', 'child'];
+      const separatorKeywords = ['panel', 'modal', 'instance', 'child', 'view'];
+      
+      // Special case: check for "view-switcher" pattern (view followed by switcher)
+      if (parts.length >= 2 && parts[1] === 'view' && parts[2] === 'switcher') {
+        // For "table-view-switcher-viewId-..." pattern, extract "table" as base type
+        return parts[0];
+      }
       
       // Find the first occurrence of a separator keyword
       const separatorIndex = parts.findIndex((part, index) => 

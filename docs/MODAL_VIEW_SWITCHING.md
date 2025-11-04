@@ -1,17 +1,26 @@
-# Modal View Switching Guide
+# View Switching Guide
 
-Yes, it's possible to switch between views inside one modal window! You can use **Button Group Plugin** together with **event-based visibility control** in the Modal Plugin.
+Yes, it's possible to switch between views inside container plugins (Modal and Panel)! You can use **Button Group Plugin** together with **event-based visibility control** in container plugins.
+
+## Supported Containers
+
+This pattern works with:
+- **Modal Plugin** (`pluginId: "modal"`) - Modal dialogs with view switching
+- **Panel Plugin** (`pluginId: "panel"`) - Panel containers with view switching
 
 ## Recommended Plugins
 
 1. **Button Group Plugin** (`pluginId: "button-group"`) - Acts as tabs/buttons to switch views
-2. **Modal Plugin** (`pluginId: "modal"`) - Container with visibility control for child plugins
+2. **Container Plugins** - Support event-based visibility control:
+   - **Modal Plugin** (`pluginId: "modal"`) - Modal dialogs with visibility control
+   - **Panel Plugin** (`pluginId: "panel"`) - Panel containers with visibility control
 
 ## How It Works
 
 - Button Group emits events when buttons are clicked
-- Modal children listen to these events via `showEvent` and `hideEvent` properties
+- Container plugin children listen to these events via `showEvent` and `hideEvent` properties
 - Child plugins show/hide based on the events they listen to
+- Container plugins automatically detect button-group children and handle content switching
 
 ## Example Configuration
 
@@ -175,7 +184,61 @@ Or use a more sophisticated pattern where each view hides all others:
 
 And update button group to emit `hide-all-views` before showing the selected view.
 
-## Alternative: Using Panel Plugin Inside Modal
+## Using Panel Plugin for View Switching
+
+Panel Plugin also supports the same view switching pattern. You can use it standalone or nest it inside a Modal:
+
+### Standalone Panel with View Switching
+
+```json
+{
+  "id": "view-switching-panel",
+  "pluginId": "panel",
+  "config": {
+    "title": "Multi-View Panel",
+    "children": [
+      {
+        "id": "panel-tabs",
+        "pluginId": "button-group",
+        "config": {
+          "buttons": [
+            {
+              "id": "tab-table",
+              "label": "Table View",
+              "action": "event",
+              "eventName": "show-table-view"
+            },
+            {
+              "id": "tab-chart",
+              "label": "Chart View",
+              "action": "event",
+              "eventName": "show-chart-view"
+            }
+          ]
+        }
+      },
+      {
+        "id": "table-view",
+        "pluginId": "table",
+        "visible": true,
+        "showEvent": "show-table-view",
+        "hideEvent": "show-chart-view",
+        "config": { ... }
+      },
+      {
+        "id": "chart-view",
+        "pluginId": "echarts",
+        "visible": false,
+        "showEvent": "show-chart-view",
+        "hideEvent": "show-table-view",
+        "config": { ... }
+      }
+    ]
+  }
+}
+```
+
+### Nesting Panel Inside Modal
 
 You can also nest a **Panel Plugin** inside the modal to manage multiple views:
 

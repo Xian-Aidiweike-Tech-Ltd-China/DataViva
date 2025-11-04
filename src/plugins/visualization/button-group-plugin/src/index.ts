@@ -210,7 +210,7 @@ export default class ButtonGroupPlugin extends BaseVisualizationPlugin {
   }
 
   private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
-    // Defaults aligned with navigation plugin
+    // Default button group configuration
     const basePadding = button.buttonStyle?.padding || '8px 16px';
     const baseFontSize = button.buttonStyle?.fontSize || '14px';
     const baseBorderRadius = button.buttonStyle?.borderRadius || '4px';
