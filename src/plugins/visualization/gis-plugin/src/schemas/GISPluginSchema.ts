@@ -195,6 +195,44 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
+    // Masking configuration
+    masking: {
+      type: "object",
+      description: "Area masking configuration to hide everything outside specified area",
+      properties: {
+        enabled: {
+          type: "boolean",
+          default: false,
+          description: "Enable area masking"
+        },
+        polygon: {
+          type: "array",
+          description: "Polygon coordinates defining the visible area (mask everything outside)",
+          items: {
+            $ref: "#/definitions/Coordinate"
+          },
+          minItems: 3
+        },
+        inverse: {
+          type: "boolean",
+          default: true,
+          description: "Mask area outside polygon (true) or inside polygon (false)"
+        },
+        edgeColor: {
+          type: "string",
+          default: "#ffffff",
+          description: "Color of the clipping edge"
+        },
+        edgeWidth: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Width of the clipping edge"
+        }
+      },
+      required: ["enabled", "polygon"]
+    },
+
     // Entities array
     entities: {
       type: "array",

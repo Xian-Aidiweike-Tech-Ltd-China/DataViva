@@ -13,3 +13,5 @@ export { CesiumEntityUtils } from './CesiumEntityUtils';
 export type { EntityConfig } from './CesiumEntityUtils';
 export { CesiumImageryUtils } from './CesiumImageryUtils';
 export { CesiumEventUtils } from './CesiumEventUtils';
+export { applyMasking, removeMasking, updateMasking } from './CesiumMaskingUtils';
+export type { MaskingConfig } from './CesiumMaskingUtils';

@@ -10,7 +10,8 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
-import { CesiumCameraUtils } from '../utils';
+import { CesiumCameraUtils, applyMasking, removeMasking, updateMasking } from '../utils';
+import type { MaskingConfig } from '../utils/CesiumMaskingUtils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
 
 //
@@ -50,6 +51,7 @@ const props = defineProps<{
         requestVertexNormals?: boolean;
         requestWaterMask?: boolean;
       };
+      masking?: MaskingConfig;
     };
   };
   dataBinding?: {
@@ -244,6 +246,12 @@ const initViewer = () => {
 
     // Initialize hybrid geometry renderer
     geometryRenderer = new HybridGeometryRenderer(Cesium);
+
+    // Apply masking if configured
+    if (props.config?.options?.masking?.enabled) {
+      console.log('[CesiumMap] Applying masking configuration');
+      applyMasking(Cesium, viewer.value.scene, props.config.options.masking);
+    }
 
     // Add entities from config
     console.log('[CesiumMap] Full config structure:', props.config);
@@ -1308,11 +1316,27 @@ onMounted(() => {
 // Cleanup on unmount
 onUnmounted(() => {
   if (viewer.value) {
+    // Remove masking
+    removeMasking(viewer.value.scene);
+    
     viewer.value.destroy();
     viewer.value = null;
   }
   dataSource = null;
 });
+
+// Watch for masking configuration changes
+watch(() => props.config?.options?.masking, (newMasking, oldMasking) => {
+  if (!viewer.value) return;
+  
+  if (newMasking?.enabled) {
+    console.log('[CesiumMap] Updating masking configuration');
+    updateMasking(Cesium, viewer.value.scene, newMasking);
+  } else if (oldMasking?.enabled) {
+    console.log('[CesiumMap] Removing masking');
+    removeMasking(viewer.value.scene);
+  }
+}, { deep: true });
 
 // Expose methods to parent component
 const flyTo = (options: any) => {
