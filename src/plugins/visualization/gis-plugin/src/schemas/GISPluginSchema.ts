@@ -237,6 +237,36 @@ export const GIS_PLUGIN_SCHEMA = {
           format: "uri",
           description: "URL to 3D model file"
         },
+        modelType: {
+          type: "string",
+          enum: ["gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"],
+          description: "3D model format type (auto-detected from URL if not specified)"
+        },
+        modelTypeSettings: {
+          oneOf: [
+            { $ref: "#/definitions/ModelTypeSettings_gltf" },
+            { $ref: "#/definitions/ModelTypeSettings_glb" },
+            { $ref: "#/definitions/ModelTypeSettings_obj" },
+            { $ref: "#/definitions/ModelTypeSettings_stl" },
+            { $ref: "#/definitions/ModelTypeSettings_fbx" },
+            { $ref: "#/definitions/ModelTypeSettings_dae" },
+            { $ref: "#/definitions/ModelTypeSettings_ply" },
+            { $ref: "#/definitions/ModelTypeSettings_3ds" },
+            { $ref: "#/definitions/ModelTypeSettings_awd" },
+            { $ref: "#/definitions/ModelTypeSettings_bvh" },
+            { $ref: "#/definitions/ModelTypeSettings_gcode" },
+            { $ref: "#/definitions/ModelTypeSettings_md2" },
+            { $ref: "#/definitions/ModelTypeSettings_pmd" },
+            { $ref: "#/definitions/ModelTypeSettings_pmx" },
+            { $ref: "#/definitions/ModelTypeSettings_pdb" },
+            { $ref: "#/definitions/ModelTypeSettings_prwm" },
+            { $ref: "#/definitions/ModelTypeSettings_sea" },
+            { $ref: "#/definitions/ModelTypeSettings_wrl" },
+            { $ref: "#/definitions/ModelTypeSettings_x3d" },
+            { $ref: "#/definitions/ModelTypeSettings_ifc" }
+          ],
+          description: "Format-specific settings for the 3D model"
+        },
         scale: {
           type: "number",
           minimum: 0,
@@ -378,6 +408,650 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Request water mask"
         }
       }
+    },
+
+    // Base model type settings (shared properties)
+    BaseModelTypeSettings: {
+      type: "object",
+      description: "Base settings for all 3D model types (loader is automatically determined by plugin based on format)",
+      properties: {
+        material: {
+          type: "object",
+          description: "Material override settings",
+          properties: {
+            color: { type: "string", description: "Material color override" },
+            metallic: { type: "number", minimum: 0, maximum: 1, default: 0.5 },
+            roughness: { type: "number", minimum: 0, maximum: 1, default: 0.5 },
+            opacity: { type: "number", minimum: 0, maximum: 1, default: 1.0 },
+            emissive: { type: "string", description: "Emissive color" },
+            emissiveIntensity: { type: "number", minimum: 0, default: 0 }
+          }
+        },
+        animation: {
+          type: "object",
+          description: "Animation settings",
+          properties: {
+            enabled: { type: "boolean", default: true, description: "Enable animations" },
+            loop: { type: "boolean", default: true, description: "Loop animations" },
+            speed: { type: "number", minimum: 0, default: 1.0, description: "Animation playback speed" },
+            startTime: { type: "number", default: 0, description: "Animation start time in seconds" }
+          }
+        },
+        performance: {
+          type: "object",
+          description: "Performance optimization settings",
+          properties: {
+            simplify: { type: "boolean", default: false, description: "Simplify geometry" },
+            lod: { type: "boolean", default: true, description: "Enable level-of-detail" },
+            cullBackfaces: { type: "boolean", default: true, description: "Cull backfaces" },
+            maxPixelSize: { type: "number", minimum: 0, description: "Maximum pixel size for rendering" }
+          }
+        },
+        shadows: {
+          type: "object",
+          description: "Shadow settings",
+          properties: {
+            cast: { type: "boolean", default: false, description: "Cast shadows" },
+            receive: { type: "boolean", default: false, description: "Receive shadows" }
+          }
+        }
+      }
+    },
+
+    // glTF model settings (Cesium native)
+    ModelTypeSettings_gltf: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "glTF (GL Transmission Format JSON) specific settings (uses Cesium loader automatically)",
+          properties: {
+            draco: {
+              type: "object",
+              description: "Draco compression settings",
+              properties: {
+                enabled: { type: "boolean", default: true, description: "Enable Draco decompression" },
+                decoderPath: { type: "string", description: "Path to Draco decoder" }
+              }
+            },
+            ktx2: {
+              type: "object",
+              description: "KTX2 texture compression settings",
+              properties: {
+                enabled: { type: "boolean", default: true, description: "Enable KTX2 textures" },
+                transcoderPath: { type: "string", description: "Path to KTX2 transcoder" }
+              }
+            },
+            basePath: { type: "string", description: "Base path for resolving relative URLs" },
+            upAxis: {
+              type: "string",
+              enum: ["x", "y", "z"],
+              default: "y",
+              description: "Up axis orientation"
+            },
+            forwardAxis: {
+              type: "string",
+              enum: ["x", "y", "z"],
+              default: "-z",
+              description: "Forward axis orientation"
+            }
+          }
+        }
+      ]
+    },
+
+    // GLB model settings (Cesium native)
+    ModelTypeSettings_glb: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "GLB (GL Transmission Format Binary) specific settings (uses Cesium loader automatically)",
+          properties: {
+            draco: {
+              type: "object",
+              description: "Draco compression settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                decoderPath: { type: "string" }
+              }
+            },
+            ktx2: {
+              type: "object",
+              description: "KTX2 texture compression settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                transcoderPath: { type: "string" }
+              }
+            },
+            basePath: { type: "string", description: "Base path for resolving relative URLs" },
+            upAxis: { type: "string", enum: ["x", "y", "z"], default: "y" },
+            forwardAxis: { type: "string", enum: ["x", "y", "z"], default: "-z" }
+          }
+        }
+      ]
+    },
+
+    // OBJ model settings (Three.js)
+    ModelTypeSettings_obj: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "Wavefront OBJ specific settings (uses Three.js loader automatically)",
+          properties: {
+            materials: {
+              type: "object",
+              description: "Material library settings",
+              properties: {
+                loadMaterials: { type: "boolean", default: true, description: "Load MTL materials" },
+                materialPath: { type: "string", description: "Path to material library" }
+              }
+            },
+            smoothShading: { type: "boolean", default: true, description: "Enable smooth shading" },
+            texturePath: { type: "string", description: "Path to texture files" }
+          }
+        }
+      ]
+    },
+
+    // STL model settings (Three.js)
+    ModelTypeSettings_stl: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "STL (Stereolithography) specific settings (uses Three.js loader automatically)",
+          properties: {
+            binary: { type: "boolean", default: true, description: "Load as binary STL" },
+            smoothShading: { type: "boolean", default: true, description: "Enable smooth shading" },
+            generateNormals: { type: "boolean", default: true, description: "Generate normals if missing" }
+          }
+        }
+      ]
+    },
+
+    // FBX model settings (Three.js - animation support)
+    ModelTypeSettings_fbx: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "Autodesk FBX specific settings (uses Three.js loader automatically)",
+          properties: {
+            animations: {
+              type: "object",
+              description: "Animation settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true, description: "Load all animations" },
+                selectedAnimation: { type: "string", description: "Specific animation name to load" }
+              }
+            },
+            skeletons: {
+              type: "object",
+              description: "Skeleton settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                normalizeBones: { type: "boolean", default: true }
+              }
+            },
+            cameras: { type: "boolean", default: false, description: "Load cameras" },
+            lights: { type: "boolean", default: false, description: "Load lights" }
+          }
+        }
+      ]
+    },
+
+    // COLLADA model settings (Three.js)
+    ModelTypeSettings_dae: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "COLLADA specific settings (uses Three.js loader automatically)",
+          properties: {
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            upAxis: { type: "string", enum: ["x", "y", "z"], default: "y" }
+          }
+        }
+      ]
+    },
+
+    // PLY model settings (Three.js)
+    ModelTypeSettings_ply: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "PLY (Polygon File Format) specific settings (uses Three.js loader automatically)",
+          properties: {
+            binary: { type: "boolean", default: true, description: "Load as binary PLY" },
+            colors: { type: "boolean", default: true, description: "Load vertex colors" },
+            normals: { type: "boolean", default: true, description: "Load vertex normals" },
+            uvs: { type: "boolean", default: true, description: "Load texture coordinates" }
+          }
+        }
+      ]
+    },
+
+    // 3DS model settings (Three.js - legacy)
+    ModelTypeSettings_3ds: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "3D Studio specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            materials: { type: "boolean", default: true, description: "Load materials" }
+          }
+        }
+      ]
+    },
+
+    // AWD model settings (Three.js)
+    ModelTypeSettings_awd: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "Away3D format specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            compression: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                method: { type: "string", enum: ["lzma", "deflate"], default: "lzma" }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // BVH model settings (Three.js - motion capture)
+    ModelTypeSettings_bvh: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "BVH (Biovision Hierarchy) motion capture specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animation: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loop: { type: "boolean", default: true },
+                speed: { type: "number", minimum: 0, default: 1.0 },
+                startFrame: { type: "number", minimum: 0, default: 0 },
+                endFrame: { type: "number", minimum: 0 }
+              }
+            },
+            skeleton: {
+              type: "object",
+              properties: {
+                showBones: { type: "boolean", default: false },
+                boneSize: { type: "number", minimum: 0, default: 1.0 }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // G-Code model settings (Three.js - 3D printing)
+    ModelTypeSettings_gcode: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "G-Code 3D printing specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            toolpath: {
+              type: "object",
+              description: "Toolpath visualization settings",
+              properties: {
+                showExtrusions: { type: "boolean", default: true },
+                showMoves: { type: "boolean", default: false },
+                colorExtrusions: { type: "string", default: "#00ff00" },
+                colorMoves: { type: "string", default: "#ff0000" },
+                lineWidth: { type: "number", minimum: 0, default: 1.0 }
+              }
+            },
+            layers: {
+              type: "object",
+              properties: {
+                showAll: { type: "boolean", default: true },
+                selectedLayer: { type: "number", minimum: 0 }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // MD2 model settings (Three.js - legacy game format)
+    ModelTypeSettings_md2: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "MD2 (Quake 2) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                interpolation: { type: "string", enum: ["linear", "smooth"], default: "linear" }
+              }
+            },
+            textures: { type: "boolean", default: true, description: "Load textures" }
+          }
+        }
+      ]
+    },
+
+    // PMD model settings (Three.js - MikuMikuDance)
+    ModelTypeSettings_pmd: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "PMD (MikuMikuDance) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            morphing: {
+              type: "object",
+              description: "Morphing settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                selectedMorphs: {
+                  type: "array",
+                  items: { type: "string" },
+                  description: "Selected morph targets to apply"
+                }
+              }
+            },
+            physics: { type: "boolean", default: false, description: "Enable physics simulation" }
+          }
+        }
+      ]
+    },
+
+    // PMX model settings (Three.js - MikuMikuDance extended)
+    ModelTypeSettings_pmx: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "PMX (MikuMikuDance Extended) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            morphing: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                selectedMorphs: { type: "array", items: { type: "string" } }
+              }
+            },
+            physics: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: false },
+                gravity: { type: "number", default: -9.81 },
+                iterations: { type: "number", minimum: 1, default: 10 }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // PDB model settings (Three.js - molecular structure)
+    ModelTypeSettings_pdb: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "PDB (Protein Data Bank) molecular structure specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            atoms: {
+              type: "object",
+              description: "Atom visualization settings",
+              properties: {
+                show: { type: "boolean", default: true },
+                size: { type: "number", minimum: 0, default: 1.0 },
+                colorBy: { type: "string", enum: ["element", "chain", "residue"], default: "element" }
+              }
+            },
+            bonds: {
+              type: "object",
+              description: "Bond visualization settings",
+              properties: {
+                show: { type: "boolean", default: true },
+                width: { type: "number", minimum: 0, default: 0.1 },
+                color: { type: "string", default: "#cccccc" }
+              }
+            },
+            chains: {
+              type: "object",
+              properties: {
+                show: { type: "boolean", default: true },
+                selectedChains: { type: "array", items: { type: "string" } }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // PRWM model settings (Three.js - progressive mesh)
+    ModelTypeSettings_prwm: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "PRWM (Progressive Web Mesh) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            compression: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                level: { type: "number", minimum: 0, maximum: 9, default: 6 }
+              }
+            },
+            progressive: {
+              type: "object",
+              description: "Progressive loading settings",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                targetQuality: { type: "number", minimum: 0, maximum: 1, default: 1.0 }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // SEA3D model settings (Three.js)
+    ModelTypeSettings_sea: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "SEA3D specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            compression: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                method: { type: "string", enum: ["lzma", "deflate"], default: "lzma" }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // VRML model settings (Three.js - legacy)
+    ModelTypeSettings_wrl: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "VRML (Virtual Reality Modeling Language) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            interactivity: {
+              type: "object",
+              description: "VRML interactivity features",
+              properties: {
+                enabled: { type: "boolean", default: false },
+                sensors: { type: "boolean", default: false },
+                scripts: { type: "boolean", default: false }
+              }
+            },
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // X3D model settings (Three.js)
+    ModelTypeSettings_x3d: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "X3D (Extensible 3D Graphics) specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            interactivity: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: false },
+                sensors: { type: "boolean", default: false },
+                scripts: { type: "boolean", default: false }
+              }
+            },
+            animations: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: true },
+                loadAll: { type: "boolean", default: true }
+              }
+            },
+            physics: {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean", default: false },
+                gravity: { type: "number", default: -9.81 }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    // IFC model settings (Three.js - BIM)
+    ModelTypeSettings_ifc: {
+      allOf: [
+        { $ref: "#/definitions/BaseModelTypeSettings" },
+        {
+          type: "object",
+          description: "IFC (Industry Foundation Classes) BIM specific settings (uses Three.js loader automatically)",
+          properties: {
+            
+            bim: {
+              type: "object",
+              description: "BIM-specific settings",
+              properties: {
+                loadMetadata: { type: "boolean", default: true, description: "Load IFC metadata" },
+                loadProperties: { type: "boolean", default: true, description: "Load element properties" },
+                loadGeometry: { type: "boolean", default: true, description: "Load geometry" },
+                coordinateSystem: {
+                  type: "string",
+                  enum: ["local", "project", "global"],
+                  default: "project",
+                  description: "Coordinate system for BIM data"
+                }
+              }
+            },
+            categories: {
+              type: "object",
+              description: "Category filtering",
+              properties: {
+                enabled: { type: "boolean", default: false },
+                include: { type: "array", items: { type: "string" } },
+                exclude: { type: "array", items: { type: "string" } }
+              }
+            },
+            performance: {
+              type: "object",
+              properties: {
+                simplify: { type: "boolean", default: false },
+                lod: { type: "boolean", default: true },
+                occlusionCulling: { type: "boolean", default: true }
+              }
+            }
+          }
+        }
+      ]
     }
   },
 
@@ -435,6 +1109,17 @@ export const validateGISConfig = (config: any): { valid: boolean; errors: string
         errors.push(`Model entity ${entity.id} must have a modelUrl`);
       }
 
+      // Validate model type settings if provided
+      if (entity.type === 'model' && entity.modelTypeSettings) {
+        const modelType = entity.modelType || detectModelTypeFromUrl(entity.modelUrl);
+        if (modelType) {
+          const modelSettingsValidation = validateModelTypeSettings(modelType, entity.modelTypeSettings);
+          if (!modelSettingsValidation.valid) {
+            errors.push(...modelSettingsValidation.errors.map(err => `Entity ${entity.id}: ${err}`));
+          }
+        }
+      }
+
       if (entity.type === 'polyline' && (!entity.positions || entity.positions.length < 2)) {
         errors.push(`Polyline entity ${entity.id} must have at least 2 positions`);
       }
@@ -485,6 +1170,287 @@ const validateCoordinate = (coord: any, context: string): string[] => {
 
   return errors;
 };
+
+/**
+ * Detect model type from URL extension
+ * @param url - The model URL
+ * @returns Detected model type or null
+ */
+function detectModelTypeFromUrl(url: string): string | null {
+  if (!url) return null;
+  const extension = url.toLowerCase().split('.').pop();
+  const supportedTypes = ["gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"];
+  return supportedTypes.includes(extension || '') ? extension || null : null;
+}
+
+/**
+ * Default configuration for GIS Plugin
+ */
+export const DEFAULT_GIS_PLUGIN_CONFIG = {
+  initialView: {
+    longitude: 108.94234,
+    latitude: 34.26101,
+    height: 1500,
+    coordinateSystem: "WGS84",
+    heading: 45,
+    pitch: -30,
+    range: 1000
+  },
+  coordinateSystem: {
+    input: "GCJ02",
+    output: "WGS84",
+    autoDetect: true,
+    transformOptions: {
+      precision: 6,
+      validateInput: true,
+      validateOutput: true
+    }
+  },
+  modelLoader: {
+    useHybrid: true,
+    preferCesium: true,
+    threejsOptions: {
+      castShadow: false,
+      receiveShadow: false
+    }
+  },
+  entities: [],
+  supportedFormats: ["gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"]
+};
+
+/**
+ * Default model type settings for each format
+ */
+export const DEFAULT_MODEL_TYPE_SETTINGS: Record<string, any> = {
+  gltf: {
+    draco: { enabled: true },
+    ktx2: { enabled: true },
+    upAxis: "y",
+    forwardAxis: "-z",
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  glb: {
+    draco: { enabled: true },
+    ktx2: { enabled: true },
+    upAxis: "y",
+    forwardAxis: "-z",
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  obj: {
+    materials: { loadMaterials: true },
+    smoothShading: true,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  stl: {
+    binary: true,
+    smoothShading: true,
+    generateNormals: true,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  fbx: {
+    animations: { enabled: true, loadAll: true },
+    skeletons: { enabled: true, normalizeBones: true },
+    cameras: false,
+    lights: false,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  dae: {
+    animations: { enabled: true, loadAll: true },
+    upAxis: "y",
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  ply: {
+    binary: true,
+    colors: true,
+    normals: true,
+    uvs: true,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  "3ds": {
+    animations: { enabled: true, loadAll: true },
+    materials: true,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  awd: {
+    animations: { enabled: true, loadAll: true },
+    compression: { enabled: true, method: "lzma" },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  bvh: {
+    animation: { enabled: true, loop: true, speed: 1.0, startFrame: 0 },
+    skeleton: { showBones: false, boneSize: 1.0 },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  gcode: {
+    toolpath: { showExtrusions: true, showMoves: false, colorExtrusions: "#00ff00", colorMoves: "#ff0000", lineWidth: 1.0 },
+    layers: { showAll: true },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  md2: {
+    animations: { enabled: true, interpolation: "linear" },
+    textures: true,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  pmd: {
+    animations: { enabled: true, loadAll: true },
+    morphing: { enabled: true, selectedMorphs: [] },
+    physics: false,
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  pmx: {
+    animations: { enabled: true, loadAll: true },
+    morphing: { enabled: true, selectedMorphs: [] },
+    physics: { enabled: false, gravity: -9.81, iterations: 10 },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  pdb: {
+    atoms: { show: true, size: 1.0, colorBy: "element" },
+    bonds: { show: true, width: 0.1, color: "#cccccc" },
+    chains: { show: true, selectedChains: [] },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  prwm: {
+    compression: { enabled: true, level: 6 },
+    progressive: { enabled: true, targetQuality: 1.0 },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  sea: {
+    animations: { enabled: true, loadAll: true },
+    compression: { enabled: true, method: "lzma" },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  wrl: {
+    interactivity: { enabled: false, sensors: false, scripts: false },
+    animations: { enabled: true, loadAll: true },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  x3d: {
+    interactivity: { enabled: false, sensors: false, scripts: false },
+    animations: { enabled: true, loadAll: true },
+    physics: { enabled: false, gravity: -9.81 },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: true, loop: true, speed: 1.0, startTime: 0 },
+    performance: { simplify: false, lod: true, cullBackfaces: true },
+    shadows: { cast: false, receive: false }
+  },
+  ifc: {
+    bim: { loadMetadata: true, loadProperties: true, loadGeometry: true, coordinateSystem: "project" },
+    categories: { enabled: false, include: [], exclude: [] },
+    performance: { simplify: false, lod: true, occlusionCulling: true },
+    material: { metallic: 0.5, roughness: 0.5, opacity: 1.0 },
+    animation: { enabled: false, loop: true, speed: 1.0, startTime: 0 },
+    shadows: { cast: false, receive: false }
+  }
+};
+
+/**
+ * Get default settings for a specific model type
+ * @param modelType - The model type (e.g., 'gltf', 'obj', 'fbx')
+ * @returns Default settings object for the model type
+ */
+export function getDefaultModelTypeSettings(modelType: string): any {
+  return DEFAULT_MODEL_TYPE_SETTINGS[modelType.toLowerCase()] || DEFAULT_MODEL_TYPE_SETTINGS.gltf;
+}
+
+/**
+ * Validate model type settings
+ * @param modelType - The model type
+ * @param settings - The settings to validate
+ * @returns Validation result with errors if any
+ */
+export function validateModelTypeSettings(modelType: string, settings: any): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const supportedTypes = ["gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"];
+
+  if (!supportedTypes.includes(modelType.toLowerCase())) {
+    errors.push(`Unsupported model type: ${modelType}`);
+    return { valid: false, errors };
+  }
+
+  // Note: Loader is automatically determined by the plugin based on model format
+  // No need to validate loader in user settings
+
+  // Validate animation settings
+  if (settings && settings.animation) {
+    if (typeof settings.animation.speed === "number" && settings.animation.speed < 0) {
+      errors.push("Animation speed must be non-negative");
+    }
+    if (typeof settings.animation.startTime === "number" && settings.animation.startTime < 0) {
+      errors.push("Animation start time must be non-negative");
+    }
+  }
+
+  // Validate material settings
+  if (settings && settings.material) {
+    if (settings.material.metallic !== undefined && (settings.material.metallic < 0 || settings.material.metallic > 1)) {
+      errors.push("Material metallic value must be between 0 and 1");
+    }
+    if (settings.material.roughness !== undefined && (settings.material.roughness < 0 || settings.material.roughness > 1)) {
+      errors.push("Material roughness value must be between 0 and 1");
+    }
+    if (settings.material.opacity !== undefined && (settings.material.opacity < 0 || settings.material.opacity > 1)) {
+      errors.push("Material opacity value must be between 0 and 1");
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
 
 // Export schema for use in other files
 export default GIS_PLUGIN_SCHEMA;

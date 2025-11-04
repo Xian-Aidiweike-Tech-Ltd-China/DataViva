@@ -649,6 +649,40 @@
             "coordinateSystem": "WGS84"
           },
           "modelUrl": "/models/home_2.glb",
+          "modelType": "glb",
+          "modelTypeSettings": {
+            "draco": {
+              "enabled": true,
+              "decoderPath": ""
+            },
+            "ktx2": {
+              "enabled": true,
+              "transcoderPath": ""
+            },
+            "basePath": "",
+            "upAxis": "y",
+            "forwardAxis": "-z",
+            "material": {
+              "metallic": 0.5,
+              "roughness": 0.5,
+              "opacity": 1.0
+            },
+            "animation": {
+              "enabled": true,
+              "loop": true,
+              "speed": 1.0,
+              "startTime": 0
+            },
+            "performance": {
+              "simplify": false,
+              "lod": true,
+              "cullBackfaces": true
+            },
+            "shadows": {
+              "cast": false,
+              "receive": false
+            }
+          },
           "scale": 10,
           "properties": {
             "name": "Home 2 Building",
