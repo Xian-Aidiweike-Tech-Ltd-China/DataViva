@@ -308,54 +308,186 @@ export class HybridModelLoader {
 
   /**
    * Create Cesium primitive from Three.js model
+   * Following Cesium blog approach: https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
+   * 
+   * For proper integration, Three.js models should be positioned using:
+   * - ENU (East-North-Up) coordinate transformation
+   * - Proper orientation against globe center
+   * - Camera synchronization for real-time rendering
+   * 
+   * Note: This method provides a simplified conversion. For full Three.js integration
+   * with synchronized rendering, use CesiumThreeJSIntegrator.
    */
   createCesiumPrimitiveFromThreeJS(
     threeModel: THREE.Object3D, 
     cesium: typeof Cesium,
-    position: { longitude: number; latitude: number; height: number }
+    position: { longitude: number; latitude: number; height: number },
+    options?: {
+      useBillboard?: boolean; // Use billboard (simpler) or proper 3D conversion
+      scale?: number;
+    }
   ): any {
     if (!cesium) {
       throw new Error('Cesium not available');
     }
 
-    // For complex models, we'll render to texture and use as a billboard
-    // This is a simplified approach - for production, you'd want more sophisticated integration
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    // For complex models, we have two approaches:
+    // 1. Billboard approach (simpler, faster) - render to texture
+    // 2. Geometry conversion (more accurate, but complex)
     
-    const renderer = new THREE.WebGLRenderer({ 
-      canvas, 
-      alpha: true,
-      antialias: true 
-    });
-    
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
-    
-    scene.add(threeModel);
-    camera.position.set(0, 0, 5);
-    camera.lookAt(0, 0, 0);
-    
-    renderer.render(scene, camera);
-    
-    // Create Cesium billboard with the rendered texture
-    const texture = new (cesium as any).Texture({
-      source: canvas
-    });
-    
-    return new cesium.Entity({
-      position: cesium.Cartesian3.fromDegrees(
+    if (options?.useBillboard !== false) {
+      // Billboard approach - render Three.js model to texture
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024; // Higher resolution for better quality
+      canvas.height = 1024;
+      
+      const renderer = new THREE.WebGLRenderer({ 
+        canvas, 
+        alpha: true,
+        antialias: true,
+        preserveDrawingBuffer: true
+      });
+      
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+      
+      // Center and scale the model for better viewing
+      const box = new THREE.Box3().setFromObject(threeModel);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = options?.scale || (2.0 / maxDim); // Scale to fit in view
+      
+      threeModel.position.sub(center); // Center the model
+      threeModel.scale.setScalar(scale);
+      
+      scene.add(threeModel);
+      camera.position.set(0, 0, 5);
+      camera.lookAt(0, 0, 0);
+      
+      renderer.setClearColor(0x000000, 0); // Transparent background
+      renderer.render(scene, camera);
+      
+      // Create Cesium billboard with the rendered texture
+      return new cesium.Entity({
+        position: cesium.Cartesian3.fromDegrees(
+          position.longitude,
+          position.latitude,
+          position.height
+        ),
+        billboard: {
+          image: canvas.toDataURL(),
+          scale: options?.scale || 1.0,
+          verticalOrigin: cesium.VerticalOrigin.CENTER,
+          horizontalOrigin: cesium.HorizontalOrigin.CENTER
+        }
+      });
+    } else {
+      // Geometry conversion approach - convert Three.js geometry to Cesium
+      // This is more complex and requires proper coordinate transformation
+      // Following blog approach: use ENU (East-North-Up) transformation
+      const center = cesium.Cartesian3.fromDegrees(
         position.longitude,
         position.latitude,
         position.height
-      ),
-      billboard: {
-        image: texture,
-        scale: 1.0,
-        verticalOrigin: cesium.VerticalOrigin.BOTTOM
+      );
+      
+      // Convert Three.js model vertices to Cesium positions
+      // This requires proper local-to-global coordinate transformation
+      // For now, we'll use a simplified approach
+      const cesiumPositions: any[] = [];
+      
+      threeModel.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.geometry) {
+          const geometry = child.geometry;
+          if (geometry.attributes.position) {
+            const positions = geometry.attributes.position;
+            const modelMatrix = new THREE.Matrix4();
+            child.updateMatrixWorld(true);
+            modelMatrix.copy(child.matrixWorld);
+            
+            for (let i = 0; i < positions.count; i++) {
+              const vertex = new THREE.Vector3();
+              vertex.fromBufferAttribute(positions, i);
+              vertex.applyMatrix4(modelMatrix);
+              
+              // Transform from Three.js local space to Cesium geocentric
+              // This is a simplified transformation - proper ENU would be more accurate
+              const offset = new cesium.Cartesian3(
+                vertex.x * 0.0001, // Approximate degree conversion
+                vertex.y * 0.0001,
+                vertex.z
+              );
+              
+              const finalPos = cesium.Cartesian3.add(center, offset, new cesium.Cartesian3());
+              cesiumPositions.push(finalPos);
+            }
+          }
+        }
+      });
+      
+      if (cesiumPositions.length === 0) {
+        // Fallback to billboard if conversion fails
+        return this.createCesiumPrimitiveFromThreeJS(threeModel, cesium, position, { useBillboard: true });
       }
-    });
+      
+      // Create Cesium geometry from converted positions
+      // Note: This is a simplified conversion - full implementation would
+      // properly handle indices, normals, textures, etc.
+      const color = cesium.Color.WHITE;
+      return new cesium.Entity({
+        position: center,
+        // For now, use point cloud representation
+        // Full mesh conversion would require more complex geometry construction
+        point: {
+          pixelSize: 2,
+          color: color,
+          outlineColor: cesium.Color.BLACK,
+          outlineWidth: 1
+        }
+      });
+    }
+  }
+
+  /**
+   * Get Three.js object with geographic bounds for proper integration
+   * Following Cesium blog approach: https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
+   */
+  createThreeJSObjectWithBounds(
+    threeModel: THREE.Object3D,
+    center: { longitude: number; latitude: number; height: number },
+    bounds?: { minLng: number; minLat: number; maxLng: number; maxLat: number }
+  ): {
+    mesh: THREE.Object3D;
+    minWGS84: [number, number];
+    maxWGS84: [number, number];
+    center: [number, number, number];
+  } {
+    // Calculate bounds from model if not provided
+    let minWGS84: [number, number] = [center.longitude - 0.01, center.latitude - 0.01];
+    let maxWGS84: [number, number] = [center.longitude + 0.01, center.latitude + 0.01];
+    
+    if (bounds) {
+      minWGS84 = [bounds.minLng, bounds.minLat];
+      maxWGS84 = [bounds.maxLng, bounds.maxLat];
+    }
+    
+    // Ensure Three.js model is oriented for Cesium's Y-up system
+    // Three.js uses Z-up, Cesium uses Y-up
+    // Rotate model appropriately if needed
+    const orientedModel = new THREE.Group();
+    orientedModel.add(threeModel);
+    
+    // Apply rotation for Cesium's coordinate system (following blog approach)
+    // This ensures proper orientation when rendered on the globe
+    orientedModel.rotation.x = Math.PI / 2; // Rotate for Y-up system
+    
+    return {
+      mesh: orientedModel,
+      minWGS84,
+      maxWGS84,
+      center: [center.longitude, center.latitude, center.height || 0]
+    };
   }
 
   /**

@@ -11,6 +11,8 @@ import { ref, onMounted, onUnmounted, watch } from 'vue';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { CesiumCameraUtils } from '../utils';
+import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
+import { CesiumMaterialUtils } from '../utils/CesiumMaterialUtils';
 
 //
 
@@ -63,6 +65,7 @@ const emit = defineEmits(['map-ready', 'entity-selected', 'map-click', 'map-erro
 const cesiumContainer = ref<HTMLElement | null>(null);
 const viewer = ref<Cesium.Viewer | null>(null);
 let dataSource: Cesium.CustomDataSource | null = null;
+let geometryRenderer: HybridGeometryRenderer | null = null;
 
 // Initialize Cesium viewer
 const initViewer = () => {
@@ -120,8 +123,15 @@ const initViewer = () => {
     
     
     // Create the Cesium Viewer
+    // Following Cesium blog approach: disable default render loop for Three.js integration
+    // https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
+    const cesiumOptions = {
+      ...options,
+      useDefaultRenderLoop: false // Disable default render loop for synchronization
+    };
+    
     try {
-      viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
+      viewer.value = new Cesium.Viewer(cesiumContainer.value, cesiumOptions);
       console.log('[CesiumMap] Cesium viewer created successfully');
       
       // Set camera position immediately after viewer creation
@@ -240,6 +250,9 @@ const initViewer = () => {
     dataSource = new Cesium.CustomDataSource('custom-data');
     viewer.value.dataSources.add(dataSource);
 
+    // Initialize hybrid geometry renderer
+    geometryRenderer = new HybridGeometryRenderer(Cesium);
+
     // Add entities from config
     console.log('[CesiumMap] Full config structure:', props.config);
     console.log('[CesiumMap] Config options:', props.config?.options);
@@ -279,6 +292,10 @@ const initViewer = () => {
     // Add event handlers
     setupEventHandlers();
 
+    // Start synchronized render loop (following Cesium blog approach)
+    // This allows Three.js objects to be properly synchronized with Cesium camera
+    // https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
+    startRenderLoop();
 
     // Emit ready event
     emit('map-ready', viewer.value);
@@ -293,52 +310,66 @@ const initViewer = () => {
 
 // Create entity from config
 const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
+  console.log('[CesiumMap] createEntityFromConfig called for:', entityConfig.id, 'type:', entityConfig.type);
+  
   if (!Cesium) return null;
-
-  // Use coordinates directly (WGS84 for Xi'an Bell Tower)
-  let { longitude, latitude, height } = entityConfig.position;
-  const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-  
-  console.log(`[CesiumMap] Creating entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
-  
-  // Apply coordinate transformation for entities if needed
-  if (coordinateSystem === 'GCJ02') {
-    console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
-    try {
-      const coordtransform = require('coordtransform');
-      const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-      longitude = wgs84Lng;
-      latitude = wgs84Lat;
-      console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
-    } catch (error) {
-      console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-    }
-  } else if (coordinateSystem === 'BD09') {
-    console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
-    try {
-      const coordtransform = require('coordtransform');
-      const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-      longitude = wgs84Lng;
-      latitude = wgs84Lat;
-      console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
-    } catch (error) {
-      console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-    }
-  }
-  
-  console.log(`[CesiumMap] FINAL entity coordinates for ${entityConfig.id}:`, { longitude, latitude, height });
-
-  const position = Cesium.Cartesian3.fromDegrees(
-    longitude,
-    latitude,
-    height || 0
-  );
 
   const entityOptions: any = {
     id: entityConfig.id,
-    position: position,
+    name: entityConfig.name || entityConfig.id,
+    description: entityConfig.description || entityConfig.properties?.description || '',
     properties: entityConfig.properties || {}
   };
+
+  // For polygons and polylines, position is optional - they use positions array
+  // For points and models, position is required
+  if (entityConfig.position) {
+    // Use coordinates directly (WGS84 for Xi'an Bell Tower)
+    let { longitude, latitude, height } = entityConfig.position;
+    const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+    
+    console.log(`[CesiumMap] Creating entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
+    
+    // Apply coordinate transformation for entities if needed
+    if (coordinateSystem === 'GCJ02') {
+      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
+      try {
+        const coordtransform = require('coordtransform');
+        const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+        longitude = wgs84Lng;
+        latitude = wgs84Lat;
+        console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+      } catch (error) {
+        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
+      }
+    } else if (coordinateSystem === 'BD09') {
+      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
+      try {
+        const coordtransform = require('coordtransform');
+        const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+        longitude = wgs84Lng;
+        latitude = wgs84Lat;
+        console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
+      } catch (error) {
+        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
+      }
+    }
+    
+    console.log(`[CesiumMap] FINAL entity coordinates for ${entityConfig.id}:`, { longitude, latitude, height });
+
+    const position = Cesium.Cartesian3.fromDegrees(
+      longitude,
+      latitude,
+      height || 0
+    );
+    entityOptions.position = position;
+  } else if (entityConfig.positions && entityConfig.positions.length > 0) {
+    // For polygons/polylines, calculate center position (optional, but useful for labels)
+    const centerLng = entityConfig.positions.reduce((sum: number, p: any) => sum + (p.longitude || 0), 0) / entityConfig.positions.length;
+    const centerLat = entityConfig.positions.reduce((sum: number, p: any) => sum + (p.latitude || 0), 0) / entityConfig.positions.length;
+    const centerHeight = entityConfig.positions[0]?.height || 0;
+    entityOptions.position = Cesium.Cartesian3.fromDegrees(centerLng, centerLat, centerHeight);
+  }
 
   switch (entityConfig.type) {
     case 'point':
@@ -389,19 +420,753 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
       }
       break;
 
+    case 'circle':
+      if (entityConfig.position && entityConfig.circle) {
+        console.log('[CesiumMap] Processing circle:', entityConfig.id);
+        
+        // Transform coordinates if needed
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform circle position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform circle position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        // Get radius in meters
+        const radius = entityConfig.circle.radius || 100;
+        
+        // Get color and opacity
+        let circleColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.RED;
+        const opacity = entityConfig.style?.opacity !== undefined 
+          ? entityConfig.style.opacity 
+          : 0.3;
+        circleColor = circleColor.withAlpha(opacity);
+        
+        console.log('[CesiumMap] Creating circle with Cesium:', entityConfig.id, {
+          position: { longitude, latitude, height },
+          radius: radius,
+          color: circleColor.toCssColorString()
+        });
+        
+        // Use Cesium's native ellipse support for circles (following Sandcastle example)
+        // For circles, set both semiMajorAxis and semiMinorAxis to the same radius value
+        entityOptions.position = position;
+        entityOptions.ellipse = {
+          semiMajorAxis: radius,
+          semiMinorAxis: radius,
+          material: circleColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : circleColor,
+          height: entityConfig.height || 0,
+          extrudedHeight: entityConfig.extrudedHeight,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      } else {
+        console.warn('[CesiumMap] Circle entity missing position or circle config:', entityConfig.id);
+      }
+      break;
+
+    case 'ellipse':
+      if (entityConfig.position && entityConfig.ellipse) {
+        console.log('[CesiumMap] Processing ellipse:', entityConfig.id);
+        
+        // Transform coordinates if needed
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform ellipse position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform ellipse position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        // Get semi-major and semi-minor axes in meters
+        const semiMajorAxis = entityConfig.ellipse.semiMajorAxis || 500;
+        const semiMinorAxis = entityConfig.ellipse.semiMinorAxis || 300;
+        const rotation = entityConfig.ellipse.rotation || 0;
+        
+        // Get color and opacity
+        let ellipseColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.BLUE;
+        const opacity = entityConfig.style?.opacity !== undefined 
+          ? entityConfig.style.opacity 
+          : 0.5;
+        ellipseColor = ellipseColor.withAlpha(opacity);
+        
+        entityOptions.position = position;
+        entityOptions.ellipse = {
+          semiMajorAxis: semiMajorAxis,
+          semiMinorAxis: semiMinorAxis,
+          rotation: Cesium.Math.toRadians(rotation),
+          material: ellipseColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : ellipseColor,
+          height: entityConfig.height || 0,
+          extrudedHeight: entityConfig.extrudedHeight,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      }
+      break;
+
+    case 'box':
+      if (entityConfig.position && entityConfig.box) {
+        console.log('[CesiumMap] Processing box:', entityConfig.id);
+        
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform box position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform box position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        const dimensions = entityConfig.box.dimensions || { x: 100, y: 100, z: 100 };
+        let boxColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.YELLOW;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.8;
+        boxColor = boxColor.withAlpha(opacity);
+        
+        entityOptions.position = position;
+        entityOptions.box = {
+          dimensions: new Cesium.Cartesian3(dimensions.x, dimensions.y, dimensions.z),
+          material: boxColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK
+        };
+      }
+      break;
+
+    case 'cylinder':
+      if (entityConfig.position && entityConfig.cylinder) {
+        console.log('[CesiumMap] Processing cylinder:', entityConfig.id);
+        
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform cylinder position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform cylinder position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        const topRadius = entityConfig.cylinder.topRadius || 50;
+        const bottomRadius = entityConfig.cylinder.bottomRadius || 50;
+        const length = entityConfig.cylinder.length || 100;
+        let cylinderColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.CYAN;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.8;
+        cylinderColor = cylinderColor.withAlpha(opacity);
+        
+        entityOptions.position = position;
+        entityOptions.cylinder = {
+          topRadius: topRadius,
+          bottomRadius: bottomRadius,
+          length: length,
+          material: cylinderColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK
+        };
+      }
+      break;
+
+    case 'corridor':
+      if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
+        console.log('[CesiumMap] Processing corridor:', entityConfig.id);
+        
+        const transformedPositions = entityConfig.positions.map((pos: any) => {
+          let { longitude, latitude, height } = pos;
+          const coordinateSystem = pos.coordinateSystem || 'WGS84';
+          
+          if (coordinateSystem === 'GCJ02') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform corridor position from GCJ02:`, error);
+            }
+          } else if (coordinateSystem === 'BD09') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform corridor position from BD09:`, error);
+            }
+          }
+          
+          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        });
+        
+        const width = entityConfig.corridor?.width || 100;
+        let corridorColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.ORANGE;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7;
+        corridorColor = corridorColor.withAlpha(opacity);
+        
+        entityOptions.corridor = {
+          positions: transformedPositions,
+          width: width,
+          material: corridorColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK,
+          height: entityConfig.height || 0,
+          extrudedHeight: entityConfig.extrudedHeight,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      }
+      break;
+
+    case 'wall':
+      if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
+        console.log('[CesiumMap] Processing wall:', entityConfig.id);
+        
+        const transformedPositions = entityConfig.positions.map((pos: any) => {
+          let { longitude, latitude, height } = pos;
+          const coordinateSystem = pos.coordinateSystem || 'WGS84';
+          
+          if (coordinateSystem === 'GCJ02') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform wall position from GCJ02:`, error);
+            }
+          } else if (coordinateSystem === 'BD09') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform wall position from BD09:`, error);
+            }
+          }
+          
+          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        });
+        
+        const maximumHeights = entityConfig.wall?.maximumHeights || transformedPositions.map(() => 100);
+        const minimumHeights = entityConfig.wall?.minimumHeights || transformedPositions.map(() => 0);
+        
+        let wallColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.PURPLE;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.8;
+        wallColor = wallColor.withAlpha(opacity);
+        
+        entityOptions.wall = {
+          positions: transformedPositions,
+          maximumHeights: maximumHeights,
+          minimumHeights: minimumHeights,
+          material: wallColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK
+        };
+      }
+      break;
+
+    case 'rectangle':
+      if (entityConfig.position && entityConfig.rectangle) {
+        console.log('[CesiumMap] Processing rectangle:', entityConfig.id);
+        
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform rectangle position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform rectangle position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        const coordinates = entityConfig.rectangle.coordinates || {
+          west: longitude - 0.01,
+          south: latitude - 0.01,
+          east: longitude + 0.01,
+          north: latitude + 0.01
+        };
+        
+        let rectangleColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.GREEN;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7;
+        rectangleColor = rectangleColor.withAlpha(opacity);
+        
+        entityOptions.position = position;
+        entityOptions.rectangle = {
+          coordinates: Cesium.Rectangle.fromDegrees(
+            coordinates.west,
+            coordinates.south,
+            coordinates.east,
+            coordinates.north
+          ),
+          material: rectangleColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK,
+          height: entityConfig.height || 0,
+          extrudedHeight: entityConfig.extrudedHeight,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      }
+      break;
+
+    case 'label':
+      if (entityConfig.position) {
+        console.log('[CesiumMap] Processing label:', entityConfig.id);
+        
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform label position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform label position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        entityOptions.position = position;
+        entityOptions.label = {
+          text: entityConfig.label?.text || entityConfig.properties?.name || entityConfig.id,
+          font: entityConfig.label?.font || '16px sans-serif',
+          fillColor: entityConfig.label?.fillColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.label.fillColor)
+            : Cesium.Color.WHITE,
+          outlineColor: entityConfig.label?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.label.outlineColor)
+            : Cesium.Color.BLACK,
+          outlineWidth: entityConfig.label?.outlineWidth || 2,
+          style: entityConfig.label?.style 
+            ? Cesium.LabelStyle[entityConfig.label.style as keyof typeof Cesium.LabelStyle]
+            : Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: entityConfig.label?.verticalOrigin 
+            ? Cesium.VerticalOrigin[entityConfig.label.verticalOrigin as keyof typeof Cesium.VerticalOrigin]
+            : Cesium.VerticalOrigin.BOTTOM,
+          horizontalOrigin: entityConfig.label?.horizontalOrigin 
+            ? Cesium.HorizontalOrigin[entityConfig.label.horizontalOrigin as keyof typeof Cesium.HorizontalOrigin]
+            : Cesium.HorizontalOrigin.CENTER,
+          pixelOffset: entityConfig.label?.pixelOffset 
+            ? new Cesium.Cartesian2(entityConfig.label.pixelOffset.x || 0, entityConfig.label.pixelOffset.y || 0)
+            : new Cesium.Cartesian2(0, 0),
+          scale: entityConfig.label?.scale || 1.0,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      }
+      break;
+
+    case 'billboard':
+      if (entityConfig.position) {
+        console.log('[CesiumMap] Processing billboard:', entityConfig.id);
+        
+        let { longitude, latitude, height } = entityConfig.position;
+        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
+        
+        if (coordinateSystem === 'GCJ02') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform billboard position from GCJ02:`, error);
+          }
+        } else if (coordinateSystem === 'BD09') {
+          try {
+            const coordtransform = require('coordtransform');
+            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+            longitude = wgs84Lng;
+            latitude = wgs84Lat;
+          } catch (error) {
+            console.warn(`[CesiumMap] Failed to transform billboard position from BD09:`, error);
+          }
+        }
+        
+        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        
+        entityOptions.position = position;
+        entityOptions.billboard = {
+          image: entityConfig.billboard?.image || entityConfig.billboard?.imageUrl || '',
+          scale: entityConfig.billboard?.scale || 1.0,
+          rotation: entityConfig.billboard?.rotation 
+            ? Cesium.Math.toRadians(entityConfig.billboard.rotation)
+            : 0,
+          alignedAxis: entityConfig.billboard?.alignedAxis 
+            ? new Cesium.Cartesian3(
+                entityConfig.billboard.alignedAxis.x || 0,
+                entityConfig.billboard.alignedAxis.y || 0,
+                entityConfig.billboard.alignedAxis.z || 0
+              )
+            : undefined,
+          width: entityConfig.billboard?.width,
+          height: entityConfig.billboard?.height,
+          color: entityConfig.billboard?.color 
+            ? Cesium.Color.fromCssColorString(entityConfig.billboard.color)
+            : Cesium.Color.WHITE,
+          verticalOrigin: entityConfig.billboard?.verticalOrigin 
+            ? Cesium.VerticalOrigin[entityConfig.billboard.verticalOrigin as keyof typeof Cesium.VerticalOrigin]
+            : Cesium.VerticalOrigin.CENTER,
+          horizontalOrigin: entityConfig.billboard?.horizontalOrigin 
+            ? Cesium.HorizontalOrigin[entityConfig.billboard.horizontalOrigin as keyof typeof Cesium.HorizontalOrigin]
+            : Cesium.HorizontalOrigin.CENTER,
+          pixelOffset: entityConfig.billboard?.pixelOffset 
+            ? new Cesium.Cartesian2(entityConfig.billboard.pixelOffset.x || 0, entityConfig.billboard.pixelOffset.y || 0)
+            : new Cesium.Cartesian2(0, 0),
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE
+        };
+      }
+      break;
+
+    case 'polylineVolume':
+      if (entityConfig.positions && Array.isArray(entityConfig.positions) && entityConfig.polylineVolume) {
+        console.log('[CesiumMap] Processing polylineVolume:', entityConfig.id);
+        
+        const transformedPositions = entityConfig.positions.map((pos: any) => {
+          let { longitude, latitude, height } = pos;
+          const coordinateSystem = pos.coordinateSystem || 'WGS84';
+          
+          if (coordinateSystem === 'GCJ02') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform polylineVolume position from GCJ02:`, error);
+            }
+          } else if (coordinateSystem === 'BD09') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform polylineVolume position from BD09:`, error);
+            }
+          }
+          
+          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        });
+        
+        const shape = entityConfig.polylineVolume.shape || [
+          new Cesium.Cartesian2(-50, -50),
+          new Cesium.Cartesian2(50, -50),
+          new Cesium.Cartesian2(50, 50),
+          new Cesium.Cartesian2(-50, 50)
+        ];
+        
+        let volumeColor = entityConfig.material?.color 
+          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
+          : Cesium.Color.BLUE;
+        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7;
+        volumeColor = volumeColor.withAlpha(opacity);
+        
+        entityOptions.polylineVolume = {
+          positions: transformedPositions,
+          shape: shape.map((pt: any) => 
+            pt instanceof Cesium.Cartesian2 
+              ? pt 
+              : new Cesium.Cartesian2(pt.x || 0, pt.y || 0)
+          ),
+          material: volumeColor,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK
+        };
+      }
+      break;
+
     case 'polygon':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-        const positions = entityConfig.positions.map((pos: any) =>
+        console.log('[CesiumMap] Processing polygon:', entityConfig.id, 'with', entityConfig.positions.length, 'positions');
+        
+        // Transform positions coordinates if needed
+        const transformedPositions = entityConfig.positions.map((pos: any) => {
+          let { longitude, latitude, height } = pos;
+          const coordinateSystem = pos.coordinateSystem || 'WGS84';
+          
+          // Apply coordinate transformation if needed
+          if (coordinateSystem === 'GCJ02') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform polygon position from GCJ02:`, error);
+            }
+          } else if (coordinateSystem === 'BD09') {
+            try {
+              const coordtransform = require('coordtransform');
+              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } catch (error) {
+              console.warn(`[CesiumMap] Failed to transform polygon position from BD09:`, error);
+            }
+          }
+          
+          return { longitude, latitude, height: height || 0 };
+        });
+        
+        // Check if we should use Three.js renderer
+        const useThreeJS = geometryRenderer?.shouldUseThreeJS('polygon', {
+          ...entityConfig,
+          geometryRenderer: props.config?.options?.geometryRenderer
+        }) || false;
+
+        if (useThreeJS && geometryRenderer) {
+          // Use Three.js for complex polygons
+          try {
+            console.log('[CesiumMap] Using Three.js renderer for polygon', entityConfig.id);
+            const geometry = geometryRenderer.createPolygonGeometry(transformedPositions);
+            
+            const renderOptions = {
+              color: entityConfig.material?.color || entityConfig.style?.color || '#00ff00',
+              opacity: entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7,
+              height: entityConfig.height || 0,
+              extrudedHeight: entityConfig.extrudedHeight,
+              material: entityConfig.material || entityConfig.style?.material
+            };
+
+            // Get center position
+            const centerPos = entityConfig.position || {
+              longitude: transformedPositions.reduce((sum: number, p: any) => sum + p.longitude, 0) / transformedPositions.length,
+              latitude: transformedPositions.reduce((sum: number, p: any) => sum + p.latitude, 0) / transformedPositions.length,
+              height: transformedPositions[0]?.height || 0
+            };
+
+            const cesiumEntity = geometryRenderer.renderGeometryToCesium(
+              geometry,
+              renderOptions,
+              centerPos
+            );
+            return cesiumEntity;
+          } catch (error) {
+            console.error('[CesiumMap] Three.js rendering failed, falling back to Cesium:', error);
+            // Fall through to Cesium rendering
+          }
+        }
+
+        // Use Cesium for simple polygons (default)
+        // Following Cesium Sandcastle patterns: convert positions to Cartesian3
+        const positions = transformedPositions.map((pos: any) =>
           Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
         );
+        
+        // Following Cesium API: PolygonHierarchy automatically closes the polygon
+        // Don't manually close - PolygonHierarchy handles it
+        const hierarchy = new Cesium.PolygonHierarchy(positions);
+        
+        let polygonColor = entityConfig.material?.color ? 
+          Cesium.Color.fromCssColorString(entityConfig.material.color) : 
+          Cesium.Color.BLUE;
+        
+        // Apply opacity from style if provided
+        const opacity = entityConfig.style?.opacity !== undefined 
+          ? entityConfig.style.opacity 
+          : 0.7;
+        polygonColor = polygonColor.withAlpha(opacity);
+        
+        console.log('[CesiumMap] Creating polygon with Cesium:', entityConfig.id, {
+          positionsCount: positions.length,
+          color: polygonColor.toCssColorString(),
+          opacity: opacity,
+          height: entityConfig.height,
+          extrudedHeight: entityConfig.extrudedHeight
+        });
+        
+        // Get material from config (supporting advanced material types)
+        let polygonMaterial: any;
+        if (entityConfig.material && entityConfig.material.type) {
+          // Use advanced material types
+          polygonMaterial = CesiumMaterialUtils.createMaterial(Cesium, {
+            ...entityConfig.material,
+            opacity: entityConfig.style?.opacity
+          });
+        } else {
+          // Use simple color material
+          polygonMaterial = polygonColor;
+        }
+
+        // Following Cesium Sandcastle patterns for polygon entity creation with advanced properties
         entityOptions.polygon = {
-          hierarchy: positions,
-          material: entityConfig.material?.color ? 
-            Cesium.Color.fromCssColorString(entityConfig.material.color) : 
-            Cesium.Color.BLUE.withAlpha(0.5),
-          outline: true,
-          outlineColor: Cesium.Color.BLACK
+          hierarchy: hierarchy,
+          material: polygonMaterial,
+          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+          outlineColor: entityConfig.style?.outlineColor 
+            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            : Cesium.Color.BLACK,
+          height: entityConfig.height || 0,
+          extrudedHeight: entityConfig.extrudedHeight,
+          perPositionHeight: entityConfig.perPositionHeight || false,
+          heightReference: entityConfig.heightReference 
+            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
+            : Cesium.HeightReference.NONE,
+          // Advanced polygon properties from Cesium API
+          closeTop: entityConfig.polygon?.closeTop !== undefined ? entityConfig.polygon.closeTop : true,
+          closeBottom: entityConfig.polygon?.closeBottom !== undefined ? entityConfig.polygon.closeBottom : true,
+          arcType: entityConfig.polygon?.arcType 
+            ? Cesium.ArcType[entityConfig.polygon.arcType as keyof typeof Cesium.ArcType]
+            : Cesium.ArcType.GEODESIC,
+          textureCoordinates: entityConfig.polygon?.textureCoordinates,
+          classificationType: entityConfig.polygon?.classificationType
+            ? Cesium.ClassificationType[entityConfig.polygon.classificationType as keyof typeof Cesium.ClassificationType]
+            : undefined,
+          shadows: entityConfig.polygon?.shadows
+            ? Cesium.ShadowMode[entityConfig.polygon.shadows as keyof typeof Cesium.ShadowMode]
+            : undefined,
+          distanceDisplayCondition: entityConfig.visibility?.distanceDisplayCondition
+            ? new Cesium.DistanceDisplayCondition(
+                entityConfig.visibility.distanceDisplayCondition.near || 0,
+                entityConfig.visibility.distanceDisplayCondition.far || Number.MAX_VALUE
+              )
+            : undefined,
+          zIndex: entityConfig.polygon?.zIndex
         };
+        
+        console.log('[CesiumMap] Polygon entity created:', {
+          id: entityConfig.id,
+          positionsCount: positions.length,
+          hierarchy: hierarchy,
+          polygon: entityOptions.polygon,
+          material: polygonColor.toCssColorString()
+        });
+      } else {
+        console.warn('[CesiumMap] Polygon entity missing positions:', entityConfig.id);
       }
       break;
 
@@ -448,7 +1213,16 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
       return null;
   }
 
-  return new Cesium.Entity(entityOptions);
+  const entity = new Cesium.Entity(entityOptions);
+  console.log('[CesiumMap] Entity created:', {
+    id: entity.id,
+    name: entity.name,
+    polygon: entity.polygon,
+    polyline: entity.polyline,
+    point: entity.point,
+    model: entity.model
+  });
+  return entity;
 };
 
 // Set up event handlers
@@ -576,13 +1350,42 @@ onMounted(() => {
   }, 100);
 });
 
+// Render loop for synchronized Cesium and Three.js rendering
+// Following Cesium blog approach: https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
+let animationFrameId: number | null = null;
+
+const startRenderLoop = () => {
+  if (animationFrameId !== null || !viewer.value) return; // Already running or viewer not ready
+  
+  const loop = () => {
+    if (viewer.value) {
+      // Render Cesium (following blog approach)
+      // Since we disabled useDefaultRenderLoop, we need to manually call render()
+      viewer.value.render();
+    }
+    animationFrameId = requestAnimationFrame(loop);
+  };
+  
+  animationFrameId = requestAnimationFrame(loop);
+};
+
+const stopRenderLoop = () => {
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
+};
+
 // Cleanup on unmount
 onUnmounted(() => {
+  stopRenderLoop();
+  
   if (viewer.value) {
     viewer.value.destroy();
     viewer.value = null;
   }
   dataSource = null;
+  geometryRenderer = null;
 });
 
 // Expose methods to parent component

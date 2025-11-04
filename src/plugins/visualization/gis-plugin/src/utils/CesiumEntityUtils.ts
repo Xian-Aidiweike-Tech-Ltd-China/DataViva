@@ -217,16 +217,26 @@ export class CesiumEntityUtils {
 
       case 'polygon':
         if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
+          // Following Cesium Sandcastle patterns: convert positions to Cartesian3
           const positions = entityConfig.positions.map((pos: any) =>
             Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
           );
+          
+          // Following Cesium API: PolygonHierarchy automatically closes the polygon
+          const hierarchy = new Cesium.PolygonHierarchy(positions);
+          
           entityOptions.polygon = {
-            hierarchy: positions,
+            hierarchy: hierarchy,
             material: entityConfig.material?.color ? 
               Cesium.Color.fromCssColorString(entityConfig.material.color) : 
               Cesium.Color.BLUE.withAlpha(0.5),
-            outline: false, // Disable outline to avoid terrain warning
-            height: 0, // Set height to 0 to enable outlines if needed
+            outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
+            outlineColor: entityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+              : Cesium.Color.BLACK,
+            height: entityConfig.height || 0,
+            extrudedHeight: entityConfig.extrudedHeight,
+            perPositionHeight: entityConfig.perPositionHeight || false,
             heightReference: Cesium.HeightReference.NONE
           };
         }

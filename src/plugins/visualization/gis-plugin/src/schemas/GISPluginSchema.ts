@@ -146,12 +146,98 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
+    // Geometric figure renderer configuration
+    geometryRenderer: {
+      type: "object",
+      description: "Geometric figure rendering configuration (points, polylines, polygons)",
+      properties: {
+        useHybrid: {
+          type: "boolean",
+          default: true,
+          description: "Enable hybrid rendering (Cesium + Three.js for complex shapes)"
+        },
+        preferCesium: {
+          type: "boolean",
+          default: true,
+          description: "Prefer Cesium for basic shapes, use Three.js for complex geometries (circles, ellipses, bezier curves, etc.)"
+        },
+        useThreeJSFor: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["circle", "ellipse", "bezier", "spline", "arc", "rectangle", "custom"]
+          },
+          description: "List of shape types that should use Three.js renderer",
+          default: ["circle", "ellipse", "bezier", "spline", "arc"]
+        },
+        threejsOptions: {
+          type: "object",
+          description: "Three.js specific options for geometric rendering",
+          properties: {
+            lineWidth: {
+              type: "number",
+              minimum: 1,
+              default: 2,
+              description: "Line width for Three.js rendered geometries"
+            },
+            antialias: {
+              type: "boolean",
+              default: true,
+              description: "Enable antialiasing for Three.js geometries"
+            },
+            depthTest: {
+              type: "boolean",
+              default: true,
+              description: "Enable depth testing"
+            }
+          }
+        }
+      }
+    },
+
     // Entities array
     entities: {
       type: "array",
       description: "3D entities to display on the map",
       items: {
         $ref: "#/definitions/Entity"
+      }
+    },
+
+    // Data sources array (GeoJSON, CZML, KML)
+    dataSources: {
+      type: "array",
+      description: "Data sources to load (GeoJSON, CZML, KML)",
+      items: {
+        type: "object",
+        properties: {
+          type: {
+            type: "string",
+            enum: ["geojson", "czml", "kml"],
+            description: "Type of data source"
+          },
+          url: {
+            type: "string",
+            format: "uri",
+            description: "URL to load data source from"
+          },
+          data: {
+            description: "Data object (for GeoJSON/CZML/KML when not using URL)"
+          },
+          options: {
+            type: "object",
+            description: "Styling and configuration options for data source",
+            properties: {
+              markerSize: { type: "number", description: "Size of point markers" },
+              markerColor: { type: "string", description: "Color of point markers" },
+              stroke: { type: "string", description: "Stroke color for polylines" },
+              strokeWidth: { type: "number", description: "Stroke width" },
+              fill: { type: "string", description: "Fill color for polygons" },
+              clampToGround: { type: "boolean", description: "Clamp geometries to ground" }
+            }
+          }
+        },
+        required: ["type"]
       }
     },
 
@@ -218,8 +304,14 @@ export const GIS_PLUGIN_SCHEMA = {
         },
         type: {
           type: "string",
-          enum: ["point", "polyline", "polygon", "model"],
-          description: "Type of entity"
+          enum: ["point", "polyline", "polygon", "model", "circle", "ellipse", "box", "cylinder", "corridor", "wall", "rectangle", "label", "billboard", "polylineVolume"],
+          description: "Type of entity (following Cesium Sandcastle examples)"
+        },
+        renderer: {
+          type: "string",
+          enum: ["cesium", "threejs", "auto"],
+          default: "auto",
+          description: "Renderer to use for geometric figures (auto = use Cesium by default, Three.js for complex shapes or fallback). Only applies to point, polyline, and polygon types."
         },
         position: {
           $ref: "#/definitions/Coordinate",
@@ -320,12 +412,111 @@ export const GIS_PLUGIN_SCHEMA = {
             width: { type: "number", minimum: 0, description: "Width for lines" },
             material: {
               type: "object",
-              description: "Material properties",
+              description: "Material properties (supports all Cesium material types)",
               properties: {
-                color: { type: "string", description: "Material color" },
+                type: {
+                  type: "string",
+                  enum: ["color", "image", "grid", "stripe", "checkerboard", "dot", "polylineGlow", "polylineOutline", "polylineArrow", "polylineDash", "fade", "water", "rimLighting", "elevationGradient", "normal"],
+                  default: "color",
+                  description: "Material type"
+                },
+                color: { type: "string", description: "Material color (for color type)" },
+                image: { type: "string", format: "uri", description: "Image URL (for image type)" },
+                imageUrl: { type: "string", format: "uri", description: "Image URL (alternative to image)" },
+                repeat: {
+                  type: "object",
+                  properties: {
+                    x: { type: "number", default: 1.0 },
+                    y: { type: "number", default: 1.0 }
+                  },
+                  description: "Texture repeat for image materials"
+                },
+                grid: {
+                  type: "object",
+                  properties: {
+                    color: { type: "string" },
+                    cellAlpha: { type: "number", minimum: 0, maximum: 1, default: 0.2 },
+                    lineCount: {
+                      type: "object",
+                      properties: {
+                        x: { type: "number", default: 8 },
+                        y: { type: "number", default: 8 }
+                      }
+                    },
+                    lineThickness: {
+                      type: "object",
+                      properties: {
+                        x: { type: "number", default: 1.0 },
+                        y: { type: "number", default: 1.0 }
+                      }
+                    }
+                  }
+                },
+                stripe: {
+                  type: "object",
+                  properties: {
+                    orientation: { type: "string", enum: ["horizontal", "vertical"], default: "horizontal" },
+                    evenColor: { type: "string", default: "#ffffff" },
+                    oddColor: { type: "string", default: "#000000" },
+                    repeat: { type: "number", default: 1.0 },
+                    offset: { type: "number", default: 0.0 }
+                  }
+                },
+                checkerboard: {
+                  type: "object",
+                  properties: {
+                    evenColor: { type: "string", default: "#ffffff" },
+                    oddColor: { type: "string", default: "#000000" },
+                    repeat: {
+                      type: "object",
+                      properties: {
+                        x: { type: "number", default: 2.0 },
+                        y: { type: "number", default: 2.0 }
+                      }
+                    }
+                  }
+                },
                 metallic: { type: "number", minimum: 0, maximum: 1 },
-                roughness: { type: "number", minimum: 0, maximum: 1 }
+                roughness: { type: "number", minimum: 0, maximum: 1 },
+                opacity: { type: "number", minimum: 0, maximum: 1, description: "Material opacity" }
               }
+            },
+            polygon: {
+              type: "object",
+              description: "Advanced polygon properties",
+              properties: {
+                closeTop: { type: "boolean", default: true, description: "Close the top of extruded polygons" },
+                closeBottom: { type: "boolean", default: true, description: "Close the bottom of extruded polygons" },
+                arcType: {
+                  type: "string",
+                  enum: ["GEODESIC", "RHUMB"],
+                  default: "GEODESIC",
+                  description: "Arc type for polygon edges"
+                },
+                textureCoordinates: {
+                  description: "Texture coordinates for the polygon"
+                },
+                classificationType: {
+                  type: "string",
+                  enum: ["TERRAIN", "CESIUM_3D_TILE", "BOTH"],
+                  description: "Classification type for polygon rendering"
+                },
+                shadows: {
+                  type: "string",
+                  enum: ["DISABLED", "ENABLED", "CAST_ONLY", "RECEIVE_ONLY"],
+                  description: "Shadow mode for polygon"
+                },
+                zIndex: {
+                  type: "number",
+                  description: "Z-index for rendering order"
+                }
+              }
+            },
+            heightReference: {
+              type: "string",
+              enum: ["NONE", "CLAMP_TO_GROUND", "RELATIVE_TO_GROUND"],
+              default: "NONE",
+              description: "Height reference for entity positioning"
             }
           }
         },
@@ -1212,6 +1403,16 @@ export const DEFAULT_GIS_PLUGIN_CONFIG = {
     threejsOptions: {
       castShadow: false,
       receiveShadow: false
+    }
+  },
+  geometryRenderer: {
+    useHybrid: true,
+    preferCesium: true,
+    useThreeJSFor: ["circle", "ellipse", "bezier", "spline", "arc"],
+    threejsOptions: {
+      lineWidth: 2,
+      antialias: true,
+      depthTest: true
     }
   },
   entities: [],

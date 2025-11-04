@@ -10,6 +10,13 @@ import type * as Cesium from 'cesium';
 import { HybridModelLoader } from './HybridModelLoader';
 import { ModelFormatRegistry } from './ModelFormatRegistry';
 
+// Import hybrid geometry renderer
+import { HybridGeometryRenderer } from './HybridGeometryRenderer';
+
+// Import material and data source utilities
+import { CesiumMaterialUtils } from './utils/CesiumMaterialUtils';
+import { CesiumDataSourceUtils } from './utils/CesiumDataSourceUtils';
+
 // Import coordinate transformation utilities
 import { CoordinateTransformer } from './utils';
 import type { CoordinateSystem } from './utils';
@@ -37,6 +44,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   // private eventHandlers: Map<string, ((data: any) => void)[]> = new Map();
   private config: any = {};
   private modelLoader: HybridModelLoader | null = null;
+  private geometryRenderer: HybridGeometryRenderer | null = null;
 
   constructor() {
     super();
@@ -173,6 +181,10 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     console.log(`[${this.metadata.id}] Hybrid model loader initialized`);
     console.log(`[${this.metadata.id}] Supported formats:`, this.modelLoader.getSupportedFormats());
     
+    // Initialize hybrid geometry renderer
+    this.geometryRenderer = new HybridGeometryRenderer(this.cesium);
+    console.log(`[${this.metadata.id}] Hybrid geometry renderer initialized`);
+    
     console.log(`[${this.metadata.id}] GisPlugin initialized`);
   }
 
@@ -295,11 +307,18 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               self.handleDataUpdate(data);
             }
           },
-          onMapReady: (viewer: any) => {
+          onMapReady: async (viewer: any) => {
             console.log('[GisPlugin] Map ready callback triggered');
             self.viewer = viewer;
             try {
               self.setupEventHandlers();
+              
+              // Load data sources if configured
+              const config = self.getConfig();
+              if (config.dataSources && Array.isArray(config.dataSources)) {
+                await self.loadDataSources(config.dataSources);
+              }
+              
               console.log(`[${self.metadata.id}] GIS map rendered successfully`);
             } catch (error) {
               console.error('[GisPlugin] Error setting up event handlers:', error);
@@ -408,6 +427,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     if (this.modelLoader) {
       this.modelLoader.dispose();
       this.modelLoader = null;
+    }
+    
+    if (this.geometryRenderer) {
+      this.geometryRenderer.dispose();
+      this.geometryRenderer = null;
     }
     
     this.cesium = null;
@@ -688,6 +712,26 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     }
   }
 
+  /**
+   * Load data sources (GeoJSON, CZML, KML)
+   */
+  private async loadDataSources(dataSources: any[]): Promise<void> {
+    if (!this.viewer || !this.cesium) return;
+
+    for (const dataSourceConfig of dataSources) {
+      try {
+        await CesiumDataSourceUtils.loadDataSource(
+          this.cesium,
+          this.viewer,
+          dataSourceConfig
+        );
+        console.log(`[${this.metadata.id}] Loaded data source: ${dataSourceConfig.type}`);
+      } catch (error) {
+        console.error(`[${this.metadata.id}] Failed to load data source ${dataSourceConfig.type}:`, error);
+      }
+    }
+  }
+
   private async createEntity(entityConfig: any): Promise<any> {
     if (!this.cesium) throw new Error('Cesium not available');
     if (!this.modelLoader) throw new Error('Model loader not available');
@@ -696,17 +740,33 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     const transformedEntityConfig = this.transformEntityCoordinates(entityConfig);
     
     const Cesium = this.cesium;
-    const position = Cesium.Cartesian3.fromDegrees(
-      transformedEntityConfig.position.longitude,
-      transformedEntityConfig.position.latitude,
-      transformedEntityConfig.position.height || 0
-    );
+    
+    // For polygons and polylines, position is optional or calculated from positions
+    // For points and models, position is required
+    let position: any = undefined;
+    if (transformedEntityConfig.position) {
+      position = Cesium.Cartesian3.fromDegrees(
+        transformedEntityConfig.position.longitude,
+        transformedEntityConfig.position.latitude,
+        transformedEntityConfig.position.height || 0
+      );
+    } else if (transformedEntityConfig.positions && transformedEntityConfig.positions.length > 0) {
+      // Calculate center position from positions for polygons/polylines
+      const centerLng = transformedEntityConfig.positions.reduce((sum: number, p: any) => sum + p.longitude, 0) / transformedEntityConfig.positions.length;
+      const centerLat = transformedEntityConfig.positions.reduce((sum: number, p: any) => sum + p.latitude, 0) / transformedEntityConfig.positions.length;
+      const centerHeight = transformedEntityConfig.positions[0]?.height || 0;
+      position = Cesium.Cartesian3.fromDegrees(centerLng, centerLat, centerHeight);
+    }
     
     const entityOptions: any = {
       id: entityConfig.id,
-      position: position,
       properties: entityConfig.properties || {}
     };
+    
+    // Only set position if it exists (not required for polygons/polylines)
+    if (position) {
+      entityOptions.position = position;
+    }
     
     switch (entityConfig.type) {
       case 'point':
@@ -723,24 +783,538 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           const positions = transformedEntityConfig.positions.map((pos: any) =>
             Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
           );
+          
+          // Get color from material.color or style.material.color or style.color
+          let lineColor = Cesium.Color.RED;
+          if (transformedEntityConfig.material?.color) {
+            lineColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            if (transformedEntityConfig.style?.opacity !== undefined) {
+              lineColor = lineColor.withAlpha(transformedEntityConfig.style.opacity);
+            }
+          } else if (transformedEntityConfig.style?.material?.color) {
+            lineColor = Cesium.Color.fromCssColorString(transformedEntityConfig.style.material.color);
+            if (transformedEntityConfig.style.opacity !== undefined) {
+              lineColor = lineColor.withAlpha(transformedEntityConfig.style.opacity);
+            }
+          } else if (transformedEntityConfig.style?.color) {
+            lineColor = Cesium.Color.fromCssColorString(transformedEntityConfig.style.color);
+            if (transformedEntityConfig.style.opacity !== undefined) {
+              lineColor = lineColor.withAlpha(transformedEntityConfig.style.opacity);
+            }
+          }
+          
           entityOptions.polyline = {
             positions: positions,
-            width: 5,
-            material: Cesium.Color.RED
+            width: transformedEntityConfig.style?.width || 5,
+            material: lineColor
+          };
+        }
+        break;
+        
+      case 'circle':
+        if (transformedEntityConfig.position && transformedEntityConfig.circle) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          // Get radius in meters
+          const radius = transformedEntityConfig.circle.radius || 100;
+          
+          // Get color and opacity
+          let circleColor = Cesium.Color.RED.withAlpha(0.3);
+          if (transformedEntityConfig.material?.color) {
+            circleColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined 
+              ? transformedEntityConfig.style.opacity 
+              : 0.3;
+            circleColor = circleColor.withAlpha(opacity);
+          } else if (transformedEntityConfig.style?.color) {
+            circleColor = Cesium.Color.fromCssColorString(transformedEntityConfig.style.color);
+            const opacity = transformedEntityConfig.style.opacity !== undefined 
+              ? transformedEntityConfig.style.opacity 
+              : 0.3;
+            circleColor = circleColor.withAlpha(opacity);
+          }
+          
+          console.log(`[${this.metadata.id}] Creating circle entity ${transformedEntityConfig.id}:`, {
+            position: transformedEntityConfig.position,
+            radius: radius,
+            color: circleColor.toCssColorString()
+          });
+          
+          // Use Cesium's native ellipse support for circles (following Sandcastle example)
+          // For circles, set both semiMajorAxis and semiMinorAxis to the same radius value
+          entityOptions.position = position;
+          entityOptions.ellipse = {
+            semiMajorAxis: radius,
+            semiMinorAxis: radius,
+            material: circleColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : circleColor,
+            height: transformedEntityConfig.height || 0,
+            extrudedHeight: transformedEntityConfig.extrudedHeight,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'ellipse':
+        if (transformedEntityConfig.position && transformedEntityConfig.ellipse) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          const semiMajorAxis = transformedEntityConfig.ellipse.semiMajorAxis || 500;
+          const semiMinorAxis = transformedEntityConfig.ellipse.semiMinorAxis || 300;
+          const rotation = transformedEntityConfig.ellipse.rotation || 0;
+          
+          let ellipseColor = Cesium.Color.BLUE.withAlpha(0.5);
+          if (transformedEntityConfig.material?.color) {
+            ellipseColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.5;
+            ellipseColor = ellipseColor.withAlpha(opacity);
+          }
+          
+          entityOptions.position = position;
+          entityOptions.ellipse = {
+            semiMajorAxis: semiMajorAxis,
+            semiMinorAxis: semiMinorAxis,
+            rotation: Cesium.Math.toRadians(rotation),
+            material: ellipseColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : ellipseColor,
+            height: transformedEntityConfig.height || 0,
+            extrudedHeight: transformedEntityConfig.extrudedHeight,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'box':
+        if (transformedEntityConfig.position && transformedEntityConfig.box) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          const dimensions = transformedEntityConfig.box.dimensions || { x: 100, y: 100, z: 100 };
+          let boxColor = Cesium.Color.YELLOW.withAlpha(0.8);
+          if (transformedEntityConfig.material?.color) {
+            boxColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.8;
+            boxColor = boxColor.withAlpha(opacity);
+          }
+          
+          entityOptions.position = position;
+          entityOptions.box = {
+            dimensions: new Cesium.Cartesian3(dimensions.x, dimensions.y, dimensions.z),
+            material: boxColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK
+          };
+        }
+        break;
+
+      case 'cylinder':
+        if (transformedEntityConfig.position && transformedEntityConfig.cylinder) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          const topRadius = transformedEntityConfig.cylinder.topRadius || 50;
+          const bottomRadius = transformedEntityConfig.cylinder.bottomRadius || 50;
+          const length = transformedEntityConfig.cylinder.length || 100;
+          let cylinderColor = Cesium.Color.CYAN.withAlpha(0.8);
+          if (transformedEntityConfig.material?.color) {
+            cylinderColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.8;
+            cylinderColor = cylinderColor.withAlpha(opacity);
+          }
+          
+          entityOptions.position = position;
+          entityOptions.cylinder = {
+            topRadius: topRadius,
+            bottomRadius: bottomRadius,
+            length: length,
+            material: cylinderColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK
+          };
+        }
+        break;
+
+      case 'corridor':
+        if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions)) {
+          const positions = transformedEntityConfig.positions.map((pos: any) =>
+            Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
+          );
+          
+          const width = transformedEntityConfig.corridor?.width || 100;
+          let corridorColor = Cesium.Color.ORANGE.withAlpha(0.7);
+          if (transformedEntityConfig.material?.color) {
+            corridorColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.7;
+            corridorColor = corridorColor.withAlpha(opacity);
+          }
+          
+          entityOptions.corridor = {
+            positions: positions,
+            width: width,
+            material: corridorColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK,
+            height: transformedEntityConfig.height || 0,
+            extrudedHeight: transformedEntityConfig.extrudedHeight,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'wall':
+        if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions)) {
+          const positions = transformedEntityConfig.positions.map((pos: any) =>
+            Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
+          );
+          
+          const maximumHeights = transformedEntityConfig.wall?.maximumHeights || positions.map(() => 100);
+          const minimumHeights = transformedEntityConfig.wall?.minimumHeights || positions.map(() => 0);
+          
+          let wallColor = Cesium.Color.PURPLE.withAlpha(0.8);
+          if (transformedEntityConfig.material?.color) {
+            wallColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.8;
+            wallColor = wallColor.withAlpha(opacity);
+          }
+          
+          entityOptions.wall = {
+            positions: positions,
+            maximumHeights: maximumHeights,
+            minimumHeights: minimumHeights,
+            material: wallColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK
+          };
+        }
+        break;
+
+      case 'rectangle':
+        if (transformedEntityConfig.position && transformedEntityConfig.rectangle) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          const coordinates = transformedEntityConfig.rectangle.coordinates || {
+            west: transformedEntityConfig.position.longitude - 0.01,
+            south: transformedEntityConfig.position.latitude - 0.01,
+            east: transformedEntityConfig.position.longitude + 0.01,
+            north: transformedEntityConfig.position.latitude + 0.01
+          };
+          
+          let rectangleColor = Cesium.Color.GREEN.withAlpha(0.7);
+          if (transformedEntityConfig.material?.color) {
+            rectangleColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.7;
+            rectangleColor = rectangleColor.withAlpha(opacity);
+          }
+          
+          entityOptions.position = position;
+          entityOptions.rectangle = {
+            coordinates: Cesium.Rectangle.fromDegrees(
+              coordinates.west,
+              coordinates.south,
+              coordinates.east,
+              coordinates.north
+            ),
+            material: rectangleColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK,
+            height: transformedEntityConfig.height || 0,
+            extrudedHeight: transformedEntityConfig.extrudedHeight,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'label':
+        if (transformedEntityConfig.position) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          entityOptions.position = position;
+          entityOptions.label = {
+            text: transformedEntityConfig.label?.text || transformedEntityConfig.properties?.name || transformedEntityConfig.id,
+            font: transformedEntityConfig.label?.font || '16px sans-serif',
+            fillColor: transformedEntityConfig.label?.fillColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.label.fillColor)
+              : Cesium.Color.WHITE,
+            outlineColor: transformedEntityConfig.label?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.label.outlineColor)
+              : Cesium.Color.BLACK,
+            outlineWidth: transformedEntityConfig.label?.outlineWidth || 2,
+            style: transformedEntityConfig.label?.style 
+              ? Cesium.LabelStyle[transformedEntityConfig.label.style as keyof typeof Cesium.LabelStyle]
+              : Cesium.LabelStyle.FILL_AND_OUTLINE,
+            verticalOrigin: transformedEntityConfig.label?.verticalOrigin 
+              ? Cesium.VerticalOrigin[transformedEntityConfig.label.verticalOrigin as keyof typeof Cesium.VerticalOrigin]
+              : Cesium.VerticalOrigin.BOTTOM,
+            horizontalOrigin: transformedEntityConfig.label?.horizontalOrigin 
+              ? Cesium.HorizontalOrigin[transformedEntityConfig.label.horizontalOrigin as keyof typeof Cesium.HorizontalOrigin]
+              : Cesium.HorizontalOrigin.CENTER,
+            pixelOffset: transformedEntityConfig.label?.pixelOffset 
+              ? new Cesium.Cartesian2(transformedEntityConfig.label.pixelOffset.x || 0, transformedEntityConfig.label.pixelOffset.y || 0)
+              : new Cesium.Cartesian2(0, 0),
+            scale: transformedEntityConfig.label?.scale || 1.0,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'billboard':
+        if (transformedEntityConfig.position) {
+          const position = Cesium.Cartesian3.fromDegrees(
+            transformedEntityConfig.position.longitude,
+            transformedEntityConfig.position.latitude,
+            transformedEntityConfig.position.height || 0
+          );
+          
+          entityOptions.position = position;
+          entityOptions.billboard = {
+            image: transformedEntityConfig.billboard?.image || transformedEntityConfig.billboard?.imageUrl || '',
+            scale: transformedEntityConfig.billboard?.scale || 1.0,
+            rotation: transformedEntityConfig.billboard?.rotation 
+              ? Cesium.Math.toRadians(transformedEntityConfig.billboard.rotation)
+              : 0,
+            alignedAxis: transformedEntityConfig.billboard?.alignedAxis 
+              ? new Cesium.Cartesian3(
+                  transformedEntityConfig.billboard.alignedAxis.x || 0,
+                  transformedEntityConfig.billboard.alignedAxis.y || 0,
+                  transformedEntityConfig.billboard.alignedAxis.z || 0
+                )
+              : undefined,
+            width: transformedEntityConfig.billboard?.width,
+            height: transformedEntityConfig.billboard?.height,
+            color: transformedEntityConfig.billboard?.color 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.billboard.color)
+              : Cesium.Color.WHITE,
+            verticalOrigin: transformedEntityConfig.billboard?.verticalOrigin 
+              ? Cesium.VerticalOrigin[transformedEntityConfig.billboard.verticalOrigin as keyof typeof Cesium.VerticalOrigin]
+              : Cesium.VerticalOrigin.CENTER,
+            horizontalOrigin: transformedEntityConfig.billboard?.horizontalOrigin 
+              ? Cesium.HorizontalOrigin[transformedEntityConfig.billboard.horizontalOrigin as keyof typeof Cesium.HorizontalOrigin]
+              : Cesium.HorizontalOrigin.CENTER,
+            pixelOffset: transformedEntityConfig.billboard?.pixelOffset 
+              ? new Cesium.Cartesian2(transformedEntityConfig.billboard.pixelOffset.x || 0, transformedEntityConfig.billboard.pixelOffset.y || 0)
+              : new Cesium.Cartesian2(0, 0),
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE
+          };
+        }
+        break;
+
+      case 'polylineVolume':
+        if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions) && transformedEntityConfig.polylineVolume) {
+          const positions = transformedEntityConfig.positions.map((pos: any) =>
+            Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
+          );
+          
+          const shape = transformedEntityConfig.polylineVolume.shape || [
+            new Cesium.Cartesian2(-50, -50),
+            new Cesium.Cartesian2(50, -50),
+            new Cesium.Cartesian2(50, 50),
+            new Cesium.Cartesian2(-50, 50)
+          ];
+          
+          let volumeColor = Cesium.Color.BLUE.withAlpha(0.7);
+          if (transformedEntityConfig.material?.color) {
+            volumeColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            const opacity = transformedEntityConfig.style?.opacity !== undefined ? transformedEntityConfig.style.opacity : 0.7;
+            volumeColor = volumeColor.withAlpha(opacity);
+          }
+          
+          entityOptions.polylineVolume = {
+            positions: positions,
+            shape: shape.map((pt: any) => 
+              pt instanceof Cesium.Cartesian2 
+                ? pt 
+                : new Cesium.Cartesian2(pt.x || 0, pt.y || 0)
+            ),
+            material: volumeColor,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK
           };
         }
         break;
         
       case 'polygon':
         if (transformedEntityConfig.positions && Array.isArray(transformedEntityConfig.positions)) {
+          // Check if we should use Three.js renderer
+          const useThreeJS = this.geometryRenderer?.shouldUseThreeJS('polygon', {
+            ...transformedEntityConfig,
+            geometryRenderer: this.config.geometryRenderer
+          }) || false;
+
+          if (useThreeJS && this.geometryRenderer) {
+            // Use Three.js for complex polygons
+            try {
+              console.log(`[${this.metadata.id}] Using Three.js renderer for polygon ${transformedEntityConfig.id}`);
+              const geometry = this.geometryRenderer.createPolygonGeometry(transformedEntityConfig.positions);
+              
+              const renderOptions = {
+                color: transformedEntityConfig.material?.color || transformedEntityConfig.style?.color || '#00ff00',
+                opacity: transformedEntityConfig.style?.opacity !== undefined 
+                  ? transformedEntityConfig.style.opacity 
+                  : 0.7,
+                height: transformedEntityConfig.height || 0,
+                extrudedHeight: transformedEntityConfig.extrudedHeight,
+                material: transformedEntityConfig.material || transformedEntityConfig.style?.material
+              };
+
+              // Get center position for positioning
+              const centerPos = transformedEntityConfig.position || {
+                longitude: transformedEntityConfig.positions.reduce((sum: number, p: any) => sum + p.longitude, 0) / transformedEntityConfig.positions.length,
+                latitude: transformedEntityConfig.positions.reduce((sum: number, p: any) => sum + p.latitude, 0) / transformedEntityConfig.positions.length,
+                height: transformedEntityConfig.positions[0]?.height || 0
+              };
+
+              const cesiumEntity = this.geometryRenderer.renderGeometryToCesium(
+                geometry,
+                renderOptions,
+                centerPos
+              );
+              return cesiumEntity;
+            } catch (error) {
+              console.error(`[${this.metadata.id}] Three.js rendering failed, falling back to Cesium:`, error);
+              // Fall through to Cesium rendering
+            }
+          }
+
+          // Use Cesium for simple polygons (default)
+          // Following Cesium Sandcastle patterns: convert positions to Cartesian3
           const positions = transformedEntityConfig.positions.map((pos: any) =>
             Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
           );
+          
+          // Get color from material.color or style.material.color or style.color
+          let polygonColor = Cesium.Color.BLUE.withAlpha(0.5);
+          let opacity = 0.5; // Default opacity
+          
+          if (transformedEntityConfig.material?.color) {
+            polygonColor = Cesium.Color.fromCssColorString(transformedEntityConfig.material.color);
+            opacity = transformedEntityConfig.style?.opacity !== undefined 
+              ? transformedEntityConfig.style.opacity 
+              : 0.7;
+            polygonColor = polygonColor.withAlpha(opacity);
+          } else if (transformedEntityConfig.style?.material?.color) {
+            polygonColor = Cesium.Color.fromCssColorString(transformedEntityConfig.style.material.color);
+            opacity = transformedEntityConfig.style.opacity !== undefined 
+              ? transformedEntityConfig.style.opacity 
+              : 0.7;
+            polygonColor = polygonColor.withAlpha(opacity);
+          } else if (transformedEntityConfig.style?.color) {
+            polygonColor = Cesium.Color.fromCssColorString(transformedEntityConfig.style.color);
+            opacity = transformedEntityConfig.style.opacity !== undefined 
+              ? transformedEntityConfig.style.opacity 
+              : 0.7;
+            polygonColor = polygonColor.withAlpha(opacity);
+          }
+          
+          // Following Cesium API: PolygonHierarchy automatically closes the polygon
+          // Don't manually close - PolygonHierarchy handles it
+          const hierarchy = new Cesium.PolygonHierarchy(positions);
+          
+          console.log(`[${this.metadata.id}] Creating polygon entity ${transformedEntityConfig.id} with Cesium:`, {
+            positionsCount: positions.length,
+            color: polygonColor.toCssColorString(),
+            height: transformedEntityConfig.height,
+            extrudedHeight: transformedEntityConfig.extrudedHeight
+          });
+          
+          // Get material from config (supporting advanced material types)
+          let polygonMaterial: any;
+          if (transformedEntityConfig.material && transformedEntityConfig.material.type) {
+            // Use advanced material types
+            polygonMaterial = CesiumMaterialUtils.createMaterial(Cesium, {
+              ...transformedEntityConfig.material,
+              opacity: transformedEntityConfig.style?.opacity
+            });
+          } else {
+            // Use simple color material
+            polygonMaterial = polygonColor;
+          }
+
+          // Following Cesium Sandcastle patterns for polygon entity creation with advanced properties
           entityOptions.polygon = {
-            hierarchy: positions,
-            material: Cesium.Color.BLUE.withAlpha(0.5),
-            outline: true,
-            outlineColor: Cesium.Color.BLACK
+            hierarchy: hierarchy,
+            material: polygonMaterial,
+            outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
+            outlineColor: transformedEntityConfig.style?.outlineColor 
+              ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
+              : Cesium.Color.BLACK,
+            height: transformedEntityConfig.height || 0,
+            extrudedHeight: transformedEntityConfig.extrudedHeight,
+            perPositionHeight: transformedEntityConfig.perPositionHeight || false,
+            heightReference: transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE,
+            // Advanced polygon properties from Cesium API
+            closeTop: transformedEntityConfig.polygon?.closeTop !== undefined ? transformedEntityConfig.polygon.closeTop : true,
+            closeBottom: transformedEntityConfig.polygon?.closeBottom !== undefined ? transformedEntityConfig.polygon.closeBottom : true,
+            arcType: transformedEntityConfig.polygon?.arcType 
+              ? Cesium.ArcType[transformedEntityConfig.polygon.arcType as keyof typeof Cesium.ArcType]
+              : Cesium.ArcType.GEODESIC,
+            textureCoordinates: transformedEntityConfig.polygon?.textureCoordinates,
+            classificationType: transformedEntityConfig.polygon?.classificationType
+              ? Cesium.ClassificationType[transformedEntityConfig.polygon.classificationType as keyof typeof Cesium.ClassificationType]
+              : undefined,
+            shadows: transformedEntityConfig.polygon?.shadows
+              ? Cesium.ShadowMode[transformedEntityConfig.polygon.shadows as keyof typeof Cesium.ShadowMode]
+              : undefined,
+            distanceDisplayCondition: transformedEntityConfig.visibility?.distanceDisplayCondition
+              ? new Cesium.DistanceDisplayCondition(
+                  transformedEntityConfig.visibility.distanceDisplayCondition.near || 0,
+                  transformedEntityConfig.visibility.distanceDisplayCondition.far || Number.MAX_VALUE
+                )
+              : undefined,
+            zIndex: transformedEntityConfig.polygon?.zIndex
           };
         }
         break;
