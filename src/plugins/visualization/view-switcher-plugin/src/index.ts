@@ -6,7 +6,7 @@
  * and configurable button group placement.
  */
 
-import { createApp, h } from 'vue';
+import { createApp, h, ref } from 'vue';
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
@@ -322,14 +322,32 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
     // Capture 'this' context for use in render function
     const self = this;
 
+    // Track hover state for each view using reactive refs
+    const hoverStates = new Map<string, ReturnType<typeof ref<boolean>>>();
+    views.forEach(view => {
+      hoverStates.set(view.id, ref(false));
+    });
+
     // Create Vue app for button rendering
     this.buttonGroupVueApp = createApp({
+      setup() {
+        return {
+          hoverStates,
+          views,
+          buttonGroupConfig,
+          self
+        };
+      },
       render() {
         return h('div', {
           style: self.getButtonGroupContainerStyle(buttonGroupConfig)
         }, [
-          views.map(view => 
-            h('button', {
+          views.map(view => {
+            const hoverState = hoverStates.get(view.id);
+            const isHovered = hoverState?.value || false;
+            const isActive = self.activeViewId === view.id;
+            
+            return h('button', {
               key: view.id,
               disabled: view.disabled === true,
               onClick: (e: Event) => {
@@ -340,19 +358,32 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
                   self.switchView(view.id);
                 }
               },
+              onMouseenter: () => {
+                if (!view.disabled && !isActive && hoverState) {
+                  hoverState.value = true;
+                }
+              },
+              onMouseleave: () => {
+                if (hoverState) {
+                  hoverState.value = false;
+                }
+              },
               onMousedown: (e: Event) => {
                 e.stopPropagation();
               },
               onMouseup: (e: Event) => {
                 e.stopPropagation();
               },
-              style: self.getButtonStyleString(view, buttonGroupConfig, self.activeViewId === view.id) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
+              style: self.getButtonStyleString(view, buttonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
               class: 'view-switcher-button'
             }, [
-              view.icon ? h('span', { class: 'view-switcher-icon', style: { marginRight: '4px' } }, view.icon) : null,
+              view.icon ? h('span', { 
+                class: 'view-switcher-icon', 
+                style: self.getIconStyle(buttonGroupConfig)
+              }, view.icon) : null,
               view.label
-            ])
-          )
+            ]);
+          })
         ]);
       }
     });
@@ -440,11 +471,13 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
 
   /**
    * Get button style string (same logic as button-group-plugin)
+   * Now supports hover state
    */
   private getButtonStyleString(
     view: ViewConfig,
     buttonGroupConfig: ViewSwitcherPluginConfig['buttonGroup'],
-    isActive: boolean
+    isActive: boolean,
+    isHovered: boolean = false
   ): string {
     const buttonStyle = buttonGroupConfig?.buttonStyle || {};
     const orientation = buttonGroupConfig?.orientation || 'horizontal';
@@ -462,6 +495,11 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
     const activeColor = buttonStyle.activeTextColor || '#ffffff';
     const activeBorder = buttonStyle.activeBorderColor ? `1px solid ${buttonStyle.activeBorderColor}` : baseBorder;
 
+    // Hover state values
+    const hoverBg = buttonStyle.hoverColor;
+    const hoverTextColor = buttonStyle.hoverTextColor;
+    const hoverBorder = buttonStyle.hoverBorderColor ? `1px solid ${buttonStyle.hoverBorderColor}` : baseBorder;
+
     const widthRules = isColumn
       ? 'width: 100%; min-width: auto; max-width: 100%; white-space: normal; word-wrap: break-word; overflow-wrap: break-word;'
       : '';
@@ -470,9 +508,27 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       ? (buttonStyle.activeBoxShadow || '')
       : (buttonStyle.boxShadow || '');
 
-    const bg = isActive ? activeBg : (buttonStyle.color || baseBg);
-    const color = isActive ? activeColor : baseColor;
-    const border = isActive ? activeBorder : baseBorder;
+    // Determine background, color, and border based on active and hover states
+    let bg: string;
+    let color: string;
+    let border: string;
+
+    if (isActive) {
+      // Active state takes priority
+      bg = activeBg;
+      color = activeColor;
+      border = activeBorder;
+    } else if (isHovered && (hoverBg || hoverTextColor || hoverBorder)) {
+      // Hover state (only if not active and hover styles are defined)
+      bg = hoverBg || (buttonStyle.color || baseBg);
+      color = hoverTextColor || baseColor;
+      border = hoverBorder;
+    } else {
+      // Default state
+      bg = buttonStyle.color || baseBg;
+      color = baseColor;
+      border = baseBorder;
+    }
 
     return [
       `padding: ${basePadding}`,
@@ -486,6 +542,29 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       widthRules,
       boxShadow ? `box-shadow: ${boxShadow}` : ''
     ].filter(Boolean).join('; ');
+  }
+
+  /**
+   * Get icon style object
+   */
+  private getIconStyle(buttonGroupConfig: ViewSwitcherPluginConfig['buttonGroup']): any {
+    const buttonStyle = buttonGroupConfig?.buttonStyle || {};
+    const style: any = {
+      marginRight: '4px'
+    };
+
+    if (buttonStyle.iconSize) {
+      const iconSize = typeof buttonStyle.iconSize === 'number' 
+        ? `${buttonStyle.iconSize}px` 
+        : buttonStyle.iconSize;
+      style.fontSize = iconSize;
+    }
+
+    if (buttonStyle.iconColor) {
+      style.color = buttonStyle.iconColor;
+    }
+
+    return style;
   }
 
   /**
@@ -911,14 +990,32 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       // Unmount existing app
       this.buttonGroupVueApp.unmount();
       
+      // Track hover state for each view using reactive refs
+      const hoverStates = new Map<string, ReturnType<typeof ref<boolean>>>();
+      views.forEach(view => {
+        hoverStates.set(view.id, ref(false));
+      });
+
       // Create new Vue app with updated active state
       this.buttonGroupVueApp = createApp({
+        setup() {
+          return {
+            hoverStates,
+            views,
+            buttonGroupConfig,
+            self
+          };
+        },
         render() {
           return h('div', {
             style: self.getButtonGroupContainerStyle(buttonGroupConfig)
           }, [
-            views.map(view => 
-              h('button', {
+            views.map(view => {
+              const hoverState = hoverStates.get(view.id);
+              const isHovered = hoverState?.value || false;
+              const isActive = self.activeViewId === view.id;
+              
+              return h('button', {
                 key: view.id,
                 disabled: view.disabled === true,
                 onClick: (e: Event) => {
@@ -929,19 +1026,32 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
                     self.switchView(view.id);
                   }
                 },
+                onMouseenter: () => {
+                  if (!view.disabled && !isActive && hoverState) {
+                    hoverState.value = true;
+                  }
+                },
+                onMouseleave: () => {
+                  if (hoverState) {
+                    hoverState.value = false;
+                  }
+                },
                 onMousedown: (e: Event) => {
                   e.stopPropagation();
                 },
                 onMouseup: (e: Event) => {
                   e.stopPropagation();
                 },
-                style: self.getButtonStyleString(view, buttonGroupConfig, self.activeViewId === view.id) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
+                style: self.getButtonStyleString(view, buttonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
                 class: 'view-switcher-button'
               }, [
-                view.icon ? h('span', { class: 'view-switcher-icon', style: { marginRight: '4px' } }, view.icon) : null,
+                view.icon ? h('span', { 
+                  class: 'view-switcher-icon', 
+                  style: self.getIconStyle(buttonGroupConfig)
+                }, view.icon) : null,
                 view.label
-              ])
-            )
+              ]);
+            })
           ]);
         }
       });

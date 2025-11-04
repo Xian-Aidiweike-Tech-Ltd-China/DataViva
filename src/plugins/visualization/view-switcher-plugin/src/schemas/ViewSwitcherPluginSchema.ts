@@ -197,7 +197,14 @@ export const VIEW_SWITCHER_PLUGIN_SCHEMA = {
             fontWeight: { type: ['string', 'number'] },
             borderRadius: { type: 'string' },
             boxShadow: { type: 'string' },
-            activeBoxShadow: { type: 'string' }
+            activeBoxShadow: { type: 'string' },
+            // Hover state styling
+            hoverColor: { type: 'string' },
+            hoverTextColor: { type: 'string' },
+            hoverBorderColor: { type: 'string' },
+            // Icon styling
+            iconSize: { type: ['string', 'number'] },
+            iconColor: { type: 'string' }
           }
         }
       }

@@ -86,6 +86,13 @@ export interface ViewSwitcherButtonGroupConfig {
     borderRadius?: string;
     boxShadow?: string;
     activeBoxShadow?: string;
+    // Hover state styling
+    hoverColor?: string;
+    hoverTextColor?: string;
+    hoverBorderColor?: string;
+    // Icon styling
+    iconSize?: string | number;
+    iconColor?: string;
   };
 }
 
