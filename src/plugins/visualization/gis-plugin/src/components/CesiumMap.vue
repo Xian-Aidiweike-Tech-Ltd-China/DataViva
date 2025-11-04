@@ -12,7 +12,6 @@ import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { CesiumCameraUtils } from '../utils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
-import { CesiumMaterialUtils } from '../utils/CesiumMaterialUtils';
 
 //
 
@@ -123,15 +122,8 @@ const initViewer = () => {
     
     
     // Create the Cesium Viewer
-    // Following Cesium blog approach: disable default render loop for Three.js integration
-    // https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
-    const cesiumOptions = {
-      ...options,
-      useDefaultRenderLoop: false // Disable default render loop for synchronization
-    };
-    
     try {
-      viewer.value = new Cesium.Viewer(cesiumContainer.value, cesiumOptions);
+      viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
       console.log('[CesiumMap] Cesium viewer created successfully');
       
       // Set camera position immediately after viewer creation
@@ -292,10 +284,6 @@ const initViewer = () => {
     // Add event handlers
     setupEventHandlers();
 
-    // Start synchronized render loop (following Cesium blog approach)
-    // This allows Three.js objects to be properly synchronized with Cesium camera
-    // https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
-    startRenderLoop();
 
     // Emit ready event
     emit('map-ready', viewer.value);
@@ -1109,23 +1097,10 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           extrudedHeight: entityConfig.extrudedHeight
         });
         
-        // Get material from config (supporting advanced material types)
-        let polygonMaterial: any;
-        if (entityConfig.material && entityConfig.material.type) {
-          // Use advanced material types
-          polygonMaterial = CesiumMaterialUtils.createMaterial(Cesium, {
-            ...entityConfig.material,
-            opacity: entityConfig.style?.opacity
-          });
-        } else {
-          // Use simple color material
-          polygonMaterial = polygonColor;
-        }
-
-        // Following Cesium Sandcastle patterns for polygon entity creation with advanced properties
+        // Following Cesium Sandcastle patterns for polygon entity creation
         entityOptions.polygon = {
           hierarchy: hierarchy,
-          material: polygonMaterial,
+          material: polygonColor,
           outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
           outlineColor: entityConfig.style?.outlineColor 
             ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
@@ -1135,27 +1110,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           perPositionHeight: entityConfig.perPositionHeight || false,
           heightReference: entityConfig.heightReference 
             ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE,
-          // Advanced polygon properties from Cesium API
-          closeTop: entityConfig.polygon?.closeTop !== undefined ? entityConfig.polygon.closeTop : true,
-          closeBottom: entityConfig.polygon?.closeBottom !== undefined ? entityConfig.polygon.closeBottom : true,
-          arcType: entityConfig.polygon?.arcType 
-            ? Cesium.ArcType[entityConfig.polygon.arcType as keyof typeof Cesium.ArcType]
-            : Cesium.ArcType.GEODESIC,
-          textureCoordinates: entityConfig.polygon?.textureCoordinates,
-          classificationType: entityConfig.polygon?.classificationType
-            ? Cesium.ClassificationType[entityConfig.polygon.classificationType as keyof typeof Cesium.ClassificationType]
-            : undefined,
-          shadows: entityConfig.polygon?.shadows
-            ? Cesium.ShadowMode[entityConfig.polygon.shadows as keyof typeof Cesium.ShadowMode]
-            : undefined,
-          distanceDisplayCondition: entityConfig.visibility?.distanceDisplayCondition
-            ? new Cesium.DistanceDisplayCondition(
-                entityConfig.visibility.distanceDisplayCondition.near || 0,
-                entityConfig.visibility.distanceDisplayCondition.far || Number.MAX_VALUE
-              )
-            : undefined,
-          zIndex: entityConfig.polygon?.zIndex
+            : Cesium.HeightReference.NONE
         };
         
         console.log('[CesiumMap] Polygon entity created:', {
@@ -1350,42 +1305,13 @@ onMounted(() => {
   }, 100);
 });
 
-// Render loop for synchronized Cesium and Three.js rendering
-// Following Cesium blog approach: https://cesium.com/blog/2017/10/23/integrating-cesium-with-threejs/
-let animationFrameId: number | null = null;
-
-const startRenderLoop = () => {
-  if (animationFrameId !== null || !viewer.value) return; // Already running or viewer not ready
-  
-  const loop = () => {
-    if (viewer.value) {
-      // Render Cesium (following blog approach)
-      // Since we disabled useDefaultRenderLoop, we need to manually call render()
-      viewer.value.render();
-    }
-    animationFrameId = requestAnimationFrame(loop);
-  };
-  
-  animationFrameId = requestAnimationFrame(loop);
-};
-
-const stopRenderLoop = () => {
-  if (animationFrameId !== null) {
-    cancelAnimationFrame(animationFrameId);
-    animationFrameId = null;
-  }
-};
-
 // Cleanup on unmount
 onUnmounted(() => {
-  stopRenderLoop();
-  
   if (viewer.value) {
     viewer.value.destroy();
     viewer.value = null;
   }
   dataSource = null;
-  geometryRenderer = null;
 });
 
 // Expose methods to parent component

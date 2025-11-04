@@ -13,10 +13,6 @@ import { ModelFormatRegistry } from './ModelFormatRegistry';
 // Import hybrid geometry renderer
 import { HybridGeometryRenderer } from './HybridGeometryRenderer';
 
-// Import material and data source utilities
-import { CesiumMaterialUtils } from './utils/CesiumMaterialUtils';
-import { CesiumDataSourceUtils } from './utils/CesiumDataSourceUtils';
-
 // Import coordinate transformation utilities
 import { CoordinateTransformer } from './utils';
 import type { CoordinateSystem } from './utils';
@@ -307,18 +303,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               self.handleDataUpdate(data);
             }
           },
-          onMapReady: async (viewer: any) => {
+          onMapReady: (viewer: any) => {
             console.log('[GisPlugin] Map ready callback triggered');
             self.viewer = viewer;
             try {
               self.setupEventHandlers();
-              
-              // Load data sources if configured
-              const config = self.getConfig();
-              if (config.dataSources && Array.isArray(config.dataSources)) {
-                await self.loadDataSources(config.dataSources);
-              }
-              
               console.log(`[${self.metadata.id}] GIS map rendered successfully`);
             } catch (error) {
               console.error('[GisPlugin] Error setting up event handlers:', error);
@@ -708,26 +697,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         this.viewer?.entities.add(entity);
       } catch (error) {
         console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig.id}:`, error);
-      }
-    }
-  }
-
-  /**
-   * Load data sources (GeoJSON, CZML, KML)
-   */
-  private async loadDataSources(dataSources: any[]): Promise<void> {
-    if (!this.viewer || !this.cesium) return;
-
-    for (const dataSourceConfig of dataSources) {
-      try {
-        await CesiumDataSourceUtils.loadDataSource(
-          this.cesium,
-          this.viewer,
-          dataSourceConfig
-        );
-        console.log(`[${this.metadata.id}] Loaded data source: ${dataSourceConfig.type}`);
-      } catch (error) {
-        console.error(`[${this.metadata.id}] Failed to load data source ${dataSourceConfig.type}:`, error);
       }
     }
   }
@@ -1268,23 +1237,10 @@ export default class GisPlugin extends BaseVisualizationPlugin {
             extrudedHeight: transformedEntityConfig.extrudedHeight
           });
           
-          // Get material from config (supporting advanced material types)
-          let polygonMaterial: any;
-          if (transformedEntityConfig.material && transformedEntityConfig.material.type) {
-            // Use advanced material types
-            polygonMaterial = CesiumMaterialUtils.createMaterial(Cesium, {
-              ...transformedEntityConfig.material,
-              opacity: transformedEntityConfig.style?.opacity
-            });
-          } else {
-            // Use simple color material
-            polygonMaterial = polygonColor;
-          }
-
-          // Following Cesium Sandcastle patterns for polygon entity creation with advanced properties
+          // Following Cesium Sandcastle patterns for polygon entity creation
           entityOptions.polygon = {
             hierarchy: hierarchy,
-            material: polygonMaterial,
+            material: polygonColor,
             outline: transformedEntityConfig.style?.outline !== undefined ? transformedEntityConfig.style.outline : true,
             outlineColor: transformedEntityConfig.style?.outlineColor 
               ? Cesium.Color.fromCssColorString(transformedEntityConfig.style.outlineColor)
@@ -1294,27 +1250,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
             perPositionHeight: transformedEntityConfig.perPositionHeight || false,
             heightReference: transformedEntityConfig.heightReference 
               ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
-              : Cesium.HeightReference.NONE,
-            // Advanced polygon properties from Cesium API
-            closeTop: transformedEntityConfig.polygon?.closeTop !== undefined ? transformedEntityConfig.polygon.closeTop : true,
-            closeBottom: transformedEntityConfig.polygon?.closeBottom !== undefined ? transformedEntityConfig.polygon.closeBottom : true,
-            arcType: transformedEntityConfig.polygon?.arcType 
-              ? Cesium.ArcType[transformedEntityConfig.polygon.arcType as keyof typeof Cesium.ArcType]
-              : Cesium.ArcType.GEODESIC,
-            textureCoordinates: transformedEntityConfig.polygon?.textureCoordinates,
-            classificationType: transformedEntityConfig.polygon?.classificationType
-              ? Cesium.ClassificationType[transformedEntityConfig.polygon.classificationType as keyof typeof Cesium.ClassificationType]
-              : undefined,
-            shadows: transformedEntityConfig.polygon?.shadows
-              ? Cesium.ShadowMode[transformedEntityConfig.polygon.shadows as keyof typeof Cesium.ShadowMode]
-              : undefined,
-            distanceDisplayCondition: transformedEntityConfig.visibility?.distanceDisplayCondition
-              ? new Cesium.DistanceDisplayCondition(
-                  transformedEntityConfig.visibility.distanceDisplayCondition.near || 0,
-                  transformedEntityConfig.visibility.distanceDisplayCondition.far || Number.MAX_VALUE
-                )
-              : undefined,
-            zIndex: transformedEntityConfig.polygon?.zIndex
+              : Cesium.HeightReference.NONE
           };
         }
         break;

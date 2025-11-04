@@ -204,43 +204,6 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
-    // Data sources array (GeoJSON, CZML, KML)
-    dataSources: {
-      type: "array",
-      description: "Data sources to load (GeoJSON, CZML, KML)",
-      items: {
-        type: "object",
-        properties: {
-          type: {
-            type: "string",
-            enum: ["geojson", "czml", "kml"],
-            description: "Type of data source"
-          },
-          url: {
-            type: "string",
-            format: "uri",
-            description: "URL to load data source from"
-          },
-          data: {
-            description: "Data object (for GeoJSON/CZML/KML when not using URL)"
-          },
-          options: {
-            type: "object",
-            description: "Styling and configuration options for data source",
-            properties: {
-              markerSize: { type: "number", description: "Size of point markers" },
-              markerColor: { type: "string", description: "Color of point markers" },
-              stroke: { type: "string", description: "Stroke color for polylines" },
-              strokeWidth: { type: "number", description: "Stroke width" },
-              fill: { type: "string", description: "Fill color for polygons" },
-              clampToGround: { type: "boolean", description: "Clamp geometries to ground" }
-            }
-          }
-        },
-        required: ["type"]
-      }
-    },
-
     // Supported formats
     supportedFormats: {
       type: "array",
@@ -412,111 +375,12 @@ export const GIS_PLUGIN_SCHEMA = {
             width: { type: "number", minimum: 0, description: "Width for lines" },
             material: {
               type: "object",
-              description: "Material properties (supports all Cesium material types)",
+              description: "Material properties",
               properties: {
-                type: {
-                  type: "string",
-                  enum: ["color", "image", "grid", "stripe", "checkerboard", "dot", "polylineGlow", "polylineOutline", "polylineArrow", "polylineDash", "fade", "water", "rimLighting", "elevationGradient", "normal"],
-                  default: "color",
-                  description: "Material type"
-                },
-                color: { type: "string", description: "Material color (for color type)" },
-                image: { type: "string", format: "uri", description: "Image URL (for image type)" },
-                imageUrl: { type: "string", format: "uri", description: "Image URL (alternative to image)" },
-                repeat: {
-                  type: "object",
-                  properties: {
-                    x: { type: "number", default: 1.0 },
-                    y: { type: "number", default: 1.0 }
-                  },
-                  description: "Texture repeat for image materials"
-                },
-                grid: {
-                  type: "object",
-                  properties: {
-                    color: { type: "string" },
-                    cellAlpha: { type: "number", minimum: 0, maximum: 1, default: 0.2 },
-                    lineCount: {
-                      type: "object",
-                      properties: {
-                        x: { type: "number", default: 8 },
-                        y: { type: "number", default: 8 }
-                      }
-                    },
-                    lineThickness: {
-                      type: "object",
-                      properties: {
-                        x: { type: "number", default: 1.0 },
-                        y: { type: "number", default: 1.0 }
-                      }
-                    }
-                  }
-                },
-                stripe: {
-                  type: "object",
-                  properties: {
-                    orientation: { type: "string", enum: ["horizontal", "vertical"], default: "horizontal" },
-                    evenColor: { type: "string", default: "#ffffff" },
-                    oddColor: { type: "string", default: "#000000" },
-                    repeat: { type: "number", default: 1.0 },
-                    offset: { type: "number", default: 0.0 }
-                  }
-                },
-                checkerboard: {
-                  type: "object",
-                  properties: {
-                    evenColor: { type: "string", default: "#ffffff" },
-                    oddColor: { type: "string", default: "#000000" },
-                    repeat: {
-                      type: "object",
-                      properties: {
-                        x: { type: "number", default: 2.0 },
-                        y: { type: "number", default: 2.0 }
-                      }
-                    }
-                  }
-                },
+                color: { type: "string", description: "Material color" },
                 metallic: { type: "number", minimum: 0, maximum: 1 },
-                roughness: { type: "number", minimum: 0, maximum: 1 },
-                opacity: { type: "number", minimum: 0, maximum: 1, description: "Material opacity" }
+                roughness: { type: "number", minimum: 0, maximum: 1 }
               }
-            },
-            polygon: {
-              type: "object",
-              description: "Advanced polygon properties",
-              properties: {
-                closeTop: { type: "boolean", default: true, description: "Close the top of extruded polygons" },
-                closeBottom: { type: "boolean", default: true, description: "Close the bottom of extruded polygons" },
-                arcType: {
-                  type: "string",
-                  enum: ["GEODESIC", "RHUMB"],
-                  default: "GEODESIC",
-                  description: "Arc type for polygon edges"
-                },
-                textureCoordinates: {
-                  description: "Texture coordinates for the polygon"
-                },
-                classificationType: {
-                  type: "string",
-                  enum: ["TERRAIN", "CESIUM_3D_TILE", "BOTH"],
-                  description: "Classification type for polygon rendering"
-                },
-                shadows: {
-                  type: "string",
-                  enum: ["DISABLED", "ENABLED", "CAST_ONLY", "RECEIVE_ONLY"],
-                  description: "Shadow mode for polygon"
-                },
-                zIndex: {
-                  type: "number",
-                  description: "Z-index for rendering order"
-                }
-              }
-            },
-            heightReference: {
-              type: "string",
-              enum: ["NONE", "CLAMP_TO_GROUND", "RELATIVE_TO_GROUND"],
-              default: "NONE",
-              description: "Height reference for entity positioning"
             }
           }
         },
