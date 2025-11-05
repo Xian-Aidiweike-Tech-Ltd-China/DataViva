@@ -1187,6 +1187,17 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           // Don't manually close - PolygonHierarchy handles it
           const hierarchy = new Cesium.PolygonHierarchy(positions);
           
+          // Determine default height reference based on terrain
+          // If terrain is enabled (not ellipsoid), default to CLAMP_TO_GROUND
+          // Otherwise, use NONE for absolute positioning
+          const isTerrainEnabled = this.viewer?.terrainProvider && 
+            !(this.viewer.terrainProvider instanceof Cesium.EllipsoidTerrainProvider);
+          const defaultHeightReference = isTerrainEnabled && !transformedEntityConfig.heightReference
+            ? Cesium.HeightReference.CLAMP_TO_GROUND
+            : transformedEntityConfig.heightReference 
+              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
+              : Cesium.HeightReference.NONE;
+
           // Following Cesium Sandcastle patterns for polygon entity creation
           entityOptions.polygon = {
             hierarchy: hierarchy,
@@ -1198,9 +1209,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
             height: transformedEntityConfig.height || 0,
             extrudedHeight: transformedEntityConfig.extrudedHeight,
             perPositionHeight: transformedEntityConfig.perPositionHeight || false,
-            heightReference: transformedEntityConfig.heightReference 
-              ? Cesium.HeightReference[transformedEntityConfig.heightReference as keyof typeof Cesium.HeightReference]
-              : Cesium.HeightReference.NONE
+            heightReference: defaultHeightReference
           };
         }
         break;

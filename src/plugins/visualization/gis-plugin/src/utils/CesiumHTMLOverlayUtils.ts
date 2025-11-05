@@ -113,14 +113,14 @@ export class CesiumHTMLOverlayUtils {
    */
   private updateOverlays(): void {
     this.overlays.forEach((overlay) => {
-      this.updateOverlayPosition(overlay);
+      this.positionOverlay(overlay);
     });
   }
 
   /**
-   * Update single overlay position
+   * Position single overlay element on screen
    */
-  private updateOverlayPosition(overlay: HTMLElement): void {
+  private positionOverlay(overlay: HTMLElement): void {
     const position = (overlay as any).__cesiumPosition as Cesium.Cartesian3;
     if (!position) return;
 

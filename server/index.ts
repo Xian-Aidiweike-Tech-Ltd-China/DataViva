@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { ApiGateway } from '../src/core/api-gateway';
+import { ApiGateway } from '../src/core/api-gateway/ApiGateway.js';
 import tableRouter from './api/table.ts';
 import mockDataRouter from './api/mock-data.ts';
 import type { Request, Response, NextFunction } from 'express';

@@ -605,6 +605,26 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   
   if (!Cesium) return null;
 
+  // Helper function to check if terrain is enabled
+  const isTerrainEnabled = (): boolean => {
+    if (!viewer.value) return false;
+    const terrainProvider = viewer.value.terrainProvider;
+    if (!terrainProvider) return false;
+    // Check if it's not an EllipsoidTerrainProvider (which means real terrain is enabled)
+    return !(terrainProvider instanceof Cesium.EllipsoidTerrainProvider);
+  };
+
+  // Helper function to get default height reference
+  const getDefaultHeightReference = (explicitHeightReference?: string): Cesium.HeightReference => {
+    if (explicitHeightReference) {
+      return Cesium.HeightReference[explicitHeightReference as keyof typeof Cesium.HeightReference];
+    }
+    // If terrain is enabled, default to CLAMP_TO_GROUND
+    return isTerrainEnabled() 
+      ? Cesium.HeightReference.CLAMP_TO_GROUND 
+      : Cesium.HeightReference.NONE;
+  };
+
   const entityOptions: any = {
     id: entityConfig.id,
     name: entityConfig.name || entityConfig.id,
@@ -658,12 +678,17 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
   switch (entityConfig.type) {
     case 'point':
+      // Determine default height reference based on terrain
+      const defaultPointHeightReference = entityConfig.point?.heightReference
+        ? Cesium.HeightReference[entityConfig.point.heightReference]
+        : (isTerrainEnabled() ? Cesium.HeightReference.CLAMP_TO_GROUND : undefined);
+
       entityOptions.point = {
         pixelSize: entityConfig.point?.pixelSize || 20,
         color: entityConfig.point?.color ? (Cesium.Color as any)[entityConfig.point.color] || Cesium.Color.RED : Cesium.Color.RED,
         outlineColor: entityConfig.point?.outlineColor ? (Cesium.Color as any)[entityConfig.point.outlineColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
         outlineWidth: entityConfig.point?.outlineWidth || 3,
-        heightReference: entityConfig.point?.heightReference ? Cesium.HeightReference[entityConfig.point.heightReference] : undefined
+        heightReference: defaultPointHeightReference
       };
       
       if (entityConfig.label) {
@@ -714,11 +739,16 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           }
         }
         
+        // Determine default clampToGround based on terrain
+        const defaultClampToGround = entityConfig.polyline?.clampToGround !== undefined
+          ? entityConfig.polyline.clampToGround
+          : isTerrainEnabled();
+
         entityOptions.polyline = {
           positions: positions,
           width: entityConfig.polyline?.width || 5,
           material: material,
-          clampToGround: entityConfig.polyline?.clampToGround || false,
+          clampToGround: defaultClampToGround,
           heightReference: entityConfig.polyline?.heightReference 
             ? Cesium.HeightReference[entityConfig.polyline.heightReference as keyof typeof Cesium.HeightReference]
             : undefined,
@@ -783,9 +813,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             : circleColor,
           height: entityConfig.height || 0,
           extrudedHeight: entityConfig.extrudedHeight,
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       } else {
         console.warn('[CesiumMap] Circle entity missing position or circle config:', entityConfig.id);
@@ -847,9 +875,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             : ellipseColor,
           height: entityConfig.height || 0,
           extrudedHeight: entityConfig.extrudedHeight,
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       }
       break;
@@ -896,7 +922,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
           outlineColor: entityConfig.style?.outlineColor 
             ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
-            : Cesium.Color.BLACK
+            : Cesium.Color.BLACK,
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       }
       break;
@@ -947,7 +974,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
           outlineColor: entityConfig.style?.outlineColor 
             ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
-            : Cesium.Color.BLACK
+            : Cesium.Color.BLACK,
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       }
       break;
@@ -999,9 +1027,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             : Cesium.Color.BLACK,
           height: entityConfig.height || 0,
           extrudedHeight: entityConfig.extrudedHeight,
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       }
       break;
@@ -1114,9 +1140,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             : Cesium.Color.BLACK,
           height: entityConfig.height || 0,
           extrudedHeight: entityConfig.extrudedHeight,
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       }
       break;
@@ -1400,9 +1424,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           height: entityConfig.height || 0,
           extrudedHeight: entityConfig.extrudedHeight,
           perPositionHeight: entityConfig.perPositionHeight || false,
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
+          heightReference: getDefaultHeightReference(entityConfig.heightReference)
         };
       } else {
         console.warn('[CesiumMap] Polygon entity missing positions:', entityConfig.id);

@@ -638,6 +638,38 @@
       "terrain": {
         "provider": "cesium-world-terrain"
       },
+      "masking": {
+        "enabled": true,
+        "polygon": [
+          {
+            "longitude": 108.932633,
+            "latitude": 34.251083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          },
+          {
+            "longitude": 108.952633,
+            "latitude": 34.251083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          },
+          {
+            "longitude": 108.952633,
+            "latitude": 34.271083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          },
+          {
+            "longitude": 108.932633,
+            "latitude": 34.271083,
+            "height": 0,
+            "coordinateSystem": "WGS84"
+          }
+        ],
+        "inverse": true,
+        "edgeColor": "#ffffff",
+        "edgeWidth": 1.0
+      },
       "geometryRenderer": {
         "useHybrid": true,
         "preferCesium": true,
