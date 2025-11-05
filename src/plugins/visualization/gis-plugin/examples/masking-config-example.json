@@ -1,0 +1,43 @@
+{
+  "masking": {
+    "_comment": "Area masking configuration - Show only a specified region on the map",
+    "enabled": true,
+    "polygon": [
+      {
+        "_comment": "Point 1: Bottom-left corner of the visible area",
+        "longitude": 108.932633,
+        "latitude": 34.251083,
+        "height": 0,
+        "coordinateSystem": "WGS84"
+      },
+      {
+        "_comment": "Point 2: Bottom-right corner",
+        "longitude": 108.952633,
+        "latitude": 34.251083,
+        "height": 0,
+        "coordinateSystem": "WGS84"
+      },
+      {
+        "_comment": "Point 3: Top-right corner",
+        "longitude": 108.952633,
+        "latitude": 34.271083,
+        "height": 0,
+        "coordinateSystem": "WGS84"
+      },
+      {
+        "_comment": "Point 4: Top-left corner (closes the polygon)",
+        "longitude": 108.932633,
+        "latitude": 34.271083,
+        "height": 0,
+        "coordinateSystem": "WGS84"
+      }
+    ],
+    "inverse": true,
+    "_inverse_comment": "true = show inside polygon (hide outside), false = show outside polygon (hide inside)",
+    "edgeColor": "#ffffff",
+    "_edgeColor_comment": "CSS color for the boundary line (white in this example)",
+    "edgeWidth": 1.0,
+    "_edgeWidth_comment": "Border line width in pixels (0 = hidden, 1.0 = thin, 2.0+ = thicker)"
+  }
+}
+

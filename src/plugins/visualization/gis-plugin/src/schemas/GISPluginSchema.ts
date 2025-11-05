@@ -195,42 +195,67 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
-    // Masking configuration
+    // Masking configuration - Show only a specified area on the map
     masking: {
       type: "object",
-      description: "Area masking configuration to hide everything outside specified area",
+      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. The mask creates a clipping polygon that reveals only the area inside (or outside) the defined polygon.",
       properties: {
         enabled: {
           type: "boolean",
           default: false,
-          description: "Enable area masking"
+          description: "Enable/disable area masking. When true, the map will only show the area defined by the polygon. When false, masking is disabled and the entire map is visible."
         },
         polygon: {
           type: "array",
-          description: "Polygon coordinates defining the visible area (mask everything outside)",
+          description: "Array of coordinate points that define the polygon boundary. Each point must have longitude and latitude. The polygon should form a closed shape (minimum 3 points required). Coordinates are connected in order to form the boundary. Example: For a rectangular area, provide 4 corner points: [top-left, top-right, bottom-right, bottom-left].",
           items: {
             $ref: "#/definitions/Coordinate"
           },
-          minItems: 3
+          minItems: 3,
+          examples: [
+            [
+              { "longitude": 108.93, "latitude": 34.25, "coordinateSystem": "WGS84" },
+              { "longitude": 108.95, "latitude": 34.25, "coordinateSystem": "WGS84" },
+              { "longitude": 108.95, "latitude": 34.27, "coordinateSystem": "WGS84" },
+              { "longitude": 108.93, "latitude": 34.27, "coordinateSystem": "WGS84" }
+            ]
+          ]
         },
         inverse: {
           type: "boolean",
           default: true,
-          description: "Mask area outside polygon (true) or inside polygon (false)"
+          description: "Controls which area is visible. When true (default): shows only the area INSIDE the polygon (masks everything outside). When false: shows only the area OUTSIDE the polygon (masks everything inside). Use true for focusing on a specific region, false for excluding a region.",
+          examples: [true, false]
         },
         edgeColor: {
           type: "string",
           default: "#ffffff",
-          description: "Color of the clipping edge"
+          description: "Color of the boundary edge line that marks the clipping polygon. Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
+          examples: ["#ffffff", "#00ff00", "#ff0000", "rgb(255, 255, 255)", "white"]
         },
         edgeWidth: {
           type: "number",
           minimum: 0,
           default: 1.0,
-          description: "Width of the clipping edge"
+          description: "Width of the boundary edge line in pixels. Controls how thick the clipping polygon border appears. Use 0 to hide the edge completely, or larger values (e.g., 2.0, 3.0) for more visible boundaries.",
+          examples: [0, 1.0, 2.0, 3.0]
         }
       },
-      required: ["enabled", "polygon"]
+      required: ["enabled", "polygon"],
+      examples: [
+        {
+          "enabled": true,
+          "polygon": [
+            { "longitude": 108.93, "latitude": 34.25 },
+            { "longitude": 108.95, "latitude": 34.25 },
+            { "longitude": 108.95, "latitude": 34.27 },
+            { "longitude": 108.93, "latitude": 34.27 }
+          ],
+          "inverse": true,
+          "edgeColor": "#ffffff",
+          "edgeWidth": 1.0
+        }
+      ]
     },
 
     // Entities array
