@@ -230,6 +230,94 @@ const formatInfo = plugin.getFormatInfo('fbx');
 }
 ```
 
+### Area Masking (Show Only Specified Area)
+
+The plugin supports masking to show only a specified area on the map. This is useful for focusing on a specific region or hiding areas outside a boundary.
+
+#### Configuration-Based Masking
+
+```typescript
+const config = {
+  initialView: {
+    longitude: 108.94234,
+    latitude: 34.26101,
+    height: 1500
+  },
+  masking: {
+    enabled: true,
+    polygon: [
+      { longitude: 108.9398, latitude: 34.3416 },
+      { longitude: 108.9498, latitude: 34.3416 },
+      { longitude: 108.9498, latitude: 34.3516 },
+      { longitude: 108.9398, latitude: 34.3516 }
+    ],
+    inverse: true,        // Mask outside (show only inside) - default: true
+    edgeColor: "#ffffff", // Edge color of the clipping boundary
+    edgeWidth: 1.0        // Edge width in pixels
+  },
+  entities: [...]
+};
+
+await plugin.render(container, null, config);
+```
+
+#### Programmatic Masking
+
+You can also control masking programmatically using the plugin's public methods:
+
+```typescript
+// Apply masking
+plugin.applyMasking({
+  enabled: true,
+  polygon: [
+    { longitude: 108.9398, latitude: 34.3416 },
+    { longitude: 108.9498, latitude: 34.3416 },
+    { longitude: 108.9498, latitude: 34.3516 },
+    { longitude: 108.9398, latitude: 34.3516 }
+  ],
+  inverse: true,
+  edgeColor: "#ffffff",
+  edgeWidth: 1.0
+});
+
+// Update masking
+plugin.updateMasking({
+  enabled: true,
+  polygon: [
+    // New polygon coordinates
+  ]
+});
+
+// Remove masking
+plugin.removeMasking();
+
+// Get current masking configuration
+const maskingConfig = plugin.getMaskingConfig();
+```
+
+#### Masking Options
+
+- **enabled**: Boolean to enable/disable masking
+- **polygon**: Array of coordinate points defining the visible area (minimum 3 points)
+- **inverse**: Boolean - `true` masks outside (shows only inside), `false` masks inside (shows only outside)
+- **edgeColor**: CSS color string for the clipping edge (default: "#ffffff")
+- **edgeWidth**: Number for edge width in pixels (default: 1.0)
+
+#### Coordinate System Support
+
+Masking supports all coordinate systems (WGS84, GCJ02, BD09):
+
+```typescript
+masking: {
+  enabled: true,
+  polygon: [
+    { longitude: 108.9398, latitude: 34.3416, coordinateSystem: 'WGS84' },
+    { longitude: 108.9498, latitude: 34.3416, coordinateSystem: 'GCJ02' },
+    // ... more points
+  ]
+}
+```
+
 ## Architecture
 
 ### Hybrid Loading Strategy

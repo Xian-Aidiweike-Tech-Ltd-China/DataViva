@@ -18,6 +18,10 @@ import { CoordinateTransformer } from './utils';
 import type { CoordinateSystem } from './utils';
 import { CoordinateSystemDetector } from './utils';
 
+// Import masking utilities
+import { applyMasking, removeMasking, updateMasking } from './utils';
+import type { MaskingConfig } from './utils';
+
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
@@ -256,6 +260,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               entities: [
                 ...(mergedConfig.entities || [])
               ],
+              masking: mergedConfig.masking,
               ...mergedConfig.controls
             }
           },
@@ -330,6 +335,11 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         this.viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
       }
     }
+
+    // Update masking if provided in config
+    if (config?.masking) {
+      this.updateMasking(config.masking);
+    }
     
   }
 
@@ -353,7 +363,14 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   }
 
   async destroy(): Promise<void> {
+    // Cleanup masking before destroying viewer
     if (this.viewer) {
+      try {
+        removeMasking(this.viewer.scene);
+      } catch (error) {
+        console.warn('[GisPlugin] Error removing masking during destroy:', error);
+      }
+      
       this.viewer.destroy();
       this.viewer = null;
     }
@@ -1252,5 +1269,97 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       latitude: Cesium.Math.toDegrees(cartographic.latitude),
       height: cartographic.height
     };
+  }
+
+  /**
+   * Apply masking to show only a specified area
+   * 
+   * @param config Masking configuration with polygon coordinates
+   * @example
+   * ```typescript
+   * plugin.applyMasking({
+   *   enabled: true,
+   *   polygon: [
+   *     { longitude: 108.9398, latitude: 34.3416 },
+   *     { longitude: 108.9498, latitude: 34.3416 },
+   *     { longitude: 108.9498, latitude: 34.3516 },
+   *     { longitude: 108.9398, latitude: 34.3516 }
+   *   ],
+   *   inverse: true, // Mask outside (show only inside)
+   *   edgeColor: "#ffffff",
+   *   edgeWidth: 1.0
+   * });
+   * ```
+   */
+  applyMasking(config: MaskingConfig): void {
+    if (!this.viewer || !this.cesium) {
+      console.warn('[GisPlugin] Cannot apply masking: viewer not initialized');
+      return;
+    }
+
+    try {
+      const coordinateTransformer = new CoordinateTransformer();
+      applyMasking(this.cesium, this.viewer.scene, config, coordinateTransformer);
+      
+      // Update config
+      this.config.masking = config;
+    } catch (error) {
+      console.error('[GisPlugin] Failed to apply masking:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Remove masking from the map
+   */
+  removeMasking(): void {
+    if (!this.viewer) {
+      console.warn('[GisPlugin] Cannot remove masking: viewer not initialized');
+      return;
+    }
+
+    try {
+      removeMasking(this.viewer.scene);
+      
+      // Update config
+      if (this.config.masking) {
+        this.config.masking.enabled = false;
+      }
+    } catch (error) {
+      console.error('[GisPlugin] Failed to remove masking:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update masking configuration
+   * 
+   * @param config New masking configuration
+   */
+  updateMasking(config: MaskingConfig): void {
+    if (!this.viewer || !this.cesium) {
+      console.warn('[GisPlugin] Cannot update masking: viewer not initialized');
+      return;
+    }
+
+    try {
+      const coordinateTransformer = new CoordinateTransformer();
+      updateMasking(this.cesium, this.viewer.scene, config, coordinateTransformer);
+      
+      // Update config
+      this.config.masking = config;
+    } catch (error) {
+      console.error('[GisPlugin] Failed to update masking:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get current masking configuration
+   * 
+   * @returns Current masking configuration or null if not set
+   */
+  getMaskingConfig(): MaskingConfig | null {
+    return this.config.masking || null;
   }
 }
