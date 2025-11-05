@@ -639,7 +639,7 @@
         "provider": "cesium-world-terrain"
       },
       "masking": {
-        "enabled": true,
+        "enabled": false,
         "polygon": [
           {
             "longitude": 108.932633,
