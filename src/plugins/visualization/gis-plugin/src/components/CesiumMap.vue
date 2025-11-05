@@ -10,8 +10,51 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
-import { CesiumCameraUtils, applyMasking, removeMasking, updateMasking } from '../utils';
-import type { MaskingConfig } from '../utils/CesiumMaskingUtils';
+import { 
+  CesiumCameraUtils, 
+  applyMasking, 
+  removeMasking, 
+  updateMasking,
+  Cesium3DTilesUtils,
+  CesiumMaterialsUtils,
+  CesiumPostProcessingUtils,
+  CesiumDataSourcesUtils,
+  CesiumTimeUtils,
+  CesiumAdvancedRenderingUtils,
+  CesiumI3SUtils,
+  CesiumParticleSystemUtils,
+  CesiumInspectorUtils,
+  CesiumHTMLOverlayUtils,
+  CesiumEntityEnhancementUtils,
+  CesiumCameraFlightUtils,
+  CesiumSceneTransitionUtils,
+  CesiumMultiViewportUtils,
+  CesiumPrimitiveUtils,
+  CesiumClusteringUtils,
+  CesiumImageryUtils
+} from '../utils';
+import type { 
+  MaskingConfig,
+  Tileset3DConfig,
+  PostProcessingConfig,
+  DataSourceConfig,
+  ClockConfig,
+  LightingConfig,
+  FogConfig,
+  AtmosphereConfig,
+  I3SConfig,
+  ParticleSystemConfig,
+  InspectorConfig,
+  HTMLOverlayConfig,
+  EntityClampingConfig,
+  FlightPathConfig,
+  SceneTransitionConfig,
+  ViewportConfig,
+  CustomPrimitiveConfig,
+  ClusteringConfig,
+  ImageryAdjustmentConfig,
+  ClippingPlaneConfig
+} from '../utils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
 
 const props = defineProps<{
@@ -50,6 +93,34 @@ const props = defineProps<{
         requestWaterMask?: boolean;
       };
       masking?: MaskingConfig;
+      tilesets?: (Tileset3DConfig & { id?: string })[];
+      dataSources?: (DataSourceConfig & { id?: string })[];
+      postProcessing?: PostProcessingConfig[];
+      clock?: ClockConfig;
+      lighting?: LightingConfig;
+      fog?: FogConfig;
+      atmosphere?: AtmosphereConfig;
+      shadows?: boolean;
+      i3sProviders?: (I3SConfig & { id?: string })[];
+      particleSystems?: (ParticleSystemConfig & { id?: string })[];
+      inspector?: InspectorConfig;
+      htmlOverlays?: (HTMLOverlayConfig & { id?: string })[];
+      customGeocoder?: {
+        type: 'nominatim' | 'mapbox' | 'google' | 'pelias' | 'custom';
+        url?: string;
+        apiKey?: string;
+        placeholder?: string;
+      };
+      entityClamping?: EntityClampingConfig;
+      terrainClippingPlanes?: ClippingPlaneConfig[];
+      sceneTransition?: SceneTransitionConfig;
+      viewports?: (ViewportConfig & { id?: string })[];
+      customPrimitives?: (CustomPrimitiveConfig & { id?: string })[];
+      clustering?: ClusteringConfig;
+      imageryAdjustments?: Array<{
+        layerId?: string;
+        adjustment: ImageryAdjustmentConfig;
+      }>;
     };
   };
   dataBinding?: {
@@ -65,6 +136,15 @@ const cesiumContainer = ref<HTMLElement | null>(null);
 const viewer = ref<Cesium.Viewer | null>(null);
 let dataSource: Cesium.CustomDataSource | null = null;
 let geometryRenderer: HybridGeometryRenderer | null = null;
+let postProcessingManager: CesiumPostProcessingUtils | null = null;
+let dataSources: Map<string, Cesium.DataSource> = new Map();
+let tilesets: Map<string, Cesium.Cesium3DTileset> = new Map();
+let i3sProviders: Map<string, Cesium.I3SDataProvider> = new Map();
+let particleSystems: Map<string, Cesium.ParticleSystem> = new Map();
+let inspector: CesiumInspectorUtils | null = null;
+let htmlOverlayManager: CesiumHTMLOverlayUtils | null = null;
+let multiViewportManager: CesiumMultiViewportUtils | null = null;
+let primitives: Map<string, Cesium.Primitive> = new Map();
 
 // Initialize Cesium viewer
 const initViewer = () => {
@@ -242,6 +322,261 @@ const initViewer = () => {
       applyMasking(Cesium, viewer.value.scene, props.config.options.masking);
     }
 
+    // Initialize post-processing manager
+    postProcessingManager = new CesiumPostProcessingUtils(viewer.value.scene);
+    
+    // Apply post-processing effects if configured
+    if (props.config?.options?.postProcessing) {
+      console.log('[CesiumMap] Applying post-processing effects');
+      props.config.options.postProcessing.forEach((effect: PostProcessingConfig) => {
+        postProcessingManager?.addEffect(effect);
+      });
+    }
+
+    // Configure clock if provided
+    if (props.config?.options?.clock) {
+      console.log('[CesiumMap] Configuring clock');
+      const clockConfig = props.config.options.clock;
+      // Update existing clock properties instead of replacing the clock
+      if (clockConfig.startTime) {
+        viewer.value.clock.startTime = CesiumTimeUtils.toJulianDate(clockConfig.startTime as any);
+      }
+      if (clockConfig.stopTime) {
+        viewer.value.clock.stopTime = CesiumTimeUtils.toJulianDate(clockConfig.stopTime as any);
+      }
+      if (clockConfig.currentTime) {
+        viewer.value.clock.currentTime = CesiumTimeUtils.toJulianDate(clockConfig.currentTime as any);
+      }
+      if (clockConfig.clockRange !== undefined) {
+        viewer.value.clock.clockRange = clockConfig.clockRange;
+      }
+      if (clockConfig.clockStep !== undefined) {
+        viewer.value.clock.clockStep = clockConfig.clockStep;
+      }
+      if (clockConfig.multiplier !== undefined) {
+        viewer.value.clock.multiplier = clockConfig.multiplier;
+      }
+      if (clockConfig.shouldAnimate !== undefined) {
+        viewer.value.clock.shouldAnimate = clockConfig.shouldAnimate;
+      }
+    }
+
+    // Configure advanced rendering features
+    if (props.config?.options?.lighting) {
+      console.log('[CesiumMap] Configuring lighting');
+      CesiumAdvancedRenderingUtils.configureLighting(viewer.value.scene, props.config.options.lighting);
+    }
+
+    if (props.config?.options?.fog) {
+      console.log('[CesiumMap] Configuring fog');
+      CesiumAdvancedRenderingUtils.configureFog(viewer.value.scene, props.config.options.fog);
+    }
+
+    if (props.config?.options?.atmosphere) {
+      console.log('[CesiumMap] Configuring atmosphere');
+      CesiumAdvancedRenderingUtils.configureAtmosphere(viewer.value.scene, props.config.options.atmosphere);
+    }
+
+    if (props.config?.options?.shadows !== undefined) {
+      console.log('[CesiumMap] Configuring shadows');
+      CesiumAdvancedRenderingUtils.enableShadows(viewer.value.scene, props.config.options.shadows);
+    }
+
+    // Load 3D Tilesets if configured
+    if (props.config?.options?.tilesets && Array.isArray(props.config.options.tilesets)) {
+      console.log('[CesiumMap] Loading 3D Tilesets');
+      props.config.options.tilesets.forEach(async (tilesetConfig: Tileset3DConfig & { id?: string }) => {
+        try {
+          const tileset = Cesium3DTilesUtils.createTileset(tilesetConfig);
+          viewer.value?.scene.primitives.add(tileset);
+          if (tilesetConfig.id) {
+            tilesets.set(tilesetConfig.id, tileset);
+          }
+          console.log('[CesiumMap] 3D Tileset loaded:', tilesetConfig.url);
+        } catch (error) {
+          console.error('[CesiumMap] Failed to load 3D Tileset:', error);
+        }
+      });
+    }
+
+    // Load data sources if configured
+    if (props.config?.options?.dataSources && Array.isArray(props.config.options.dataSources)) {
+      console.log('[CesiumMap] Loading data sources');
+      props.config.options.dataSources.forEach(async (dataSourceConfig: DataSourceConfig & { id?: string }) => {
+        try {
+          const ds = await CesiumDataSourcesUtils.loadDataSource(dataSourceConfig);
+          viewer.value?.dataSources.add(ds);
+          if (dataSourceConfig.id) {
+            dataSources.set(dataSourceConfig.id, ds);
+          }
+          
+          // Apply clustering if configured
+          if (props.config?.options?.clustering) {
+            CesiumClusteringUtils.enableClustering(ds, props.config.options.clustering);
+          }
+          
+          console.log('[CesiumMap] Data source loaded:', dataSourceConfig.type, dataSourceConfig.url);
+        } catch (error) {
+          console.error('[CesiumMap] Failed to load data source:', error);
+        }
+      });
+    }
+
+    // Load I3S providers if configured
+    if (props.config?.options?.i3sProviders && Array.isArray(props.config.options.i3sProviders)) {
+      console.log('[CesiumMap] Loading I3S providers');
+      props.config.options.i3sProviders.forEach(async (i3sConfig: I3SConfig & { id?: string }) => {
+        try {
+          const provider = await CesiumI3SUtils.createI3SProvider(i3sConfig);
+          viewer.value?.scene.primitives.add(provider);
+          if (i3sConfig.id) {
+            i3sProviders.set(i3sConfig.id, provider);
+          }
+          console.log('[CesiumMap] I3S provider loaded:', i3sConfig.url);
+        } catch (error) {
+          console.error('[CesiumMap] Failed to load I3S provider:', error);
+        }
+      });
+    }
+
+    // Create particle systems if configured
+    if (props.config?.options?.particleSystems && Array.isArray(props.config.options.particleSystems)) {
+      console.log('[CesiumMap] Creating particle systems');
+      props.config.options.particleSystems.forEach((particleConfig: ParticleSystemConfig & { id?: string }) => {
+        try {
+          const particleSystem = CesiumParticleSystemUtils.createParticleSystem(particleConfig);
+          viewer.value?.scene.primitives.add(particleSystem);
+          if (particleConfig.id) {
+            particleSystems.set(particleConfig.id, particleSystem);
+          }
+          console.log('[CesiumMap] Particle system created:', particleConfig.type, particleConfig.id);
+        } catch (error) {
+          console.error('[CesiumMap] Failed to create particle system:', error);
+        }
+      });
+    }
+
+    // Initialize inspector if configured
+    if (props.config?.options?.inspector) {
+      console.log('[CesiumMap] Initializing inspector');
+      inspector = new CesiumInspectorUtils(viewer.value.scene, props.config.options.inspector);
+    }
+
+    // Initialize HTML overlay manager
+    htmlOverlayManager = new CesiumHTMLOverlayUtils(viewer.value);
+    
+    // Create HTML overlays if configured
+    if (props.config?.options?.htmlOverlays && Array.isArray(props.config.options.htmlOverlays)) {
+      console.log('[CesiumMap] Creating HTML overlays');
+      if (htmlOverlayManager) {
+        props.config.options.htmlOverlays.forEach((overlayConfig: HTMLOverlayConfig & { id?: string }) => {
+          try {
+            htmlOverlayManager!.createOverlay({
+            ...overlayConfig,
+            options: {
+              ...overlayConfig.options,
+              id: overlayConfig.options?.id || overlayConfig.id,
+            },
+            });
+            console.log('[CesiumMap] HTML overlay created:', overlayConfig.options?.id || overlayConfig.id);
+          } catch (error) {
+            console.error('[CesiumMap] Failed to create HTML overlay:', error);
+          }
+        });
+      }
+    }
+
+    // Configure custom geocoder if provided
+    // Note: Cesium viewer geocoder is read-only, so we can't replace it directly
+    // The custom geocoder would need to be set during viewer creation
+    if (props.config?.options?.customGeocoder) {
+      console.log('[CesiumMap] Custom geocoder configuration noted (requires viewer recreation to apply)');
+      // Custom geocoder would need to be passed in viewer options during creation
+      // This is a limitation of Cesium - geocoder is set during viewer construction
+    }
+
+    // Apply terrain clipping planes if configured
+    if (props.config?.options?.terrainClippingPlanes && Array.isArray(props.config.options.terrainClippingPlanes)) {
+      console.log('[CesiumMap] Applying terrain clipping planes');
+      CesiumAdvancedRenderingUtils.createTerrainClippingPlanes(
+        viewer.value.scene,
+        props.config.options.terrainClippingPlanes
+      );
+    }
+
+    // Initialize multi-viewport manager
+    multiViewportManager = new CesiumMultiViewportUtils(viewer.value.scene);
+    
+    // Create viewports if configured
+    if (props.config?.options?.viewports && Array.isArray(props.config.options.viewports)) {
+      console.log('[CesiumMap] Creating viewports');
+      if (multiViewportManager) {
+        props.config.options.viewports.forEach((viewportConfig: ViewportConfig & { id?: string }) => {
+          try {
+            multiViewportManager!.createViewport({
+            ...viewportConfig,
+              id: viewportConfig.id || `viewport-${Date.now()}`,
+            });
+            console.log('[CesiumMap] Viewport created:', viewportConfig.id);
+          } catch (error) {
+            console.error('[CesiumMap] Failed to create viewport:', error);
+          }
+        });
+      }
+    }
+
+    // Create custom primitives if configured
+    if (props.config?.options?.customPrimitives && Array.isArray(props.config.options.customPrimitives)) {
+      console.log('[CesiumMap] Creating custom primitives');
+      props.config.options.customPrimitives.forEach((primitiveConfig: CustomPrimitiveConfig & { id?: string }) => {
+        try {
+          const primitive = CesiumPrimitiveUtils.createCustomPrimitive(primitiveConfig);
+          viewer.value?.scene.primitives.add(primitive);
+          if (primitiveConfig.id) {
+            primitives.set(primitiveConfig.id, primitive);
+          }
+          console.log('[CesiumMap] Custom primitive created:', primitiveConfig.id);
+        } catch (error) {
+          console.error('[CesiumMap] Failed to create custom primitive:', error);
+        }
+      });
+    }
+
+    // Apply imagery adjustments if configured
+    if (props.config?.options?.imageryAdjustments && Array.isArray(props.config.options.imageryAdjustments)) {
+      console.log('[CesiumMap] Applying imagery adjustments');
+      props.config.options.imageryAdjustments.forEach((adjustmentConfig) => {
+        try {
+          const layers = viewer.value?.imageryLayers;
+          if (layers && layers.length > 0) {
+            // Find layer by ID or use first layer
+            let layer: Cesium.ImageryLayer | undefined;
+            if (adjustmentConfig.layerId) {
+              // Try to find layer by matching provider
+              for (let i = 0; i < layers.length; i++) {
+                const candidateLayer = layers.get(i);
+                if (candidateLayer && (candidateLayer as any).id === adjustmentConfig.layerId) {
+                  layer = candidateLayer;
+                  break;
+                }
+              }
+            }
+            
+            // Use first layer if no match found
+            if (!layer && layers.length > 0) {
+              layer = layers.get(0);
+            }
+            
+            if (layer) {
+              CesiumImageryUtils.applyImageryAdjustment(layer, adjustmentConfig.adjustment);
+            }
+          }
+        } catch (error) {
+          console.error('[CesiumMap] Failed to apply imagery adjustment:', error);
+        }
+      });
+    }
+
     // Add entities from config
     console.log('[CesiumMap] Full config structure:', props.config);
     console.log('[CesiumMap] Config options:', props.config?.options);
@@ -253,6 +588,24 @@ const initViewer = () => {
         try {
           const entity = createEntityFromConfig(entityConfig);
           if (entity) {
+            // Apply entity clamping if configured
+            if (props.config?.options?.entityClamping) {
+              CesiumEntityEnhancementUtils.clampEntityToTerrain(entity, props.config.options.entityClamping);
+            }
+
+            // Apply entity availability if configured
+            if (entityConfig.availability) {
+              CesiumEntityEnhancementUtils.setEntityAvailability(entity, entityConfig.availability);
+            }
+
+            // Set entity parent if configured
+            if (entityConfig.parentId && dataSource) {
+              const parent = dataSource.entities.getById(entityConfig.parentId);
+              if (parent) {
+                CesiumEntityEnhancementUtils.setEntityParent(entity, parent);
+              }
+            }
+
             dataSource?.entities.add(entity);
             console.log('[CesiumMap] Added entity:', entityConfig.id, 'Position:', entity.position);
             console.log('[CesiumMap] Entity model:', entity.model);
@@ -396,10 +749,34 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
         const positions = entityConfig.positions.map((pos: any) =>
           Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
         );
+        
+        // Support advanced materials for polylines
+        let material: Cesium.Material | Cesium.Color = Cesium.Color.RED;
+        if (entityConfig.material) {
+          try {
+            material = CesiumMaterialsUtils.createMaterial({
+              type: entityConfig.material.type || 'color',
+              options: entityConfig.material.options || {}
+            });
+          } catch (error) {
+            console.warn('[CesiumMap] Failed to create material for polyline, using default color:', error);
+            material = entityConfig.material.color 
+              ? Cesium.Color.fromCssColorString(entityConfig.material.color)
+              : Cesium.Color.RED;
+          }
+        }
+        
         entityOptions.polyline = {
           positions: positions,
-          width: 5,
-          material: Cesium.Color.RED
+          width: entityConfig.polyline?.width || 5,
+          material: material,
+          clampToGround: entityConfig.polyline?.clampToGround || false,
+          heightReference: entityConfig.polyline?.heightReference 
+            ? Cesium.HeightReference[entityConfig.polyline.heightReference as keyof typeof Cesium.HeightReference]
+            : undefined,
+          shadows: entityConfig.polyline?.shadows 
+            ? Cesium.ShadowMode[entityConfig.polyline.shadows as keyof typeof Cesium.ShadowMode]
+            : undefined
         };
       }
       break;
@@ -1304,10 +1681,65 @@ onUnmounted(() => {
     // Remove masking
     removeMasking(viewer.value.scene);
     
+    // Cleanup post-processing
+    if (postProcessingManager) {
+      postProcessingManager.destroy();
+      postProcessingManager = null;
+    }
+    
+    // Cleanup data sources
+    dataSources.forEach((ds) => {
+      viewer.value?.dataSources.remove(ds);
+    });
+    dataSources.clear();
+    
+    // Cleanup tilesets
+    tilesets.forEach((tileset) => {
+      viewer.value?.scene.primitives.remove(tileset);
+    });
+    tilesets.clear();
+
+    // Cleanup I3S providers
+    i3sProviders.forEach((provider) => {
+      viewer.value?.scene.primitives.remove(provider);
+    });
+    i3sProviders.clear();
+
+    // Cleanup particle systems
+    particleSystems.forEach((particleSystem) => {
+      viewer.value?.scene.primitives.remove(particleSystem);
+    });
+    particleSystems.clear();
+
+    // Cleanup inspector
+    if (inspector) {
+      inspector.disable();
+      inspector = null;
+    }
+
+    // Cleanup HTML overlays
+    if (htmlOverlayManager) {
+      htmlOverlayManager.destroy();
+      htmlOverlayManager = null;
+    }
+
+    // Cleanup multi-viewport
+    if (multiViewportManager) {
+      multiViewportManager.clearAll();
+      multiViewportManager = null;
+    }
+
+    // Cleanup custom primitives
+    primitives.forEach((primitive) => {
+      viewer.value?.scene.primitives.remove(primitive);
+    });
+    primitives.clear();
+    
     viewer.value.destroy();
     viewer.value = null;
   }
   dataSource = null;
+  geometryRenderer = null;
 });
 
 // Watch for masking configuration changes
@@ -1343,12 +1775,226 @@ const removeEntity = (entity: any) => {
   }
 };
 
+// Expose additional methods for advanced features
+const addTileset = (config: Tileset3DConfig & { id?: string }) => {
+  if (!viewer.value) return null;
+  try {
+    const tileset = Cesium3DTilesUtils.createTileset(config);
+    viewer.value.scene.primitives.add(tileset);
+    if (config.id) {
+      tilesets.set(config.id, tileset);
+    }
+    return tileset;
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add tileset:', error);
+    return null;
+  }
+};
+
+const removeTileset = (id: string) => {
+  const tileset = tilesets.get(id);
+  if (tileset && viewer.value) {
+    viewer.value.scene.primitives.remove(tileset);
+    tilesets.delete(id);
+  }
+};
+
+const addDataSource = async (config: DataSourceConfig & { id?: string }) => {
+  if (!viewer.value) return null;
+  try {
+    const ds = await CesiumDataSourcesUtils.loadDataSource(config);
+    viewer.value.dataSources.add(ds);
+    if (config.id) {
+      dataSources.set(config.id, ds);
+    }
+    return ds;
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add data source:', error);
+    return null;
+  }
+};
+
+const removeDataSource = (id: string) => {
+  const ds = dataSources.get(id);
+  if (ds && viewer.value) {
+    viewer.value.dataSources.remove(ds);
+    dataSources.delete(id);
+  }
+};
+
+const addPostProcessingEffect = (config: PostProcessingConfig) => {
+  return postProcessingManager?.addEffect(config) || null;
+};
+
+const removePostProcessingEffect = (type: string) => {
+  postProcessingManager?.removeEffect(type);
+};
+
+const setPostProcessingEnabled = (type: string, enabled: boolean) => {
+  postProcessingManager?.setEffectEnabled(type, enabled);
+};
+
+// I3S methods
+const addI3SProvider = async (config: I3SConfig & { id?: string }) => {
+  if (!viewer.value) return null;
+  try {
+    const provider = await CesiumI3SUtils.createI3SProvider(config);
+    viewer.value.scene.primitives.add(provider);
+    if (config.id) {
+      i3sProviders.set(config.id, provider);
+    }
+    return provider;
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add I3S provider:', error);
+    return null;
+  }
+};
+
+const removeI3SProvider = (id: string) => {
+  const provider = i3sProviders.get(id);
+  if (provider && viewer.value) {
+    viewer.value.scene.primitives.remove(provider);
+    i3sProviders.delete(id);
+  }
+};
+
+// Particle system methods
+const addParticleSystem = (config: ParticleSystemConfig & { id?: string }) => {
+  if (!viewer.value) return null;
+  try {
+    const particleSystem = CesiumParticleSystemUtils.createParticleSystem(config);
+    viewer.value.scene.primitives.add(particleSystem);
+    if (config.id) {
+      particleSystems.set(config.id, particleSystem);
+    }
+    return particleSystem;
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add particle system:', error);
+    return null;
+  }
+};
+
+const removeParticleSystem = (id: string) => {
+  const particleSystem = particleSystems.get(id);
+  if (particleSystem && viewer.value) {
+    viewer.value.scene.primitives.remove(particleSystem);
+    particleSystems.delete(id);
+  }
+};
+
+// HTML overlay methods
+const addHTMLOverlay = (config: HTMLOverlayConfig & { id?: string }) => {
+  if (!htmlOverlayManager) return null;
+  try {
+    return htmlOverlayManager.createOverlay({
+      ...config,
+      options: {
+        ...config.options,
+        id: config.options?.id || config.id,
+      },
+    });
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add HTML overlay:', error);
+    return null;
+  }
+};
+
+const removeHTMLOverlay = (id: string) => {
+  htmlOverlayManager?.removeOverlay(id);
+};
+
+// Inspector methods
+const enableInspector = (config?: InspectorConfig) => {
+  if (!viewer.value) return;
+  inspector = new CesiumInspectorUtils(viewer.value.scene, config || {});
+};
+
+const disableInspector = () => {
+  inspector?.disable();
+  inspector = null;
+};
+
+// Camera flight path methods
+const flyToPath = (config: FlightPathConfig) => {
+  if (!viewer.value) return Promise.resolve();
+  return CesiumCameraFlightUtils.createFlightPath(viewer.value, config);
+};
+
+// Scene transition methods
+const transitionScene = (config: SceneTransitionConfig) => {
+  if (!viewer.value) return Promise.resolve();
+  return CesiumSceneTransitionUtils.transitionToMode(viewer.value.scene, config);
+};
+
+// Viewport methods
+const addViewport = (config: ViewportConfig & { id?: string }) => {
+  if (!multiViewportManager) return null;
+  try {
+    return multiViewportManager.createViewport({
+      ...config,
+      id: config.id || `viewport-${Date.now()}`,
+    });
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add viewport:', error);
+    return null;
+  }
+};
+
+const removeViewport = (id: string) => {
+  multiViewportManager?.removeViewport(id);
+};
+
+// Primitive methods
+const addPrimitive = (config: CustomPrimitiveConfig & { id?: string }) => {
+  if (!viewer.value) return null;
+  try {
+    const primitive = CesiumPrimitiveUtils.createCustomPrimitive(config);
+    viewer.value.scene.primitives.add(primitive);
+    if (config.id) {
+      primitives.set(config.id, primitive);
+    }
+    return primitive;
+  } catch (error) {
+    console.error('[CesiumMap] Failed to add primitive:', error);
+    return null;
+  }
+};
+
+const removePrimitive = (id: string) => {
+  const primitive = primitives.get(id);
+  if (primitive && viewer.value) {
+    viewer.value.scene.primitives.remove(primitive);
+    primitives.delete(id);
+  }
+};
+
 defineExpose({
   viewer: () => viewer.value,
   flyTo,
   addEntity,
   removeEntity,
   updateEntities,
+  addTileset,
+  removeTileset,
+  addDataSource,
+  removeDataSource,
+  addPostProcessingEffect,
+  removePostProcessingEffect,
+  setPostProcessingEnabled,
+  addI3SProvider,
+  removeI3SProvider,
+  addParticleSystem,
+  removeParticleSystem,
+  addHTMLOverlay,
+  removeHTMLOverlay,
+  enableInspector,
+  disableInspector,
+  flyToPath,
+  transitionScene,
+  addViewport,
+  removeViewport,
+  addPrimitive,
+  removePrimitive,
 });
 </script>
 
