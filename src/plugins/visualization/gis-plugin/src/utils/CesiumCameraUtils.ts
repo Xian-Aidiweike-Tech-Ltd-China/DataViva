@@ -12,7 +12,6 @@ export class CesiumCameraUtils {
     position: { lng: number; lat: number; height: number },
     orientation: { heading: number; pitch: number; range: number; roll?: number }
   ): void {
-    console.log('setCameraPosition', position, orientation);
     const { lng, lat, height } = position;
     const { heading, pitch, range, roll = 0 } = orientation;
 

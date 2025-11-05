@@ -62,14 +62,12 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
    * Called once when the plugin is first loaded
    */
   async initialize(config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     // this.isInitialized = true;
     
     // Add your initialization logic here
     // e.g., load external libraries, set up event listeners, etc.
     
-    console.log(`[${this.metadata.id}] Plugin initialized successfully`);
   }
 
   /**
@@ -113,7 +111,6 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
       
       container.appendChild(contentDiv);
       
-      console.log(`[${this.metadata.id}] Plugin rendered successfully`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to render plugin:`, error);
       throw error;
@@ -137,7 +134,6 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
       // Add your update logic here
       // e.g., update charts, refresh data, etc.
       
-      console.log(`[${this.metadata.id}] Plugin updated successfully`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to update plugin:`, error);
       throw error;
@@ -155,7 +151,6 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
       // Add your resize logic here
       // e.g., resize charts, adjust layouts, etc.
       
-      console.log(`[${this.metadata.id}] Plugin resized`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to resize plugin:`, error);
     }
@@ -170,7 +165,6 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
       // Add your theme logic here
       // e.g., update colors, apply theme styles, etc.
       
-      console.log(`[${this.metadata.id}] Theme set:`, theme);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to set theme:`, error);
     }
@@ -191,7 +185,6 @@ export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
       
       // this.isInitialized = false;
       
-      console.log(`[${this.metadata.id}] Plugin destroyed`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to destroy plugin:`, error);
     }

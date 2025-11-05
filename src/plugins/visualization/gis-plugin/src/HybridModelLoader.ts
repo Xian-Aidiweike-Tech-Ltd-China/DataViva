@@ -228,7 +228,6 @@ export class HybridModelLoader {
         url,
         (object: THREE.Object3D) => resolve(object),
         (progress: any) => {
-          console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
         },
         (error: any) => reject(error)
       );

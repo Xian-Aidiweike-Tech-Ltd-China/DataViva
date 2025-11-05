@@ -106,13 +106,29 @@ export class RenderEngine {
         context.state = PluginLifecycleState.RENDERED;
         context.instance = result.instance;
         
-        // Update metadata
-        if (!context.metadata) {
-          context.metadata = {};
+        // Update metadata - safely handle cases where metadata might be non-configurable
+        try {
+          // Use helper to get metadata (checks both metadata and _renderMetadata)
+          const meta = this.getMetadata(context);
+          if (!meta) {
+            // Try to create metadata
+            try {
+              context.metadata = {};
+            } catch (e) {
+              // If metadata can't be set, use alternative
+              (context as any)._renderMetadata = {};
+            }
+          }
+          const finalMeta = this.getMetadata(context);
+          if (finalMeta) {
+            finalMeta.renderStartTime = startTime;
+            finalMeta.renderEndTime = performance.now();
+            finalMeta.renderCount = (finalMeta.renderCount || 0) + 1;
+          }
+        } catch (error) {
+          // Silently fail if we can't set metadata - it's not critical
+          console.warn('[RenderEngine] Could not update metadata:', error);
         }
-        context.metadata.renderStartTime = startTime;
-        context.metadata.renderEndTime = performance.now();
-        context.metadata.renderCount = (context.metadata.renderCount || 0) + 1;
       } else {
         context.state = PluginLifecycleState.ERROR;
         throw new Error(result.error || 'Render failed');
@@ -214,13 +230,29 @@ export class RenderEngine {
         context.state = PluginLifecycleState.RENDERED;
         context.instance = result.instance;
         
-        // Update metadata
-        if (!context.metadata) {
-          context.metadata = {};
+        // Update metadata - safely handle cases where metadata might be non-configurable
+        try {
+          // Use helper to get metadata (checks both metadata and _renderMetadata)
+          const meta = this.getMetadata(context);
+          if (!meta) {
+            // Try to create metadata
+            try {
+              context.metadata = {};
+            } catch (e) {
+              // If metadata can't be set, use alternative
+              (context as any)._renderMetadata = {};
+            }
+          }
+          const finalMeta = this.getMetadata(context);
+          if (finalMeta) {
+            finalMeta.renderStartTime = startTime;
+            finalMeta.renderEndTime = performance.now();
+            finalMeta.renderCount = (finalMeta.renderCount || 0) + 1;
+          }
+        } catch (error) {
+          // Silently fail if we can't set metadata - it's not critical
+          console.warn('[RenderEngine] Could not update metadata:', error);
         }
-        context.metadata.renderStartTime = startTime;
-        context.metadata.renderEndTime = performance.now();
-        context.metadata.renderCount = (context.metadata.renderCount || 0) + 1;
         
         const duration = performance.now() - startTime;
         return {
@@ -281,8 +313,15 @@ export class RenderEngine {
       
       context.state = PluginLifecycleState.RENDERED;
       
-      if (context.metadata) {
-        context.metadata.lastUpdateTime = Date.now();
+      // Safely update metadata
+      try {
+        const meta = this.getMetadata(context);
+        if (meta) {
+          meta.lastUpdateTime = Date.now();
+        }
+      } catch (error) {
+        // Silently fail if metadata is non-configurable - it's not critical
+        console.warn('[RenderEngine] Could not update metadata lastUpdateTime:', error);
       }
 
       // Emit update success event
@@ -406,17 +445,44 @@ export class RenderEngine {
     let context = this.pluginContexts.get(pluginId);
     
     if (!context) {
-      context = {
+      // Create context object - check if metadata property descriptor exists
+      const contextObj: any = {
         pluginId,
         container,
         state: PluginLifecycleState.UNINITIALIZED,
         config: options?.config,
-        theme: options?.theme,
-        metadata: {
-          renderCount: 0
-        }
+        theme: options?.theme
       };
       
+      // Safely set metadata - handle cases where metadata might be reserved by external scripts
+      try {
+        // Check if metadata is already defined as non-configurable
+        const existingDescriptor = Object.getOwnPropertyDescriptor(contextObj, 'metadata');
+        if (existingDescriptor && !existingDescriptor.configurable) {
+          // Metadata is non-configurable, use alternative property name
+          contextObj._renderMetadata = {
+            renderCount: 0
+          };
+        } else {
+          contextObj.metadata = {
+            renderCount: 0
+          };
+        }
+      } catch (error) {
+        // If metadata can't be set (e.g., from browser extension), use a different property name
+        if (error instanceof TypeError && error.message.includes('redefine')) {
+          contextObj._renderMetadata = {
+            renderCount: 0
+          };
+        } else {
+          // Try to set metadata normally
+          contextObj.metadata = {
+            renderCount: 0
+          };
+        }
+      }
+      
+      context = contextObj as RenderContext;
       this.pluginContexts.set(pluginId, context);
     } else {
       // Update container reference if changed
@@ -450,6 +516,28 @@ export class RenderEngine {
     const context = this.pluginContexts.get(pluginId);
     return context?.instance;
   }
+
+  /**
+   * Safely get metadata from context, handling both metadata and _renderMetadata
+   * @private
+   */
+  private getMetadata(context: RenderContext): any {
+    try {
+      // Try to access metadata normally
+      if (context.metadata) {
+        return context.metadata;
+      }
+      // Fallback to _renderMetadata if metadata is not available
+      return (context as any)._renderMetadata;
+    } catch (error) {
+      // If accessing metadata throws, try _renderMetadata
+      try {
+        return (context as any)._renderMetadata;
+      } catch (e) {
+        return undefined;
+      }
+    }
+  }
 }
 
 /**
@@ -457,5 +545,4 @@ export class RenderEngine {
  */
 export const renderEngine = new RenderEngine();
 
-console.log('[RenderEngine] Singleton instance created');
 

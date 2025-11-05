@@ -86,11 +86,9 @@ export class CesiumEntityUtils {
     // Handle coordinate transformation based on entity type
     if (entityConfig.type === 'polygon' || entityConfig.type === 'polyline') {
       // For polygons and polylines, transform all positions
-      console.log(`[CesiumMap] Creating ${entityConfig.type} entity ${entityConfig.id} with ${entityConfig.positions.length} positions`);
       
       // Transform all positions if needed
       if (coordinateSystem !== 'WGS84') {
-        console.log(`[CesiumMap] Transforming ${entityConfig.positions.length} positions from ${coordinateSystem} to WGS84`);
         try {
           const coordtransform = require('coordtransform');
           entityConfig.positions = entityConfig.positions.map((pos: any) => {
@@ -110,7 +108,6 @@ export class CesiumEntityUtils {
               coordinateSystem: 'WGS84'
             };
           });
-          console.log(`[CesiumMap] Transformed all positions for ${entityConfig.id}`);
         } catch (error) {
           console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
         }
@@ -119,34 +116,28 @@ export class CesiumEntityUtils {
       // For point entities, use the single position data
       let { longitude, latitude, height } = positionData;
       
-      console.log(`[CesiumMap] Creating point entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
       
       // Apply coordinate transformation for point entities if needed
       if (coordinateSystem === 'GCJ02') {
-        console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
         try {
           const coordtransform = require('coordtransform');
           const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
           longitude = wgs84Lng;
           latitude = wgs84Lat;
-          console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${positionData.longitude}, ${positionData.latitude}) -> WGS84(${longitude}, ${latitude})`);
         } catch (error) {
           console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
         }
       } else if (coordinateSystem === 'BD09') {
-        console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
         try {
           const coordtransform = require('coordtransform');
           const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
           longitude = wgs84Lng;
           latitude = wgs84Lat;
-          console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${positionData.longitude}, ${positionData.latitude}) -> WGS84(${longitude}, ${latitude})`);
         } catch (error) {
           console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
         }
       }
       
-      console.log(`[CesiumMap] FINAL point entity coordinates for ${entityConfig.id}:`, { longitude, latitude, height });
     }
 
     // Create position for point entities
@@ -244,7 +235,6 @@ export class CesiumEntityUtils {
 
       case 'model':
         if (entityConfig.modelUrl) {
-          console.log('[CesiumMap] Creating model entity:', entityConfig.id, 'URL:', entityConfig.modelUrl);
           
           // Check if it's a Cesium-supported format
           const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
@@ -258,7 +248,6 @@ export class CesiumEntityUtils {
               minimumPixelSize: 64,
               maximumScale: 20000
             };
-            console.log('[CesiumMap] Using Cesium native model loading');
           } else {
             // For other formats, we'll handle them in the main plugin
             // This is a fallback for when the Vue component is used directly
@@ -271,7 +260,6 @@ export class CesiumEntityUtils {
             };
           }
           
-          console.log('[CesiumMap] Model entity options:', entityOptions.model);
         } else {
           console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);
         }

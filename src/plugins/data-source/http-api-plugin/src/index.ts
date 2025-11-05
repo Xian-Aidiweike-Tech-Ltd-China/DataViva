@@ -84,6 +84,9 @@ export default class HttpApiPlugin extends BasePlugin {
   
   /** Map of polling interval timers per endpoint */
   private pollingIntervals: Map<string, NodeJS.Timeout> = new Map();
+  
+  /** Map of in-flight requests to prevent duplicate requests */
+  private inFlightRequests: Map<string, Promise<UnifiedDataResponse>> = new Map();
   // private _config: any = {};
 
   constructor() {
@@ -114,8 +117,10 @@ export default class HttpApiPlugin extends BasePlugin {
     }
     
     // Start polling if enabled
+    // Skip initial fetch during initialization since fetchData() will be called immediately after
+    // This prevents duplicate requests when multiple plugins use the same data source
     if (currentConfig.polling?.enabled) {
-      await this.startPolling();
+      await this.startPolling(true); // Skip initial fetch to avoid duplicate requests
     }
   }
 
@@ -155,7 +160,9 @@ export default class HttpApiPlugin extends BasePlugin {
     const endpointKey = query?.endpoint || 'default';
     const endpointUrl = this.endpoints.get(endpointKey);
 
-    // console.log(`[${this.metadata.id}] Fetching data from ${endpointUrl}...`);
+    const config = this.getConfig();
+    const dataSourceId = config?.id || 'unknown';
+    console.log(`[HttpApiPlugin] fetchData called for ${dataSourceId} (endpoint: ${endpointKey})`);
     
     if (!endpointUrl) {
       return {
@@ -188,49 +195,83 @@ export default class HttpApiPlugin extends BasePlugin {
       };
     }
     
-    try {
-      const url = this.buildUrl(endpointUrl, query);
-      const response = await this.makeRequest(url, query);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      
-      // Cache the result (only if caching is enabled)
-      if (cacheEnabled) {
-        this.cache.set(cacheKey, {
-          data: data,
-          timestamp: Date.now()
-        });
-      }
-      
-      // Notify subscribers
-      this.notifySubscribers(data);
-      
-      return {
-        data: data,
-        metadata: {
-          source: endpointUrl,
-          timestamp: Date.now(),
-          headers: Object.fromEntries(response.headers.entries()),
-          status: response.status,
-          url: url
-        }
-      };
-    } catch (error) {
-      console.error(`Failed to fetch data from ${endpointUrl}:`, error);
-      
-      return {
-        data: [],
-        metadata: {
-          source: endpointUrl,
-          timestamp: Date.now()
-        },
-        errors: [error instanceof Error ? error.message : 'Unknown error occurred']
-      };
+    // Check if there's already a request in flight for this cache key
+    // This prevents duplicate requests when multiple components fetch simultaneously
+    const inFlightRequest = this.inFlightRequests.get(cacheKey);
+    if (inFlightRequest) {
+      // Wait for the existing request to complete and return its result
+      console.log(`[HttpApiPlugin] ✅ Deduplicating request for ${dataSourceId} (cacheKey: ${cacheKey})`);
+      return await inFlightRequest;
     }
+    
+    console.log(`[HttpApiPlugin] 🚀 Starting new HTTP request for ${dataSourceId} (cacheKey: ${cacheKey})`);
+    
+    // Create the request promise wrapper - but don't execute it yet
+    // We need to store it in the map FIRST to prevent race conditions
+    let requestPromise: Promise<UnifiedDataResponse>;
+    let resolvePromise: (value: UnifiedDataResponse) => void;
+    
+    requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
+      resolvePromise = resolve;
+    });
+    
+    // Store the promise IMMEDIATELY to prevent race conditions
+    // This ensures that concurrent calls will see the promise and deduplicate
+    this.inFlightRequests.set(cacheKey, requestPromise);
+    
+    // Now execute the actual HTTP request asynchronously
+    (async () => {
+      try {
+        const url = this.buildUrl(endpointUrl, query);
+        const response = await this.makeRequest(url, query);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        
+        // Cache the result (only if caching is enabled)
+        if (cacheEnabled) {
+          this.cache.set(cacheKey, {
+            data: data,
+            timestamp: Date.now()
+          });
+        }
+        
+        // Notify subscribers
+        this.notifySubscribers(data);
+        
+        resolvePromise!({
+          data: data,
+          metadata: {
+            source: endpointUrl,
+            timestamp: Date.now(),
+            headers: Object.fromEntries(response.headers.entries()),
+            status: response.status,
+            url: url
+          }
+        });
+      } catch (error) {
+        console.error(`Failed to fetch data from ${endpointUrl}:`, error);
+        
+        // Resolve with error response (not reject) to match original behavior
+        resolvePromise!({
+          data: [],
+          metadata: {
+            source: endpointUrl,
+            timestamp: Date.now()
+          },
+          errors: [error instanceof Error ? error.message : 'Unknown error occurred']
+        });
+      } finally {
+        // Remove from in-flight requests when done
+        this.inFlightRequests.delete(cacheKey);
+      }
+    })();
+    
+    // Return the promise
+    return await requestPromise;
   }
 
   /**
@@ -326,6 +367,7 @@ export default class HttpApiPlugin extends BasePlugin {
     // Clear cache, event listeners, and polling intervals
     this.cache.clear();
     this.eventCallbacks.clear();
+    this.inFlightRequests.clear();
     this.stopAllPolling();
   }
 
@@ -345,10 +387,11 @@ export default class HttpApiPlugin extends BasePlugin {
     }
     
     // Restart polling if configuration changed
+    // When restarting (not initial setup), don't skip initial fetch - we want to fetch immediately
     if (config.polling) {
       this.stopAllPolling();
       if (config.polling.enabled) {
-        await this.startPolling();
+        await this.startPolling(false); // Don't skip - fetch immediately when restarting
       }
     }
   }
@@ -396,7 +439,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   // Start polling for all endpoints
-  private async startPolling(): Promise<void> {
+  private async startPolling(skipInitialFetch: boolean = false): Promise<void> {
     const config = this.getConfig();
     
     if (!config.polling?.enabled) {
@@ -404,12 +447,12 @@ export default class HttpApiPlugin extends BasePlugin {
     }
     
     for (const [endpointKey, endpointUrl] of this.endpoints.entries()) {
-      await this.startEndpointPolling(endpointKey, endpointUrl);
+      await this.startEndpointPolling(endpointKey, endpointUrl, skipInitialFetch);
     }
   }
 
   // Start polling for a specific endpoint
-  private async startEndpointPolling(endpointKey: string, _endpointUrl: string): Promise<void> {
+  private async startEndpointPolling(endpointKey: string, _endpointUrl: string, skipInitialFetch: boolean = false): Promise<void> {
     if (this.pollingIntervals.has(endpointKey)) {
       this.stopEndpointPolling(endpointKey);
     }
@@ -417,10 +460,16 @@ export default class HttpApiPlugin extends BasePlugin {
     const config = this.getConfig();
     const intervalMs = config.polling?.interval || config.pollingInterval || 30000;
     
-    // Fetch data immediately when polling starts (async but not awaited)
-    this.fetchDataAndNotify(endpointKey, config).catch(err => {
+    // Fetch data immediately when polling starts - but only if not skipped
+    // Skip initial fetch during initialization since fetchData() will be called immediately after
+    // This prevents duplicate requests when the instance is first created
+    if (!skipInitialFetch) {
+      try {
+        await this.fetchDataAndNotify(endpointKey, config);
+      } catch (err) {
       console.error(`[${this.metadata.id}] Initial fetch error for endpoint ${endpointKey}:`, err);
-    });
+      }
+    }
     
     // Then set up interval for subsequent fetches
     const interval = setInterval(async () => {
@@ -439,7 +488,7 @@ export default class HttpApiPlugin extends BasePlugin {
    * Direct callbacks (via notifySubscribers) are also called for parent-child direct communication.
    * 
    * @param endpointKey - Endpoint key to fetch
-   * @param config - Configuration containing data source ID
+   * @param config - Optional configuration containing data source ID. If not provided, uses current config from getConfig()
    * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
   private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
@@ -452,18 +501,20 @@ export default class HttpApiPlugin extends BasePlugin {
         
         // Event emission for asynchronous, decoupled updates (event flow)
         // This allows PluginRenderer and other plugins to listen to polling updates
-        if (config && config.id) {
+        // Use provided config or fall back to current config to ensure we have the ID
+        const currentConfig = config || this.getConfig();
+        if (currentConfig && currentConfig.id) {
           const { eventBus } = await import('@/core/event-bus');
           eventBus.emitTyped({
             type: 'data:updated',
             timestamp: Date.now(),
             source: this.metadata.id,
-            pluginId: config.id,
+            pluginId: currentConfig.id,
             data: response.data,
             correlationId: `poll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
           });
         } else {
-          console.warn(`[${this.metadata.id}] No config.id available, cannot emit event`);
+          console.warn(`[${this.metadata.id}] No config.id available, cannot emit event. Config:`, currentConfig);
         }
       }
     } catch (error) {
@@ -851,6 +902,9 @@ export default class HttpApiPlugin extends BasePlugin {
     
     // Clear cache
     this.cache.clear();
+    
+    // Clear in-flight requests
+    this.inFlightRequests.clear();
     
     // Clear endpoints
     this.endpoints.clear();

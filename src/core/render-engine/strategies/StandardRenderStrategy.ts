@@ -102,10 +102,7 @@ export class StandardRenderStrategy implements IRenderStrategy {
       const instance = new PluginClass();
       
       // Initialize plugin
-      console.log(`[StandardRenderStrategy] Initializing plugin instance ${context.pluginId} (type: ${basePluginType})`);
       await instance.initialize(context.config || {});
-      
-      console.log(`[StandardRenderStrategy] Plugin ${context.pluginId} initialized successfully`);
       
       // Set theme if available
       if (context.theme && instance.setTheme) {

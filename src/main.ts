@@ -13,7 +13,6 @@ app.use(pinia);
 // Initialize the core platform
 corePlatform.initialize().then((success) => {
   if (success) {
-    console.log('🚀 Application started successfully');
   } else {
     console.error('❌ Failed to start application');
   }

@@ -442,7 +442,6 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       // Only resize if we have valid dimensions
       if (width > 0 && height > 0) {
-        console.log(`[EChartsPlugin] Resizing chart to ${width}x${height}`);
                 this.chart.resize({ width, height });
       } else {
         console.warn(`[EChartsPlugin] Invalid container dimensions: ${width}x${height}, skipping resize`);
@@ -623,13 +622,11 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
       
       if (this.container) {
       this.resizeObserver.observe(this.container);
-        console.log('[EChartsPlugin] ResizeObserver set up for container');
       }
     } else {
       console.warn('[EChartsPlugin] ResizeObserver not supported, only window resize will work');
     }
     
-    console.log('[EChartsPlugin] Resize handlers set up successfully');
   }
 
   // Getters for plugin state

@@ -68,14 +68,12 @@ export default class MyDataSourcePlugin extends BasePlugin {
    * Called once when the plugin is first loaded
    */
   async initialize(config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     this.setConfig(config || {});
     // this.isInitialized = true;
     
     // Add your initialization logic here
     // e.g., establish connections, validate configuration, etc.
     
-    console.log(`[${this.metadata.id}] Data source plugin initialized successfully`);
   }
 
   /**
@@ -84,7 +82,6 @@ export default class MyDataSourcePlugin extends BasePlugin {
    */
   async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
     // Data source plugins typically don't render UI
-    console.log(`[${this.metadata.id}] Data source plugin - no UI rendering needed`);
   }
 
   /**
@@ -94,7 +91,6 @@ export default class MyDataSourcePlugin extends BasePlugin {
   async update(_data: any, config?: any): Promise<void> {
     this.setConfig({ ...this.getConfig(), ...config });
     
-    console.log(`[${this.metadata.id}] Data source plugin updated`);
   }
 
   /**
@@ -109,7 +105,6 @@ export default class MyDataSourcePlugin extends BasePlugin {
       this.cache.clear();
       // this.isInitialized = false;
       
-      console.log(`[${this.metadata.id}] Data source plugin destroyed`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to destroy plugin:`, error);
     }
@@ -236,7 +231,6 @@ export default class MyDataSourcePlugin extends BasePlugin {
       if (transformations && Array.isArray(transformations)) {
         for (const transformation of transformations) {
           // Apply transformation logic here
-          console.log(`[${this.metadata.id}] Applying transformation:`, transformation);
         }
       }
       

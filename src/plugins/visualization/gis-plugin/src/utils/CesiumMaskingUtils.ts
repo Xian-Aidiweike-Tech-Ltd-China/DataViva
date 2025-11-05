@@ -81,11 +81,6 @@ export function applyMasking(
 
     // Apply to globe
     scene.globe.clippingPolygons = clippingPolygons;
-
-    console.log('[CesiumMaskingUtils] Masking applied successfully', {
-      polygonPoints: config.polygon.length,
-      inverse: config.inverse !== false
-    });
   } catch (error) {
     console.error('[CesiumMaskingUtils] Failed to apply masking:', error);
     throw error;
@@ -101,7 +96,6 @@ export function removeMasking(scene: Cesium.Scene): void {
   try {
     if (scene.globe.clippingPolygons) {
       scene.globe.clippingPolygons = undefined;
-      console.log('[CesiumMaskingUtils] Masking removed');
     }
   } catch (error) {
     console.error('[CesiumMaskingUtils] Failed to remove masking:', error);

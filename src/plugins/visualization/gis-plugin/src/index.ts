@@ -121,16 +121,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
-    console.log(`[${this.metadata.id}] Default config will be applied:`, {
-      initialView: {
-        longitude: 108.94234,
-        latitude: 34.26101,
-        height: 1500,
-        coordinateSystem: 'WGS84'
-      }
-    });
-    
     // Set default configuration with Xi'an Bell Tower as center
     const defaultConfig = {
       initialView: {
@@ -166,7 +156,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     // Dynamically import Cesium
     try {
       this.cesium = await import('cesium');
-      console.log(`[${this.metadata.id}] CesiumJS loaded successfully`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to load CesiumJS:`, error);
       throw new Error('CesiumJS dependency not available');
@@ -174,19 +163,13 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
     // Initialize hybrid model loader
     this.modelLoader = new HybridModelLoader(this.cesium);
-    console.log(`[${this.metadata.id}] Hybrid model loader initialized`);
-    console.log(`[${this.metadata.id}] Supported formats:`, this.modelLoader.getSupportedFormats());
     
     // Initialize hybrid geometry renderer
     this.geometryRenderer = new HybridGeometryRenderer(this.cesium);
-    console.log(`[${this.metadata.id}] Hybrid geometry renderer initialized`);
     
-    console.log(`[${this.metadata.id}] GisPlugin initialized`);
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Render method called with config:`, config);
-    console.log(`[${this.metadata.id}] Current plugin config:`, this.getConfig());
     
     if (!container) {
       throw new Error('Container element is required');
@@ -211,24 +194,12 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     container.style.width = '100%';
     container.style.height = '100%';
     
-    console.log('[GisPlugin] Container prepared:', {
-      width: container.clientWidth,
-      height: container.clientHeight,
-      innerHTML: container.innerHTML
-    });
-    
-    console.log('[GisPlugin] Container dimensions:', {
-      width: container.clientWidth,
-      height: container.clientHeight
-    });
-    
     // Create a Vue app with CesiumMap component
     const { createApp, h } = await import('vue');
     const CesiumMap = await import('./components/CesiumMap.vue');
     
     // Merge config with default config
     const mergedConfig = { ...this.config, ...config };
-    console.log('[GisPlugin] Merged config:', mergedConfig);
     
     // Prepare terrain provider
     let terrainProvider = undefined;
@@ -238,10 +209,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
     // Create Vue app with proper context binding
     const self = this; // Capture 'this' context
-    console.log('[GisPlugin] Creating Vue app with CesiumMap component');
     const app = createApp({
       render() {
-        console.log('[GisPlugin] Vue render function called');
         return h(CesiumMap.default, {
           config: {
             options: {
@@ -256,7 +225,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                   let { longitude, latitude, height } = initialView;
                   const coordinateSystem = initialView.coordinateSystem || 'WGS84';
                   
-                  console.log('[GisPlugin] Using coordinates from config:', { longitude, latitude, height, coordinateSystem });
                   
                   // Validate coordinates
                   if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
@@ -282,12 +250,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                     lat: Number(latitude),
                     height: Number(height || 1000)
                   };
-                  console.log('[GisPlugin] Final camera position:', finalPosition);
-                  console.log('[GisPlugin] Final position types:', {
-                    lng: typeof finalPosition.lng,
-                    lat: typeof finalPosition.lat,
-                    height: typeof finalPosition.height
-                  });
                   return finalPosition;
                 })()
               },
@@ -304,22 +266,18 @@ export default class GisPlugin extends BaseVisualizationPlugin {
             }
           },
           onMapReady: (viewer: any) => {
-            console.log('[GisPlugin] Map ready callback triggered');
             self.viewer = viewer;
             try {
               self.setupEventHandlers();
-              console.log(`[${self.metadata.id}] GIS map rendered successfully`);
             } catch (error) {
               console.error('[GisPlugin] Error setting up event handlers:', error);
               self.emit('map-error', { error });
             }
           },
           onEntitySelected: (entity: any) => {
-            console.log('[GisPlugin] Entity selected:', entity);
             self.emit('entity-selected', { entity });
           },
           onMapClick: (position: any) => {
-            console.log('[GisPlugin] Map clicked:', position);
             self.emit('map-click', { position });
           },
           onMapError: (error: any) => {
@@ -332,17 +290,10 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     });
     
     // Mount the app
-    console.log('[GisPlugin] Mounting Vue app to container:', container);
     app.mount(container);
     
     // Hide loading animation after map is mounted
     this.hideLoadingAnimation();
-    
-    console.log(`[${this.metadata.id}] GIS map component mounted`);
-    console.log('[GisPlugin] Container after mount:', {
-      innerHTML: container.innerHTML,
-      children: container.children.length
-    });
   }
 
   async update(data: any, config?: any): Promise<void> {
@@ -380,7 +331,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       }
     }
     
-    console.log(`[${this.metadata.id}] GIS map updated`);
   }
 
   resize(): void {
@@ -400,7 +350,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
 
   setTheme(theme: string | object): void {
     // Theme handling can be implemented here
-    console.log(`[${this.metadata.id}] Setting theme:`, theme);
   }
 
   async destroy(): Promise<void> {
@@ -424,7 +373,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     }
     
     this.cesium = null;
-    console.log(`[${this.metadata.id}] GIS plugin destroyed`);
   }
 
   getContainer(): HTMLElement | null {
@@ -617,7 +565,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
       });
     });
     
-    console.log(`[${this.metadata.id}] Event handlers setup complete`);
   }
 
   private handleDataUpdate(data: any): void {
@@ -806,12 +753,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               : 0.3;
             circleColor = circleColor.withAlpha(opacity);
           }
-          
-          console.log(`[${this.metadata.id}] Creating circle entity ${transformedEntityConfig.id}:`, {
-            position: transformedEntityConfig.position,
-            radius: radius,
-            color: circleColor.toCssColorString()
-          });
           
           // Use Cesium's native ellipse support for circles (following Sandcastle example)
           // For circles, set both semiMajorAxis and semiMinorAxis to the same radius value
@@ -1164,7 +1105,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           if (useThreeJS && this.geometryRenderer) {
             // Use Three.js for complex polygons
             try {
-              console.log(`[${this.metadata.id}] Using Three.js renderer for polygon ${transformedEntityConfig.id}`);
               const geometry = this.geometryRenderer.createPolygonGeometry(transformedEntityConfig.positions);
               
               const renderOptions = {
@@ -1229,13 +1169,6 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           // Following Cesium API: PolygonHierarchy automatically closes the polygon
           // Don't manually close - PolygonHierarchy handles it
           const hierarchy = new Cesium.PolygonHierarchy(positions);
-          
-          console.log(`[${this.metadata.id}] Creating polygon entity ${transformedEntityConfig.id} with Cesium:`, {
-            positionsCount: positions.length,
-            color: polygonColor.toCssColorString(),
-            height: transformedEntityConfig.height,
-            extrudedHeight: transformedEntityConfig.extrudedHeight
-          });
           
           // Following Cesium Sandcastle patterns for polygon entity creation
           entityOptions.polygon = {

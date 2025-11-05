@@ -121,15 +121,12 @@ const newUtilityPlugin = {
 
 // Register the new plugins
 export function registerNewPlugins() {
-  console.log('Registering new plugins...');
   
   // Add the new plugins to the registry
   pluginRegistry.addPlugin(newChartPlugin);
   pluginRegistry.addPlugin(newDataSourcePlugin);
   pluginRegistry.addPlugin(newUtilityPlugin);
   
-  console.log('New plugins registered successfully!');
-  console.log('Available plugins:', pluginRegistry.getPluginIds());
 }
 
 // Example usage in main.ts or App.vue:

@@ -25,17 +25,14 @@ export class DataSourcePlugin extends BasePlugin {
   private unsubscribeFunctions: (() => void)[] = [];
 
   async initialize(_config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing...`);
     
     // Set up event listeners for typed events
     this.onTypedEvent('data:requested', (event) => {
-      console.log(`[${this.metadata.id}] Data requested by ${event.pluginId}`);
       this.handleDataRequest(event);
     });
 
     // Subscribe to broadcast messages
     const unsubscribe = this.subscribeToBroadcasts('data:refresh', (payload) => {
-      console.log(`[${this.metadata.id}] Received refresh broadcast:`, payload);
       this.refreshData();
     });
     this.unsubscribeFunctions.push(unsubscribe);
@@ -96,7 +93,6 @@ export class DataSourcePlugin extends BasePlugin {
   }
 
   async destroy(): Promise<void> {
-    console.log(`[${this.metadata.id}] Destroying...`);
     
     // Clean up event listeners
     this.unsubscribeFunctions.forEach(unsubscribe => unsubscribe());
@@ -172,17 +168,14 @@ export class VisualizationPlugin extends BasePlugin {
   private unsubscribeFunctions: (() => void)[] = [];
 
   async initialize(config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing...`);
 
     // Listen for data updates from other plugins
     this.onTypedEvent('data:updated', (event) => {
-      console.log(`[${this.metadata.id}] Data updated from ${event.pluginId}`);
       this.handleDataUpdate(event.data);
     });
 
     // Subscribe to data availability broadcasts
     const unsubscribe = this.subscribeToBroadcasts('data:available', (payload) => {
-      console.log(`[${this.metadata.id}] Data available from ${payload.source}`);
       this.handleDataAvailable(payload.data);
     });
     this.unsubscribeFunctions.push(unsubscribe);
@@ -229,7 +222,6 @@ export class VisualizationPlugin extends BasePlugin {
   }
 
   async destroy(): Promise<void> {
-    console.log(`[${this.metadata.id}] Destroying...`);
     
     // Clean up event listeners
     this.unsubscribeFunctions.forEach(unsubscribe => unsubscribe());
@@ -313,11 +305,9 @@ export class PanelPlugin extends BasePlugin {
   private childPlugins: Map<string, any> = new Map();
 
   async initialize(config?: any): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing...`);
 
     // Listen for interactions from child plugins
     this.onTypedEvent('plugin:interaction', (event) => {
-      console.log(`[${this.metadata.id}] Child plugin interaction:`, event);
       this.handleChildInteraction(event);
     });
 
@@ -364,7 +354,6 @@ export class PanelPlugin extends BasePlugin {
   }
 
   async destroy(): Promise<void> {
-    console.log(`[${this.metadata.id}] Destroying...`);
     
     // Destroy all child plugins
     this.childPlugins.forEach(plugin => {
@@ -377,7 +366,6 @@ export class PanelPlugin extends BasePlugin {
 
   private handleChildInteraction(event: any): void {
     // Coordinate interactions between child plugins
-    console.log(`[${this.metadata.id}] Coordinating interaction:`, event);
     
     // Broadcast the interaction to other child plugins
     this.broadcastToPlugins('child:interaction', {
@@ -397,7 +385,6 @@ export class PanelPlugin extends BasePlugin {
       contentContainer.appendChild(childElement);
       
       // In a real implementation, you'd create and initialize a child plugin here
-      console.log(`[${this.metadata.id}] Added child plugin: ${childId}`);
     }
   }
 
@@ -405,7 +392,6 @@ export class PanelPlugin extends BasePlugin {
     const contentContainer = this.container?.querySelector(`#panel-content-${this.metadata.id}`);
     if (contentContainer && contentContainer.lastChild) {
       contentContainer.removeChild(contentContainer.lastChild);
-      console.log(`[${this.metadata.id}] Removed child plugin`);
     }
   }
 }

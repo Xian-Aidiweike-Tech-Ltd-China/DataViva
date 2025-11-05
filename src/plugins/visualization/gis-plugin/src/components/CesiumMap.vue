@@ -201,13 +201,10 @@ const initViewer = () => {
     // Create the Cesium Viewer
     try {
       viewer.value = new Cesium.Viewer(cesiumContainer.value, options);
-      console.log('[CesiumMap] Cesium viewer created successfully');
       
       // Set camera position immediately after viewer creation
       if (props.config?.options?.camera?.position) {
         const { position } = props.config.options.camera;
-        console.log('[CesiumMap] Setting camera position immediately:', position);
-        console.log('[CesiumMap] Position details - lng:', position.lng, 'lat:', position.lat, 'height:', position.height);
         
         // Validate coordinates
         if (typeof position.lng !== 'number' || typeof position.lat !== 'number' || typeof position.height !== 'number') {
@@ -238,8 +235,6 @@ const initViewer = () => {
         }
         
         const destination = Cesium.Cartesian3.fromDegrees(position.lng, position.lat, position.height);
-        console.log('[CesiumMap] Camera destination:', destination);
-        console.log('[CesiumMap] Destination x:', destination.x, 'y:', destination.y, 'z:', destination.z);
         
         // Validate destination
         if (isNaN(destination.x) || isNaN(destination.y) || isNaN(destination.z)) {
@@ -263,9 +258,6 @@ const initViewer = () => {
           
           CesiumCameraUtils.setCameraPosition(viewer.value, cameraPosition, cameraOrientation);
           
-          console.log('[CesiumMap] Camera positioned using utility');
-          console.log('[CesiumMap] Target position:', cameraPosition);
-          console.log('[CesiumMap] Current camera position:', viewer.value.camera.position);
           
         } catch (error) {
           console.error('[CesiumMap] Error setting camera position:', error);
@@ -287,7 +279,6 @@ const initViewer = () => {
     // Disable home button and other controls that might interfere
     if (viewer.value.homeButton) {
       viewer.value.homeButton.viewModel.command.beforeExecute.addEventListener(() => {
-        console.log('[CesiumMap] Home button clicked - preventing default behavior');
         return false; // Prevent default home behavior
       });
     }
@@ -318,7 +309,6 @@ const initViewer = () => {
 
     // Apply masking if configured
     if (props.config?.options?.masking?.enabled) {
-      console.log('[CesiumMap] Applying masking configuration');
       applyMasking(Cesium, viewer.value.scene, props.config.options.masking);
     }
 
@@ -327,7 +317,6 @@ const initViewer = () => {
     
     // Apply post-processing effects if configured
     if (props.config?.options?.postProcessing) {
-      console.log('[CesiumMap] Applying post-processing effects');
       props.config.options.postProcessing.forEach((effect: PostProcessingConfig) => {
         postProcessingManager?.addEffect(effect);
       });
@@ -335,7 +324,6 @@ const initViewer = () => {
 
     // Configure clock if provided
     if (props.config?.options?.clock) {
-      console.log('[CesiumMap] Configuring clock');
       const clockConfig = props.config.options.clock;
       // Update existing clock properties instead of replacing the clock
       if (clockConfig.startTime) {
@@ -363,28 +351,23 @@ const initViewer = () => {
 
     // Configure advanced rendering features
     if (props.config?.options?.lighting) {
-      console.log('[CesiumMap] Configuring lighting');
       CesiumAdvancedRenderingUtils.configureLighting(viewer.value.scene, props.config.options.lighting);
     }
 
     if (props.config?.options?.fog) {
-      console.log('[CesiumMap] Configuring fog');
       CesiumAdvancedRenderingUtils.configureFog(viewer.value.scene, props.config.options.fog);
     }
 
     if (props.config?.options?.atmosphere) {
-      console.log('[CesiumMap] Configuring atmosphere');
       CesiumAdvancedRenderingUtils.configureAtmosphere(viewer.value.scene, props.config.options.atmosphere);
     }
 
     if (props.config?.options?.shadows !== undefined) {
-      console.log('[CesiumMap] Configuring shadows');
       CesiumAdvancedRenderingUtils.enableShadows(viewer.value.scene, props.config.options.shadows);
     }
 
     // Load 3D Tilesets if configured
     if (props.config?.options?.tilesets && Array.isArray(props.config.options.tilesets)) {
-      console.log('[CesiumMap] Loading 3D Tilesets');
       props.config.options.tilesets.forEach(async (tilesetConfig: Tileset3DConfig & { id?: string }) => {
         try {
           const tileset = Cesium3DTilesUtils.createTileset(tilesetConfig);
@@ -392,7 +375,6 @@ const initViewer = () => {
           if (tilesetConfig.id) {
             tilesets.set(tilesetConfig.id, tileset);
           }
-          console.log('[CesiumMap] 3D Tileset loaded:', tilesetConfig.url);
         } catch (error) {
           console.error('[CesiumMap] Failed to load 3D Tileset:', error);
         }
@@ -401,7 +383,6 @@ const initViewer = () => {
 
     // Load data sources if configured
     if (props.config?.options?.dataSources && Array.isArray(props.config.options.dataSources)) {
-      console.log('[CesiumMap] Loading data sources');
       props.config.options.dataSources.forEach(async (dataSourceConfig: DataSourceConfig & { id?: string }) => {
         try {
           const ds = await CesiumDataSourcesUtils.loadDataSource(dataSourceConfig);
@@ -415,7 +396,6 @@ const initViewer = () => {
             CesiumClusteringUtils.enableClustering(ds, props.config.options.clustering);
           }
           
-          console.log('[CesiumMap] Data source loaded:', dataSourceConfig.type, dataSourceConfig.url);
         } catch (error) {
           console.error('[CesiumMap] Failed to load data source:', error);
         }
@@ -424,7 +404,6 @@ const initViewer = () => {
 
     // Load I3S providers if configured
     if (props.config?.options?.i3sProviders && Array.isArray(props.config.options.i3sProviders)) {
-      console.log('[CesiumMap] Loading I3S providers');
       props.config.options.i3sProviders.forEach(async (i3sConfig: I3SConfig & { id?: string }) => {
         try {
           const provider = await CesiumI3SUtils.createI3SProvider(i3sConfig);
@@ -432,7 +411,6 @@ const initViewer = () => {
           if (i3sConfig.id) {
             i3sProviders.set(i3sConfig.id, provider);
           }
-          console.log('[CesiumMap] I3S provider loaded:', i3sConfig.url);
         } catch (error) {
           console.error('[CesiumMap] Failed to load I3S provider:', error);
         }
@@ -441,7 +419,6 @@ const initViewer = () => {
 
     // Create particle systems if configured
     if (props.config?.options?.particleSystems && Array.isArray(props.config.options.particleSystems)) {
-      console.log('[CesiumMap] Creating particle systems');
       props.config.options.particleSystems.forEach((particleConfig: ParticleSystemConfig & { id?: string }) => {
         try {
           const particleSystem = CesiumParticleSystemUtils.createParticleSystem(particleConfig);
@@ -449,7 +426,6 @@ const initViewer = () => {
           if (particleConfig.id) {
             particleSystems.set(particleConfig.id, particleSystem);
           }
-          console.log('[CesiumMap] Particle system created:', particleConfig.type, particleConfig.id);
         } catch (error) {
           console.error('[CesiumMap] Failed to create particle system:', error);
         }
@@ -458,7 +434,6 @@ const initViewer = () => {
 
     // Initialize inspector if configured
     if (props.config?.options?.inspector) {
-      console.log('[CesiumMap] Initializing inspector');
       inspector = new CesiumInspectorUtils(viewer.value.scene, props.config.options.inspector);
     }
 
@@ -467,7 +442,6 @@ const initViewer = () => {
     
     // Create HTML overlays if configured
     if (props.config?.options?.htmlOverlays && Array.isArray(props.config.options.htmlOverlays)) {
-      console.log('[CesiumMap] Creating HTML overlays');
       if (htmlOverlayManager) {
         props.config.options.htmlOverlays.forEach((overlayConfig: HTMLOverlayConfig & { id?: string }) => {
           try {
@@ -478,7 +452,6 @@ const initViewer = () => {
               id: overlayConfig.options?.id || overlayConfig.id,
             },
             });
-            console.log('[CesiumMap] HTML overlay created:', overlayConfig.options?.id || overlayConfig.id);
           } catch (error) {
             console.error('[CesiumMap] Failed to create HTML overlay:', error);
           }
@@ -490,14 +463,12 @@ const initViewer = () => {
     // Note: Cesium viewer geocoder is read-only, so we can't replace it directly
     // The custom geocoder would need to be set during viewer creation
     if (props.config?.options?.customGeocoder) {
-      console.log('[CesiumMap] Custom geocoder configuration noted (requires viewer recreation to apply)');
       // Custom geocoder would need to be passed in viewer options during creation
       // This is a limitation of Cesium - geocoder is set during viewer construction
     }
 
     // Apply terrain clipping planes if configured
     if (props.config?.options?.terrainClippingPlanes && Array.isArray(props.config.options.terrainClippingPlanes)) {
-      console.log('[CesiumMap] Applying terrain clipping planes');
       CesiumAdvancedRenderingUtils.createTerrainClippingPlanes(
         viewer.value.scene,
         props.config.options.terrainClippingPlanes
@@ -509,7 +480,6 @@ const initViewer = () => {
     
     // Create viewports if configured
     if (props.config?.options?.viewports && Array.isArray(props.config.options.viewports)) {
-      console.log('[CesiumMap] Creating viewports');
       if (multiViewportManager) {
         props.config.options.viewports.forEach((viewportConfig: ViewportConfig & { id?: string }) => {
           try {
@@ -517,7 +487,6 @@ const initViewer = () => {
             ...viewportConfig,
               id: viewportConfig.id || `viewport-${Date.now()}`,
             });
-            console.log('[CesiumMap] Viewport created:', viewportConfig.id);
           } catch (error) {
             console.error('[CesiumMap] Failed to create viewport:', error);
           }
@@ -527,7 +496,6 @@ const initViewer = () => {
 
     // Create custom primitives if configured
     if (props.config?.options?.customPrimitives && Array.isArray(props.config.options.customPrimitives)) {
-      console.log('[CesiumMap] Creating custom primitives');
       props.config.options.customPrimitives.forEach((primitiveConfig: CustomPrimitiveConfig & { id?: string }) => {
         try {
           const primitive = CesiumPrimitiveUtils.createCustomPrimitive(primitiveConfig);
@@ -535,7 +503,6 @@ const initViewer = () => {
           if (primitiveConfig.id) {
             primitives.set(primitiveConfig.id, primitive);
           }
-          console.log('[CesiumMap] Custom primitive created:', primitiveConfig.id);
         } catch (error) {
           console.error('[CesiumMap] Failed to create custom primitive:', error);
         }
@@ -544,7 +511,6 @@ const initViewer = () => {
 
     // Apply imagery adjustments if configured
     if (props.config?.options?.imageryAdjustments && Array.isArray(props.config.options.imageryAdjustments)) {
-      console.log('[CesiumMap] Applying imagery adjustments');
       props.config.options.imageryAdjustments.forEach((adjustmentConfig) => {
         try {
           const layers = viewer.value?.imageryLayers;
@@ -578,12 +544,8 @@ const initViewer = () => {
     }
 
     // Add entities from config
-    console.log('[CesiumMap] Full config structure:', props.config);
-    console.log('[CesiumMap] Config options:', props.config?.options);
-    console.log('[CesiumMap] Entities in config:', props.config?.options?.entities);
     
     if (props.config?.options?.entities && Array.isArray(props.config.options.entities)) {
-      console.log('[CesiumMap] Adding entities from config:', props.config.options.entities);
       props.config.options.entities.forEach((entityConfig: any) => {
         try {
           const entity = createEntityFromConfig(entityConfig);
@@ -607,18 +569,12 @@ const initViewer = () => {
             }
 
             dataSource?.entities.add(entity);
-            console.log('[CesiumMap] Added entity:', entityConfig.id, 'Position:', entity.position);
-            console.log('[CesiumMap] Entity model:', entity.model);
-            console.log('[CesiumMap] Entity readyPromise:', (entity as any).readyPromise);
             
             // Add model load event handler for debugging
             if (entityConfig.type === 'model' && entity.model) {
-              console.log('[CesiumMap] Setting up model load handler for:', entityConfig.id);
               // Note: readyPromise is available on the entity, not the model graphics
               if ((entity as any).readyPromise) {
                 (entity as any).readyPromise.then(() => {
-                  console.log('[CesiumMap] Model loaded successfully:', entityConfig.id);
-                  console.log('[CesiumMap] Model position:', entity.position);
                 }).catch((error: any) => {
                   console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
                 });
@@ -636,7 +592,6 @@ const initViewer = () => {
 
     // Emit ready event
     emit('map-ready', viewer.value);
-    console.log('[CesiumMap] Map initialization completed');
     
   } catch (error) {
     console.error('[CesiumMap] Failed to initialize Cesium viewer:', error);
@@ -647,7 +602,6 @@ const initViewer = () => {
 
 // Create entity from config
 const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
-  console.log('[CesiumMap] createEntityFromConfig called for:', entityConfig.id, 'type:', entityConfig.type);
   
   if (!Cesium) return null;
 
@@ -665,34 +619,28 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     let { longitude, latitude, height } = entityConfig.position;
     const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
     
-    console.log(`[CesiumMap] Creating entity ${entityConfig.id} at coordinates:`, { longitude, latitude, height, coordinateSystem });
     
     // Apply coordinate transformation for entities if needed
     if (coordinateSystem === 'GCJ02') {
-      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from GCJ02 to WGS84`);
       try {
         const coordtransform = require('coordtransform');
         const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
         longitude = wgs84Lng;
         latitude = wgs84Lat;
-        console.log(`[CesiumMap] Transformed ${entityConfig.id}: GCJ02(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
       } catch (error) {
         console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
       }
     } else if (coordinateSystem === 'BD09') {
-      console.log(`[CesiumMap] Transforming entity ${entityConfig.id} from BD09 to WGS84`);
       try {
         const coordtransform = require('coordtransform');
         const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
         longitude = wgs84Lng;
         latitude = wgs84Lat;
-        console.log(`[CesiumMap] Transformed ${entityConfig.id}: BD09(${entityConfig.position.longitude}, ${entityConfig.position.latitude}) -> WGS84(${longitude}, ${latitude})`);
       } catch (error) {
         console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
       }
     }
     
-    console.log(`[CesiumMap] FINAL entity coordinates for ${entityConfig.id}:`, { longitude, latitude, height });
 
     const position = Cesium.Cartesian3.fromDegrees(
       longitude,
@@ -783,7 +731,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'circle':
       if (entityConfig.position && entityConfig.circle) {
-        console.log('[CesiumMap] Processing circle:', entityConfig.id);
         
         // Transform coordinates if needed
         let { longitude, latitude, height } = entityConfig.position;
@@ -823,12 +770,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           : 0.3;
         circleColor = circleColor.withAlpha(opacity);
         
-        console.log('[CesiumMap] Creating circle with Cesium:', entityConfig.id, {
-          position: { longitude, latitude, height },
-          radius: radius,
-          color: circleColor.toCssColorString()
-        });
-        
         // Use Cesium's native ellipse support for circles (following Sandcastle example)
         // For circles, set both semiMajorAxis and semiMinorAxis to the same radius value
         entityOptions.position = position;
@@ -853,7 +794,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'ellipse':
       if (entityConfig.position && entityConfig.ellipse) {
-        console.log('[CesiumMap] Processing ellipse:', entityConfig.id);
         
         // Transform coordinates if needed
         let { longitude, latitude, height } = entityConfig.position;
@@ -916,7 +856,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'box':
       if (entityConfig.position && entityConfig.box) {
-        console.log('[CesiumMap] Processing box:', entityConfig.id);
         
         let { longitude, latitude, height } = entityConfig.position;
         const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
@@ -964,7 +903,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'cylinder':
       if (entityConfig.position && entityConfig.cylinder) {
-        console.log('[CesiumMap] Processing cylinder:', entityConfig.id);
         
         let { longitude, latitude, height } = entityConfig.position;
         const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
@@ -1016,7 +954,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'corridor':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-        console.log('[CesiumMap] Processing corridor:', entityConfig.id);
         
         const transformedPositions = entityConfig.positions.map((pos: any) => {
           let { longitude, latitude, height } = pos;
@@ -1071,7 +1008,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'wall':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-        console.log('[CesiumMap] Processing wall:', entityConfig.id);
         
         const transformedPositions = entityConfig.positions.map((pos: any) => {
           let { longitude, latitude, height } = pos;
@@ -1124,7 +1060,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'rectangle':
       if (entityConfig.position && entityConfig.rectangle) {
-        console.log('[CesiumMap] Processing rectangle:', entityConfig.id);
         
         let { longitude, latitude, height } = entityConfig.position;
         const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
@@ -1188,7 +1123,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'label':
       if (entityConfig.position) {
-        console.log('[CesiumMap] Processing label:', entityConfig.id);
         
         let { longitude, latitude, height } = entityConfig.position;
         const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
@@ -1248,7 +1182,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'billboard':
       if (entityConfig.position) {
-        console.log('[CesiumMap] Processing billboard:', entityConfig.id);
         
         let { longitude, latitude, height } = entityConfig.position;
         const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
@@ -1312,7 +1245,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'polylineVolume':
       if (entityConfig.positions && Array.isArray(entityConfig.positions) && entityConfig.polylineVolume) {
-        console.log('[CesiumMap] Processing polylineVolume:', entityConfig.id);
         
         const transformedPositions = entityConfig.positions.map((pos: any) => {
           let { longitude, latitude, height } = pos;
@@ -1372,7 +1304,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'polygon':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-        console.log('[CesiumMap] Processing polygon:', entityConfig.id, 'with', entityConfig.positions.length, 'positions');
         
         // Transform positions coordinates if needed
         const transformedPositions = entityConfig.positions.map((pos: any) => {
@@ -1409,7 +1340,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
         if (useThreeJS && geometryRenderer) {
           // Use Three.js for complex polygons
           try {
-            console.log('[CesiumMap] Using Three.js renderer for polygon', entityConfig.id);
             const geometry = geometryRenderer.createPolygonGeometry(transformedPositions);
             
             const renderOptions = {
@@ -1459,14 +1389,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           : 0.7;
         polygonColor = polygonColor.withAlpha(opacity);
         
-        console.log('[CesiumMap] Creating polygon with Cesium:', entityConfig.id, {
-          positionsCount: positions.length,
-          color: polygonColor.toCssColorString(),
-          opacity: opacity,
-          height: entityConfig.height,
-          extrudedHeight: entityConfig.extrudedHeight
-        });
-        
         // Following Cesium Sandcastle patterns for polygon entity creation
         entityOptions.polygon = {
           hierarchy: hierarchy,
@@ -1482,23 +1404,13 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
             : Cesium.HeightReference.NONE
         };
-        
-        console.log('[CesiumMap] Polygon entity created:', {
-          id: entityConfig.id,
-          positionsCount: positions.length,
-          hierarchy: hierarchy,
-          polygon: entityOptions.polygon,
-          material: polygonColor.toCssColorString()
-        });
       } else {
         console.warn('[CesiumMap] Polygon entity missing positions:', entityConfig.id);
       }
       break;
 
     case 'model':
-      console.log('[CesiumMap] Processing model entity config:', entityConfig);
       if (entityConfig.modelUrl) {
-        console.log('[CesiumMap] Creating model entity:', entityConfig.id, 'URL:', entityConfig.modelUrl);
         
         // Check if it's a Cesium-supported format
         const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
@@ -1512,9 +1424,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             minimumPixelSize: 64,
             maximumScale: 20000
           };
-          console.log('[CesiumMap] Using Cesium native model loading');
-          console.log('[CesiumMap] Model options:', entityOptions.model);
-          console.log('[CesiumMap] Entity position:', entityOptions.position);
         } else {
           // For other formats, we'll handle them in the main plugin
           // This is a fallback for when the Vue component is used directly
@@ -1527,7 +1436,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           };
         }
         
-        console.log('[CesiumMap] Model entity options:', entityOptions.model);
       } else {
         console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);
       }
@@ -1539,14 +1447,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   }
 
   const entity = new Cesium.Entity(entityOptions);
-  console.log('[CesiumMap] Entity created:', {
-    id: entity.id,
-    name: entity.name,
-    polygon: entity.polygon,
-    polyline: entity.polyline,
-    point: entity.point,
-    model: entity.model
-  });
   return entity;
 };
 
@@ -1624,7 +1524,6 @@ watch(
     if (viewer.value && newConfig?.options?.camera) {
       const { position, heading = 0, pitch = -30, roll = 0 } = newConfig.options.camera;
       if (position) {
-        console.log('[CesiumMap] Config changed - updating camera position:', position);
         
         const destination = Cesium.Cartesian3.fromDegrees(
           position.lng,
@@ -1653,7 +1552,6 @@ watch(
         //   duration: 0 // Instant
         // });
         
-        console.log('[CesiumMap] Config change camera update completed');
       }
     }
   },
@@ -1662,15 +1560,9 @@ watch(
 
 // Initialize on mount
 onMounted(() => {
-  console.log('[CesiumMap] Component mounted, initializing viewer...');
-  console.log('[CesiumMap] Cesium object:', Cesium);
-  console.log('[CesiumMap] Container element:', cesiumContainer.value);
-  console.log('[CesiumMap] Props config:', props.config);
-  console.log('[CesiumMap] Camera position from props:', props.config?.options?.camera?.position);
   
   // Add a small delay to ensure the container is fully rendered
   setTimeout(() => {
-    console.log('[CesiumMap] Timeout reached, calling initViewer...');
     initViewer();
   }, 100);
 });
@@ -1747,10 +1639,8 @@ watch(() => props.config?.options?.masking, (newMasking, oldMasking) => {
   if (!viewer.value) return;
   
   if (newMasking?.enabled) {
-    console.log('[CesiumMap] Updating masking configuration');
     updateMasking(Cesium, viewer.value.scene, newMasking);
   } else if (oldMasking?.enabled) {
-    console.log('[CesiumMap] Removing masking');
     removeMasking(viewer.value.scene);
   }
 }, { deep: true });

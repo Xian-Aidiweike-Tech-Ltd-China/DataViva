@@ -35,6 +35,8 @@ export interface DataSourceTypeMapping {
 export class DataSourceManager {
   private static instance: DataSourceManager;
   private dataSourceInstances: Map<string, IDataSourcePlugin> = new Map();
+  private instanceCreationPromises: Map<string, Promise<IDataSourcePlugin>> = new Map();
+  private fetchDataPromises: Map<string, Promise<UnifiedDataSet>> = new Map();
   private typeMappings: DataSourceTypeMapping = {
     'http': 'http-api-plugin',
     'static': 'static-data-plugin',
@@ -71,6 +73,9 @@ export class DataSourceManager {
   /**
    * Get or create a data source plugin instance
    * 
+   * Prevents duplicate instance creation when multiple components request the same
+   * data source simultaneously by tracking in-flight creation promises.
+   * 
    * @param config - Data source configuration
    * @returns Promise resolving to the data source plugin instance
    * @throws Error if no plugin is registered for the data source type
@@ -83,12 +88,21 @@ export class DataSourceManager {
       return this.dataSourceInstances.get(instanceKey)!;
     }
 
+    // Check if instance creation is already in progress
+    const existingPromise = this.instanceCreationPromises.get(instanceKey);
+    if (existingPromise) {
+      // Wait for the existing creation to complete
+      return await existingPromise;
+    }
+
     // Get plugin ID for the data source type
     const pluginId = this.typeMappings[config.type];
     if (!pluginId) {
       throw new Error(`No plugin registered for data source type: ${config.type}`);
     }
 
+    // Create a promise for instance creation to prevent duplicates
+    const creationPromise = (async () => {
     try {
       // Load the plugin class
       const PluginClass = await pluginLoader.loadPlugin(pluginId);
@@ -104,12 +118,23 @@ export class DataSourceManager {
       
       // Cache the instance
       this.dataSourceInstances.set(instanceKey, pluginInstance);
+        
+        // Remove from creation promises
+        this.instanceCreationPromises.delete(instanceKey);
       
       return pluginInstance;
     } catch (error) {
+        // Remove from creation promises on error
+        this.instanceCreationPromises.delete(instanceKey);
       console.error(`[DataSourceManager] Failed to create data source instance for ${config.type}:`, error);
       throw error;
     }
+    })();
+
+    // Store the creation promise
+    this.instanceCreationPromises.set(instanceKey, creationPromise);
+    
+    return await creationPromise;
   }
 
   /**
@@ -168,32 +193,103 @@ export class DataSourceManager {
    * For polling/async updates, events are emitted by the data source plugin itself
    * (see HttpApiPlugin polling mechanism).
    * 
+   * Prevents duplicate requests when multiple components fetch the same data source
+   * simultaneously by tracking in-flight fetch promises at the manager level.
+   * 
    * @param config - Data source configuration
    * @param query - Optional query parameters
    * @returns Promise resolving to unified data set
    * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
   async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> {
-    const instance = await this.getDataSourceInstance(config);
-    const rawData = await instance.fetchData(query);
+    // Normalize query to ensure consistent key generation
+    // For empty/undefined queries, use empty object to ensure all calls deduplicate correctly
+    // Sort keys to ensure deterministic JSON.stringify output
+    const normalizedQuery = query && Object.keys(query).length > 0 
+      ? Object.keys(query).sort().reduce((acc, key) => {
+          acc[key] = query[key];
+          return acc;
+        }, {} as any) 
+      : {};
     
-    // Transform to unified format
-    const unifiedData = DataTransformer.toUnifiedFormat(rawData, config.type, {
-      dataId: config.id,
-      dataName: config.id,
-      source: config.endpoint || 'unknown',
-      version: '1.0.0'
-    });
+    // Create a unique key for this fetch request (data source + normalized query)
+    // Use 'default' suffix for empty queries to ensure all calls with no query use the same key
+    const querySuffix = Object.keys(normalizedQuery).length === 0 
+      ? 'default' 
+      : JSON.stringify(normalizedQuery);
+    const fetchKey = `${config.type}-${config.id}-${querySuffix}`;
     
-    // Validate data quality
-    const validation = DataTransformer.validateData(unifiedData);
-    if (!validation.isValid) {
-      console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
+    // Check if there's already a fetch in progress for this exact request
+    const existingFetch = this.fetchDataPromises.get(fetchKey);
+    if (existingFetch) {
+      // Return the existing promise to avoid duplicate requests
+      console.log(`[DataSourceManager] ✅ Deduplicating fetch request for ${config.id} (key: ${fetchKey})`);
+      return await existingFetch;
     }
     
-    // Return data directly - no event emission here
-    // Events are only emitted during polling/async operations (see HttpApiPlugin)
-    return unifiedData;
+    console.log(`[DataSourceManager] 🚀 Starting new fetch request for ${config.id} (key: ${fetchKey})`);
+    
+    // Create the fetch promise - but don't execute it yet
+    // We need to store it in the map FIRST to prevent race conditions
+    let fetchPromise: Promise<UnifiedDataSet>;
+    let resolvePromise: (value: UnifiedDataSet) => void;
+    let rejectPromise: (reason?: any) => void;
+    
+    fetchPromise = new Promise<UnifiedDataSet>((resolve, reject) => {
+      resolvePromise = resolve;
+      rejectPromise = reject;
+    });
+    
+    // Store the promise IMMEDIATELY to prevent race conditions
+    // This ensures that concurrent calls will see the promise and deduplicate
+    this.fetchDataPromises.set(fetchKey, fetchPromise);
+    
+    // Now execute the actual fetch asynchronously
+    (async () => {
+      try {
+        const instance = await this.getDataSourceInstance(config);
+        const rawData = await instance.fetchData(query);
+        
+        // Extract actual data from UnifiedDataResponse if it's wrapped
+        // HttpApiPlugin returns { data: any, metadata: {...}, errors?: [...] }
+        // We need to extract the actual data before transformation
+        let actualData: any;
+        if (rawData && typeof rawData === 'object' && 'data' in rawData) {
+          // Check for errors in the response
+          if (rawData.errors && Array.isArray(rawData.errors) && rawData.errors.length > 0) {
+            console.warn(`[DataSourceManager] Data source ${config.id} returned errors:`, rawData.errors);
+          }
+          actualData = rawData.data;
+        } else {
+          actualData = rawData;
+        }
+        
+        // Transform to unified format
+        const unifiedData = DataTransformer.toUnifiedFormat(actualData, config.type, {
+          dataId: config.id,
+          dataName: config.id,
+          source: config.endpoint || 'unknown',
+          version: '1.0.0'
+        });
+        
+        // Validate data quality
+        const validation = DataTransformer.validateData(unifiedData);
+        if (!validation.isValid) {
+          console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
+        }
+        
+        // Return data directly - no event emission here
+        // Events are only emitted during polling/async operations (see HttpApiPlugin)
+        resolvePromise!(unifiedData);
+      } catch (error) {
+        rejectPromise!(error);
+      } finally {
+        // Remove from in-flight fetches when done
+        this.fetchDataPromises.delete(fetchKey);
+      }
+    })();
+    
+    return await fetchPromise;
   }
 
   /**

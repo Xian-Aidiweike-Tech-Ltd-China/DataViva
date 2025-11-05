@@ -77,7 +77,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/equipment-status",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -135,7 +135,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/maintenance-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -190,7 +190,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/material-consumption",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -279,7 +279,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/alarm-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -320,7 +320,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/production-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -366,7 +366,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/temperature-trend",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -413,7 +413,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/quality-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -446,7 +446,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/safety-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -483,7 +483,7 @@
       "type": "http",
       "scope": "global",
       "endpoint": "http://localhost:3001/api/performance-data",
-      "refreshInterval": 1000,
+      "refreshInterval": 10000,
       "cache": {
         "enabled": false
       },
@@ -1738,6 +1738,9 @@
           "type": "visualization",
           "pluginId": "modal",
           "version": "1.0.0",
+          "position": {
+            "zIndex": 1000
+          },
           "config": {
             "title": "Modal 1 - Information",
             "modalId": "1",
@@ -1796,6 +1799,9 @@
           "type": "visualization",
           "pluginId": "modal",
           "version": "1.0.0",
+          "position": {
+            "zIndex": 1000
+          },
           "config": {
             "title": "Modal 2 - Multi-View Display",
             "modalId": "2",
@@ -1952,6 +1958,9 @@
           "type": "visualization",
           "pluginId": "modal",
           "version": "1.0.0",
+          "position": {
+            "zIndex": 1000
+          },
           "config": {
             "title": "Modal 3 - Draggable",
             "modalId": "3",

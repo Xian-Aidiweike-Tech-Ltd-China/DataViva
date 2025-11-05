@@ -38,7 +38,6 @@ export class PluginRegistry {
       // Update dependency graph
       this.updateDependencyGraph(manifest.id, manifest.dependencies);
       
-      console.log(`✅ [PluginRegistry] Plugin registered: ${manifest.name} v${manifest.version}`);
       return true;
     } catch (error) {
       console.error(`❌ [PluginRegistry] Failed to register plugin ${manifest.id}:`, error);
@@ -60,7 +59,6 @@ export class PluginRegistry {
         // Remove from dependency graph
         this.dependencies.delete(pluginId);
         
-        console.log(`Plugin unregistered: ${pluginId}`);
         return true;
       }
       return false;

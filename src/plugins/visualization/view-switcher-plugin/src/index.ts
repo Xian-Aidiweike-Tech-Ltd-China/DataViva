@@ -115,7 +115,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
    * Initialize the plugin with configuration
    */
   async initialize(config?: ViewSwitcherPluginConfig): Promise<void> {
-    console.log(`[${this.metadata.id}] Initializing with config:`, config);
     
     // Validate configuration
     const validation = validateViewSwitcherConfig(config || {});
@@ -133,7 +132,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       this.activeViewId = currentConfig.views[0].id;
     }
 
-    console.log(`[${this.metadata.id}] Plugin initialized successfully`);
   }
 
   /**
@@ -223,7 +221,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
         this.switchView(this.activeViewId);
       }
 
-      console.log(`[${this.metadata.id}] Plugin rendered successfully`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to render plugin:`, error);
       throw error;
@@ -353,7 +350,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
               onClick: (e: Event) => {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log(`[${self.metadata.id}] Button clicked: ${view.id}`);
                 if (!view.disabled) {
                   self.switchView(view.id);
                 }
@@ -877,7 +873,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
           }
         }
 
-        console.log(`[${this.metadata.id}] Rendering child plugin ${childConfig.id} (${pluginType}) with data:`, childData ? 'has data' : 'no data', 'config:', finalConfig);
 
         // For table plugins, ensure data is properly formatted
         let dataToPass = childData;
@@ -1021,7 +1016,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
                 onClick: (e: Event) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log(`[${self.metadata.id}] Button clicked: ${view.id}`);
                   if (!view.disabled) {
                     self.switchView(view.id);
                   }
@@ -1090,7 +1084,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       }, { scope: 'dashboard' });
     }
 
-    console.log(`[${this.metadata.id}] Switched to view: ${viewId}`);
   }
 
   /**
@@ -1224,11 +1217,9 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
       // Update child plugins if data changed
       if (data) {
         // Update logic for data changes
-        console.log(`[${this.metadata.id}] Updating with new data`);
       }
     }
 
-    console.log(`[${this.metadata.id}] Plugin updated successfully`);
   }
 
   /**
@@ -1253,7 +1244,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
         }
       });
 
-      console.log(`[${this.metadata.id}] Plugin resized`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to resize plugin:`, error);
     }
@@ -1277,7 +1267,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
         }
       });
 
-      console.log(`[${this.metadata.id}] Theme set:`, theme);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to set theme:`, error);
     }
@@ -1313,7 +1302,6 @@ export default class ViewSwitcherPlugin extends BaseVisualizationPlugin {
         this.container.innerHTML = '';
       }
 
-      console.log(`[${this.metadata.id}] Plugin destroyed`);
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to destroy plugin:`, error);
     }

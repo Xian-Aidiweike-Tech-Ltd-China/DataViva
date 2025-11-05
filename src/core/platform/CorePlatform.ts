@@ -36,8 +36,6 @@ export class CorePlatform {
     }
 
     try {
-      console.log('🚀 Initializing Core Platform...');
-
       // Initialize data transformation system
       await this.initializeDataTransformation();
 
@@ -64,7 +62,6 @@ export class CorePlatform {
       }
 
       this.initialized = true;
-      console.log('✅ Core Platform initialized successfully');
 
       // Emit platform ready event
       eventBus.emit('platform:ready', { timestamp: Date.now() });
@@ -80,101 +77,58 @@ export class CorePlatform {
    * Initialize data transformation system
    */
   private async initializeDataTransformation(): Promise<void> {
-    console.log('🔄 Initializing data transformation system...');
-
     // Register built-in transformations
     registerBuiltInTransformations();
-
-    console.log('✅ Data transformation system initialized');
   }
 
   /**
    * Initialize plugin communication system
    */
   private async initializePluginCommunication(): Promise<void> {
-    console.log('📡 Initializing plugin communication system...');
-
     // Plugin communicator is a singleton, so it's already initialized
     // Just verify it's working
-    const pendingCount = pluginCommunicator.getPendingRequestsCount();
-    console.log(`📊 Plugin communicator ready (${pendingCount} pending requests)`);
-
-    console.log('✅ Plugin communication system initialized');
+    pluginCommunicator.getPendingRequestsCount();
   }
 
   /**
    * Initialize the plugin system
    */
   private async initializePluginSystem(): Promise<void> {
-    console.log('🔧 Initializing plugin system...');
-
     // Plugin system is now handled directly by PluginRenderer
     // Each component creates fresh plugin instances as needed
-
-    console.log('✅ Plugin system initialized');
   }
 
   /**
    * Initialize state management
    */
   private async initializeStateManagement(): Promise<void> {
-    console.log('🏪 Initializing state management...');
-
     // State management is handled by Pinia stores
     // This is mainly for future extensibility
-
-    console.log('✅ State management initialized');
   }
 
   /**
    * Setup global event handlers for platform-wide events
    */
   private setupGlobalEventHandlers(): void {
-    console.log('📡 Setting up global event handlers...');
-
     // Plugin lifecycle events
-    eventBus.on('plugin:loaded', (data) => {
-      if (this.config.logLevel === 'debug' || this.config.logLevel === 'info') {
-        console.log(`🔌 Plugin loaded: ${data.pluginId}`);
-      }
-    });
-
     eventBus.on('plugin:error', (data) => {
       console.error(`❌ Plugin error in ${data.pluginId}:`, data.error);
     });
 
-    eventBus.on('plugin:unloaded', (data) => {
-      if (this.config.logLevel === 'debug' || this.config.logLevel === 'info') {
-        console.log(`🔌 Plugin unloaded: ${data.pluginId}`);
-      }
-    });
-
     // Data events
-    eventBus.on('data:received', (data) => {
-      if (this.config.logLevel === 'debug') {
-        console.log(`📊 Data received from ${data.source}:`, data.metadata);
-      }
-    });
-
     eventBus.on('data:error', (data) => {
       console.error(`❌ Data error from ${data.source}:`, data.error);
     });
-
-    console.log('✅ Global event handlers setup complete');
   }
 
   /**
    * Initialize plugin monitoring and health checks
    */
   private initializeMonitoring(): void {
-    console.log('📊 Initializing monitoring...');
-
     // Monitor plugin health every 30 seconds
     this.monitoringInterval = setInterval(() => {
       this.performHealthCheck();
     }, 30000) as any;
-
-    console.log('✅ Monitoring initialized');
   }
 
 
@@ -182,10 +136,6 @@ export class CorePlatform {
    * Perform health check on all loaded plugins
    */
   private performHealthCheck(): void {
-    if (this.config.logLevel === 'debug') {
-      console.log('🔍 Health check: monitoring plugins');
-    }
-
     // Check for unresponsive plugins, memory usage, etc.
     // This is a placeholder for actual health monitoring logic
 
@@ -199,8 +149,6 @@ export class CorePlatform {
    * Shutdown the core platform
    */
   async shutdown(): Promise<void> {
-    console.log('🛑 Shutting down Core Platform...');
-
     // Clear monitoring interval
     if (this.monitoringInterval) {
       clearInterval(this.monitoringInterval);
@@ -218,7 +166,6 @@ export class CorePlatform {
     eventBus.removeAllListeners();
 
     this.initialized = false;
-    console.log('✅ Core Platform shutdown complete');
   }
 
   /**

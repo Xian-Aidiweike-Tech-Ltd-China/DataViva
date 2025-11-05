@@ -160,8 +160,6 @@ const updatePluginData = async (data: any): Promise<void> => {
 };
 
 const initializePlugin = async () => {
-  console.log(`[PluginRenderer] initializePlugin called for ${props.pluginId}`);
-  
   if (!containerRef.value) {
     console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId}`);
     return;
@@ -361,8 +359,6 @@ const processPendingDataUpdates = async (): Promise<void> => {
 };
 
 onMounted(async () => {
-  console.log(`[PluginRenderer] onMounted called for plugin ${props.pluginId}`);
-  
   // Resolve data source configuration
   await resolveDataSourceConfig();
   
@@ -373,16 +369,15 @@ onMounted(async () => {
   // Initialize data source if configured
   if (dataSourceConfig.value) {
     try {
-      // DO NOT register event listener yet - register after plugin is initialized
-      // This prevents events from firing before pluginInstance is ready
-      
-      // Fetch initial data BEFORE registering event listener
+      // Fetch initial data BEFORE plugin initialization
       dataSourceLoading.value = true;
       if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
       
+      console.log(`[PluginRenderer] 📡 Calling fetchData for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      console.log(`[PluginRenderer] ✅ Received data for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
       
       
       // Validate data was fetched successfully
@@ -398,7 +393,14 @@ onMounted(async () => {
       dataSourceLoading.value = false;
       initialDataFetched = true;
       
+      // Register event listener BEFORE plugin initialization
+      // This ensures we catch any events emitted during plugin initialization (e.g., when polling starts)
+      // The handler queues updates if pluginInstance isn't ready yet
+      eventBus.onTyped('data:updated', handleDataUpdate);
       
+      // Store the handler for cleanup
+      (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
+      (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
     } catch (err) {
       console.error(`[PluginRenderer] ❌ Failed to initialize data source for ${props.pluginId}:`, err);
@@ -444,15 +446,9 @@ onMounted(async () => {
     }
     await initializePlugin();
     
-    // Now that plugin is initialized, register event listener for future updates
+    // Process any data updates that arrived during initialization
+    // (e.g., events emitted when polling starts during plugin initialization)
     if (dataSourceConfig.value && initialDataFetched) {
-      eventBus.onTyped('data:updated', handleDataUpdate);
-      
-      // Store the handler for cleanup
-      (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
-      (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
-      
-      // Process any data updates that arrived during initialization (shouldn't happen, but just in case)
       await processPendingDataUpdates();
     }
     
