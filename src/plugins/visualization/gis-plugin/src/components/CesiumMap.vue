@@ -14,8 +14,6 @@ import { CesiumCameraUtils, applyMasking, removeMasking, updateMasking } from '.
 import type { MaskingConfig } from '../utils/CesiumMaskingUtils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
 
-//
-
 const props = defineProps<{
   config: {
     options?: {
@@ -117,11 +115,8 @@ const initViewer = () => {
     // Add imagery provider if specified, otherwise use Cesium default
     if (props.config?.options?.imageryProvider) {
       options.imageryProvider = props.config.options.imageryProvider;
-    } else {
-      
     }
 
-    
     
     // Create the Cesium Viewer
     try {
@@ -217,12 +212,6 @@ const initViewer = () => {
       });
     }
 
-
-    // Emit map-ready event
-    console.log('[CesiumMap] Emitting map-ready event');
-    emit('map-ready', viewer.value);
-    
-
     // Set up camera controller for mouse interaction
     viewer.value.scene.screenSpaceCameraController.enableRotate = true;
     viewer.value.scene.screenSpaceCameraController.enableZoom = true;
@@ -291,7 +280,6 @@ const initViewer = () => {
 
     // Add event handlers
     setupEventHandlers();
-
 
     // Emit ready event
     emit('map-ready', viewer.value);
@@ -1039,10 +1027,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
         });
         
         // Check if we should use Three.js renderer
-        const useThreeJS = geometryRenderer?.shouldUseThreeJS('polygon', {
-          ...entityConfig,
-          geometryRenderer: props.config?.options?.geometryRenderer
-        }) || false;
+        const useThreeJS = geometryRenderer?.shouldUseThreeJS('polygon', entityConfig) || false;
 
         if (useThreeJS && geometryRenderer) {
           // Use Three.js for complex polygons
