@@ -1,4 +1,4 @@
-import { BasePlugin } from '../../../base/BasePlugin';
+import { BasePlugin } from '@/plugins/base/BasePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';

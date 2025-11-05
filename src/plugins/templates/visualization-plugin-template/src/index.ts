@@ -1,4 +1,4 @@
-import { BaseVisualizationPlugin } from '../../../visualization/BaseVisualizationPlugin';
+import { BaseVisualizationPlugin } from '@/plugins/visualization/BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 

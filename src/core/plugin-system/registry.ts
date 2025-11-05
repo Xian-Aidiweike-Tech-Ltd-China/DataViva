@@ -1,4 +1,3 @@
-// import { ref, type Ref } from 'vue';
 import type { IPlugin, ValidationResult } from './interfaces';
 import type { PluginManifest, PluginCategory } from '@/types/plugin-manifest';
 
