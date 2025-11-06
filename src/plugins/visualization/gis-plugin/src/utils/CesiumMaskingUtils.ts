@@ -52,11 +52,19 @@ export function applyMasking(
           // Use CoordinateTransformer if provided, otherwise use coordtransform directly
           if (coordinateTransformer) {
             // Use the CoordinateTransformer utility (static method)
+            const originalCoords = { longitude, latitude };
             const transformed = CoordinateTransformer.transform(
               { longitude, latitude },
               coordinateSystem as any,
               'WGS84'
             );
+            if (config.polygon.indexOf(pos) === 0) { // Log first point only
+              console.log(`[CesiumMaskingUtils] Transforming masking polygon from ${coordinateSystem} to WGS84 (first point):`, {
+                original: originalCoords,
+                transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
+                height
+              });
+            }
             longitude = transformed.longitude;
             latitude = transformed.latitude;
           } else {

@@ -231,18 +231,24 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                   
                   // Use actual WGS84 coordinates for Xi'an Bell Tower
                   let { longitude, latitude, height } = initialView;
-                  // Use coordinate's own coordinateSystem or global coordinateSystem
-                  const coordinateSystem = initialView.coordinateSystem || 
-                    (typeof mergedConfig.coordinateSystem === 'string' ? mergedConfig.coordinateSystem : 
-                     (mergedConfig.coordinateSystem?.input || 'WGS84'));
+                  // ONLY use global coordinateSystem (ignore individual coordinateSystem properties)
+                  const coordinateSystem = typeof mergedConfig.coordinateSystem === 'string' 
+                    ? mergedConfig.coordinateSystem 
+                    : (mergedConfig.coordinateSystem?.input || 'WGS84');
                   
                   // Transform coordinates if needed
                   if (coordinateSystem !== 'WGS84') {
+                    const originalCoords = { longitude, latitude };
                     const transformed = CoordinateTransformer.transform(
                       { longitude, latitude },
                       coordinateSystem as any,
                       'WGS84'
                     );
+                    console.log(`[GisPlugin] Transforming initialView from ${coordinateSystem} to WGS84:`, {
+                      original: originalCoords,
+                      transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
+                      height
+                    });
                     longitude = transformed.longitude;
                     latitude = transformed.latitude;
                   }

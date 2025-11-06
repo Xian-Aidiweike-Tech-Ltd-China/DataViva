@@ -74,50 +74,50 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Input coordinate system (output is always WGS84 for Cesium)"
         },
         {
-          type: "object",
+      type: "object",
           description: "Global coordinate system configuration (backward compatibility)",
+      properties: {
+        input: { 
+          type: "string", 
+          enum: ["WGS84", "GCJ02", "BD09"],
+          default: "GCJ02",
+          description: "Input coordinate system for all entities (default: GCJ02 for China)"
+        },
+        output: { 
+          type: "string", 
+          enum: ["WGS84", "GCJ02", "BD09"],
+          default: "WGS84",
+          description: "Output coordinate system for rendering (Cesium uses WGS84)"
+        },
+        autoDetect: { 
+          type: "boolean", 
+          default: true,
+          description: "Automatically detect input coordinate system"
+        },
+        transformOptions: {
+          type: "object",
+          description: "Transformation options",
           properties: {
-            input: { 
-              type: "string", 
-              enum: ["WGS84", "GCJ02", "BD09"],
-              default: "GCJ02",
-              description: "Input coordinate system for all entities (default: GCJ02 for China)"
+            precision: { 
+              type: "number", 
+              minimum: 0,
+              maximum: 10,
+              default: 6,
+              description: "Decimal places for output coordinates"
             },
-            output: { 
-              type: "string", 
-              enum: ["WGS84", "GCJ02", "BD09"],
-              default: "WGS84",
-              description: "Output coordinate system for rendering (Cesium uses WGS84)"
-            },
-            autoDetect: { 
+            validateInput: { 
               type: "boolean", 
               default: true,
-              description: "Automatically detect input coordinate system"
+              description: "Validate input coordinates"
             },
-            transformOptions: {
-              type: "object",
-              description: "Transformation options",
-              properties: {
-                precision: { 
-                  type: "number", 
-                  minimum: 0,
-                  maximum: 10,
-                  default: 6,
-                  description: "Decimal places for output coordinates"
-                },
-                validateInput: { 
-                  type: "boolean", 
-                  default: true,
-                  description: "Validate input coordinates"
-                },
-                validateOutput: { 
-                  type: "boolean", 
-                  default: true,
-                  description: "Validate output coordinates"
-                }
-              }
+            validateOutput: { 
+              type: "boolean", 
+              default: true,
+              description: "Validate output coordinates"
             }
           }
+        }
+      }
         }
       ]
     },

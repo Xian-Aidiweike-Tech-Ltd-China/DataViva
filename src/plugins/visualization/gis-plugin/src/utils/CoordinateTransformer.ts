@@ -6,8 +6,7 @@
  * - GCJ-02: Mars coordinate system (used in China)
  * - BD-09: Baidu coordinate system (used by Baidu Maps)
  * 
- * Note: GCJ-02 to WGS84 and BD-09 to WGS84 use custom implementations.
- * Other transformations use the coordtransform package.
+ * All transformations use the coordtransform package.
  */
 
 import * as coordtransform from 'coordtransform';
@@ -147,7 +146,6 @@ export class CoordinateTransformer {
 
   /**
    * GCJ-02 to WGS84 transformation
-   * Uses the provided algorithm for accurate coordinate conversion
    */
   private static gcj02ToWgs84(coordinate: Coordinate): Coordinate {
     const { longitude, latitude } = coordinate;
@@ -156,63 +154,8 @@ export class CoordinateTransformer {
       return { longitude, latitude };
     }
 
-    const result = this.gcj02towgs84(longitude, latitude);
-    return { longitude: result.lng, latitude: result.lat };
-  }
-
-  /**
-   * Transform GCJ-02 coordinates to WGS84
-   * @param lng Longitude in GCJ-02
-   * @param lat Latitude in GCJ-02
-   * @returns Object with lng and lat in WGS84
-   */
-  private static gcj02towgs84(lng: number, lat: number): { lng: number; lat: number } {
-    const ee = 0.00669342162296594323; // 扁率
-    const a = 6378137.0; // 长半轴
-    const pi = this.PI;
-
-    const dlon = this.transformLon(lng - 105.0, lat - 35.0);
-    let dlat = this.transformLat(lng - 105.0, lat - 35.0);
-    const radlat = lat / 180.0 * pi;
-    let magic = Math.sin(radlat);
-    magic = 1 - ee * magic * magic;
-    const sqrtmagic = Math.sqrt(magic);
-    dlat = (dlat * 180.0) / ((a * (1 - ee)) / (magic * sqrtmagic) * pi);
-
-    return {
-      lng: lng - dlon,
-      lat: lat - dlat
-    };
-  }
-
-  /**
-   * Transform longitude helper function
-   * @param x Longitude offset
-   * @param y Latitude offset
-   * @returns Transformed longitude offset
-   */
-  private static transformLon(x: number, y: number): number {
-    const pi = this.PI;
-    let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
-    ret += (20.0 * Math.sin(6.0 * x * pi) + 20.0 * Math.sin(2.0 * x * pi)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(y * pi) + 40.0 * Math.sin(y / 3.0 * pi)) * 2.0 / 3.0;
-    ret += (160.0 * Math.sin(y / 12.0 * pi) + 320 * Math.sin(y * pi / 30.0)) * 2.0 / 3.0;
-    return ret;
-  }
-
-  /**
-   * Transform latitude helper function
-   * @param x Longitude offset
-   * @param y Latitude offset
-   * @returns Transformed latitude offset
-   */
-  private static transformLat(x: number, y: number): number {
-    const pi = this.PI;
-    let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
-    ret += (20.0 * Math.sin(6.0 * x * pi) + 20.0 * Math.sin(2.0 * x * pi)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(x * pi) + 40.0 * Math.sin(x / 3.0 * pi)) * 2.0 / 3.0;
-    ret += (150.0 * Math.sin(x / 12.0 * pi) + 300.0 * Math.sin(x / 30.0 * pi)) * 2.0 / 3.0;
-    return ret;
+    const [lng, lat] = coordtransform.gcj02towgs84(longitude, latitude);
+    return { longitude: lng, latitude: lat };
   }
 
   /**
@@ -226,29 +169,15 @@ export class CoordinateTransformer {
 
   /**
    * BD-09 to WGS84 transformation
-   * Uses the provided algorithm for accurate coordinate conversion
+   * Transforms through GCJ-02 as intermediate step
    */
   private static bd09ToWgs84(coordinate: Coordinate): Coordinate {
     const { longitude, latitude } = coordinate;
-    const result = this.bd09towgs84(longitude, latitude);
-    return { longitude: result.lng, latitude: result.lat };
-  }
-
-  /**
-   * Transform BD-09 coordinates to WGS84
-   * @param bd_lon Longitude in BD-09
-   * @param bd_lat Latitude in BD-09
-   * @returns Object with lng and lat in WGS84
-   */
-  private static bd09towgs84(bd_lon: number, bd_lat: number): { lng: number; lat: number } {
-    const x_pi = 3.14159265358979324 * 3000.0 / 180.0;
-    const x = bd_lon - 0.0065;
-    const y = bd_lat - 0.006;
-    const z = Math.sqrt(x * x + y * y) - 0.00002 * Math.sin(y * x_pi);
-    const theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * x_pi);
-    const wgs84_lon = z * Math.cos(theta);
-    const wgs84_lat = z * Math.sin(theta);
-    return { lng: wgs84_lon, lat: wgs84_lat };
+    
+    // First transform BD-09 to GCJ-02, then GCJ-02 to WGS84
+    const [gcj02Lng, gcj02Lat] = coordtransform.bd09togcj02(longitude, latitude);
+    const [lng, lat] = coordtransform.gcj02towgs84(gcj02Lng, gcj02Lat);
+    return { longitude: lng, latitude: lat };
   }
 
   /**

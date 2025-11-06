@@ -350,11 +350,11 @@ const initViewer = () => {
       const terrainConfig = props.config.options.terrain;
       if (terrainConfig.url) {
         // Custom terrain provider from URL
-        viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
+      viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
           url: terrainConfig.url,
           requestVertexNormals: terrainConfig.requestVertexNormals !== false,
           requestWaterMask: terrainConfig.requestWaterMask !== false,
-        } as any);
+      } as any);
       } else if (terrainConfig.provider === 'cesium-world-terrain') {
         // Create world terrain if not already created
         Cesium.createWorldTerrainAsync().then((terrain) => {
