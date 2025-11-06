@@ -627,8 +627,8 @@
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
       "initialView": {
-        "longitude": 108.759458,
-        "latitude": 34.446766,
+        "longitude": 108.760252,
+        "latitude": 34.44699,
         "height": 2000,
         "heading": 0,
         "pitch": -45,
@@ -642,20 +642,24 @@
         "enabled": true,
         "polygon":[
           {
-            "longitude": 108.743946,
-            "latitude": 34.436557
+            "longitude": 108.743479,
+            "latitude": 34.436574
           },
           {
-            "longitude": 108.745941,
-            "latitude": 34.434699
+            "longitude": 108.745829,
+            "latitude": 34.434345
           },
           {
-            "longitude": 108.771582,
-            "latitude": 34.453221
+            "longitude": 108.772288,
+            "latitude": 34.45312
           },
           {
-            "longitude": 108.769555,
-            "latitude": 34.455123
+            "longitude": 108.769831,
+            "latitude": 34.455464
+          },
+          {
+            "longitude": 108.769831,
+            "latitude": 34.455455
           }
         ],
         "inverse": true,
@@ -1090,9 +1094,25 @@
                   "title": "",
                   "chartType": "bar",
                   "dataFormat": {
-                    "type": "unified",
                     "xField": "time",
                     "yField": "flightCount"
+                  },
+                  "options": {
+                    "series": [
+                      {
+                        "name": "航班数量",
+                        "type": "bar",
+                        "data": []
+                      }
+                    ],
+                    "xAxis": {
+                      "type": "category",
+                      "data": []
+                    },
+                    "yAxis": {
+                      "type": "value",
+                      "name": "航班数量"
+                    }
                   },
                   "validation": {
                     "expectedSchema": {
@@ -1117,41 +1137,6 @@
                       ]
                     },
                     "dataQualityThreshold": 0.8
-                  },
-                  "xAxis": {
-                    "type": "category",
-                    "dataField": "time",
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "yAxis": {
-                    "type": "value",
-                    "name": "航班数量",
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    },
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "series": [
-                    {
-                      "name": "航班数量",
-                      "type": "bar",
-                      "dataField": "flightCount",
-                      "itemStyle": {
-                        "color": "#4299e1"
-                      }
-                    }
-                  ],
-                  "grid": {
-                    "left": "15%",
-                    "right": "10%",
-                    "top": "20%",
-                    "bottom": "15%"
                   }
                 }
               }
@@ -1219,10 +1204,33 @@
                 "config": {
                   "title": "",
                   "chartType": "pie",
-                  "dataFormat": {
-                    "type": "unified",
-                    "nameField": "status",
-                    "valueField": "count"
+                  "options": {
+                    "series": [
+                      {
+                        "name": "设备状态",
+                        "type": "pie",
+                        "radius": ["40%", "70%"],
+                        "center": ["50%", "50%"],
+                        "data": [],
+                        "label": {
+                          "show": false
+                        },
+                        "labelLine": {
+                          "show": false
+                        }
+                      }
+                    ],
+                    "legend": {
+                      "data": ["在线", "离线", "故障"],
+                      "textStyle": {
+                        "color": "#e2e8f0",
+                        "fontSize": 12
+                      },
+                      "bottom": "10%"
+                    },
+                    "tooltip": {
+                      "trigger": "item"
+                    }
                   },
                   "dataMapping": [
                     {
@@ -1280,38 +1288,6 @@
                       ]
                     },
                     "dataQualityThreshold": 0.9
-                  },
-                  "series": [
-                    {
-                      "name": "设备状态",
-                      "type": "pie",
-                      "radius": [
-                        "40%",
-                        "70%"
-                      ],
-                      "center": [
-                        "50%",
-                        "50%"
-                      ],
-                      "label": {
-                        "show": false
-                      },
-                      "labelLine": {
-                        "show": false
-                      }
-                    }
-                  ],
-                  "legend": {
-                    "data": [
-                      "在线",
-                      "离线",
-                      "故障"
-                    ],
-                    "textStyle": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    },
-                    "bottom": "10%"
                   }
                 }
               }

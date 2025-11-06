@@ -751,64 +751,98 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                 if (dataSources[childConfig.dataSource]) {
                   dataSourceConfig = dataSources[childConfig.dataSource];
                 } else {
-                  console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources`);
-                  continue; // Skip this child plugin
+                  console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources, rendering without data`);
+                  dataSourceConfig = null;
                 }
               } else {
-                console.warn(`[${this.metadata.id}] Dashboard dataSources not available for resolution`);
-                continue; // Skip this child plugin
+                console.warn(`[${this.metadata.id}] Dashboard dataSources not available for resolution, rendering without data`);
+                dataSourceConfig = null;
               }
             }
             
-            const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
+            // Render immediately with empty data, then fetch data asynchronously
+            // This prevents blocking and shows charts immediately
+            childData = undefined;
             
-            // Validate that we got data
-            if (!unifiedData) {
-              console.warn(`[${this.metadata.id}] No data returned from data source for child plugin ${childConfig.id}`);
-              // Continue to render but with undefined data - plugin should handle gracefully
-              childData = undefined;
-            } else {
-              // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
-              if (childConfig.pluginId === 'echarts') {
-                childData = unifiedData;
-              } else {
-                // Extract and transform data from UnifiedDataSet to plugin-specific format for other plugins
-                childData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
-              }
-            }
-            
-            // Set up polling for data updates
-            // Store references for the callback closure
-            const callbackInstanceId = uniqueInstanceId;
-            const callbackChildId = childConfig.id;
-            const callbackPluginType = childConfig.pluginId;
-            
-            await dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
-              let extractedData;
-              if (callbackPluginType === 'echarts') {
-                extractedData = newData; // Pass full UnifiedDataSet for ECharts
-              } else {
-                extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
-              }
+            // Only fetch data if dataSourceConfig is available
+            if (dataSourceConfig) {
+              // Fetch data asynchronously (non-blocking)
+              const fetchWithTimeout = async (timeoutMs: number = 3000): Promise<UnifiedDataSet | null> => {
+                try {
+                  const timeoutPromise = new Promise<null>((_, reject) => {
+                    setTimeout(() => reject(new Error('Data source fetch timeout')), timeoutMs);
+                  });
+                  const dataPromise = dataSourceManager.fetchData(dataSourceConfig);
+                  return await Promise.race([dataPromise, timeoutPromise]);
+                } catch (error) {
+                  console.warn(`[${this.metadata.id}] Data source fetch failed or timed out for ${childConfig.id}:`, error);
+                  return null;
+                }
+              };
               
-              // Use RenderEngine to update the plugin with the composite plugin ID
-              // This ensures we're updating the correct unique instance
-              const { renderEngine } = await import('@/core/render-engine');
-              const childInstance = this.childPlugins.find(c => 
-                c.instanceId === callbackInstanceId || 
-                (c.config.id === callbackChildId && c.config.pluginId === callbackPluginType)
-              );
-              if (childInstance) {
-                await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
-              } else {
-                console.warn(`[${this.metadata.id}] Child instance not found for update: ${callbackChildId} (instanceId: ${callbackInstanceId})`);
-              }
-            });
+              // Start fetching data asynchronously (don't await - render immediately)
+              fetchWithTimeout(3000).then(async (unifiedData) => {
+                if (unifiedData) {
+                  // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
+                  let extractedData;
+                  if (childConfig.pluginId === 'echarts') {
+                    extractedData = unifiedData;
+                  } else {
+                    extractedData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+                  }
+                  
+                  // Update the plugin with the fetched data
+                  const { renderEngine } = await import('@/core/render-engine');
+                  const childInstance = this.childPlugins.find(c => 
+                    c.instanceId === uniqueInstanceId || 
+                    (c.config.id === childConfig.id && c.config.pluginId === childConfig.pluginId)
+                  );
+                  if (childInstance) {
+                    renderEngine.update(childInstance.pluginId, extractedData, childConfig.config).catch((err) => {
+                      console.warn(`[${this.metadata.id}] Failed to update child plugin ${childConfig.id} with data:`, err);
+                    });
+                  }
+                }
+              }).catch((error) => {
+                console.warn(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
+              });
+            }
             
-            // Store cleanup function (would be called if dataSourceManager provided one)
-            // For now, we'll track this in the instance
+            // Set up polling for data updates (only if dataSourceConfig is available)
+            if (dataSourceConfig) {
+              // Store references for the callback closure
+              const callbackInstanceId = uniqueInstanceId;
+              const callbackChildId = childConfig.id;
+              const callbackPluginType = childConfig.pluginId;
+              
+              dataSourceManager.setupDataUpdateCallback(dataSourceConfig, async (newData) => {
+                let extractedData;
+                if (callbackPluginType === 'echarts') {
+                  extractedData = newData; // Pass full UnifiedDataSet for ECharts
+                } else {
+                  extractedData = this.extractDataFromUnifiedDataSet(newData, childConfig);
+                }
+                
+                // Use RenderEngine to update the plugin with the composite plugin ID
+                // This ensures we're updating the correct unique instance
+                const { renderEngine } = await import('@/core/render-engine');
+                const childInstance = this.childPlugins.find(c => 
+                  c.instanceId === callbackInstanceId || 
+                  (c.config.id === callbackChildId && c.config.pluginId === callbackPluginType)
+                );
+                if (childInstance) {
+                  await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
+                } else {
+                  console.warn(`[${this.metadata.id}] Child instance not found for update: ${callbackChildId} (instanceId: ${callbackInstanceId})`);
+                }
+              }).catch((error) => {
+                console.warn(`[${this.metadata.id}] Failed to setup data update callback for ${childConfig.id}:`, error);
+              });
+            }
           } catch (error) {
-            console.error(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
+            console.error(`[${this.metadata.id}] Failed to setup data source for child plugin ${childConfig.id}:`, error);
+            // Continue to render without data
+            childData = undefined;
           }
         }
         
