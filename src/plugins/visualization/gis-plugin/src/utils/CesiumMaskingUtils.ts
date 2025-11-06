@@ -30,7 +30,8 @@ export function applyMasking(
   cesium: typeof Cesium,
   scene: Cesium.Scene,
   config: MaskingConfig,
-  coordinateTransformer?: any
+  coordinateTransformer?: any,
+  globalCoordinateSystem?: string
 ): void {
   if (!config.enabled || !config.polygon || config.polygon.length < 3) {
     console.warn('[CesiumMaskingUtils] Masking disabled or invalid polygon');
@@ -38,10 +39,12 @@ export function applyMasking(
   }
 
   try {
+    // Use global coordinateSystem (ignores individual coordinateSystem properties)
+    const coordinateSystem = globalCoordinateSystem || 'WGS84';
+    
     // Transform coordinates to WGS84 if needed
     const transformedPositions = config.polygon.map((pos) => {
       let { longitude, latitude, height } = pos;
-      const coordinateSystem = pos.coordinateSystem || 'WGS84';
 
       // Apply coordinate transformation if needed
       if (coordinateSystem !== 'WGS84') {

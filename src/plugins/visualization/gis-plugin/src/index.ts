@@ -204,7 +204,15 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     // Prepare terrain provider
     let terrainProvider = undefined;
     if (mergedConfig.terrain?.provider === 'cesium-world-terrain') {
-      terrainProvider = await this.cesium!.createWorldTerrainAsync();
+      try {
+        terrainProvider = await this.cesium!.createWorldTerrainAsync({
+          requestVertexNormals: true,
+          requestWaterMask: true
+        });
+      } catch (error) {
+        console.warn('[GisPlugin] Failed to create world terrain, using ellipsoid:', error);
+        terrainProvider = new this.cesium!.EllipsoidTerrainProvider();
+      }
     }
 
     // Create Vue app with proper context binding

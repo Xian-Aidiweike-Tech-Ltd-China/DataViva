@@ -627,176 +627,149 @@
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
       "initialView": {
-        "longitude": 108.942633,
-        "latitude": 34.261083,
+        "longitude": 108.759458,
+        "latitude": 34.446766,
         "height": 2000,
         "heading": 0,
         "pitch": -45,
-        "range": 2000,
-        "coordinateSystem": "WGS84"
+        "range": 2000
       },
       "terrain": {
         "provider": "cesium-world-terrain"
       },
-      "coordinateSystem": "WGS84",
+      "coordinateSystem": "GCJ02",
       "masking": {
         "enabled": true,
         "polygon": [
           {
             "longitude": 108.73459,
             "latitude": 34.432433,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.737508,
             "latitude": 34.434663,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.736263,
             "latitude": 34.436079,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.738527,
             "latitude": 34.437685,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.735584,
             "latitude": 34.440607,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.741129,
             "latitude": 34.444616,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.742559,
             "latitude": 34.444586,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.760176,
             "latitude": 34.457349,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.765236,
             "latitude": 34.460851,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.765357,
             "latitude": 34.462014,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.770745,
             "latitude": 34.46559,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.773524,
             "latitude": 34.466458,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.775171,
             "latitude": 34.465265,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.779943,
             "latitude": 34.468095,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.782465,
             "latitude": 34.466337,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.782994,
             "latitude": 34.466611,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.785056,
             "latitude": 34.467003,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.78746,
             "latitude": 34.468701,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.787177,
             "latitude": 34.469352,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.789864,
             "latitude": 34.469754,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.790915,
             "latitude": 34.465914,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.786528,
             "latitude": 34.462667,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.784296,
             "latitude": 34.464436,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.782322,
             "latitude": 34.463445,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.773138,
             "latitude": 34.45651,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.741381,
             "latitude": 34.43386,
-            "height": 0,
-            "coordinateSystem": "GCJ02"
+            "height": 0
           },
           {
             "longitude": 108.737003,
@@ -937,8 +910,7 @@
           "position": {
             "longitude": 108.942633,
             "latitude": 34.261083,
-            "height": 0,
-            "coordinateSystem": "WGS84"
+            "height": 0
           },
           "circle": {
             "radius": 500
@@ -957,6 +929,108 @@
             "opacity": 0.3,
             "outline": true,
             "outlineColor": "#ff0000"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "mapped-area-polygon",
+          "type": "polygon",
+          "positions": [
+            {
+              "id": 1,
+              "longitude": 108.73601,
+              "latitude": 34.440563,
+              "height": 0
+            },
+            {
+              "id": 2,
+              "longitude": 108.740559,
+              "latitude": 34.43483,
+              "height": 0
+            },
+            {
+              "id": 3,
+              "longitude": 108.784075,
+              "latitude": 34.464627,
+              "height": 0
+            },
+            {
+              "id": 4,
+              "longitude": 108.779956,
+              "latitude": 34.468165,
+              "height": 0
+            },
+            {
+              "id": 5,
+              "longitude": 108.775235,
+              "latitude": 34.464627,
+              "height": 0
+            },
+            {
+              "id": 6,
+              "longitude": 108.773518,
+              "latitude": 34.466396,
+              "height": 0
+            },
+            {
+              "id": 7,
+              "longitude": 108.771373,
+              "latitude": 34.46491,
+              "height": 0
+            },
+            {
+              "id": 8,
+              "longitude": 108.770514,
+              "latitude": 34.465547,
+              "height": 0
+            },
+            {
+              "id": 9,
+              "longitude": 108.765193,
+              "latitude": 34.461796,
+              "height": 0
+            },
+            {
+              "id": 10,
+              "longitude": 108.765279,
+              "latitude": 34.460876,
+              "height": 0
+            },
+            {
+              "id": 11,
+              "longitude": 108.742619,
+              "latitude": 34.444386,
+              "height": 0
+            },
+            {
+              "id": 12,
+              "longitude": 108.741246,
+              "latitude": 34.444598,
+              "height": 0
+            }
+          ],
+          "properties": {
+            "name": "Mapped Area",
+            "description": "Polygon area mapped from GCJ02 coordinates",
+            "category": "area",
+            "status": "active",
+            "pointCount": 12
+          },
+          "material": {
+            "color": "#0066ff"
+          },
+          "style": {
+            "opacity": 0.7,
+            "outline": true,
+            "outlineColor": "#0033ff",
+            "outlineWidth": 2
           },
           "visibility": {
             "show": true

@@ -138,16 +138,10 @@ const viewer = ref<Cesium.Viewer | null>(null);
 
 /**
  * Get the coordinate system to use for a coordinate
- * If the coordinate has its own coordinateSystem, use it
- * Otherwise, use the global coordinateSystem from config
+ * Always uses the global coordinateSystem from config (ignores individual coordinateSystem properties)
  */
 const getCoordinateSystem = (coordinate: any): string => {
-  // If coordinate has its own coordinateSystem, use it
-  if (coordinate?.coordinateSystem) {
-    return coordinate.coordinateSystem;
-  }
-  
-  // Otherwise, use global coordinateSystem from config
+  // Always use global coordinateSystem from config
   const globalCoordSystem = props.config?.options?.coordinateSystem;
   if (typeof globalCoordSystem === 'string') {
     return globalCoordSystem;
@@ -347,14 +341,39 @@ const initViewer = () => {
     viewer.value.scene.screenSpaceCameraController.enableTilt = true;
     viewer.value.scene.screenSpaceCameraController.enableLook = true;
 
-    // Add terrain
-    if (props.config?.options?.terrain) {
-      const { url, requestVertexNormals = true, requestWaterMask = true } = props.config.options.terrain;
-      viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
-        url,
-        requestVertexNormals,
-        requestWaterMask,
-      } as any);
+    // Add terrain (if terrainProvider wasn't already set during viewer creation)
+    // Note: terrainProvider should already be set from options if provided
+    // This block handles terrain from terrain.url configuration (custom terrain)
+    if (props.config?.options?.terrain && 
+        (!viewer.value.terrainProvider || 
+         viewer.value.terrainProvider instanceof Cesium.EllipsoidTerrainProvider)) {
+      const terrainConfig = props.config.options.terrain;
+      if (terrainConfig.url) {
+        // Custom terrain provider from URL
+        viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
+          url: terrainConfig.url,
+          requestVertexNormals: terrainConfig.requestVertexNormals !== false,
+          requestWaterMask: terrainConfig.requestWaterMask !== false,
+        } as any);
+      } else if (terrainConfig.provider === 'cesium-world-terrain') {
+        // Create world terrain if not already created
+        Cesium.createWorldTerrainAsync().then((terrain) => {
+          if (viewer.value) {
+            viewer.value.terrainProvider = terrain;
+          }
+        }).catch((error) => {
+          console.warn('[CesiumMap] Failed to load Cesium World Terrain:', error);
+        });
+      }
+    }
+    
+    // Ensure terrain lighting is enabled for better visibility
+    if (viewer.value.terrainProvider && 
+        !(viewer.value.terrainProvider instanceof Cesium.EllipsoidTerrainProvider)) {
+      viewer.value.scene.globe.enableLighting = true;
+      viewer.value.scene.globe.dynamicAtmosphereLighting = true;
+      // Enable depth testing for terrain
+      viewer.value.scene.globe.depthTestAgainstTerrain = true;
     }
 
     // Add data source for dynamic entities
@@ -366,8 +385,12 @@ const initViewer = () => {
 
     // Apply masking if configured
     if (props.config?.options?.masking?.enabled) {
+      // Get global coordinateSystem
+      const globalCoordSystem = typeof props.config?.options?.coordinateSystem === 'string' 
+        ? props.config.options.coordinateSystem
+        : (props.config?.options?.coordinateSystem?.input || 'WGS84');
       // CoordinateTransformer is a static utility, pass the class itself
-      applyMasking(Cesium, viewer.value.scene, props.config.options.masking, CoordinateTransformer);
+      applyMasking(Cesium, viewer.value.scene, props.config.options.masking, CoordinateTransformer, globalCoordSystem);
     }
 
     // Initialize post-processing manager
