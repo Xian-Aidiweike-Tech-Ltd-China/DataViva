@@ -89,7 +89,9 @@ const props = defineProps<{
       };
       entities?: any[];
       terrain?: {
-        url: string;
+        provider?: string;
+        url?: string;
+        token?: string;
         requestVertexNormals?: boolean;
         requestWaterMask?: boolean;
       };
@@ -348,13 +350,27 @@ const initViewer = () => {
         (!viewer.value.terrainProvider || 
          viewer.value.terrainProvider instanceof Cesium.EllipsoidTerrainProvider)) {
       const terrainConfig = props.config.options.terrain;
-      if (terrainConfig.url) {
+      if (terrainConfig.provider === 'arcgis-terrain') {
+        // ArcGIS terrain provider
+        const arcgisUrl = terrainConfig.url || 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer';
+        Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(arcgisUrl, {
+          token: terrainConfig.token
+        }).then((terrain) => {
+          if (viewer.value) {
+            viewer.value.terrainProvider = terrain;
+          }
+        }).catch((error) => {
+          console.warn('[CesiumMap] Failed to load ArcGIS Terrain:', error);
+          // Fallback to ellipsoid terrain
+          viewer.value.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+        });
+      } else if (terrainConfig.url) {
         // Custom terrain provider from URL
-      viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
+        viewer.value.terrainProvider = new Cesium.CesiumTerrainProvider({
           url: terrainConfig.url,
           requestVertexNormals: terrainConfig.requestVertexNormals !== false,
           requestWaterMask: terrainConfig.requestWaterMask !== false,
-      } as any);
+        } as any);
       } else if (terrainConfig.provider === 'cesium-world-terrain') {
         // Create world terrain if not already created
         Cesium.createWorldTerrainAsync().then((terrain) => {

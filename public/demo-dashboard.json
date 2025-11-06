@@ -635,7 +635,7 @@
         "range": 3000
       },
       "terrain": {
-        "provider": "cesium-world-terrain"
+        "provider": "ellipsoid"
       },
       "coordinateSystem": "GCJ02",
       "masking": {

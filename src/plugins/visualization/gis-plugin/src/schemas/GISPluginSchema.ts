@@ -516,14 +516,18 @@ export const GIS_PLUGIN_SCHEMA = {
       properties: {
         provider: {
           type: "string",
-          enum: ["cesium-world-terrain", "ellipsoid", "custom"],
+          enum: ["cesium-world-terrain", "arcgis-terrain", "ellipsoid", "custom"],
           default: "ellipsoid",
           description: "Terrain provider type"
         },
         url: {
           type: "string",
           format: "uri",
-          description: "Custom terrain URL"
+          description: "Custom terrain URL (required for custom, optional for arcgis-terrain)"
+        },
+        token: {
+          type: "string",
+          description: "Access token for ArcGIS terrain provider (optional)"
         },
         requestVertexNormals: {
           type: "boolean",

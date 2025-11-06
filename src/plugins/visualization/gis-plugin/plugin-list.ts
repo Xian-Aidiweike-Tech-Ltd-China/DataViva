@@ -35,7 +35,7 @@ export const pluginList: PluginListConfig = {
       terrain: {
         type: 'object',
         properties: {
-          provider: { type: 'string', default: 'cesium-world-terrain' }
+          provider: { type: 'string', default: 'ellipsoid' }
         }
       },
       entities: {

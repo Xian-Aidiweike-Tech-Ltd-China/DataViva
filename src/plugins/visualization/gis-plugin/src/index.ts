@@ -213,6 +213,16 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         console.warn('[GisPlugin] Failed to create world terrain, using ellipsoid:', error);
         terrainProvider = new this.cesium!.EllipsoidTerrainProvider();
       }
+    } else if (mergedConfig.terrain?.provider === 'arcgis-terrain') {
+      try {
+        const arcgisUrl = mergedConfig.terrain.url || 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer';
+        terrainProvider = await this.cesium!.ArcGISTiledElevationTerrainProvider.fromUrl(arcgisUrl, {
+          token: mergedConfig.terrain.token
+        });
+      } catch (error) {
+        console.warn('[GisPlugin] Failed to create ArcGIS terrain, using ellipsoid:', error);
+        terrainProvider = new this.cesium!.EllipsoidTerrainProvider();
+      }
     }
 
     // Create Vue app with proper context binding

@@ -42,9 +42,13 @@ export function applyMasking(
     // Use global coordinateSystem (ignores individual coordinateSystem properties)
     const coordinateSystem = globalCoordinateSystem || 'WGS84';
     
+    // Determine a consistent height for all points to ensure a flat clipping plane
+    // Use the first point's height, or default to 0 if not specified
+    const flatHeight = config.polygon[0]?.height ?? 0;
+    
     // Transform coordinates to WGS84 if needed
     const transformedPositions = config.polygon.map((pos) => {
-      let { longitude, latitude, height } = pos;
+      let { longitude, latitude } = pos;
 
       // Apply coordinate transformation if needed
       if (coordinateSystem !== 'WGS84') {
@@ -62,7 +66,7 @@ export function applyMasking(
               console.log(`[CesiumMaskingUtils] Transforming masking polygon from ${coordinateSystem} to WGS84 (first point):`, {
                 original: originalCoords,
                 transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
-                height
+                height: flatHeight
               });
             }
             longitude = transformed.longitude;
@@ -93,7 +97,8 @@ export function applyMasking(
         }
       }
 
-      return cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+      // Use the consistent flat height for all points to ensure a flat clipping plane
+      return cesium.Cartesian3.fromDegrees(longitude, latitude, flatHeight);
     });
 
     // Create clipping polygon
