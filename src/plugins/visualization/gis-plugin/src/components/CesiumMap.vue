@@ -31,7 +31,8 @@ import {
   CesiumMultiViewportUtils,
   CesiumPrimitiveUtils,
   CesiumClusteringUtils,
-  CesiumImageryUtils
+  CesiumImageryUtils,
+  CoordinateTransformer
 } from '../utils';
 import type { 
   MaskingConfig,
@@ -134,6 +135,62 @@ const emit = defineEmits(['map-ready', 'entity-selected', 'map-click', 'map-erro
 
 const cesiumContainer = ref<HTMLElement | null>(null);
 const viewer = ref<Cesium.Viewer | null>(null);
+
+/**
+ * Get the coordinate system to use for a coordinate
+ * If the coordinate has its own coordinateSystem, use it
+ * Otherwise, use the global coordinateSystem from config
+ */
+const getCoordinateSystem = (coordinate: any): string => {
+  // If coordinate has its own coordinateSystem, use it
+  if (coordinate?.coordinateSystem) {
+    return coordinate.coordinateSystem;
+  }
+  
+  // Otherwise, use global coordinateSystem from config
+  const globalCoordSystem = props.config?.options?.coordinateSystem;
+  if (typeof globalCoordSystem === 'string') {
+    return globalCoordSystem;
+  } else if (globalCoordSystem?.input) {
+    return globalCoordSystem.input;
+  }
+  
+  // Default to WGS84
+  return 'WGS84';
+};
+
+/**
+ * Transform a single coordinate to WGS84 if needed
+ */
+const transformCoordinate = (coordinate: any): { longitude: number; latitude: number; height?: number } => {
+  if (!coordinate || typeof coordinate.longitude !== 'number' || typeof coordinate.latitude !== 'number') {
+    return coordinate;
+  }
+  
+  const coordinateSystem = getCoordinateSystem(coordinate);
+  
+  // If already WGS84, no transformation needed
+  if (coordinateSystem === 'WGS84') {
+    return coordinate;
+  }
+  
+  // Transform to WGS84
+  try {
+    const transformed = CoordinateTransformer.transform(
+      { longitude: coordinate.longitude, latitude: coordinate.latitude },
+      coordinateSystem as any,
+      'WGS84'
+    );
+    return {
+      ...coordinate,
+      longitude: transformed.longitude,
+      latitude: transformed.latitude
+    };
+  } catch (error) {
+    console.warn(`[CesiumMap] Failed to transform coordinate from ${coordinateSystem}:`, error);
+    return coordinate;
+  }
+};
 let dataSource: Cesium.CustomDataSource | null = null;
 let geometryRenderer: HybridGeometryRenderer | null = null;
 let postProcessingManager: CesiumPostProcessingUtils | null = null;
@@ -309,7 +366,8 @@ const initViewer = () => {
 
     // Apply masking if configured
     if (props.config?.options?.masking?.enabled) {
-      applyMasking(Cesium, viewer.value.scene, props.config.options.masking);
+      // CoordinateTransformer is a static utility, pass the class itself
+      applyMasking(Cesium, viewer.value.scene, props.config.options.masking, CoordinateTransformer);
     }
 
     // Initialize post-processing manager
@@ -635,44 +693,21 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
   // For polygons and polylines, position is optional - they use positions array
   // For points and models, position is required
   if (entityConfig.position) {
-    // Use coordinates directly (WGS84 for Xi'an Bell Tower)
-    let { longitude, latitude, height } = entityConfig.position;
-    const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-    
-    
-    // Apply coordinate transformation for entities if needed
-    if (coordinateSystem === 'GCJ02') {
-      try {
-        const coordtransform = require('coordtransform');
-        const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-        longitude = wgs84Lng;
-        latitude = wgs84Lat;
-      } catch (error) {
-        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-      }
-    } else if (coordinateSystem === 'BD09') {
-      try {
-        const coordtransform = require('coordtransform');
-        const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-        longitude = wgs84Lng;
-        latitude = wgs84Lat;
-      } catch (error) {
-        console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
-      }
-    }
-    
-
+    // Transform coordinate using global coordinateSystem if needed
+    const transformed = transformCoordinate(entityConfig.position);
     const position = Cesium.Cartesian3.fromDegrees(
-      longitude,
-      latitude,
-      height || 0
+      transformed.longitude,
+      transformed.latitude,
+      transformed.height || 0
     );
     entityOptions.position = position;
   } else if (entityConfig.positions && entityConfig.positions.length > 0) {
     // For polygons/polylines, calculate center position (optional, but useful for labels)
-    const centerLng = entityConfig.positions.reduce((sum: number, p: any) => sum + (p.longitude || 0), 0) / entityConfig.positions.length;
-    const centerLat = entityConfig.positions.reduce((sum: number, p: any) => sum + (p.latitude || 0), 0) / entityConfig.positions.length;
-    const centerHeight = entityConfig.positions[0]?.height || 0;
+    // Transform all positions first, then calculate center
+    const transformedPositions = entityConfig.positions.map((pos: any) => transformCoordinate(pos));
+    const centerLng = transformedPositions.reduce((sum: number, p: any) => sum + (p.longitude || 0), 0) / transformedPositions.length;
+    const centerLat = transformedPositions.reduce((sum: number, p: any) => sum + (p.latitude || 0), 0) / transformedPositions.length;
+    const centerHeight = transformedPositions[0]?.height || 0;
     entityOptions.position = Cesium.Cartesian3.fromDegrees(centerLng, centerLat, centerHeight);
   }
 
@@ -761,32 +796,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'circle':
       if (entityConfig.position && entityConfig.circle) {
-        
-        // Transform coordinates if needed
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform circle position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform circle position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         // Get radius in meters
         const radius = entityConfig.circle.radius || 100;
@@ -822,32 +834,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'ellipse':
       if (entityConfig.position && entityConfig.ellipse) {
-        
-        // Transform coordinates if needed
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform ellipse position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform ellipse position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         // Get semi-major and semi-minor axes in meters
         const semiMajorAxis = entityConfig.ellipse.semiMajorAxis || 500;
@@ -882,31 +871,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'box':
       if (entityConfig.position && entityConfig.box) {
-        
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform box position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform box position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         const dimensions = entityConfig.box.dimensions || { x: 100, y: 100, z: 100 };
         let boxColor = entityConfig.material?.color 
@@ -930,31 +897,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'cylinder':
       if (entityConfig.position && entityConfig.cylinder) {
-        
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform cylinder position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform cylinder position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         const topRadius = entityConfig.cylinder.topRadius || 50;
         const bottomRadius = entityConfig.cylinder.bottomRadius || 50;
@@ -983,31 +928,10 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'corridor':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
         
+        // Transform all positions using global coordinateSystem if needed
         const transformedPositions = entityConfig.positions.map((pos: any) => {
-          let { longitude, latitude, height } = pos;
-          const coordinateSystem = pos.coordinateSystem || 'WGS84';
-          
-          if (coordinateSystem === 'GCJ02') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform corridor position from GCJ02:`, error);
-            }
-          } else if (coordinateSystem === 'BD09') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform corridor position from BD09:`, error);
-            }
-          }
-          
-          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+          const transformed = transformCoordinate(pos);
+          return Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         });
         
         const width = entityConfig.corridor?.width || 100;
@@ -1035,31 +959,10 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'wall':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
         
+        // Transform all positions using global coordinateSystem if needed
         const transformedPositions = entityConfig.positions.map((pos: any) => {
-          let { longitude, latitude, height } = pos;
-          const coordinateSystem = pos.coordinateSystem || 'WGS84';
-          
-          if (coordinateSystem === 'GCJ02') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform wall position from GCJ02:`, error);
-            }
-          } else if (coordinateSystem === 'BD09') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform wall position from BD09:`, error);
-            }
-          }
-          
-          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+          const transformed = transformCoordinate(pos);
+          return Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         });
         
         const maximumHeights = entityConfig.wall?.maximumHeights || transformedPositions.map(() => 100);
@@ -1086,37 +989,15 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'rectangle':
       if (entityConfig.position && entityConfig.rectangle) {
-        
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform rectangle position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform rectangle position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         const coordinates = entityConfig.rectangle.coordinates || {
-          west: longitude - 0.01,
-          south: latitude - 0.01,
-          east: longitude + 0.01,
-          north: latitude + 0.01
+          west: transformed.longitude - 0.01,
+          south: transformed.latitude - 0.01,
+          east: transformed.longitude + 0.01,
+          north: transformed.latitude + 0.01
         };
         
         let rectangleColor = entityConfig.material?.color 
@@ -1147,31 +1028,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'label':
       if (entityConfig.position) {
-        
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform label position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform label position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         entityOptions.position = position;
         entityOptions.label = {
@@ -1206,31 +1065,9 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'billboard':
       if (entityConfig.position) {
-        
-        let { longitude, latitude, height } = entityConfig.position;
-        const coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-        
-        if (coordinateSystem === 'GCJ02') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform billboard position from GCJ02:`, error);
-          }
-        } else if (coordinateSystem === 'BD09') {
-          try {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } catch (error) {
-            console.warn(`[CesiumMap] Failed to transform billboard position from BD09:`, error);
-          }
-        }
-        
-        const position = Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+        // Transform coordinate using global coordinateSystem if needed
+        const transformed = transformCoordinate(entityConfig.position);
+        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         
         entityOptions.position = position;
         entityOptions.billboard = {
@@ -1270,31 +1107,10 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'polylineVolume':
       if (entityConfig.positions && Array.isArray(entityConfig.positions) && entityConfig.polylineVolume) {
         
+        // Transform all positions using global coordinateSystem if needed
         const transformedPositions = entityConfig.positions.map((pos: any) => {
-          let { longitude, latitude, height } = pos;
-          const coordinateSystem = pos.coordinateSystem || 'WGS84';
-          
-          if (coordinateSystem === 'GCJ02') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform polylineVolume position from GCJ02:`, error);
-            }
-          } else if (coordinateSystem === 'BD09') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform polylineVolume position from BD09:`, error);
-            }
-          }
-          
-          return Cesium.Cartesian3.fromDegrees(longitude, latitude, height || 0);
+          const transformed = transformCoordinate(pos);
+          return Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
         });
         
         const shape = entityConfig.polylineVolume.shape || [
@@ -1329,33 +1145,10 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     case 'polygon':
       if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
         
-        // Transform positions coordinates if needed
+        // Transform all positions using global coordinateSystem if needed
         const transformedPositions = entityConfig.positions.map((pos: any) => {
-          let { longitude, latitude, height } = pos;
-          const coordinateSystem = pos.coordinateSystem || 'WGS84';
-          
-          // Apply coordinate transformation if needed
-          if (coordinateSystem === 'GCJ02') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform polygon position from GCJ02:`, error);
-            }
-          } else if (coordinateSystem === 'BD09') {
-            try {
-              const coordtransform = require('coordtransform');
-              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-              longitude = wgs84Lng;
-              latitude = wgs84Lat;
-            } catch (error) {
-              console.warn(`[CesiumMap] Failed to transform polygon position from BD09:`, error);
-            }
-          }
-          
-          return { longitude, latitude, height: height || 0 };
+          const transformed = transformCoordinate(pos);
+          return { longitude: transformed.longitude, latitude: transformed.latitude, height: transformed.height || 0 };
         });
         
         // Check if we should use Three.js renderer
@@ -1661,7 +1454,8 @@ watch(() => props.config?.options?.masking, (newMasking, oldMasking) => {
   if (!viewer.value) return;
   
   if (newMasking?.enabled) {
-    updateMasking(Cesium, viewer.value.scene, newMasking);
+    // CoordinateTransformer is a static utility, pass the class itself
+    updateMasking(Cesium, viewer.value.scene, newMasking, CoordinateTransformer);
   } else if (oldMasking?.enabled) {
     removeMasking(viewer.value.scene);
   }

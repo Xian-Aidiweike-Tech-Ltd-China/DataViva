@@ -1,4 +1,5 @@
 import type * as Cesium from 'cesium';
+import { CoordinateTransformer } from './CoordinateTransformer';
 
 /**
  * Masking configuration
@@ -43,21 +44,41 @@ export function applyMasking(
       const coordinateSystem = pos.coordinateSystem || 'WGS84';
 
       // Apply coordinate transformation if needed
-      if (coordinateTransformer && coordinateSystem !== 'WGS84') {
+      if (coordinateSystem !== 'WGS84') {
         try {
-          if (coordinateSystem === 'GCJ02') {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } else if (coordinateSystem === 'BD09') {
-            const coordtransform = require('coordtransform');
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
+          // Use CoordinateTransformer if provided, otherwise use coordtransform directly
+          if (coordinateTransformer) {
+            // Use the CoordinateTransformer utility (static method)
+            const transformed = CoordinateTransformer.transform(
+              { longitude, latitude },
+              coordinateSystem as any,
+              'WGS84'
+            );
+            longitude = transformed.longitude;
+            latitude = transformed.latitude;
+          } else {
+            // Fallback to direct coordtransform usage
+            let coordtransform: any;
+            try {
+              coordtransform = require('coordtransform');
+            } catch (e) {
+              // Try importing as ES module
+              coordtransform = eval('require')('coordtransform');
+            }
+            
+            if (coordinateSystem === 'GCJ02') {
+              const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            } else if (coordinateSystem === 'BD09') {
+              const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
+              longitude = wgs84Lng;
+              latitude = wgs84Lat;
+            }
           }
         } catch (error) {
           console.warn(`[CesiumMaskingUtils] Failed to transform coordinates from ${coordinateSystem}:`, error);
+          // Continue with original coordinates if transformation fails
         }
       }
 

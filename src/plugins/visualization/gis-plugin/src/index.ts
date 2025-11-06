@@ -133,11 +133,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
         height: 1500,
         coordinateSystem: 'WGS84'
       },
-      coordinateSystem: {
-        input: 'GCJ02',
-        output: 'WGS84',
-        autoDetect: true
-      },
+      coordinateSystem: 'WGS84', // Default is WGS84 (no transformation needed)
       terrain: {
         provider: 'cesium-world-terrain'
       },
@@ -227,8 +223,21 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                   
                   // Use actual WGS84 coordinates for Xi'an Bell Tower
                   let { longitude, latitude, height } = initialView;
-                  const coordinateSystem = initialView.coordinateSystem || 'WGS84';
+                  // Use coordinate's own coordinateSystem or global coordinateSystem
+                  const coordinateSystem = initialView.coordinateSystem || 
+                    (typeof mergedConfig.coordinateSystem === 'string' ? mergedConfig.coordinateSystem : 
+                     (mergedConfig.coordinateSystem?.input || 'WGS84'));
                   
+                  // Transform coordinates if needed
+                  if (coordinateSystem !== 'WGS84') {
+                    const transformed = CoordinateTransformer.transform(
+                      { longitude, latitude },
+                      coordinateSystem as any,
+                      'WGS84'
+                    );
+                    longitude = transformed.longitude;
+                    latitude = transformed.latitude;
+                  }
                   
                   // Validate coordinates
                   if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
@@ -261,6 +270,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                 ...(mergedConfig.entities || [])
               ],
               masking: mergedConfig.masking,
+              coordinateSystem: mergedConfig.coordinateSystem,
               ...mergedConfig.controls
             }
           },
@@ -514,13 +524,34 @@ export default class GisPlugin extends BaseVisualizationPlugin {
    */
   private transformEntityCoordinates(entityConfig: any): any {
     const coordConfig = this.config.coordinateSystem;
-    if (!coordConfig || !coordConfig.input || !coordConfig.output) {
+    if (!coordConfig) {
       return entityConfig;
     }
 
-    const inputSystem = coordConfig.input as CoordinateSystem;
-    const outputSystem = coordConfig.output as CoordinateSystem;
-    const transformOptions = coordConfig.transformOptions || {};
+    // Support both string format (simple) and object format (backward compatibility)
+    let inputSystem: CoordinateSystem;
+    let outputSystem: CoordinateSystem = 'WGS84'; // Cesium always uses WGS84
+    let transformOptions: any = {};
+
+    if (typeof coordConfig === 'string') {
+      // Simple string format: coordinateSystem is the input system
+      inputSystem = coordConfig as CoordinateSystem;
+    } else if (typeof coordConfig === 'object' && coordConfig.input) {
+      // Object format: backward compatibility
+      inputSystem = coordConfig.input as CoordinateSystem;
+      if (coordConfig.output) {
+        outputSystem = coordConfig.output as CoordinateSystem;
+      }
+      transformOptions = coordConfig.transformOptions || {};
+    } else {
+      // Invalid format, skip transformation
+      return entityConfig;
+    }
+
+    // If input is already WGS84, no transformation needed
+    if (inputSystem === 'WGS84') {
+      return entityConfig;
+    }
 
     // Transform position
     if (entityConfig.position) {
@@ -1307,8 +1338,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     }
 
     try {
-      const coordinateTransformer = new CoordinateTransformer();
-      applyMasking(this.cesium, this.viewer.scene, config, coordinateTransformer);
+      // CoordinateTransformer is a static utility class
+      applyMasking(this.cesium, this.viewer.scene, config, CoordinateTransformer);
       
       // Update config
       this.config.masking = config;
@@ -1352,8 +1383,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     }
 
     try {
-      const coordinateTransformer = new CoordinateTransformer();
-      updateMasking(this.cesium, this.viewer.scene, config, coordinateTransformer);
+      // CoordinateTransformer is a static utility class
+      updateMasking(this.cesium, this.viewer.scene, config, CoordinateTransformer);
       
       // Update config
       this.config.masking = config;

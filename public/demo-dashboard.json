@@ -2,27 +2,27 @@
   "$schema": "./dashboard-schema.json",
   "version": "2.0.0",
   "metadata": {
-    "title": "科技风工厂 - 生产监控仪表板",
-    "description": "Technology Wind Factory - Real-time monitoring of production metrics and performance indicators with enhanced data schemas",
+    "title": "西安国际机场",
+    "description": "Xi'an International Airport - Real-time monitoring of runway operations and airport metrics",
     "createdAt": "2024-10-20T00:00:00.000Z",
     "updatedAt": "2024-12-19T00:00:00.000Z",
     "author": "Visualization Platform Team",
     "tags": [
-      "production",
-      "manufacturing",
+      "airport",
+      "runway",
+      "aviation",
       "real-time",
-      "factory",
+      "monitoring",
       "3d",
-      "gis",
-      "enhanced-schema"
+      "gis"
     ]
   },
   "dataSources": {
-    "energy-consumption-source": {
-      "id": "energy-consumption-source",
+    "runway-usage-source": {
+      "id": "runway-usage-source",
       "type": "http",
       "scope": "global",
-      "endpoint": "http://localhost:3001/api/energy-consumption",
+      "endpoint": "http://localhost:3001/api/runway-usage",
       "refreshInterval": 10000,
       "cache": {
         "enabled": false
@@ -30,53 +30,53 @@
       "dataSchema": {
         "type": "object",
         "properties": {
-          "dates": {
+          "time": {
             "type": "array",
-            "description": "Date labels for x-axis",
+            "description": "Time period labels (hours)",
             "required": true,
             "items": {
               "type": "string",
               "constraints": {
-                "pattern": "^\\d{1,2}\\.\\d{2}$"
+                "pattern": "^\\d{1,2}:\\d{2}$"
               }
             }
           },
-          "waterConsumption": {
+          "flightCount": {
             "type": "array",
-            "description": "Water consumption values for y-axis",
+            "description": "Flight count per time period",
             "required": true,
             "items": {
               "type": "number",
               "constraints": {
                 "min": 0,
-                "max": 100
+                "max": 200
               }
             }
           }
         },
         "required": [
-          "dates",
-          "waterConsumption"
+          "time",
+          "flightCount"
         ]
       },
       "dataMapping": {
-        "xField": "dates",
-        "yField": "waterConsumption"
+        "xField": "time",
+        "yField": "flightCount"
       },
       "validation": {
         "minDataPoints": 1,
         "maxDataPoints": 100,
         "requiredFields": [
-          "dates",
-          "waterConsumption"
+          "time",
+          "flightCount"
         ]
       }
     },
-    "equipment-status-source": {
-      "id": "equipment-status-source",
+    "runway-status-source": {
+      "id": "runway-status-source",
       "type": "http",
       "scope": "global",
-      "endpoint": "http://localhost:3001/api/equipment-status",
+      "endpoint": "http://localhost:3001/api/runway-status",
       "refreshInterval": 10000,
       "cache": {
         "enabled": false
@@ -87,7 +87,7 @@
           "online": {
             "name": "online",
             "type": "number",
-            "description": "Number of online equipment",
+            "description": "Number of active runways",
             "required": true,
             "constraints": {
               "min": 0
@@ -96,7 +96,7 @@
           "offline": {
             "name": "offline",
             "type": "number",
-            "description": "Number of offline equipment",
+            "description": "Number of closed runways",
             "required": true,
             "constraints": {
               "min": 0
@@ -638,42 +638,187 @@
       "terrain": {
         "provider": "cesium-world-terrain"
       },
+      "coordinateSystem": "WGS84",
       "masking": {
-        "enabled": false,
+        "enabled": true,
         "polygon": [
           {
-            "longitude": 108.932633,
-            "latitude": 34.251083,
+            "longitude": 108.73459,
+            "latitude": 34.432433,
             "height": 0,
-            "coordinateSystem": "WGS84"
+            "coordinateSystem": "GCJ02"
           },
           {
-            "longitude": 108.952633,
-            "latitude": 34.251083,
+            "longitude": 108.737508,
+            "latitude": 34.434663,
             "height": 0,
-            "coordinateSystem": "WGS84"
+            "coordinateSystem": "GCJ02"
           },
           {
-            "longitude": 108.952633,
-            "latitude": 34.271083,
+            "longitude": 108.736263,
+            "latitude": 34.436079,
             "height": 0,
-            "coordinateSystem": "WGS84"
+            "coordinateSystem": "GCJ02"
           },
           {
-            "longitude": 108.932633,
-            "latitude": 34.271083,
+            "longitude": 108.738527,
+            "latitude": 34.437685,
             "height": 0,
-            "coordinateSystem": "WGS84"
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.735584,
+            "latitude": 34.440607,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.741129,
+            "latitude": 34.444616,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.742559,
+            "latitude": 34.444586,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.760176,
+            "latitude": 34.457349,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.765236,
+            "latitude": 34.460851,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.765357,
+            "latitude": 34.462014,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.770745,
+            "latitude": 34.46559,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.773524,
+            "latitude": 34.466458,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.775171,
+            "latitude": 34.465265,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.779943,
+            "latitude": 34.468095,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.782465,
+            "latitude": 34.466337,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.782994,
+            "latitude": 34.466611,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.785056,
+            "latitude": 34.467003,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.78746,
+            "latitude": 34.468701,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.787177,
+            "latitude": 34.469352,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.789864,
+            "latitude": 34.469754,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.790915,
+            "latitude": 34.465914,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.786528,
+            "latitude": 34.462667,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.784296,
+            "latitude": 34.464436,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.782322,
+            "latitude": 34.463445,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.773138,
+            "latitude": 34.45651,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.741381,
+            "latitude": 34.43386,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
+          },
+          {
+            "longitude": 108.737003,
+            "latitude": 34.430532,
+            "height": 0,
+            "coordinateSystem": "GCJ02"
           }
         ],
         "inverse": true,
         "edgeColor": "#ffffff",
-        "edgeWidth": 1.0
+        "edgeWidth": 1
       },
       "geometryRenderer": {
         "useHybrid": true,
         "preferCesium": true,
-        "useThreeJSFor": ["circle", "ellipse", "bezier", "spline", "arc"],
+        "useThreeJSFor": [
+          "circle",
+          "ellipse",
+          "bezier",
+          "spline",
+          "arc"
+        ],
         "threejsOptions": {
           "antialias": true,
           "depthTest": true
@@ -1020,8 +1165,8 @@
   "pages": [
     {
       "id": "overview",
-      "title": "生产总览",
-      "description": "Overall production metrics and KPIs",
+      "title": "跑道运营监控",
+      "description": "Runway operations monitoring and airport metrics",
       "icon": "📊",
       "order": 1,
       "layout": {
@@ -1055,7 +1200,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "工厂能耗统计",
+            "title": "跑道使用统计",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1091,26 +1236,26 @@
               {
                 "id": "energy-tabs",
                 "pluginId": "echarts",
-                "dataSource": "energy-consumption-source",
+                "dataSource": "runway-usage-source",
                 "config": {
                   "title": "",
                   "chartType": "bar",
                   "dataFormat": {
                     "type": "unified",
-                    "xField": "dates",
-                    "yField": "waterConsumption"
+                    "xField": "time",
+                    "yField": "flightCount"
                   },
                   "validation": {
                     "expectedSchema": {
                       "type": "object",
                       "properties": {
-                        "dates": {
+                        "time": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           }
                         },
-                        "waterConsumption": {
+                        "flightCount": {
                           "type": "array",
                           "items": {
                             "type": "number"
@@ -1118,15 +1263,15 @@
                         }
                       },
                       "required": [
-                        "dates",
-                        "waterConsumption"
+                        "time",
+                        "flightCount"
                       ]
                     },
                     "dataQualityThreshold": 0.8
                   },
                   "xAxis": {
                     "type": "category",
-                    "dataField": "dates",
+                    "dataField": "time",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -1134,7 +1279,7 @@
                   },
                   "yAxis": {
                     "type": "value",
-                    "name": "水能耗 (L)",
+                    "name": "航班数量",
                     "nameTextStyle": {
                       "color": "#e2e8f0"
                     },
@@ -1145,9 +1290,9 @@
                   },
                   "series": [
                     {
-                      "name": "水能耗",
+                      "name": "航班数量",
                       "type": "bar",
-                      "dataField": "waterConsumption",
+                      "dataField": "flightCount",
                       "itemStyle": {
                         "color": "#4299e1"
                       }
@@ -1185,7 +1330,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "设备状态监测",
+            "title": "跑道状态监测",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1221,7 +1366,7 @@
               {
                 "id": "equipment-donut",
                 "pluginId": "echarts",
-                "dataSource": "equipment-status-source",
+                "dataSource": "runway-status-source",
                 "config": {
                   "title": "",
                   "chartType": "pie",
@@ -1345,7 +1490,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "物料能耗统计",
+            "title": "跑道维护计划",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1387,7 +1532,7 @@
                   "chartType": "line",
                   "xAxis": {
                     "type": "category",
-                    "dataField": "dates",
+                    "dataField": "time",
                     "axisLabel": {
                       "color": "#e2e8f0",
                       "fontSize": 12
@@ -1482,7 +1627,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "工厂环境监测",
+            "title": "跑道气象监测",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1579,7 +1724,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "设备报警列表",
+            "title": "跑道告警列表",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1688,7 +1833,7 @@
             "zIndex": 10
           },
           "config": {
-            "title": "当日生产情况",
+            "title": "当日航班统计",
             "showHeader": true,
             "headerStyle": {
               "padding": "12px 16px",
@@ -1763,8 +1908,7 @@
               }
             ]
           }
-        }
-        ,
+        },
         {
           "id": "demo-modal-1",
           "type": "visualization",
@@ -1778,7 +1922,10 @@
             "modalId": "1",
             "open": false,
             "mode": "draggable",
-            "size": { "width": "600px", "height": "400px" },
+            "size": {
+              "width": "600px",
+              "height": "400px"
+            },
             "openEventName": "button-1",
             "closeEventName": "close-modal-1",
             "children": [
@@ -1839,7 +1986,10 @@
             "modalId": "2",
             "open": false,
             "mode": "fixed",
-            "size": { "width": "800px", "height": "600px" },
+            "size": {
+              "width": "800px",
+              "height": "600px"
+            },
             "openEventName": "button-2",
             "closeEventName": "close-modal-2",
             "children": [
@@ -1885,18 +2035,78 @@
                               }
                             ],
                             "data": [
-                              { "id": 1, "name": "Item 1", "value": 100, "status": "Active" },
-                              { "id": 2, "name": "Item 2", "value": 200, "status": "Active" },
-                              { "id": 3, "name": "Item 3", "value": 150, "status": "Inactive" },
-                              { "id": 4, "name": "Item 4", "value": 300, "status": "Active" },
-                              { "id": 5, "name": "Item 5", "value": 250, "status": "Pending" },
-                              { "id": 6, "name": "Item 6", "value": 180, "status": "Active" },
-                              { "id": 7, "name": "Item 7", "value": 220, "status": "Inactive" },
-                              { "id": 8, "name": "Item 8", "value": 120, "status": "Active" },
-                              { "id": 9, "name": "Item 9", "value": 350, "status": "Active" },
-                              { "id": 10, "name": "Item 10", "value": 275, "status": "Pending" },
-                              { "id": 11, "name": "Item 11", "value": 190, "status": "Active" },
-                              { "id": 12, "name": "Item 12", "value": 210, "status": "Active" }
+                              {
+                                "id": 1,
+                                "name": "Item 1",
+                                "value": 100,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 2,
+                                "name": "Item 2",
+                                "value": 200,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 3,
+                                "name": "Item 3",
+                                "value": 150,
+                                "status": "Inactive"
+                              },
+                              {
+                                "id": 4,
+                                "name": "Item 4",
+                                "value": 300,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 5,
+                                "name": "Item 5",
+                                "value": 250,
+                                "status": "Pending"
+                              },
+                              {
+                                "id": 6,
+                                "name": "Item 6",
+                                "value": 180,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 7,
+                                "name": "Item 7",
+                                "value": 220,
+                                "status": "Inactive"
+                              },
+                              {
+                                "id": 8,
+                                "name": "Item 8",
+                                "value": 120,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 9,
+                                "name": "Item 9",
+                                "value": 350,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 10,
+                                "name": "Item 10",
+                                "value": 275,
+                                "status": "Pending"
+                              },
+                              {
+                                "id": 11,
+                                "name": "Item 11",
+                                "value": 190,
+                                "status": "Active"
+                              },
+                              {
+                                "id": 12,
+                                "name": "Item 12",
+                                "value": 210,
+                                "status": "Active"
+                              }
                             ],
                             "pagination": {
                               "enabled": true,
@@ -1929,7 +2139,15 @@
                             "chartType": "line",
                             "xAxis": {
                               "type": "category",
-                              "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                              "data": [
+                                "Mon",
+                                "Tue",
+                                "Wed",
+                                "Thu",
+                                "Fri",
+                                "Sat",
+                                "Sun"
+                              ]
                             },
                             "yAxis": {
                               "type": "value"
@@ -1938,7 +2156,15 @@
                               {
                                 "name": "Sales",
                                 "type": "line",
-                                "data": [120, 132, 101, 134, 90, 230, 210],
+                                "data": [
+                                  120,
+                                  132,
+                                  101,
+                                  134,
+                                  90,
+                                  230,
+                                  210
+                                ],
                                 "smooth": true
                               }
                             ],
@@ -1998,998 +2224,12 @@
             "modalId": "3",
             "open": false,
             "mode": "draggable",
-            "size": { "width": "650px", "height": "450px" },
+            "size": {
+              "width": "650px",
+              "height": "450px"
+            },
             "openEventName": "button-3",
             "closeEventName": "close-modal-3"
-          }
-        }
-      ]
-    },
-    {
-      "id": "monitoring",
-      "title": "实时监控",
-      "description": "Real-time monitoring and detailed analysis",
-      "icon": "📈",
-      "order": 2,
-      "layout": {
-        "type": "grid",
-        "gridColumns": 12,
-        "gridRows": 24,
-        "gap": 8,
-        "gridColor": "rgba(0, 255, 0, 0.3)",
-        "showGrid": true,
-        "padding": "0 16px"
-      },
-      "plugins": [
-        {
-          "id": "comprehensive-monitoring-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 4
-            },
-            "gridRow": {
-              "start": 3,
-              "end": 17
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "综合监控面板 - 多插件网格布局演示",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "20px",
-              "paddingTop": "24px",
-              "paddingBottom": "12px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "layout": {
-              "type": "grid",
-              "gridColumns": 2,
-              "gridRows": 2,
-              "gap": 16
-            },
-            "children": [
-              {
-                "id": "energy-gauge",
-                "pluginId": "echarts",
-                "gridColumn": {
-                  "start": 1,
-                  "end": 3
-                },
-                "gridRow": {
-                  "start": 1,
-                  "end": 2
-                },
-                "config": {
-                  "title": "能耗监控",
-                  "chartType": "gauge",
-                  "series": [
-                    {
-                      "name": "能耗监控",
-                      "type": "gauge",
-                      "center": [
-                        "50%",
-                        "60%"
-                      ],
-                      "radius": "70%",
-                      "min": 0,
-                      "max": 100,
-                      "splitNumber": 5,
-                      "axisLine": {
-                        "lineStyle": {
-                          "width": 6,
-                          "color": [
-                            [
-                              0.3,
-                              "#67e0e3"
-                            ],
-                            [
-                              0.7,
-                              "#37a2da"
-                            ],
-                            [
-                              1,
-                              "#fd666d"
-                            ]
-                          ]
-                        }
-                      },
-                      "pointer": {
-                        "itemStyle": {
-                          "color": "auto"
-                        }
-                      },
-                      "axisTick": {
-                        "distance": -20,
-                        "splitNumber": 5,
-                        "lineStyle": {
-                          "width": 2,
-                          "color": "#999"
-                        }
-                      },
-                      "splitLine": {
-                        "distance": -20,
-                        "length": 20,
-                        "lineStyle": {
-                          "width": 3,
-                          "color": "#999"
-                        }
-                      },
-                      "axisLabel": {
-                        "color": "auto",
-                        "distance": 30,
-                        "fontSize": 10
-                      },
-                      "detail": {
-                        "valueAnimation": true,
-                        "formatter": "{value}%",
-                        "color": "auto",
-                        "fontSize": 16
-                      },
-                      "data": [
-                        {
-                          "value": 70,
-                          "name": "当前能耗"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "temperature-chart",
-                "pluginId": "echarts",
-                "gridColumn": {
-                  "start": 1,
-                  "end": 3
-                },
-                "gridRow": {
-                  "start": 2,
-                  "end": 3
-                },
-                "dataSource": "temperature-trend-source",
-                "config": {
-                  "title": "温度趋势",
-                  "chartType": "line",
-                  "xAxis": {
-                    "type": "category",
-                    "dataField": "times",
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 10
-                    }
-                  },
-                  "yAxis": {
-                    "type": "value",
-                    "name": "温度(°C)",
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    },
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 10
-                    }
-                  },
-                  "series": [
-                    {
-                      "name": "温度",
-                      "type": "line",
-                      "dataField": "temperatures",
-                      "smooth": true,
-                      "itemStyle": {
-                        "color": "#f56565"
-                      },
-                      "lineStyle": {
-                        "width": 2
-                      },
-                      "areaStyle": {
-                        "color": {
-                          "type": "linear",
-                          "x": 0,
-                          "y": 0,
-                          "x2": 0,
-                          "y2": 1,
-                          "colorStops": [
-                            {
-                              "offset": 0,
-                              "color": "rgba(245, 101, 101, 0.3)"
-                            },
-                            {
-                              "offset": 1,
-                              "color": "rgba(245, 101, 101, 0.1)"
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  ],
-                  "grid": {
-                    "left": "15%",
-                    "right": "10%",
-                    "top": "20%",
-                    "bottom": "15%"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "quality-control-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 4
-            },
-            "gridRow": {
-              "start": 17,
-              "end": 24
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "质量控制指标",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "quality-scatter",
-                "pluginId": "echarts",
-                "dataSource": "quality-data-source",
-                "config": {
-                  "title": "",
-                  "chartType": "scatter",
-                  "dataFormat": {
-                    "type": "unified",
-                    "coordinateFields": [
-                      "x",
-                      "y"
-                    ]
-                  },
-                  "xAxis": {
-                    "type": "value",
-                    "name": "时间",
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    },
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "yAxis": {
-                    "type": "value",
-                    "name": "质量分数",
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    },
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "series": [
-                    {
-                      "name": "质量数据",
-                      "type": "scatter",
-                      "itemStyle": {
-                        "color": "#48bb78"
-                      },
-                      "symbolSize": 8
-                    }
-                  ],
-                  "grid": {
-                    "left": "15%",
-                    "right": "10%",
-                    "top": "20%",
-                    "bottom": "15%"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "safety-monitoring-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 10,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 3,
-              "end": 10
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "安全监控中心",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "safety-metrics",
-                "pluginId": "table",
-                "dataSource": "safety-data-source",
-                "config": {
-                  "title": "",
-                  "columns": [
-                    {
-                      "key": "zone",
-                      "title": "监控区域",
-                      "sortable": false,
-                      "width": "40%"
-                    },
-                    {
-                      "key": "status",
-                      "title": "安全状态",
-                      "sortable": false,
-                      "width": "30%"
-                    },
-                    {
-                      "key": "level",
-                      "title": "风险等级",
-                      "sortable": false,
-                      "width": "30%"
-                    }
-                  ],
-                  "pagination": {
-                    "enabled": false
-                  },
-                  "striped": true,
-                  "compact": true,
-                  "headerStyle": {
-                    "color": "white",
-                    "backgroundColor": "rgba(45, 55, 72, 0.8)"
-                  },
-                  "rowStyle": {
-                    "color": "rgba(255, 255, 255, 0.9)"
-                  },
-                  "backgroundColor": "transparent",
-                  "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
-                  "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
-                  "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
-                  "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
-                  "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "maintenance-schedule-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 10,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 10,
-              "end": 17
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "维护计划表",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "maintenance-timeline",
-                "pluginId": "echarts",
-                "dataSource": "maintenance-data-source",
-                "config": {
-                  "title": "",
-                  "chartType": "bar",
-                  "dataFormat": {
-                    "type": "unified",
-                    "xField": "equipment",
-                    "yField": "daysRemaining"
-                  },
-                  "validation": {
-                    "expectedSchema": {
-                      "type": "object",
-                      "properties": {
-                        "equipment": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "daysRemaining": {
-                          "type": "array",
-                          "items": {
-                            "type": "number"
-                          }
-                        }
-                      },
-                      "required": [
-                        "equipment",
-                        "daysRemaining"
-                      ]
-                    },
-                    "dataQualityThreshold": 0.9
-                  },
-                  "xAxis": {
-                    "type": "category",
-                    "dataField": "equipment",
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "yAxis": {
-                    "type": "value",
-                    "name": "剩余维护天数",
-                    "nameTextStyle": {
-                      "color": "#e2e8f0"
-                    },
-                    "axisLabel": {
-                      "color": "#e2e8f0",
-                      "fontSize": 12
-                    }
-                  },
-                  "series": [
-                    {
-                      "name": "维护倒计时",
-                      "type": "bar",
-                      "dataField": "daysRemaining",
-                      "itemStyle": {
-                        "color": "#ed8936"
-                      }
-                    }
-                  ],
-                  "grid": {
-                    "left": "15%",
-                    "right": "10%",
-                    "top": "20%",
-                    "bottom": "15%"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "performance-summary-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 10,
-              "end": 13
-            },
-            "gridRow": {
-              "start": 17,
-              "end": 24
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "性能总览",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "auto",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "performance-funnel",
-                "pluginId": "echarts",
-                "dataSource": "performance-data-source",
-                "config": {
-                  "title": "",
-                  "chartType": "funnel",
-                  "dataFormat": {
-                    "type": "unified",
-                    "nameField": "name",
-                    "valueField": "value"
-                  },
-                  "series": [
-                    {
-                      "name": "性能指标",
-                      "type": "funnel",
-                      "left": "10%",
-                      "top": 60,
-                      "bottom": 60,
-                      "width": "80%",
-                      "min": 0,
-                      "max": 100,
-                      "minSize": "0%",
-                      "maxSize": "100%",
-                      "sort": "descending",
-                      "gap": 2,
-                      "label": {
-                        "show": true,
-                        "position": "inside",
-                        "color": "#fff",
-                        "fontSize": 12
-                      },
-                      "labelLine": {
-                        "length": 10,
-                        "lineStyle": {
-                          "width": 1,
-                          "type": "solid"
-                        }
-                      },
-                      "itemStyle": {
-                        "borderColor": "#fff",
-                        "borderWidth": 1
-                      },
-                      "emphasis": {
-                        "label": {
-                          "fontSize": 14
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "card-demo",
-      "title": "卡片示例",
-      "description": "Card plugin demonstration with HTTP API data",
-      "icon": "📋",
-      "order": 3,
-      "layout": {
-        "type": "grid",
-        "gridColumns": 12,
-        "gridRows": 24,
-        "gap": 8,
-        "padding": "0 16px"
-      },
-      "plugins": [
-        {
-          "id": "card-demo-panel",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 4
-            },
-            "gridRow": {
-              "start": 3,
-              "end": 10
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "卡片数据展示",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "visible",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "test-card",
-                "pluginId": "card",
-                "dataSource": "test-card-data-source",
-                "config": {
-                  "title": "Data Overview",
-                  "icon": "📊",
-                  "layout": "vertical",
-                  "alignment": {
-                    "horizontal": "center",
-                    "vertical": "center"
-                  },
-                  "cardStyle": {
-                    "backgroundColor": "transparent",
-                    "borderRadius": "0",
-                    "boxShadow": "none",
-                    "padding": "24px",
-                    "border": "none"
-                  },
-                  "titleStyle": {
-                    "fontSize": "18px",
-                    "fontWeight": "600",
-                    "color": "white"
-                  },
-                  "valueStyle": {
-                    "fontSize": "42px",
-                    "fontWeight": "700",
-                    "color": "white",
-                    "backgroundImage": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojNDI5OWUxO3N0b3Atb3BhY2l0eToxIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMyYjZjYjA7c3RvcC1vcGFjaXR5OjEiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyYWRpZW50KSIgLz4KPC9zdmc+",
-                    "backgroundSize": "cover",
-                    "backgroundPosition": "center",
-                    "backgroundRepeat": "no-repeat",
-                    "borderRadius": "8px",
-                    "padding": "8px 16px"
-                  },
-                  "subtitle": "",
-                  "description": "",
-                  "subtitleStyle": {
-                    "fontSize": "14px",
-                    "fontWeight": "500",
-                    "color": "#666"
-                  },
-                  "descriptionStyle": {
-                    "fontSize": "12px",
-                    "color": "#888"
-                  },
-                  "iconStyle": {
-                    "fontSize": "24px"
-                  },
-                  "clickable": true,
-                  "hoverEffect": true
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "card-demo-panel-horizontal",
-          "type": "visualization",
-          "pluginId": "panel",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 1,
-              "end": 4
-            },
-            "gridRow": {
-              "start": 11,
-              "end": 18
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "title": "卡片数据展示（横向）",
-            "showHeader": true,
-            "headerStyle": {
-              "padding": "12px 16px",
-              "paddingBottom": "0",
-              "background": "transparent",
-              "borderBottom": "none",
-              "fontWeight": "600",
-              "fontSize": "14px",
-              "color": "white",
-              "textAlign": "left",
-              "borderRadius": "0"
-            },
-            "cardStyle": {
-              "borderRadius": "8px",
-              "border": "none",
-              "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
-              "padding": "0",
-              "margin": "0",
-              "width": "100%",
-              "height": "100%",
-              "overflow": "hidden",
-              "background": "rgba(0, 0, 0, 0)"
-            },
-            "contentStyle": {
-              "padding": "16px",
-              "background": "rgba(0, 0, 0, 0)",
-              "borderRadius": "0",
-              "overflow": "visible",
-              "flex": "1",
-              "color": "rgb(31, 34, 37)"
-            },
-            "children": [
-              {
-                "id": "test-card-horizontal",
-                "pluginId": "card",
-                "dataSource": "test-card-data-source",
-                "config": {
-                  "title": "Data Overview",
-                  "icon": "📊",
-                  "layout": "horizontal",
-                  "alignment": {
-                    "horizontal": "flex-start",
-                    "vertical": "center"
-                  },
-                  "cardStyle": {
-                    "backgroundColor": "transparent",
-                    "borderRadius": "0",
-                    "boxShadow": "none",
-                    "padding": "24px",
-                    "border": "none"
-                  },
-                  "titleStyle": {
-                    "fontSize": "18px",
-                    "fontWeight": "600",
-                    "color": "white"
-                  },
-                  "valueStyle": {
-                    "fontSize": "42px",
-                    "fontWeight": "700",
-                    "color": "#1a73e8"
-                  },
-                  "subtitle": "",
-                  "description": "",
-                  "subtitleStyle": {
-                    "fontSize": "14px",
-                    "fontWeight": "500",
-                    "color": "#666"
-                  },
-                  "descriptionStyle": {
-                    "fontSize": "12px",
-                    "color": "#888"
-                  },
-                  "iconStyle": {
-                    "fontSize": "24px"
-                  },
-                  "clickable": true,
-                  "hoverEffect": true
-                }
-              }
-            ]
-          }
-        },
-        {
-          "id": "action-button-group",
-          "type": "visualization",
-          "pluginId": "button-group",
-          "version": "1.0.0",
-          "position": {
-            "gridColumn": {
-              "start": 7,
-              "end": 11
-            },
-            "gridRow": {
-              "start": 6,
-              "end": 11
-            },
-            "zIndex": 10
-          },
-          "styles": {
-            "position": "relative",
-            "zIndex": 10
-          },
-          "config": {
-            "buttons": [
-              {
-                "id": "button-1",
-                "label": "Button 1",
-                "icon": "",
-                "action": "event",
-                "eventName": "button-1"
-              },
-              {
-                "id": "button-2",
-                "label": "Button 2",
-                "icon": "",
-                "action": "event",
-                "eventName": "button-2"
-              },
-              {
-                "id": "button-3",
-                "label": "Button 3",
-                "icon": "",
-                "action": "event",
-                "eventName": "button-3"
-              }
-            ],
-            "layout": {
-              "type": "horizontal",
-              "direction": "row",
-              "gap": "8px"
-            },
-            "alignment": {
-              "horizontal": "center",
-              "vertical": "middle"
-            },
-            "containerStyle": {
-              "padding": "0",
-              "backgroundColor": "transparent"
-            },
-            "enableActiveState": true,
-            "activeButtonId": ""
           }
         }
       ]

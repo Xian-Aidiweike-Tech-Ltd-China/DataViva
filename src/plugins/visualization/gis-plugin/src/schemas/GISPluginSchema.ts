@@ -65,51 +65,61 @@ export const GIS_PLUGIN_SCHEMA = {
     },
 
     // Coordinate system configuration
+    // Supports simple string format (GCJ02 or BD09) or full object format for backward compatibility
     coordinateSystem: {
-      type: "object",
-      description: "Global coordinate system configuration",
-      properties: {
-        input: { 
-          type: "string", 
+      oneOf: [
+        {
+          type: "string",
           enum: ["WGS84", "GCJ02", "BD09"],
-          default: "GCJ02",
-          description: "Input coordinate system for all entities (default: GCJ02 for China)"
+          description: "Input coordinate system (output is always WGS84 for Cesium)"
         },
-        output: { 
-          type: "string", 
-          enum: ["WGS84", "GCJ02", "BD09"],
-          default: "WGS84",
-          description: "Output coordinate system for rendering (Cesium uses WGS84)"
-        },
-        autoDetect: { 
-          type: "boolean", 
-          default: true,
-          description: "Automatically detect input coordinate system"
-        },
-        transformOptions: {
+        {
           type: "object",
-          description: "Transformation options",
+          description: "Global coordinate system configuration (backward compatibility)",
           properties: {
-            precision: { 
-              type: "number", 
-              minimum: 0,
-              maximum: 10,
-              default: 6,
-              description: "Decimal places for output coordinates"
+            input: { 
+              type: "string", 
+              enum: ["WGS84", "GCJ02", "BD09"],
+              default: "GCJ02",
+              description: "Input coordinate system for all entities (default: GCJ02 for China)"
             },
-            validateInput: { 
+            output: { 
+              type: "string", 
+              enum: ["WGS84", "GCJ02", "BD09"],
+              default: "WGS84",
+              description: "Output coordinate system for rendering (Cesium uses WGS84)"
+            },
+            autoDetect: { 
               type: "boolean", 
               default: true,
-              description: "Validate input coordinates"
+              description: "Automatically detect input coordinate system"
             },
-            validateOutput: { 
-              type: "boolean", 
-              default: true,
-              description: "Validate output coordinates"
+            transformOptions: {
+              type: "object",
+              description: "Transformation options",
+              properties: {
+                precision: { 
+                  type: "number", 
+                  minimum: 0,
+                  maximum: 10,
+                  default: 6,
+                  description: "Decimal places for output coordinates"
+                },
+                validateInput: { 
+                  type: "boolean", 
+                  default: true,
+                  description: "Validate input coordinates"
+                },
+                validateOutput: { 
+                  type: "boolean", 
+                  default: true,
+                  description: "Validate output coordinates"
+                }
+              }
             }
           }
         }
-      }
+      ]
     },
 
     // Model loader configuration
@@ -1314,16 +1324,7 @@ export const DEFAULT_GIS_PLUGIN_CONFIG = {
     pitch: -30,
     range: 1000
   },
-  coordinateSystem: {
-    input: "GCJ02",
-    output: "WGS84",
-    autoDetect: true,
-    transformOptions: {
-      precision: 6,
-      validateInput: true,
-      validateOutput: true
-    }
-  },
+  coordinateSystem: "WGS84", // Default is WGS84 (no transformation needed)
   modelLoader: {
     useHybrid: true,
     preferCesium: true,
