@@ -611,11 +611,6 @@
       "margin": "0",
       "lineHeight": "1.2"
     },
-    "border": {
-      "width": "1px",
-      "color": "rgba(255, 255, 255, 0.2)",
-      "radius": 8
-    },
     "padding": "12px 16px"
   },
   "globalBackground": {
@@ -627,8 +622,8 @@
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
       "initialView": {
-        "longitude": 108.760252,
-        "latitude": 34.44699,
+        "longitude": 108.756738,
+        "latitude": 34.451537,
         "height": 2000,
         "heading": 0,
         "pitch": -45,
@@ -642,24 +637,20 @@
         "enabled": true,
         "polygon":[
           {
-            "longitude": 108.743479,
-            "latitude": 34.436574
+            "longitude": 108.735573,
+            "latitude": 34.440592
           },
           {
-            "longitude": 108.745829,
-            "latitude": 34.434345
+            "longitude": 108.740656,
+            "latitude": 34.435668
           },
           {
-            "longitude": 108.772288,
-            "latitude": 34.45312
+            "longitude": 108.777974,
+            "latitude": 34.462495
           },
           {
-            "longitude": 108.769831,
-            "latitude": 34.455464
-          },
-          {
-            "longitude": 108.769831,
-            "latitude": 34.455455
+            "longitude": 108.772609,
+            "latitude": 34.467307
           }
         ],
         "inverse": true,
@@ -1028,7 +1019,7 @@
         "gridRows": 24,
         "gap": 8,
         "gridColor": "rgba(255, 255, 0, 0.3)",
-        "showGrid": true,
+        "showGrid": false,
         "padding": "0 16px"
       },
       "plugins": [
@@ -1069,6 +1060,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",
@@ -1087,56 +1079,82 @@
             },
             "children": [
               {
-                "id": "energy-tabs",
+                "id": "material-line-chart-panel1",
                 "pluginId": "echarts",
-                "dataSource": "runway-usage-source",
+                "dataSource": "material-consumption-source",
                 "config": {
                   "title": "",
-                  "chartType": "bar",
-                  "dataFormat": {
-                    "xField": "time",
-                    "yField": "flightCount"
-                  },
-                  "options": {
-                    "series": [
-                      {
-                        "name": "航班数量",
-                        "type": "bar",
-                        "data": []
-                      }
-                    ],
-                    "xAxis": {
-                      "type": "category",
-                      "data": []
-                    },
-                    "yAxis": {
-                      "type": "value",
-                      "name": "航班数量"
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "dataField": "dates",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
                     }
                   },
-                  "validation": {
-                    "expectedSchema": {
-                      "type": "object",
-                      "properties": {
-                        "time": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "flightCount": {
-                          "type": "array",
-                          "items": {
-                            "type": "number"
-                          }
-                        }
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "series": [
+                    {
+                      "name": "物料1",
+                      "type": "line",
+                      "dataField": "materials[0].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#4299e1"
                       },
-                      "required": [
-                        "time",
-                        "flightCount"
-                      ]
+                      "lineStyle": {
+                        "width": 2
+                      }
                     },
-                    "dataQualityThreshold": 0.8
+                    {
+                      "name": "物料2",
+                      "type": "line",
+                      "dataField": "materials[1].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      },
+                      "lineStyle": {
+                        "width": 2
+                      }
+                    },
+                    {
+                      "name": "物料3",
+                      "type": "line",
+                      "dataField": "materials[2].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#ed8936"
+                      },
+                      "lineStyle": {
+                        "width": 2
+                      }
+                    }
+                  ],
+                  "legend": {
+                    "data": [
+                      "物料1",
+                      "物料2",
+                      "物料3"
+                    ],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    },
+                    "top": "5%"
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
                   }
                 }
               }
@@ -1180,6 +1198,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",
@@ -1198,96 +1217,82 @@
             },
             "children": [
               {
-                "id": "equipment-donut",
+                "id": "material-line-chart-panel2",
                 "pluginId": "echarts",
-                "dataSource": "runway-status-source",
+                "dataSource": "material-consumption-source",
                 "config": {
                   "title": "",
-                  "chartType": "pie",
-                  "options": {
-                    "series": [
-                      {
-                        "name": "设备状态",
-                        "type": "pie",
-                        "radius": ["40%", "70%"],
-                        "center": ["50%", "50%"],
-                        "data": [],
-                        "label": {
-                          "show": false
-                        },
-                        "labelLine": {
-                          "show": false
-                        }
-                      }
-                    ],
-                    "legend": {
-                      "data": ["在线", "离线", "故障"],
-                      "textStyle": {
-                        "color": "#e2e8f0",
-                        "fontSize": 12
-                      },
-                      "bottom": "10%"
-                    },
-                    "tooltip": {
-                      "trigger": "item"
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "dataField": "dates",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
                     }
                   },
-                  "dataMapping": [
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
+                    }
+                  },
+                  "series": [
                     {
-                      "sourceField": "online",
-                      "targetField": "status",
-                      "transformation": {
-                        "type": "format",
-                        "config": {
-                          "name": "在线",
-                          "color": "#48bb78"
-                        }
+                      "name": "物料1",
+                      "type": "line",
+                      "dataField": "materials[0].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      },
+                      "lineStyle": {
+                        "width": 2
                       }
                     },
                     {
-                      "sourceField": "offline",
-                      "targetField": "status",
-                      "transformation": {
-                        "type": "format",
-                        "config": {
-                          "name": "离线",
-                          "color": "#ed8936"
-                        }
+                      "name": "物料2",
+                      "type": "line",
+                      "dataField": "materials[1].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      },
+                      "lineStyle": {
+                        "width": 2
                       }
                     },
                     {
-                      "sourceField": "fault",
-                      "targetField": "status",
-                      "transformation": {
-                        "type": "format",
-                        "config": {
-                          "name": "故障",
-                          "color": "#f56565"
-                        }
+                      "name": "物料3",
+                      "type": "line",
+                      "dataField": "materials[2].data",
+                      "smooth": true,
+                      "itemStyle": {
+                        "color": "#ed8936"
+                      },
+                      "lineStyle": {
+                        "width": 2
                       }
                     }
                   ],
-                  "validation": {
-                    "expectedSchema": {
-                      "type": "object",
-                      "properties": {
-                        "online": {
-                          "type": "number"
-                        },
-                        "offline": {
-                          "type": "number"
-                        },
-                        "fault": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "online",
-                        "offline",
-                        "fault"
-                      ]
+                  "legend": {
+                    "data": [
+                      "物料1",
+                      "物料2",
+                      "物料3"
+                    ],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 12
                     },
-                    "dataQualityThreshold": 0.9
+                    "top": "5%"
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
                   }
                 }
               }
@@ -1331,6 +1336,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",
@@ -1468,6 +1474,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",
@@ -1565,6 +1572,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",
@@ -1674,6 +1682,7 @@
             "cardStyle": {
               "borderRadius": "8px",
               "border": "none",
+              "outline": "none",
               "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
               "padding": "0",
               "margin": "0",

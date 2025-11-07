@@ -1274,8 +1274,7 @@ onUnmounted(() => {
   flex-direction: column;
   min-height: 0;
   pointer-events: auto; /* Allow grid items to receive events */
-  outline: 1px dashed rgba(0, 255, 0, 0.3);
-  outline-offset: -1px;
+  outline: none;
 }
 
 .grid-item .plugin-renderer {
