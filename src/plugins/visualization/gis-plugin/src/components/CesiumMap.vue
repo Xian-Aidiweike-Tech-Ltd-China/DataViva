@@ -200,7 +200,7 @@ let multiViewportManager: CesiumMultiViewportUtils | null = null;
 let primitives: Map<string, Cesium.Primitive> = new Map();
 
 // Initialize Cesium viewer
-const initViewer = () => {
+const initViewer = async () => {
   
   if (!cesiumContainer.value) {
     console.warn('[CesiumMap] Container not ready');
@@ -233,6 +233,7 @@ const initViewer = () => {
     };
     
     // Remove baseLayer if it's a string to avoid type conflicts
+    // But keep it if it's a Promise (ImageryLayer.fromProviderAsync)
     if (typeof options.baseLayer === 'string') {
       delete options.baseLayer;
     }
@@ -245,9 +246,16 @@ const initViewer = () => {
       options.terrainProvider = new Cesium.EllipsoidTerrainProvider();
     }
 
-    // Add imagery provider if specified, otherwise use Cesium default
+    // Add imagery provider if specified, otherwise use ArcGIS Satellite as default
     if (props.config?.options?.imageryProvider) {
       options.imageryProvider = props.config.options.imageryProvider;
+    } else {
+      // Use ArcGIS Satellite imagery as default
+      options.baseLayer = Cesium.ImageryLayer.fromProviderAsync(
+        Cesium.ArcGisMapServerImageryProvider.fromBasemapType(
+          Cesium.ArcGisBaseMapType.SATELLITE
+        )
+      );
     }
 
     
@@ -1413,11 +1421,11 @@ watch(
 );
 
 // Initialize on mount
-onMounted(() => {
+onMounted(async () => {
   
   // Add a small delay to ensure the container is fully rendered
-  setTimeout(() => {
-    initViewer();
+  setTimeout(async () => {
+    await initViewer();
   }, 100);
 });
 

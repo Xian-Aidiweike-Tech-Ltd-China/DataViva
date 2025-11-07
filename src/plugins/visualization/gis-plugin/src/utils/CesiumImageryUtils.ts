@@ -16,12 +16,13 @@ export interface ImageryAdjustmentConfig {
  */
 export class CesiumImageryUtils {
   /**
-   * Get default imagery provider
+   * Get default imagery provider (async)
+   * Uses ArcGIS Satellite imagery
    */
-  static getDefaultImageryProvider(): Cesium.ImageryProvider {
-    return new Cesium.OpenStreetMapImageryProvider({
-      url: 'https://a.tile.openstreetmap.org/'
-    });
+  static async getDefaultImageryProvider(): Promise<Cesium.ImageryProvider> {
+    return await Cesium.ArcGisMapServerImageryProvider.fromBasemapType(
+      Cesium.ArcGisBaseMapType.SATELLITE
+    );
   }
 
   /**
