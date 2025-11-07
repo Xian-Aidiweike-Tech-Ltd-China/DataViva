@@ -319,6 +319,40 @@ const initViewer = async () => {
           
           CesiumCameraUtils.setCameraPosition(viewer.value, cameraPosition, cameraOrientation);
           
+          // Add a test marker at the initial view point
+          if (viewer.value) {
+            const testMarkerPosition = Cesium.Cartesian3.fromDegrees(
+              position.lng,
+              position.lat,
+              position.height
+            );
+            
+            viewer.value.entities.add({
+              id: 'test-marker-initial-view',
+              name: 'Initial View Point',
+              position: testMarkerPosition,
+              point: {
+                pixelSize: 20,
+                color: Cesium.Color.YELLOW,
+                outlineColor: Cesium.Color.RED,
+                outlineWidth: 3,
+                heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+              },
+              label: {
+                text: 'Initial View',
+                font: '20px sans-serif',
+                fillColor: Cesium.Color.YELLOW,
+                outlineColor: Cesium.Color.BLACK,
+                outlineWidth: 3,
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                pixelOffset: new Cesium.Cartesian2(0, -30),
+                showBackground: true,
+                backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
+                backgroundPadding: new Cesium.Cartesian2(8, 4)
+              }
+            });
+          }
           
         } catch (error) {
           console.error('[CesiumMap] Error setting camera position:', error);
@@ -370,7 +404,9 @@ const initViewer = async () => {
         }).catch((error) => {
           console.warn('[CesiumMap] Failed to load ArcGIS Terrain:', error);
           // Fallback to ellipsoid terrain
-          viewer.value.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+          if (viewer.value) {
+            viewer.value.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+          }
         });
       } else if (terrainConfig.url) {
         // Custom terrain provider from URL
