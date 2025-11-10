@@ -1415,45 +1415,53 @@ const updateEntities = async (data: any) => {
   }
 };
 
-// Watch for config changes
+// Debounce function for camera updates
+let cameraUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+const debounceCameraUpdate = (callback: () => void, delay: number = 300) => {
+  if (cameraUpdateTimeout) {
+    clearTimeout(cameraUpdateTimeout);
+  }
+  cameraUpdateTimeout = setTimeout(callback, delay);
+};
+
+// Watch for config changes with debouncing
 watch(
   () => props.config,
   (newConfig) => {
-    if (viewer.value && newConfig?.options?.camera) {
-      const { position, heading = 0, pitch = -30, roll = 0 } = newConfig.options.camera;
-      if (position) {
-        
-        const destination = Cesium.Cartesian3.fromDegrees(
-          position.lng,
-          position.lat,
-          position.height
-        );
-        
-        // Use setView for immediate positioning
-        viewer.value.camera.setView({
-          destination: destination,
-          orientation: {
-            heading: Cesium.Math.toRadians(heading),
-            pitch: Cesium.Math.toRadians(pitch),
-            roll: Cesium.Math.toRadians(roll),
-          },
-        });
-        
-        // Also try flyTo as backup
-        // viewer.value.camera.flyTo({
-        //   destination: destination,
-        //   orientation: {
-        //     heading: Cesium.Math.toRadians(heading),
-        //     pitch: Cesium.Math.toRadians(pitch),
-        //     roll: Cesium.Math.toRadians(roll),
-        //   },
-        //   duration: 0 // Instant
-        // });
-        
-      }
+    if (!viewer.value || !newConfig?.options?.camera?.position) return;
+    
+    const { position, heading = 0, pitch = -30, roll = 0 } = newConfig.options.camera;
+    
+    // Validate position
+    if (typeof position.lng !== 'number' || typeof position.lat !== 'number' || typeof position.height !== 'number') {
+      return;
     }
+    
+    // Debounce camera updates to prevent rapid successive calls
+    debounceCameraUpdate(() => {
+      if (!viewer.value) return;
+      
+      try {
+        // Use CesiumCameraUtils for consistent camera positioning
+        CesiumCameraUtils.setCameraPositionSimple(
+          viewer.value,
+          {
+            lng: position.lng,
+            lat: position.lat,
+            height: position.height
+          },
+          {
+            heading: heading,
+            pitch: pitch,
+            roll: roll
+          }
+        );
+      } catch (error) {
+        console.error('[CesiumMap] Error updating camera position:', error);
+      }
+    }, 300);
   },
-  { deep: true }
+  { deep: true, immediate: false }
 );
 
 // Initialize on mount
@@ -1467,6 +1475,11 @@ onMounted(async () => {
 
 // Cleanup on unmount
 onUnmounted(() => {
+  // Clear any pending camera updates
+  if (cameraUpdateTimeout) {
+    clearTimeout(cameraUpdateTimeout);
+    cameraUpdateTimeout = null;
+  }
   if (viewer.value) {
     // Remove masking
     removeMasking(viewer.value.scene);

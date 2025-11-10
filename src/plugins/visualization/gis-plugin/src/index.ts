@@ -18,6 +18,9 @@ import { CoordinateTransformer } from './utils';
 import type { CoordinateSystem } from './utils';
 import { CoordinateSystemDetector } from './utils';
 
+// Import camera utilities
+import { CesiumCameraUtils } from './utils';
+
 // Import masking utilities
 import { applyMasking, removeMasking, updateMasking } from './utils';
 import type { MaskingConfig } from './utils';
@@ -694,18 +697,41 @@ export default class GisPlugin extends BaseVisualizationPlugin {
     return errors.length === 0;
   }
 
+  /**
+   * Set camera position using CesiumCameraUtils for consistency
+   * @param position - Camera position with longitude, latitude, and height
+   */
   private setCameraPosition(position: any): void {
     if (!this.viewer || !this.cesium) return;
     
-    const Cesium = this.cesium;
+    // Validate position
+    if (!position || 
+        typeof position.longitude !== 'number' || 
+        typeof position.latitude !== 'number' || 
+        typeof position.height !== 'number') {
+      console.warn('[GisPlugin] Invalid camera position:', position);
+      return;
+    }
     
-    this.viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(
-        position.longitude,
-        position.latitude,
-        position.height
-      )
-    });
+    try {
+      // Use CesiumCameraUtils for consistent camera positioning
+      // Convert longitude/latitude to lng/lat format expected by utility
+      CesiumCameraUtils.setCameraPositionSimple(
+        this.viewer,
+        {
+          lng: position.longitude,
+          lat: position.latitude,
+          height: position.height
+        },
+        {
+          heading: position.heading || 0,
+          pitch: position.pitch || -0.5,
+          roll: position.roll || 0
+        }
+      );
+    } catch (error) {
+      console.error('[GisPlugin] Error setting camera position:', error);
+    }
   }
 
   private async addEntities(entities: any[]): Promise<void> {
