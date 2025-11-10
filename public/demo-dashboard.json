@@ -676,7 +676,40 @@
           "depthTest": true
         }
       },
+      "modelLoader": {
+        "useHybrid": true,
+        "preferCesium": true,
+        "threejsOptions": {
+          "castShadow": true,
+          "receiveShadow": true
+        }
+      },
       "entities": [
+        {
+          "id": "antenna-model",
+          "type": "model",
+          "position": {
+            "longitude": 108.756738,
+            "latitude": 34.451537,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.1,
+          "properties": {
+            "name": "Antenna Model",
+            "description": "3D antenna model at initial view point (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
         {
           "id": "factory-area-2d",
           "type": "polygon",
