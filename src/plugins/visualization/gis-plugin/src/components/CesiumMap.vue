@@ -321,8 +321,8 @@ const initViewer = async () => {
         }
         
         try {
-          // Use camera utility for positioning
-          const cameraPosition = {
+          // Get the target point (initial view point) - this is where we want the camera to look at
+          const targetPoint = {
             lng: position.lng,
             lat: position.lat,
             height: position.height
@@ -335,7 +335,13 @@ const initViewer = async () => {
             range: props.config?.options?.camera?.range || 1000
           };
           
-          CesiumCameraUtils.setCameraPosition(viewer.value, cameraPosition, cameraOrientation);
+          // Get the height from initialView to preserve it for the camera
+          const initialView = props.config?.options?.initialView;
+          const preserveHeight = initialView?.height !== undefined ? initialView.height : position.height;
+          
+          // Set camera position so that the look-at point (center of screen) matches the target point
+          // and preserve the height from initialView
+          CesiumCameraUtils.setCameraToLookAtTarget(viewer.value, targetPoint, cameraOrientation, preserveHeight);
           
           // Add a marker at the initial view point if enabled
           if (viewer.value && props.config?.options?.showInitialViewMarker === true) {
@@ -808,45 +814,62 @@ const initViewer = async () => {
     // Create coordinate axes if enabled
     if (props.config?.options?.showCoordinateAxes && viewer.value) {
       try {
-        // Get origin from initialView (the zero point of the coordinate system)
-        // This must match the initialView position exactly
-        const initialView = props.config?.options?.initialView;
-        if (!initialView || initialView.longitude === undefined || initialView.latitude === undefined) {
-          console.warn('[CesiumMap] Cannot create coordinate axes: initialView is required');
-          return;
-        }
-
-        // Transform coordinates to WGS84 if needed
-        // The initialView coordinates might be in a different coordinate system (e.g., GCJ02)
-        let originLongitude = initialView.longitude;
-        let originLatitude = initialView.latitude;
-        // Height must be 0 for the coordinate axes origin
-        const originHeight = 0;
+        // Get the look-at point (where the camera is looking) as the origin for coordinate axes
+        // This ensures the zero point coincides with the look-at point
+        const lookAtPoint = CesiumCameraUtils.getCameraLookAtPoint(viewer.value);
         
-        // Get global coordinate system from config
-        const globalCoordSystem = getCoordinateSystem({ longitude: originLongitude, latitude: originLatitude });
-        
-        // Transform to WGS84 if needed (Cesium requires WGS84 coordinates)
-        if (globalCoordSystem !== 'WGS84') {
-          try {
-            const transformed = CoordinateTransformer.transform(
-              { longitude: originLongitude, latitude: originLatitude },
-              globalCoordSystem as any,
-              'WGS84'
-            );
-            originLongitude = transformed.longitude;
-            originLatitude = transformed.latitude;
-            console.log(`[CesiumMap] Transforming coordinate axes origin from ${globalCoordSystem} to WGS84:`, {
-              original: { longitude: initialView.longitude, latitude: initialView.latitude, height: 0 },
-              transformed: { longitude: originLongitude, latitude: originLatitude, height: 0 }
-            });
-          } catch (error) {
-            console.error('[CesiumMap] Failed to transform initialView coordinates for coordinate axes:', error);
+        if (!lookAtPoint) {
+          console.warn('[CesiumMap] Cannot create coordinate axes: unable to determine look-at point');
+          // Fallback to initialView if look-at point cannot be determined
+          const initialView = props.config?.options?.initialView;
+          if (!initialView || initialView.longitude === undefined || initialView.latitude === undefined) {
+            console.warn('[CesiumMap] Cannot create coordinate axes: initialView is required as fallback');
             return;
           }
+          
+          // Use initialView as fallback
+          let originLongitude = initialView.longitude;
+          let originLatitude = initialView.latitude;
+          const originHeight = 0;
+          
+          const globalCoordSystem = getCoordinateSystem({ longitude: originLongitude, latitude: originLatitude });
+          if (globalCoordSystem !== 'WGS84') {
+            try {
+              const transformed = CoordinateTransformer.transform(
+                { longitude: originLongitude, latitude: originLatitude },
+                globalCoordSystem as any,
+                'WGS84'
+              );
+              originLongitude = transformed.longitude;
+              originLatitude = transformed.latitude;
+            } catch (error) {
+              console.error('[CesiumMap] Failed to transform initialView coordinates for coordinate axes:', error);
+              return;
+            }
+          }
+          
+          const axesConfig: CoordinateAxesConfig = {
+            enabled: true,
+            origin: {
+              longitude: originLongitude,
+              latitude: originLatitude,
+              height: originHeight
+            },
+            axisLength: 500,
+            ...props.config?.options?.coordinateAxes
+          };
+          
+          CesiumCoordinateAxesUtils.createCoordinateAxes(viewer.value, axesConfig);
+          return;
         }
         
-        // Create coordinate axes with the zero point at initialView position (height = 0)
+        // Convert look-at point from Cartesian3 to longitude/latitude
+        const cartographic = Cesium.Cartographic.fromCartesian(lookAtPoint);
+        const originLongitude = Cesium.Math.toDegrees(cartographic.longitude);
+        const originLatitude = Cesium.Math.toDegrees(cartographic.latitude);
+        const originHeight = cartographic.height;
+        
+        // Create coordinate axes with the zero point at the look-at point
         const axesConfig: CoordinateAxesConfig = {
           enabled: true,
           origin: {
@@ -858,7 +881,7 @@ const initViewer = async () => {
           ...props.config?.options?.coordinateAxes
         };
         
-        console.log('[CesiumMap] Creating coordinate axes at initialView position:', axesConfig.origin);
+        console.log('[CesiumMap] Creating coordinate axes at look-at point:', axesConfig.origin);
         CesiumCoordinateAxesUtils.createCoordinateAxes(viewer.value, axesConfig);
       } catch (error) {
         console.error('[CesiumMap] Failed to create coordinate axes:', error);
@@ -1648,22 +1671,30 @@ watch(
       if (!viewer.value) return;
       
       try {
-        // Use setCameraPosition if range is provided (for target-based positioning)
-        // Otherwise use setCameraPositionSimple (for direct camera positioning)
+        // Get the target point (where we want the camera to look at)
+        const targetPoint = {
+          lng: position.lng,
+          lat: position.lat,
+          height: position.height
+        };
+        
+        // Get the height from initialView to preserve it for the camera
+        const initialView = newConfig?.options?.initialView;
+        const preserveHeight = initialView?.height !== undefined ? initialView.height : position.height;
+        
+        // Use setCameraToLookAtTarget if range is provided (for target-based positioning)
+        // This ensures the look-at point matches the target point
         if (typeof range === 'number' && range > 0) {
-          CesiumCameraUtils.setCameraPosition(
+          CesiumCameraUtils.setCameraToLookAtTarget(
             viewer.value,
-            {
-              lng: position.lng,
-              lat: position.lat,
-              height: position.height
-            },
+            targetPoint,
             {
               heading: heading,
               pitch: pitch,
               range: range,
               roll: roll
-            }
+            },
+            preserveHeight
           );
         } else {
           // Use simple positioning when no range is specified
