@@ -317,6 +317,8 @@ export default class GisPlugin extends BaseVisualizationPlugin {
               ],
               masking: mergedConfig.masking,
               coordinateSystem: mergedConfig.coordinateSystem,
+              showCoordinateAxes: mergedConfig.showCoordinateAxes,
+              initialView: mergedConfig.initialView,
               ...mergedConfig.controls
             }
           },

@@ -626,9 +626,10 @@
         "latitude": 34.451537,
         "height": 2000,
         "heading": 0,
-        "pitch": -45,
+        "pitch": 0,
         "range": 0
       },
+      "showCoordinateAxes": true,
       "terrain": {
         "provider": "ellipsoid"
       },

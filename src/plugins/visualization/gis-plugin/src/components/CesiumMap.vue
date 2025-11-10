@@ -32,6 +32,7 @@ import {
   CesiumPrimitiveUtils,
   CesiumClusteringUtils,
   CesiumImageryUtils,
+  CesiumCoordinateAxesUtils,
   CoordinateTransformer
 } from '../utils';
 import type { 
@@ -54,7 +55,8 @@ import type {
   CustomPrimitiveConfig,
   ClusteringConfig,
   ImageryAdjustmentConfig,
-  ClippingPlaneConfig
+  ClippingPlaneConfig,
+  CoordinateAxesConfig
 } from '../utils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
 
@@ -124,6 +126,16 @@ const props = defineProps<{
         layerId?: string;
         adjustment: ImageryAdjustmentConfig;
       }>;
+      showCoordinateAxes?: boolean;
+      coordinateAxes?: CoordinateAxesConfig;
+      initialView?: {
+        longitude: number;
+        latitude: number;
+        height: number;
+        heading?: number;
+        pitch?: number;
+        range?: number;
+      };
     };
   };
   dataBinding?: {
@@ -726,6 +738,66 @@ const initViewer = async () => {
           console.error('[CesiumMap] Failed to create entity:', entityConfig.id, error);
         }
       });
+    }
+
+    // Create coordinate axes if enabled
+    if (props.config?.options?.showCoordinateAxes && viewer.value) {
+      try {
+        // Get origin from initialView (the zero point of the coordinate system)
+        // This must match the initialView position exactly
+        const initialView = props.config?.options?.initialView;
+        if (!initialView || initialView.longitude === undefined || initialView.latitude === undefined) {
+          console.warn('[CesiumMap] Cannot create coordinate axes: initialView is required');
+          return;
+        }
+
+        // Transform coordinates to WGS84 if needed
+        // The initialView coordinates might be in a different coordinate system (e.g., GCJ02)
+        let originLongitude = initialView.longitude;
+        let originLatitude = initialView.latitude;
+        // Height must be 0 for the coordinate axes origin
+        const originHeight = 0;
+        
+        // Get global coordinate system from config
+        const globalCoordSystem = getCoordinateSystem({ longitude: originLongitude, latitude: originLatitude });
+        
+        // Transform to WGS84 if needed (Cesium requires WGS84 coordinates)
+        if (globalCoordSystem !== 'WGS84') {
+          try {
+            const transformed = CoordinateTransformer.transform(
+              { longitude: originLongitude, latitude: originLatitude },
+              globalCoordSystem as any,
+              'WGS84'
+            );
+            originLongitude = transformed.longitude;
+            originLatitude = transformed.latitude;
+            console.log(`[CesiumMap] Transforming coordinate axes origin from ${globalCoordSystem} to WGS84:`, {
+              original: { longitude: initialView.longitude, latitude: initialView.latitude, height: 0 },
+              transformed: { longitude: originLongitude, latitude: originLatitude, height: 0 }
+            });
+          } catch (error) {
+            console.error('[CesiumMap] Failed to transform initialView coordinates for coordinate axes:', error);
+            return;
+          }
+        }
+        
+        // Create coordinate axes with the zero point at initialView position (height = 0)
+        const axesConfig: CoordinateAxesConfig = {
+          enabled: true,
+          origin: {
+            longitude: originLongitude,
+            latitude: originLatitude,
+            height: originHeight
+          },
+          axisLength: 500, // 500 meters as specified
+          ...props.config?.options?.coordinateAxes
+        };
+        
+        console.log('[CesiumMap] Creating coordinate axes at initialView position:', axesConfig.origin);
+        CesiumCoordinateAxesUtils.createCoordinateAxes(viewer.value, axesConfig);
+      } catch (error) {
+        console.error('[CesiumMap] Failed to create coordinate axes:', error);
+      }
     }
 
     // Add event handlers

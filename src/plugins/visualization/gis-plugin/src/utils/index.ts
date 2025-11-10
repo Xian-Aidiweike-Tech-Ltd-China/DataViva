@@ -52,3 +52,5 @@ export { CesiumInstancingUtils } from './CesiumInstancingUtils';
 export type { InstanceConfig } from './CesiumInstancingUtils';
 export { CesiumClusteringUtils } from './CesiumClusteringUtils';
 export type { ClusteringConfig } from './CesiumClusteringUtils';
+export { CesiumCoordinateAxesUtils } from './CesiumCoordinateAxesUtils';
+export type { CoordinateAxesConfig } from './CesiumCoordinateAxesUtils';
