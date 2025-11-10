@@ -1,4 +1,4 @@
-<template>
+7<template>
   <div ref="cesiumContainer" class="cesium-container">
     <div v-if="!viewer" class="cesium-loading">
       Loading Cesium Map...

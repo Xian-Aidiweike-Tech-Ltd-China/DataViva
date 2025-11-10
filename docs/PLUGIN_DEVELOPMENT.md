@@ -72,7 +72,7 @@ export const pluginList: PluginListConfig = {
   type: 'chart', // or 'map', 'table', 'control', etc.
   description: 'Description of what this plugin does',
   capabilities: ['render', 'update', 'resize', 'interactive'],
- besk plugin-list.ts file
+  importPath: './src/index', // Best plugin-list.ts file
   icon: '📊',
   tags: ['chart', 'data-visualization'],
   author: 'Your Name',
