@@ -255,90 +255,146 @@ export class CesiumCameraUtils {
     );
     Cesium.Cartesian3.normalize(forward, forward);
 
-    // Calculate camera position using trigonometry
-    // Given: target point, range (distance), heading, and pitch
-    // We need to calculate where the camera should be positioned
+    // Calculate camera position using Cesium's actual camera direction
+    // The key insight: we need to know how Cesium actually interprets the orientation
+    // So we set a temporary position first to get the actual forward direction
     
-    // Using trigonometry:
-    // - Horizontal distance (on the surface plane) = range * cos(|pitch|)
-    // - Vertical distance (height difference) = range * sin(|pitch|)
-    // - Pitch is negative when looking down, so we need the absolute value
-    
+    // Step 1: Calculate an initial estimate using trigonometry
     const absPitchRad = Math.abs(pitchRad);
     const horizontalDistance = range * Math.cos(absPitchRad);
     const verticalDistance = range * Math.sin(absPitchRad);
     
-    // Calculate the horizontal offset in the local ENU frame
-    // Heading determines the direction: 0° = north, 90° = east
     const offsetEast = horizontalDistance * Math.sin(headingRad);
     const offsetNorth = horizontalDistance * Math.cos(headingRad);
-    
-    // Calculate the vertical offset
-    // If pitch is negative (looking down), camera is above target
-    // If pitch is positive (looking up), camera is below target
     const offsetUp = pitchRad < 0 ? verticalDistance : -verticalDistance;
     
     // Transform offsets from local ENU frame to world Cartesian
-    const horizontalOffset = new Cesium.Cartesian3();
-    Cesium.Cartesian3.multiplyByScalar(east, offsetEast, horizontalOffset);
+    const initialOffset = new Cesium.Cartesian3();
+    Cesium.Cartesian3.multiplyByScalar(east, offsetEast, initialOffset);
     Cesium.Cartesian3.add(
-      horizontalOffset,
+      initialOffset,
       Cesium.Cartesian3.multiplyByScalar(north, offsetNorth, new Cesium.Cartesian3()),
-      horizontalOffset
+      initialOffset
     );
     Cesium.Cartesian3.add(
-      horizontalOffset,
+      initialOffset,
       Cesium.Cartesian3.multiplyByScalar(up, offsetUp, new Cesium.Cartesian3()),
-      horizontalOffset
+      initialOffset
     );
     
-    // Calculate initial camera position: target - offset (camera is backward from target)
-    let cameraPosition = Cesium.Cartesian3.subtract(targetCartesian, horizontalOffset, new Cesium.Cartesian3());
+    // Step 2: Set camera at temporary position to get Cesium's actual forward direction
+    let tempCameraPosition = Cesium.Cartesian3.subtract(targetCartesian, initialOffset, new Cesium.Cartesian3());
     
-    // If preserveHeight is specified, we need to recalculate the horizontal position
-    // to account for the fixed height constraint
+    // If preserveHeight is specified, adjust the temporary position height
     if (preserveHeight !== undefined) {
-      const targetCartographic = Cesium.Cartographic.fromCartesian(targetCartesian);
-      const heightDifference = targetCameraHeight - targetCartographic.height;
+      const tempCartographic = Cesium.Cartographic.fromCartesian(tempCameraPosition);
+      tempCameraPosition = Cesium.Cartesian3.fromRadians(
+        tempCartographic.longitude,
+        tempCartographic.latitude,
+        targetCameraHeight
+      );
+    }
+    
+    viewer.camera.setView({
+      destination: tempCameraPosition,
+      orientation: {
+        heading: headingRad,
+        pitch: pitchRad,
+        roll: rollRad
+      }
+    });
+    
+    // Wait for Cesium to update
+    viewer.scene.render();
+    
+    // Step 3: Get Cesium's actual forward direction after applying orientation
+    const actualForward = viewer.camera.direction;
+    Cesium.Cartesian3.normalize(actualForward, actualForward);
+    
+    // Step 4: Calculate the exact camera position using the actual forward direction
+    // We want: target = cameraPosition + actualForward * range
+    // So: cameraPosition = target - actualForward * range
+    let cameraPosition = Cesium.Cartesian3.subtract(
+      targetCartesian,
+      Cesium.Cartesian3.multiplyByScalar(actualForward, range, new Cesium.Cartesian3()),
+      new Cesium.Cartesian3()
+    );
+    
+    // Step 5: If preserveHeight is specified, adjust to maintain height while preserving look-at
+    if (preserveHeight !== undefined) {
+      // We need to find the horizontal position that, when combined with preserveHeight,
+      // makes the camera look at the target
       
-      // Recalculate horizontal distance accounting for the height difference
-      // If camera is at different height than target, the actual distance changes
-      // We need to maintain the range distance in 3D space
-      // Using Pythagorean theorem: range^2 = horizontalDistance^2 + verticalDistance^2
-      // But we want camera at preserveHeight, so verticalDistance = heightDifference
-      // So: horizontalDistance = sqrt(range^2 - heightDifference^2)
+      // Get the current camera position's horizontal location
+      const currentCartographic = Cesium.Cartographic.fromCartesian(cameraPosition);
       
-      const heightDiffSquared = heightDifference * heightDifference;
-      const rangeSquared = range * range;
+      // Calculate the vector from camera (at preserveHeight) to target
+      const cameraAtPreserveHeight = Cesium.Cartesian3.fromRadians(
+        currentCartographic.longitude,
+        currentCartographic.latitude,
+        targetCameraHeight
+      );
       
-      if (rangeSquared > heightDiffSquared) {
-        // Recalculate horizontal distance with the actual height difference
-        const adjustedHorizontalDistance = Math.sqrt(rangeSquared - heightDiffSquared);
+      // The camera's forward direction should align with the toTarget direction
+      // We need to find where to position the camera horizontally so that
+      // when Cesium applies the orientation, the forward direction points at the target
+      
+      // Use the actual forward direction to calculate the correct position
+      // The forward direction tells us where the camera is looking from its current position
+      // We want to move the camera so that: target = cameraPosition + forward * distance
+      
+      // Calculate the horizontal component of the forward direction
+      const cameraUp = ellipsoid.geodeticSurfaceNormal(cameraAtPreserveHeight, new Cesium.Cartesian3());
+      const forwardDotUp = Cesium.Cartesian3.dot(actualForward, cameraUp);
+      const horizontalForward = Cesium.Cartesian3.subtract(
+        actualForward,
+        Cesium.Cartesian3.multiplyByScalar(cameraUp, forwardDotUp, new Cesium.Cartesian3()),
+        new Cesium.Cartesian3()
+      );
+      const horizontalForwardLength = Cesium.Cartesian3.magnitude(horizontalForward);
+      
+      if (horizontalForwardLength > 1e-6) {
+        // Normalize horizontal forward
+        Cesium.Cartesian3.normalize(horizontalForward, horizontalForward);
         
-        // Recalculate offsets with adjusted horizontal distance
-        const adjustedOffsetEast = adjustedHorizontalDistance * Math.sin(headingRad);
-        const adjustedOffsetNorth = adjustedHorizontalDistance * Math.cos(headingRad);
+        // Calculate the horizontal offset needed
+        // We want the camera to be at a position where its forward ray hits the target
+        // The horizontal distance is: sqrt(range^2 - (preserveHeight - targetHeight)^2)
+        const targetCartographic = Cesium.Cartographic.fromCartesian(targetCartesian);
+        const heightDiff = targetCameraHeight - targetCartographic.height;
+        const heightDiffSquared = heightDiff * heightDiff;
+        const rangeSquared = range * range;
         
-        // Transform to world coordinates
-        const adjustedHorizontalOffset = new Cesium.Cartesian3();
-        Cesium.Cartesian3.multiplyByScalar(east, adjustedOffsetEast, adjustedHorizontalOffset);
-        Cesium.Cartesian3.add(
-          adjustedHorizontalOffset,
-          Cesium.Cartesian3.multiplyByScalar(north, adjustedOffsetNorth, new Cesium.Cartesian3()),
-          adjustedHorizontalOffset
-        );
-        
-        // Calculate camera position at preserveHeight
-        const cameraAtTargetHeight = Cesium.Cartesian3.fromRadians(
-          targetCartographic.longitude,
-          targetCartographic.latitude,
-          targetCameraHeight
-        );
-        
-        cameraPosition = Cesium.Cartesian3.subtract(cameraAtTargetHeight, adjustedHorizontalOffset, new Cesium.Cartesian3());
+        if (rangeSquared > heightDiffSquared) {
+          const horizontalRange = Math.sqrt(rangeSquared - heightDiffSquared);
+          
+          // Position camera backward from target along horizontal forward direction
+          const horizontalOffset = Cesium.Cartesian3.multiplyByScalar(
+            horizontalForward,
+            horizontalRange,
+            new Cesium.Cartesian3()
+          );
+          
+          // Calculate camera position at preserveHeight with horizontal offset
+          cameraPosition = Cesium.Cartesian3.subtract(cameraAtPreserveHeight, horizontalOffset, new Cesium.Cartesian3());
+          
+          // Ensure height is exactly preserveHeight
+          const finalCartographic = Cesium.Cartographic.fromCartesian(cameraPosition);
+          cameraPosition = Cesium.Cartesian3.fromRadians(
+            finalCartographic.longitude,
+            finalCartographic.latitude,
+            targetCameraHeight
+          );
+        } else {
+          // Range too small, just set height
+          cameraPosition = Cesium.Cartesian3.fromRadians(
+            currentCartographic.longitude,
+            currentCartographic.latitude,
+            targetCameraHeight
+          );
+        }
       } else {
-        // If range is too small for the height difference, just set height
-        const currentCartographic = Cesium.Cartographic.fromCartesian(cameraPosition);
+        // Forward direction is vertical, just set height
         cameraPosition = Cesium.Cartesian3.fromRadians(
           currentCartographic.longitude,
           currentCartographic.latitude,
