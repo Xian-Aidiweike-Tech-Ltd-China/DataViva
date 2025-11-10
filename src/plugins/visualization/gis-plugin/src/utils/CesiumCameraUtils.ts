@@ -146,4 +146,50 @@ export class CesiumCameraUtils {
     canvas.style.pointerEvents = 'auto';
     canvas.style.touchAction = 'none';
   }
+
+  /**
+   * Get the point the camera is looking at (center of screen)
+   * @param viewer - The Cesium viewer
+   * @returns The Cartesian3 position of the look-at point, or null if not found
+   */
+  static getCameraLookAtPoint(viewer: Cesium.Viewer): Cesium.Cartesian3 | null {
+    const camera = viewer.camera;
+    const canvas = viewer.scene.canvas;
+    
+    // Get the center of the screen
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const centerPosition = new Cesium.Cartesian2(centerX, centerY);
+    
+    // Try to pick the ellipsoid at the center of the screen
+    const lookAtPoint = camera.pickEllipsoid(centerPosition, viewer.scene.globe.ellipsoid);
+    
+    if (lookAtPoint) {
+      return lookAtPoint;
+    }
+    
+    // If ellipsoid pick fails, try to intersect with terrain
+    const ray = camera.getPickRay(centerPosition);
+    if (ray) {
+      const intersection = viewer.scene.globe.pick(ray, viewer.scene);
+      if (intersection) {
+        return intersection;
+      }
+      
+      // Fallback: calculate intersection with ellipsoid manually
+      const ellipsoid = viewer.scene.globe.ellipsoid;
+      const intersectionResult = Cesium.IntersectionTests.rayEllipsoid(ray, ellipsoid);
+      if (intersectionResult) {
+        // Calculate point along the ray at the intersection distance
+        const point = Cesium.Cartesian3.add(
+          ray.origin,
+          Cesium.Cartesian3.multiplyByScalar(ray.direction, intersectionResult.start, new Cesium.Cartesian3()),
+          new Cesium.Cartesian3()
+        );
+        return point;
+      }
+    }
+    
+    return null;
+  }
 }

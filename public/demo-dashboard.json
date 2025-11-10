@@ -631,6 +631,8 @@
         "range": 0
       },
       "showCoordinateAxes": true,
+      "showInitialViewMarker": true,
+      "showLookAtMarker": true,
       "terrain": {
         "provider": "ellipsoid"
       },

@@ -136,6 +136,8 @@ const props = defineProps<{
         pitch?: number;
         range?: number;
       };
+      showInitialViewMarker?: boolean;
+      showLookAtMarker?: boolean;
     };
   };
   dataBinding?: {
@@ -210,6 +212,9 @@ let inspector: CesiumInspectorUtils | null = null;
 let htmlOverlayManager: CesiumHTMLOverlayUtils | null = null;
 let multiViewportManager: CesiumMultiViewportUtils | null = null;
 let primitives: Map<string, Cesium.Primitive> = new Map();
+let cameraLookAtMark: Cesium.Entity | null = null;
+let cameraChangedListener: Cesium.Event.RemoveCallback | null = null;
+let initialViewMarker: Cesium.Entity | null = null;
 
 // Initialize Cesium viewer
 const initViewer = async () => {
@@ -332,15 +337,15 @@ const initViewer = async () => {
           
           CesiumCameraUtils.setCameraPosition(viewer.value, cameraPosition, cameraOrientation);
           
-          // Add a test marker at the initial view point
-          if (viewer.value) {
+          // Add a marker at the initial view point if enabled
+          if (viewer.value && props.config?.options?.showInitialViewMarker === true) {
             const testMarkerPosition = Cesium.Cartesian3.fromDegrees(
               position.lng,
               position.lat,
               position.height
             );
             
-            viewer.value.entities.add({
+            initialViewMarker = viewer.value.entities.add({
               id: 'test-marker-initial-view',
               name: 'Initial View Point',
               position: testMarkerPosition,
@@ -369,6 +374,60 @@ const initViewer = async () => {
           
         } catch (error) {
           console.error('[CesiumMap] Error setting camera position:', error);
+        }
+      }
+      
+      // Also check initialView as fallback for initial view marker
+      if (viewer.value && props.config?.options?.showInitialViewMarker === true && !initialViewMarker) {
+        const initialView = props.config?.options?.initialView;
+        if (initialView && initialView.longitude !== undefined && initialView.latitude !== undefined) {
+          // Transform coordinate if needed
+          let lng = initialView.longitude;
+          let lat = initialView.latitude;
+          const height = initialView.height || 0;
+          
+          const coordinateSystem = getCoordinateSystem(initialView);
+          if (coordinateSystem !== 'WGS84') {
+            try {
+              const transformed = CoordinateTransformer.transform(
+                { longitude: lng, latitude: lat },
+                coordinateSystem as any,
+                'WGS84'
+              );
+              lng = transformed.longitude;
+              lat = transformed.latitude;
+            } catch (error) {
+              console.warn('[CesiumMap] Failed to transform initialView for marker:', error);
+            }
+          }
+          
+          const testMarkerPosition = Cesium.Cartesian3.fromDegrees(lng, lat, height);
+          
+          initialViewMarker = viewer.value.entities.add({
+            id: 'test-marker-initial-view',
+            name: 'Initial View Point',
+            position: testMarkerPosition,
+            point: {
+              pixelSize: 20,
+              color: Cesium.Color.YELLOW,
+              outlineColor: Cesium.Color.RED,
+              outlineWidth: 3,
+              heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+            },
+            label: {
+              text: 'Initial View',
+              font: '20px sans-serif',
+              fillColor: Cesium.Color.YELLOW,
+              outlineColor: Cesium.Color.BLACK,
+              outlineWidth: 3,
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+              verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+              pixelOffset: new Cesium.Cartesian2(0, -30),
+              showBackground: true,
+              backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
+              backgroundPadding: new Cesium.Cartesian2(8, 4)
+            }
+          });
         }
       }
     } catch (error) {
@@ -808,6 +867,9 @@ const initViewer = async () => {
 
     // Add event handlers
     setupEventHandlers();
+
+    // Set up camera look-at mark
+    setupCameraLookAtMark();
 
     // Emit ready event
     emit('map-ready', viewer.value);
@@ -1451,6 +1513,72 @@ const setupEventHandlers = () => {
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 };
 
+/**
+ * Set up camera look-at mark to show the point the camera is looking at
+ */
+const setupCameraLookAtMark = () => {
+  if (!viewer.value || !dataSource) return;
+  
+  // Check if look-at marker is enabled (default to false if not specified)
+  if (props.config?.options?.showLookAtMarker !== true) {
+    return;
+  }
+  
+  // Don't create if already exists
+  if (cameraLookAtMark) {
+    return;
+  }
+
+  // Create the mark entity
+  cameraLookAtMark = dataSource.entities.add({
+    id: 'camera-look-at-mark',
+    name: 'Camera Look-At Point',
+    point: {
+      pixelSize: 15,
+      color: Cesium.Color.CYAN,
+      outlineColor: Cesium.Color.WHITE,
+      outlineWidth: 3,
+      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY // Always visible
+    },
+    label: {
+      text: 'Look-At Point',
+      font: '14px sans-serif',
+      fillColor: Cesium.Color.CYAN,
+      outlineColor: Cesium.Color.BLACK,
+      outlineWidth: 2,
+      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+      pixelOffset: new Cesium.Cartesian2(0, -30),
+      showBackground: true,
+      backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
+      backgroundPadding: new Cesium.Cartesian2(8, 4),
+      disableDepthTestDistance: Number.POSITIVE_INFINITY // Always visible
+    }
+  });
+
+  // Update function to refresh the mark position
+  const updateLookAtMark = () => {
+    if (!viewer.value || !cameraLookAtMark) return;
+
+    const lookAtPoint = CesiumCameraUtils.getCameraLookAtPoint(viewer.value);
+    if (lookAtPoint) {
+      cameraLookAtMark.position = lookAtPoint;
+      cameraLookAtMark.show = true;
+    } else {
+      cameraLookAtMark.show = false;
+    }
+  };
+
+  // Listen to camera changes and update the mark
+  cameraChangedListener = viewer.value.camera.changed.addEventListener(() => {
+    updateLookAtMark();
+  });
+
+  // Initial update
+  updateLookAtMark();
+};
+
 // Update entities when data changes
 const updateEntities = async (data: any) => {
   if (!viewer.value || !dataSource) return;
@@ -1577,6 +1705,25 @@ onUnmounted(() => {
     clearTimeout(cameraUpdateTimeout);
     cameraUpdateTimeout = null;
   }
+  
+  // Remove camera look-at mark listener
+  if (cameraChangedListener) {
+    cameraChangedListener();
+    cameraChangedListener = null;
+  }
+  
+  // Remove camera look-at mark entity
+  if (cameraLookAtMark && dataSource) {
+    dataSource.entities.remove(cameraLookAtMark);
+    cameraLookAtMark = null;
+  }
+  
+  // Remove initial view marker
+  if (initialViewMarker && viewer.value) {
+    viewer.value.entities.remove(initialViewMarker);
+    initialViewMarker = null;
+  }
+  
   if (viewer.value) {
     // Remove masking
     removeMasking(viewer.value.scene);
@@ -1653,6 +1800,62 @@ watch(() => props.config?.options?.masking, (newMasking, oldMasking) => {
     removeMasking(viewer.value.scene);
   }
 }, { deep: true });
+
+// Watch for initial view marker visibility changes
+watch(() => props.config?.options?.showInitialViewMarker, (show) => {
+  if (!viewer.value) return;
+  
+  if (initialViewMarker) {
+    initialViewMarker.show = show === true;
+  } else if (show === true && props.config?.options?.camera?.position) {
+    // Create marker if it doesn't exist and should be shown
+    const position = props.config.options.camera.position;
+    const testMarkerPosition = Cesium.Cartesian3.fromDegrees(
+      position.lng,
+      position.lat,
+      position.height
+    );
+    
+    initialViewMarker = viewer.value.entities.add({
+      id: 'test-marker-initial-view',
+      name: 'Initial View Point',
+      position: testMarkerPosition,
+      point: {
+        pixelSize: 20,
+        color: Cesium.Color.YELLOW,
+        outlineColor: Cesium.Color.RED,
+        outlineWidth: 3,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+      },
+      label: {
+        text: 'Initial View',
+        font: '20px sans-serif',
+        fillColor: Cesium.Color.YELLOW,
+        outlineColor: Cesium.Color.BLACK,
+        outlineWidth: 3,
+        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        pixelOffset: new Cesium.Cartesian2(0, -30),
+        showBackground: true,
+        backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
+        backgroundPadding: new Cesium.Cartesian2(8, 4)
+      }
+    });
+  }
+});
+
+// Watch for look-at marker visibility changes
+watch(() => props.config?.options?.showLookAtMarker, (show) => {
+  if (!viewer.value || !dataSource) return;
+  
+  if (cameraLookAtMark) {
+    // Update visibility of existing marker
+    cameraLookAtMark.show = show === true;
+  } else if (show === true) {
+    // Create marker if it doesn't exist and should be shown
+    setupCameraLookAtMark();
+  }
+});
 
 // Expose methods to parent component
 const flyTo = (options: any) => {
