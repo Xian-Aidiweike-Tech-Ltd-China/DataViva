@@ -6,6 +6,7 @@ import * as Cesium from 'cesium';
 export class CesiumCameraUtils {
   /**
    * Set camera position with orientation
+   * This positions the camera at a distance from the target point and looks at it
    */
   static setCameraPosition(
     viewer: Cesium.Viewer,
@@ -18,28 +19,63 @@ export class CesiumCameraUtils {
     // 1. Define the target point (what you want to look at)
     const targetPoint = Cesium.Cartesian3.fromDegrees(lng, lat, height);
 
-    // 2. Define your viewing parameters (similar to lookAt's HeadingPitchRange)
+    // 2. Define your viewing parameters
     const headingRad = Cesium.Math.toRadians(heading);
     const pitchRad = Cesium.Math.toRadians(pitch);
     const rollRad = Cesium.Math.toRadians(roll);
 
-    // 3. Calculate the camera's destination position
-    // This involves offsetting the camera from the target based on heading, pitch, and range.
-    const transform = Cesium.Transforms.eastNorthUpToFixedFrame(targetPoint);
-    // Create an offset vector in the local east-north-up frame
-    const offset = new Cesium.Cartesian3();
-    // The negative range is often applied to the X-axis (east) after considering heading/pitch
-    // A simplified approach for calculation:
-    Cesium.Matrix4.multiplyByPoint(transform, new Cesium.Cartesian3(-range * Math.cos(pitchRad) * Math.sin(headingRad), -range * Math.cos(pitchRad) * Math.cos(headingRad), range * Math.sin(pitchRad)), offset);
+    // 3. Calculate camera position using spherical coordinates
+    // Convert heading and pitch to direction vector
+    const directionX = -Math.cos(pitchRad) * Math.sin(headingRad);
+    const directionY = -Math.cos(pitchRad) * Math.cos(headingRad);
+    const directionZ = Math.sin(pitchRad);
+
+    // Get the ellipsoid at the target point
+    const ellipsoid = viewer.scene.globe.ellipsoid;
+    
+    // Calculate the surface normal at the target point
+    const surfaceNormal = ellipsoid.geodeticSurfaceNormal(targetPoint, new Cesium.Cartesian3());
+    
+    // Create east and north vectors in the local frame
+    const east = Cesium.Cartesian3.cross(
+      Cesium.Cartesian3.UNIT_Z,
+      surfaceNormal,
+      new Cesium.Cartesian3()
+    );
+    Cesium.Cartesian3.normalize(east, east);
+    
+    const north = Cesium.Cartesian3.cross(
+      surfaceNormal,
+      east,
+      new Cesium.Cartesian3()
+    );
+    Cesium.Cartesian3.normalize(north, north);
+
+    // Calculate camera position by moving from target along the direction vector
+    const direction = new Cesium.Cartesian3();
+    Cesium.Cartesian3.multiplyByScalar(east, directionX * range, direction);
+    Cesium.Cartesian3.add(
+      direction,
+      Cesium.Cartesian3.multiplyByScalar(north, directionY * range, new Cesium.Cartesian3()),
+      direction
+    );
+    Cesium.Cartesian3.add(
+      direction,
+      Cesium.Cartesian3.multiplyByScalar(surfaceNormal, directionZ * range, new Cesium.Cartesian3()),
+      direction
+    );
+
+    // Add direction to target to get camera position
+    const cameraDestination = Cesium.Cartesian3.add(targetPoint, direction, new Cesium.Cartesian3());
 
     // 4. Use setView with the calculated camera position
     viewer.camera.setView({
-        destination: offset, // The calculated camera position
-        orientation: {
-            heading: headingRad,
-            pitch: pitchRad,
-            roll: rollRad
-        }
+      destination: cameraDestination,
+      orientation: {
+        heading: headingRad,
+        pitch: pitchRad,
+        roll: rollRad
+      }
     });
   }
 

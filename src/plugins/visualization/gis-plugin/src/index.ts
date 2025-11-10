@@ -237,62 +237,81 @@ export default class GisPlugin extends BaseVisualizationPlugin {
             options: {
               accessToken: mergedConfig.accessToken,
               terrainProvider: terrainProvider,
-              camera: {
-                position: (() => {
-                  const initialView = mergedConfig.initialView;
-                  if (!initialView) return { lng: 108.94234, lat: 34.26101, height: 1500 };
-                  
-                  // Use actual WGS84 coordinates for Xi'an Bell Tower
-                  let { longitude, latitude, height } = initialView;
-                  // ONLY use global coordinateSystem (ignore individual coordinateSystem properties)
-                  const coordinateSystem = typeof mergedConfig.coordinateSystem === 'string' 
-                    ? mergedConfig.coordinateSystem 
-                    : (mergedConfig.coordinateSystem?.input || 'WGS84');
-                  
-                  // Transform coordinates if needed
-                  if (coordinateSystem !== 'WGS84') {
-                    const originalCoords = { longitude, latitude };
-                    const transformed = CoordinateTransformer.transform(
-                      { longitude, latitude },
-                      coordinateSystem as any,
-                      'WGS84'
-                    );
-                    console.log(`[GisPlugin] Transforming initialView from ${coordinateSystem} to WGS84:`, {
-                      original: originalCoords,
-                      transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
-                      height
-                    });
-                    longitude = transformed.longitude;
-                    latitude = transformed.latitude;
-                  }
-                  
-                  // Validate coordinates
-                  if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
-                    console.error('[GisPlugin] Invalid coordinate types:', {
-                      longitude: typeof longitude,
-                      latitude: typeof latitude,
-                      height: typeof height
-                    });
-                    return { lng: 108.94234, lat: 34.26101, height: 1500 };
-                  }
-                  
-                  if (isNaN(longitude) || isNaN(latitude) || isNaN(height)) {
-                    console.error('[GisPlugin] NaN coordinates detected:', {
-                      longitude,
-                      latitude,
-                      height
-                    });
-                    return { lng: 108.94234, lat: 34.26101, height: 1000 };
-                  }
-                  
-                  const finalPosition = {
+              camera: (() => {
+                const initialView = mergedConfig.initialView;
+                if (!initialView) {
+                  return {
+                    position: { lng: 108.94234, lat: 34.26101, height: 1500 },
+                    heading: 45,
+                    pitch: -30,
+                    range: 1000
+                  };
+                }
+                
+                // Use actual WGS84 coordinates for Xi'an Bell Tower
+                let { longitude, latitude, height, heading, pitch, range } = initialView;
+                // ONLY use global coordinateSystem (ignore individual coordinateSystem properties)
+                const coordinateSystem = typeof mergedConfig.coordinateSystem === 'string' 
+                  ? mergedConfig.coordinateSystem 
+                  : (mergedConfig.coordinateSystem?.input || 'WGS84');
+                
+                // Transform coordinates if needed
+                if (coordinateSystem !== 'WGS84') {
+                  const originalCoords = { longitude, latitude };
+                  const transformed = CoordinateTransformer.transform(
+                    { longitude, latitude },
+                    coordinateSystem as any,
+                    'WGS84'
+                  );
+                  console.log(`[GisPlugin] Transforming initialView from ${coordinateSystem} to WGS84:`, {
+                    original: originalCoords,
+                    transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
+                    height
+                  });
+                  longitude = transformed.longitude;
+                  latitude = transformed.latitude;
+                }
+                
+                // Validate coordinates
+                if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
+                  console.error('[GisPlugin] Invalid coordinate types:', {
+                    longitude: typeof longitude,
+                    latitude: typeof latitude,
+                    height: typeof height
+                  });
+                  return {
+                    position: { lng: 108.94234, lat: 34.26101, height: 1500 },
+                    heading: 45,
+                    pitch: -30,
+                    range: 1000
+                  };
+                }
+                
+                if (isNaN(longitude) || isNaN(latitude) || isNaN(height)) {
+                  console.error('[GisPlugin] NaN coordinates detected:', {
+                    longitude,
+                    latitude,
+                    height
+                  });
+                  return {
+                    position: { lng: 108.94234, lat: 34.26101, height: 1000 },
+                    heading: 45,
+                    pitch: -30,
+                    range: 1000
+                  };
+                }
+                
+                return {
+                  position: {
                     lng: Number(longitude),
                     lat: Number(latitude),
                     height: Number(height || 1000)
-                  };
-                  return finalPosition;
-                })()
-              },
+                  },
+                  heading: typeof heading === 'number' ? Number(heading) : 45,
+                  pitch: typeof pitch === 'number' ? Number(pitch) : -30,
+                  range: typeof range === 'number' ? Number(range) : 1000
+                };
+              })(),
               entities: [
                 ...(mergedConfig.entities || [])
               ],

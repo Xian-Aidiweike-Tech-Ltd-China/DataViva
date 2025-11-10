@@ -1430,7 +1430,7 @@ watch(
   (newConfig) => {
     if (!viewer.value || !newConfig?.options?.camera?.position) return;
     
-    const { position, heading = 0, pitch = -30, roll = 0 } = newConfig.options.camera;
+    const { position, heading = 0, pitch = -30, roll = 0, range } = newConfig.options.camera;
     
     // Validate position
     if (typeof position.lng !== 'number' || typeof position.lat !== 'number' || typeof position.height !== 'number') {
@@ -1442,20 +1442,39 @@ watch(
       if (!viewer.value) return;
       
       try {
-        // Use CesiumCameraUtils for consistent camera positioning
-        CesiumCameraUtils.setCameraPositionSimple(
-          viewer.value,
-          {
-            lng: position.lng,
-            lat: position.lat,
-            height: position.height
-          },
-          {
-            heading: heading,
-            pitch: pitch,
-            roll: roll
-          }
-        );
+        // Use setCameraPosition if range is provided (for target-based positioning)
+        // Otherwise use setCameraPositionSimple (for direct camera positioning)
+        if (typeof range === 'number' && range > 0) {
+          CesiumCameraUtils.setCameraPosition(
+            viewer.value,
+            {
+              lng: position.lng,
+              lat: position.lat,
+              height: position.height
+            },
+            {
+              heading: heading,
+              pitch: pitch,
+              range: range,
+              roll: roll
+            }
+          );
+        } else {
+          // Use simple positioning when no range is specified
+          CesiumCameraUtils.setCameraPositionSimple(
+            viewer.value,
+            {
+              lng: position.lng,
+              lat: position.lat,
+              height: position.height
+            },
+            {
+              heading: heading,
+              pitch: pitch,
+              roll: roll
+            }
+          );
+        }
       } catch (error) {
         console.error('[CesiumMap] Error updating camera position:', error);
       }

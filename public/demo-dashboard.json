@@ -627,7 +627,7 @@
         "height": 2000,
         "heading": 0,
         "pitch": -45,
-        "range": 3000
+        "range": 0
       },
       "terrain": {
         "provider": "ellipsoid"
