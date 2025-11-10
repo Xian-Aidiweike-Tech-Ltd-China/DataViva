@@ -626,7 +626,8 @@
         "latitude": 34.451537,
         "height": 2000,
         "heading": 0,
-        "pitch": 0,
+        "pitch": -45,
+        "roll": 0,
         "range": 0
       },
       "showCoordinateAxes": true,

@@ -326,6 +326,7 @@ const initViewer = async () => {
           const cameraOrientation = {
             heading: props.config?.options?.camera?.heading || 45,
             pitch: props.config?.options?.camera?.pitch || -30,
+            roll: props.config?.options?.camera?.roll || 0,
             range: props.config?.options?.camera?.range || 1000
           };
           

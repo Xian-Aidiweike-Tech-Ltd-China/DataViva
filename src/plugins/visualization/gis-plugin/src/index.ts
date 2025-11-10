@@ -249,7 +249,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                 }
                 
                 // Use actual WGS84 coordinates for Xi'an Bell Tower
-                let { longitude, latitude, height, heading, pitch, range } = initialView;
+                let { longitude, latitude, height, heading, pitch, range, roll } = initialView;
                 // ONLY use global coordinateSystem (ignore individual coordinateSystem properties)
                 const coordinateSystem = typeof mergedConfig.coordinateSystem === 'string' 
                   ? mergedConfig.coordinateSystem 
@@ -309,6 +309,7 @@ export default class GisPlugin extends BaseVisualizationPlugin {
                   },
                   heading: typeof heading === 'number' ? Number(heading) : 45,
                   pitch: typeof pitch === 'number' ? Number(pitch) : -30,
+                  roll: typeof roll === 'number' ? Number(roll) : 0,
                   range: typeof range === 'number' ? Number(range) : 1000
                 };
               })(),
