@@ -381,7 +381,12 @@ const initViewer = async () => {
 
     // Disable default event handlers if needed
     (viewer.value.cesiumWidget.creditContainer as HTMLElement).style.display = 'none';
-    viewer.value.scene.screenSpaceCameraController.enableCollisionDetection = false;
+    
+    // Enable collision detection to prevent camera from going underground
+    const cameraController = viewer.value.scene.screenSpaceCameraController;
+    cameraController.enableCollisionDetection = true;
+    // Set minimum zoom distance to keep camera above terrain (in meters)
+    cameraController.minimumZoomDistance = 1.0;
     
     // Disable home button and other controls that might interfere
     if (viewer.value.homeButton) {

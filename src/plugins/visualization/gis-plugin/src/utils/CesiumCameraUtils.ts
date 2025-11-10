@@ -114,7 +114,8 @@ export class CesiumCameraUtils {
     cameraController.enableLook = true;
     
     // Additional settings to ensure proper mouse interaction
-    cameraController.enableCollisionDetection = false;
+    // Enable collision detection to prevent camera from going underground
+    cameraController.enableCollisionDetection = true;
     cameraController.minimumZoomDistance = 1.0;
     cameraController.maximumZoomDistance = 50000000.0;
     
@@ -136,7 +137,9 @@ export class CesiumCameraUtils {
     cameraController.enableTranslate = true;
     cameraController.enableTilt = true;
     cameraController.enableLook = true;
-    cameraController.enableCollisionDetection = false;
+    // Enable collision detection to prevent camera from going underground
+    cameraController.enableCollisionDetection = true;
+    cameraController.minimumZoomDistance = 1.0;
     
     // Ensure canvas can receive events
     const canvas = viewer.scene.canvas;

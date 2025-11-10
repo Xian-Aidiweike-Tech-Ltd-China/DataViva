@@ -330,7 +330,9 @@ export default class GisPlugin extends BaseVisualizationPlugin {
           },
           onMapReady: (viewer: any) => {
             self.viewer = viewer;
-            viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
+            // Enable collision detection to prevent camera from going underground
+            viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
+            viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
             try {
               self.setupEventHandlers();
             } catch (error) {
