@@ -154,13 +154,13 @@ export class CesiumCoordinateAxesUtils {
 
     // Add labels if enabled
     if (showLabels) {
-      // East label
+      // East label (X-axis)
       dataSource.entities.add({
         id: 'label-east',
         name: 'East Label',
         position: eastEnd,
         label: {
-          text: 'E',
+          text: 'E / X',
           font: `${labelFontSize}px sans-serif`,
           fillColor: Cesium.Color.RED,
           outlineColor: Cesium.Color.WHITE,
@@ -172,13 +172,13 @@ export class CesiumCoordinateAxesUtils {
         }
       });
 
-      // North label
+      // North label (Y-axis)
       dataSource.entities.add({
         id: 'label-north',
         name: 'North Label',
         position: northEnd,
         label: {
-          text: 'N',
+          text: 'N / Y',
           font: `${labelFontSize}px sans-serif`,
           fillColor: Cesium.Color.GREEN,
           outlineColor: Cesium.Color.WHITE,
@@ -190,13 +190,13 @@ export class CesiumCoordinateAxesUtils {
         }
       });
 
-      // Up label
+      // Up label (Z-axis)
       dataSource.entities.add({
         id: 'label-up',
         name: 'Up Label',
         position: upEnd,
         label: {
-          text: 'U',
+          text: 'U / Z',
           font: `${labelFontSize}px sans-serif`,
           fillColor: Cesium.Color.BLUE,
           outlineColor: Cesium.Color.WHITE,
