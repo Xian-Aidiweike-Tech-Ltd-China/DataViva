@@ -357,26 +357,93 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     // Get theme background if available
     const themeBackground = this.theme?.commonStyles?.panel?.background;
     
+    // Debug logging for background resolution
+    if (themeBackground) {
+      console.log(`[PanelPlugin] Theme background found:`, {
+        type: themeBackground.type,
+        hasImage: !!themeBackground.image,
+        imageUrl: themeBackground.image?.url?.substring(0, 50) + '...',
+        opacity: themeBackground.opacity
+      });
+    }
+    
+    // Check if background is a reference to theme.backgrounds section
+    const resolveBackgroundReference = (bgRef: any): any => {
+      if (!bgRef) return null;
+      
+      // If it's a string, try to resolve from theme.backgrounds
+      if (typeof bgRef === 'string' && this.theme?.backgrounds?.[bgRef]) {
+        return this.theme.backgrounds[bgRef];
+      }
+      
+      // If it's already an object, return as-is
+      if (typeof bgRef === 'object') {
+        return bgRef;
+      }
+      
+      return null;
+    };
+    
+    // Resolve background references
+    const resolvedConfigBackground = resolveBackgroundReference(currentConfig.background);
+    const resolvedThemeBackground = resolveBackgroundReference(themeBackground);
+    
+    // Check if cardStyle has a transparent background that should be ignored
+    const cardBackground = cardStyle.background;
+    const isCardBackgroundTransparent = !cardBackground || 
+      cardBackground === 'transparent' || 
+      cardBackground === 'rgba(0, 0, 0, 0)';
+    
     // Merge theme background with config background (config takes priority)
-    const mergedBackground = currentConfig.background || themeBackground;
+    // Also resolve any string references to theme.backgrounds
+    const mergedBackground = resolvedConfigBackground || resolvedThemeBackground || themeBackground;
+    
+    // Debug logging for merged background
+    if (mergedBackground) {
+      console.log(`[PanelPlugin] Using merged background:`, {
+        source: resolvedConfigBackground ? 'config' : (resolvedThemeBackground ? 'theme-resolved' : 'theme-direct'),
+        type: mergedBackground.type,
+        hasImage: !!mergedBackground.image
+      });
+    } else {
+      console.warn(`[PanelPlugin] No background found - config: ${!!currentConfig.background}, theme: ${!!themeBackground}`);
+    }
     
     // Handle panel background from config or theme
     if (mergedBackground) {
       // Remove background from cardStyle to avoid conflict
       const { background, ...cardStyleWithoutBg } = cardStyle;
+      const backgroundStyles = this.generateBackgroundStyles(mergedBackground);
+      
+      // Debug: Log generated background styles
+      console.log(`[PanelPlugin] Generated background styles:`, backgroundStyles);
+      
       panelStyles = { 
         ...cardStyleWithoutBg,
         display: 'flex',
         flexDirection: 'column',
-        ...this.generateBackgroundStyles(mergedBackground) 
+        ...backgroundStyles
       };
     } else {
-      // Use cardStyle as-is if no custom background
+      // Use cardStyle, but if background is transparent, remove it so theme/default can apply
+      const { background: cardBg, ...cardStyleRest } = cardStyle;
       panelStyles = {
         display: 'flex',
         flexDirection: 'column',
-        ...cardStyle
+        ...cardStyleRest
       };
+      
+      // Only apply cardStyle background if it's not transparent
+      // This allows theme backgrounds or defaults to show through
+      if (!isCardBackgroundTransparent) {
+        // If it's a simple color string, use backgroundColor
+        if (typeof cardBg === 'string' && (cardBg.startsWith('#') || cardBg.startsWith('rgb'))) {
+          panelStyles.backgroundColor = cardBg;
+        } else {
+          // Otherwise, try to use it as-is (might be a CSS value)
+          panelStyles.background = cardBg;
+        }
+      }
     }
     
     // Create panel structure
@@ -395,7 +462,9 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
       flexDirection: 'column'
     };
     
-      panelDiv.style.cssText = this.generateStyleCSS(panelDivFinalStyles);
+    const cssText = this.generateStyleCSS(panelDivFinalStyles);
+    console.log(`[PanelPlugin] Final CSS for panel:`, cssText.substring(0, 200) + '...');
+    panelDiv.style.cssText = cssText;
 
     // Create header if enabled
     if (currentConfig.showHeader) {
@@ -1225,23 +1294,74 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
     
     // 4. Image (top layer)
     if (background.image && background.image.url) {
-      backgroundLayers.push(`url(${background.image.url})`);
-      backgroundSizes.push(background.image.size || '100% 100%');
-      backgroundPositions.push(background.image.position || 'center');
-      backgroundRepeats.push(background.image.repeat || 'no-repeat');
+      // Handle image opacity by wrapping in a pseudo-element or using rgba
+      // For now, we'll use the image opacity if specified, otherwise use default
+      let imageUrl = background.image.url;
+      
+      // Validate image URL
+      if (!imageUrl || imageUrl.trim() === '') {
+        console.warn(`[PanelPlugin] Invalid image URL: empty or undefined`);
+      } else if (imageUrl.startsWith('data:image')) {
+        // Validate base64 data URL format
+        const base64Match = imageUrl.match(/data:image\/[^;]+;base64,(.+)/);
+        if (!base64Match || base64Match[1].length < 100) {
+          console.warn(`[PanelPlugin] Image URL appears to be truncated or invalid (length: ${imageUrl.length})`);
+        }
+      }
+      
+      // Note: CSS doesn't support opacity on individual background layers directly
+      // The image.opacity would need to be handled via a wrapper element or rgba conversion
+      // For now, we'll use the top-level opacity which applies to the entire element
+      backgroundLayers.push(`url(${imageUrl})`);
+      
+      // Use the size from config, with proper fallback
+      // Valid CSS values: 'cover', 'contain', 'auto', or specific dimensions like '100% 100%'
+      const imageSize = background.image.size || 'cover';
+      backgroundSizes.push(imageSize);
+      
+      const imagePosition = background.image.position || 'center';
+      backgroundPositions.push(imagePosition);
+      
+      const imageRepeat = background.image.repeat || 'no-repeat';
+      backgroundRepeats.push(imageRepeat);
+      
+      console.log(`[PanelPlugin] Adding background image:`, {
+        urlLength: imageUrl.length,
+        size: imageSize,
+        position: imagePosition,
+        repeat: imageRepeat,
+        rawSizeValue: background.image.size
+      });
     }
     
     // Apply combined backgrounds
     if (backgroundLayers.length > 0) {
       styles.backgroundImage = backgroundLayers.join(', ');
-      styles.backgroundSize = backgroundSizes.join(', ');
+      const finalBackgroundSize = backgroundSizes.join(', ');
+      styles.backgroundSize = finalBackgroundSize;
       styles.backgroundPosition = backgroundPositions.join(', ');
       styles.backgroundRepeat = backgroundRepeats.join(', ');
+      
+      // Debug: Log the final background size being applied
+      console.log(`[PanelPlugin] Final background-size CSS value:`, finalBackgroundSize);
+      console.log(`[PanelPlugin] Background layers count:`, backgroundLayers.length);
+      console.log(`[PanelPlugin] Background sizes array:`, backgroundSizes);
     }
     
     // Apply opacity if specified at top level
-    if (background.opacity !== undefined) {
+    // Note: opacity applies to the entire element including content
+    // For background-only opacity, we'd need to use rgba colors or a pseudo-element
+    // For now, we'll apply it but it will affect the whole panel
+    if (background.opacity !== undefined && background.opacity !== 1) {
+      // Only apply opacity if it's not 1 (fully opaque)
+      // This prevents unnecessary opacity application
       styles.opacity = background.opacity;
+    }
+    
+    // Ensure background is visible by setting a fallback color if image fails
+    if (background.image && !styles.backgroundColor) {
+      // Set a semi-transparent dark background as fallback
+      styles.backgroundColor = 'rgba(0, 0, 0, 0.1)';
     }
     
     return styles;

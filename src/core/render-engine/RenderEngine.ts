@@ -297,6 +297,12 @@ export class RenderEngine {
       return;
     }
 
+    // Check if container still exists in DOM
+    if (!context.container || !context.container.parentNode) {
+      console.warn(`[RenderEngine] Container no longer exists for plugin: ${pluginId}`);
+      return;
+    }
+
     try {
       context.state = PluginLifecycleState.UPDATING;
       

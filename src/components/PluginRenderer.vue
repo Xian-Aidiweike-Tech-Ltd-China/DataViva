@@ -152,6 +152,13 @@ const updatePluginData = async (data: any): Promise<void> => {
     return;
   }
   
+  // Check if context exists before updating
+  const context = renderEngine.getContext(enginePluginId.value);
+  if (!context) {
+    // Context doesn't exist yet, skip update (will be handled during initial render)
+    return;
+  }
+  
   try {
     await renderEngine.update(enginePluginId.value, data, props.config);
   } catch (err) {
@@ -159,7 +166,7 @@ const updatePluginData = async (data: any): Promise<void> => {
   }
 };
 
-const initializePlugin = async () => {
+const initializePlugin = async (initialData?: any) => {
   if (!containerRef.value) {
     console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId}`);
     return;
@@ -188,12 +195,25 @@ const initializePlugin = async () => {
     error.value = null;
 
     // Get the actual data to pass to render
-    // IMPORTANT: If we have fetched initial data, use that directly to avoid any Vue reactivity timing issues
-    // Otherwise fall back to dataSourceData.value or props.dataBinding
+    // IMPORTANT: Use initialData parameter first (most reliable), then fall back to reactive ref
+    // This ensures we use the data that was actually fetched, avoiding Vue reactivity timing issues
     const dataToRender = (() => {
-      // Check for stored fetched initial data first (if available from closure)
-      // Otherwise use reactive dataSourceData.value or props.dataBinding
-      return dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
+      // Priority 1: Use initialData parameter if provided (from closure - most reliable)
+      if (initialData !== undefined && initialData !== null) {
+        console.log(`[PluginRenderer] Using initialData parameter for ${props.pluginId}`);
+        return initialData;
+      }
+      // Priority 2: Use reactive dataSourceData.value (for event-based updates)
+      if (dataSourceConfig.value && dataSourceData.value) {
+        console.log(`[PluginRenderer] Using dataSourceData.value for ${props.pluginId}`);
+        return dataSourceData.value;
+      }
+      // Priority 3: Fall back to props.dataBinding
+      if (props.dataBinding) {
+        console.log(`[PluginRenderer] Using props.dataBinding for ${props.pluginId}`);
+        return props.dataBinding;
+      }
+      return undefined;
     })();
     
     
@@ -201,7 +221,25 @@ const initializePlugin = async () => {
     // Validate data is available if data source is configured
     if (dataSourceConfig.value && !dataToRender) {
       console.error(`[PluginRenderer] ERROR: Data source configured but no data available for ${props.pluginId} - aborting render`);
+      console.error(`[PluginRenderer] Debug info:`, {
+        dataSourceConfig: dataSourceConfig.value,
+        initialData: initialData,
+        dataSourceDataValue: dataSourceData.value,
+        propsDataBinding: props.dataBinding
+      });
       throw new Error(`Data source ${dataSourceConfig.value.id} configured but failed to fetch initial data`);
+    }
+    
+    // Debug logging for data flow
+    if (dataSourceConfig.value) {
+      console.log(`[PluginRenderer] 📊 Rendering ${props.pluginId} with data:`, {
+        dataSourceId: dataSourceConfig.value.id,
+        hasData: !!dataToRender,
+        dataType: dataToRender ? typeof dataToRender : 'undefined',
+        dataKeys: dataToRender && typeof dataToRender === 'object' ? Object.keys(dataToRender) : [],
+        dataLength: Array.isArray(dataToRender) ? dataToRender.length : 
+                   (dataToRender?.data && Array.isArray(dataToRender.data) ? dataToRender.data.length : 'N/A')
+      });
     }
     
     // Use Render Engine to render the plugin
@@ -243,11 +281,18 @@ const initializePlugin = async () => {
 // Watch for config changes
 watch(() => props.config, async (newConfig) => {
   try {
+    // Check if context exists before updating
+    const context = renderEngine.getContext(enginePluginId.value);
+    if (!context) {
+      // Context doesn't exist yet, skip update (will be handled during initial render)
+      return;
+    }
+    
     // Use current pluginData value for config updates
     const currentData = dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
-    await renderEngine.update(props.pluginId, currentData, newConfig);
+    await renderEngine.update(enginePluginId.value, currentData, newConfig);
   } catch (err) {
-    console.error(`Error updating plugin ${props.pluginId}:`, err);
+    console.error(`Error updating plugin ${enginePluginId.value}:`, err);
   }
 }, { deep: true });
 
@@ -438,13 +483,14 @@ onMounted(async () => {
   
   try {
     // Initialize plugin with current data (should include initial fetch if data source is configured)
-    // If we have fetched initial data, ensure it's used
+    // Pass fetchedInitialData directly to avoid Vue reactivity timing issues
     if (fetchedInitialData && dataSourceConfig.value) {
-      // Ensure reactive state is synced
+      // Ensure reactive state is synced for future updates
       dataSourceData.value = fetchedInitialData;
-      
+      console.log(`[PluginRenderer] ✅ Passing fetched initial data to plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
     }
-    await initializePlugin();
+    // Pass fetchedInitialData directly to initializePlugin to ensure it's used
+    await initializePlugin(fetchedInitialData || undefined);
     
     // Process any data updates that arrived during initialization
     // (e.g., events emitted when polling starts during plugin initialization)
