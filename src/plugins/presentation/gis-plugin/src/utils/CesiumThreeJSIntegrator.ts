@@ -341,20 +341,17 @@ export class CesiumThreeJSIntegrator {
     // - Do nothing if min.y = 0 (zero offset)
     // - Lower if min.y > 0 (negative offset)
     // 
-    // Actually, if the model is above the surface and min.y > 0, we need to lower it
-    const bottomOffset = -box.min.y; // This will lower the model if min.y > 0
+    // Note: We're now centering the model, so bottomOffset is calculated for reference only
+    // The actual positioning will use the model's center point
+    const bottomOffset = -box.min.y; // Reference: offset that would place bottom at origin
     console.log(`[CesiumThreeJSIntegrator] Model ${id} bounding box:`, {
       min: { x: box.min.x, y: box.min.y, z: box.min.z },
       max: { x: box.max.x, y: box.max.y, z: box.max.z },
       size: { x: modelSize.x, y: modelSize.y, z: modelSize.z },
       center: { x: modelCenter.x, y: modelCenter.y, z: modelCenter.z },
       bottomOffset: bottomOffset,
-      note: 'Offset applied along Three.js Y axis (becomes ENU Z up after coordinate correction)',
-      interpretation: box.min.y < 0 
-        ? `Model extends ${-box.min.y.toFixed(2)}m below origin, will lift by ${bottomOffset.toFixed(2)}m`
-        : (box.min.y === 0 
-          ? 'Model bottom at origin, no offset'
-          : `Model bottom ${box.min.y.toFixed(2)}m above origin, will lower by ${bottomOffset.toFixed(2)}m`)
+      note: 'Model will be centered - center point will align with geographic position',
+      interpretation: `Model center at (${modelCenter.x.toFixed(2)}, ${modelCenter.y.toFixed(2)}, ${modelCenter.z.toFixed(2)}) will be translated to origin`
     });
 
     // Step 4: Orient model for Cesium's coordinate system using ENU frame
@@ -403,26 +400,52 @@ export class CesiumThreeJSIntegrator {
     const coordinateCorrection = new THREE.Matrix4()
       .multiplyMatrices(rotateX, flipZ);
     
-    // Step 9: Apply height offset to lift model so bottom sits on surface
-    // Create a translation matrix to move the model up by the bottom offset
-    // This offset needs to be applied in the model's local space (before ENU transformation)
-    // The offset is in Three.js Y-up space, so we translate along Y axis
-    // Only apply offset if it's non-zero to avoid unnecessary transformations
-    const heightOffsetMatrix = bottomOffset !== 0 
-      ? new THREE.Matrix4().makeTranslation(0, bottomOffset, 0)
-      : new THREE.Matrix4(); // Identity matrix if no offset needed
+    // Step 9: Center the model so its center point aligns with the geographic position
+    // Calculate the offset needed to move the model's center to the origin
+    // The model center is calculated from the bounding box, so we need to translate by -center
+    // This ensures the model's center (not its origin) will be at the geographic position
+    const centerOffset = new THREE.Vector3(
+      -modelCenter.x,
+      -modelCenter.y,
+      -modelCenter.z
+    );
+    const centerOffsetMatrix = centerOffset.lengthSq() > 0.0001 // Only apply if offset is significant
+      ? new THREE.Matrix4().makeTranslation(centerOffset.x, centerOffset.y, centerOffset.z)
+      : new THREE.Matrix4(); // Identity matrix if model is already centered
     
-    // Step 10: Combine transformations in correct order
-    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset
-    // This means: height offset first (in unscaled local space), then scale, then rotation, then coordinate correction, then ENU (world)
-    // NOTE: Height offset is applied BEFORE scale so it's in the model's original coordinate space
-    // The offset will be scaled along with the model
+    // Step 10: Apply height offset to lift model so bottom sits on surface
+    // After centering, the model's center is at the origin
+    // The bottom position relative to center is: box.min.y - modelCenter.y
+    // To place the bottom at the surface (height 0), we need to lift the model by half its height
+    // But since the center is at the geographic position, we want the center at that height
+    // So we don't need a height offset - the center will be at the geographic position's height
+    // However, if we want the bottom to sit on the surface, we need to adjust
+    // For now, we'll keep the center at the geographic position (no height offset)
+    // The model will be positioned with its center at the specified height
+    const heightOffset = 0; // No height offset - center aligns with geographic position
+    
+    // Create a translation matrix (identity since we're not applying height offset)
+    const heightOffsetMatrix = new THREE.Matrix4(); // Identity matrix - center at geographic position
+    
+    console.log(`[CesiumThreeJSIntegrator] Model ${id} centering:`, {
+      modelCenter: { x: modelCenter.x, y: modelCenter.y, z: modelCenter.z },
+      centerOffset: { x: centerOffset.x, y: centerOffset.y, z: centerOffset.z },
+      heightOffset: heightOffset,
+      note: 'Model center will align with geographic position (longitude, latitude, height)'
+    });
+    
+    // Step 11: Combine transformations in correct order
+    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset * centerOffset
+    // This means: center offset first (in unscaled local space), then height offset, then scale, then rotation, then coordinate correction, then ENU (world)
+    // NOTE: Offsets are applied BEFORE scale so they're in the model's original coordinate space
+    // The offsets will be scaled along with the model
     const finalMatrix = new THREE.Matrix4()
       .copy(threeMatrix)
       .multiply(coordinateCorrection)
       .multiply(rotationMatrix)
       .multiply(scaleMatrix)
-      .multiply(heightOffsetMatrix);
+      .multiply(heightOffsetMatrix)
+      .multiply(centerOffsetMatrix);
     
     model.matrix.copy(finalMatrix);
     model.matrixAutoUpdate = false; // We'll update manually to preserve materials

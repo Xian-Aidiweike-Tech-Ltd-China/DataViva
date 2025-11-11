@@ -576,9 +576,9 @@
       "showHeader": false,
       "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
       "initialView": {
-        "longitude": 108.756738,
-        "latitude": 34.451537,
-        "height": 1000,
+        "longitude": 108.765245,
+        "latitude": 34.440440,
+        "height": 4000,
         "heading": 0,
         "pitch": -45,
         "roll": 0,
@@ -595,20 +595,20 @@
         "enabled": true,
         "polygon": [
           {
-            "longitude": 108.735573,
-            "latitude": 34.440592
+            "longitude": 108.752821,
+            "latitude": 34.409558
           },
           {
-            "longitude": 108.740656,
-            "latitude": 34.435668
+            "longitude": 108.72587,
+            "latitude": 34.434338
           },
           {
-            "longitude": 108.777974,
-            "latitude": 34.462495
+            "longitude": 108.778313,
+            "latitude": 34.471778
           },
           {
-            "longitude": 108.772609,
-            "latitude": 34.467307
+            "longitude": 108.804062,
+            "latitude": 34.445735
           }
         ],
         "inverse": true,
