@@ -109,8 +109,11 @@ export default class TablePlugin extends BasePresentationPlugin {
       // Set container dimensions
       container.style.width = '100%';
       container.style.height = '100%';
-      container.style.minHeight = '200px';
+      container.style.minHeight = '0'; // Use 0 to allow flex shrinking in panels
       container.style.minWidth = '200px';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.boxSizing = 'border-box';
 
       // Always show loading animation initially
       this.showLoadingAnimation();
@@ -677,11 +680,17 @@ export default class TablePlugin extends BasePresentationPlugin {
     }
     
     // Build container styles
+    // Container should not scroll - only tbody will scroll
     const containerStyles = [
       'width: 100%',
-      'overflow-x: auto',
+      'height: 100%',
+      'min-height: 0',
+      'overflow: hidden',
+      'display: flex',
+      'flex-direction: column',
       (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
-      styles.height ? `height: ${styles.height}px` : ''
+      styles.height ? `height: ${styles.height}px; max-height: ${styles.height}px` : '',
+      styles.maxHeight ? `max-height: ${styles.maxHeight}px` : ''
     ].filter(Boolean).join('; ');
     
     // Build table styles
@@ -689,7 +698,29 @@ export default class TablePlugin extends BasePresentationPlugin {
       'width: 100%',
       'border-collapse: collapse',
       styles.bordered ? 'border: 1px solid #ddd' : '',
-      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : ''
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
+      'table-layout: auto',
+      'display: table'
+    ].filter(Boolean).join('; ');
+    
+    // Build thead styles for fixed header (not sticky, just part of table structure)
+    const theadStyles = [
+      'display: table-header-group',
+      'background-color: ' + (headerStyle.backgroundColor || '#f5f5f5')
+    ].filter(Boolean).join('; ');
+    
+    // Build tbody wrapper styles - this will be the scrollable area
+    const tbodyWrapperStyles = [
+      'flex: 1',
+      'min-height: 0',
+      'overflow-x: auto',
+      'overflow-y: auto',
+      'display: block'
+    ].filter(Boolean).join('; ');
+    
+    // Build tbody styles
+    const tbodyStyles = [
+      'display: table-row-group'
     ].filter(Boolean).join('; ');
     
     // Build header row styles
@@ -730,7 +761,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     let html = `
       <div class="table-container" style="${containerStyles}">
         <table class="table" style="${tableStyles}">
-          <thead>
+          <thead style="${theadStyles}">
             <tr style="${headerRowStyles}">
     `;
     
@@ -747,7 +778,23 @@ export default class TablePlugin extends BasePresentationPlugin {
     html += `
             </tr>
           </thead>
-          <tbody>
+        </table>
+        <div style="${tbodyWrapperStyles}">
+          <table class="table" style="${tableStyles}">
+            <colgroup>
+    `;
+    
+    // Add column width definitions for tbody table
+    columns.forEach(column => {
+      const columnWidth = column.width ? 
+        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
+        'auto';
+      html += `<col style="width: ${columnWidth};" />`;
+    });
+    
+    html += `
+            </colgroup>
+            <tbody style="${tbodyStyles}">
     `;
     
     // Add data rows
@@ -778,34 +825,43 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     
     html += `
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
     
-    // Add custom scrollbar styles if specified
-    if ((this.config as any).scrollbarTrackColor || (this.config as any).scrollbarThumbColor) {
-      const scrollbarStyles = `
-        <style>
-          .table-container::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-          }
-          .table-container::-webkit-scrollbar-track {
-            background: ${(this.config as any).scrollbarTrackColor || 'rgba(0, 0, 0, 0.1)'};
-            border-radius: 4px;
-          }
-          .table-container::-webkit-scrollbar-thumb {
-            background: ${(this.config as any).scrollbarThumbColor || 'rgba(0, 0, 0, 0.3)'};
-            border-radius: 4px;
-          }
-          .table-container::-webkit-scrollbar-thumb:hover {
-            background: ${(this.config as any).scrollbarThumbHoverColor || 'rgba(0, 0, 0, 0.5)'};
-          }
-        </style>
-      `;
-      html = scrollbarStyles + html;
-    }
+    // Always apply scrollbar styles to match panel style - target the scrollable tbody wrapper
+    const scrollbarTrackColor = (this.config as any).scrollbarTrackColor || 'rgba(255, 255, 255, 0.1)';
+    const scrollbarThumbColor = (this.config as any).scrollbarThumbColor || 'rgba(255, 255, 255, 0.3)';
+    const scrollbarThumbHoverColor = (this.config as any).scrollbarThumbHoverColor || 'rgba(255, 255, 255, 0.5)';
+    
+    const scrollbarStyles = `
+      <style>
+        /* Target the scrollable tbody wrapper div */
+        .table-container > div::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        .table-container > div::-webkit-scrollbar-track {
+          background: ${scrollbarTrackColor};
+          border-radius: 4px;
+        }
+        .table-container > div::-webkit-scrollbar-thumb {
+          background: ${scrollbarThumbColor};
+          border-radius: 4px;
+        }
+        .table-container > div::-webkit-scrollbar-thumb:hover {
+          background: ${scrollbarThumbHoverColor};
+        }
+        /* Firefox scrollbar styles */
+        .table-container > div {
+          scrollbar-width: thin;
+          scrollbar-color: ${scrollbarThumbColor} ${scrollbarTrackColor};
+        }
+      </style>
+    `;
+    html = scrollbarStyles + html;
     
     return html;
   }
@@ -877,9 +933,14 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     const containerStyles = [
       'width: 100%',
-      'overflow-x: auto',
+      'height: 100%',
+      'min-height: 0',
+      'overflow: hidden',
+      'display: flex',
+      'flex-direction: column',
       (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
-      styles.height ? `height: ${styles.height}px` : ''
+      styles.height ? `height: ${styles.height}px; max-height: ${styles.height}px` : '',
+      styles.maxHeight ? `max-height: ${styles.maxHeight}px` : ''
     ].filter(Boolean).join('; ');
     
     const tableStyles = [
@@ -907,10 +968,37 @@ export default class TablePlugin extends BasePresentationPlugin {
       headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : ''
     ].filter(Boolean).join('; ');
     
+    // Build table styles for empty state
+    const tableStylesEmpty = [
+      'width: 100%',
+      'border-collapse: collapse',
+      styles.bordered ? 'border: 1px solid #ddd' : '',
+      (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
+      'table-layout: auto',
+      'display: table'
+    ].filter(Boolean).join('; ');
+    
+    const theadStylesEmpty = [
+      'display: table-header-group',
+      'background-color: ' + (headerStyle.backgroundColor || '#f5f5f5')
+    ].filter(Boolean).join('; ');
+    
+    const tbodyWrapperStylesEmpty = [
+      'flex: 1',
+      'min-height: 0',
+      'overflow-x: auto',
+      'overflow-y: auto',
+      'display: block'
+    ].filter(Boolean).join('; ');
+    
+    const tbodyStylesEmpty = [
+      'display: table-row-group'
+    ].filter(Boolean).join('; ');
+    
     let html = `
       <div class="table-container" style="${containerStyles}">
-        <table class="table" style="${tableStyles}">
-          <thead>
+        <table class="table" style="${tableStylesEmpty}">
+          <thead style="${theadStylesEmpty}">
             <tr style="${headerRowStyles}">
     `;
     
@@ -927,19 +1015,68 @@ export default class TablePlugin extends BasePresentationPlugin {
     html += `
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td colspan="${this.state.columns.length}" style="
-                text-align: center;
-                padding: 40px;
-                color: #999;
-                font-style: italic;
-              ">No data available</td>
-            </tr>
-          </tbody>
         </table>
+        <div style="${tbodyWrapperStylesEmpty}">
+          <table class="table" style="${tableStylesEmpty}">
+            <colgroup>
+    `;
+    
+    // Add column width definitions
+    this.state.columns.forEach(column => {
+      const columnWidth = column.width ? 
+        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
+        'auto';
+      html += `<col style="width: ${columnWidth};" />`;
+    });
+    
+    html += `
+            </colgroup>
+            <tbody style="${tbodyStylesEmpty}">
+              <tr>
+                <td colspan="${this.state.columns.length}" style="
+                  text-align: center;
+                  padding: 40px;
+                  color: #999;
+                  font-style: italic;
+                ">No data available</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
+    
+    // Always apply scrollbar styles to match panel style - target the scrollable tbody wrapper
+    const scrollbarTrackColor = (this.config as any).scrollbarTrackColor || 'rgba(255, 255, 255, 0.1)';
+    const scrollbarThumbColor = (this.config as any).scrollbarThumbColor || 'rgba(255, 255, 255, 0.3)';
+    const scrollbarThumbHoverColor = (this.config as any).scrollbarThumbHoverColor || 'rgba(255, 255, 255, 0.5)';
+    
+    const scrollbarStyles = `
+      <style>
+        /* Target the scrollable tbody wrapper div */
+        .table-container > div::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        .table-container > div::-webkit-scrollbar-track {
+          background: ${scrollbarTrackColor};
+          border-radius: 4px;
+        }
+        .table-container > div::-webkit-scrollbar-thumb {
+          background: ${scrollbarThumbColor};
+          border-radius: 4px;
+        }
+        .table-container > div::-webkit-scrollbar-thumb:hover {
+          background: ${scrollbarThumbHoverColor};
+        }
+        /* Firefox scrollbar styles */
+        .table-container > div {
+          scrollbar-width: thin;
+          scrollbar-color: ${scrollbarThumbColor} ${scrollbarTrackColor};
+        }
+      </style>
+    `;
+    html = scrollbarStyles + html;
     
     return html;
   }

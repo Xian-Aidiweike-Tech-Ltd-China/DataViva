@@ -52,6 +52,9 @@ export default class GisPlugin extends BasePresentationPlugin {
   private coordinateManager: CoordinateManager | null = null;
   private cameraManager: CameraManager | null = null;
   private entityVisibilityController: EntityVisibilityController | null = null;
+  
+  // Event unsubscribers for cleanup
+  private eventUnsubscribers: (() => void)[] = [];
 
   constructor() {
     super();
@@ -459,7 +462,11 @@ export default class GisPlugin extends BasePresentationPlugin {
       this.entityVisibilityController.destroy();
       this.entityVisibilityController = null;
     }
-
+    
+    // Clean up event listeners
+    this.eventUnsubscribers.forEach(unsubscribe => unsubscribe());
+    this.eventUnsubscribers = [];
+    
     // Cleanup masking before destroying viewer
     if (this.viewer) {
       try {
@@ -647,6 +654,182 @@ export default class GisPlugin extends BasePresentationPlugin {
       });
     });
     
+    // Set up event listeners for view switching from button group
+    this.setupViewSwitchingListeners();
+  }
+
+  /**
+   * Set up event listeners for view switching
+   * Listens to events from button-group-plugin to switch camera views
+   */
+  private setupViewSwitchingListeners(): void {
+    // Listen for camera view switching events
+    const unsubscribe1 = this.subscribeToBroadcasts('gis:camera:flyTo', (payload: any) => {
+      this.handleCameraFlyTo(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe1);
+
+    const unsubscribe2 = this.subscribeToBroadcasts('gis:camera:setView', (payload: any) => {
+      this.handleCameraSetView(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe2);
+
+    const unsubscribe3 = this.subscribeToBroadcasts('gis:view:switch', (payload: any) => {
+      this.handleViewSwitch(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe3);
+  }
+
+  /**
+   * Handle camera flyTo event
+   */
+  private handleCameraFlyTo(payload: any): void {
+    if (!this.cameraManager) {
+      console.warn('[GisPlugin] Camera manager not available');
+      return;
+    }
+
+    const { destination, orientation, duration } = payload;
+    
+    if (destination) {
+      // Transform coordinates if coordinate system is configured
+      let longitude = destination.longitude || destination.lng;
+      let latitude = destination.latitude || destination.lat;
+      const height = destination.height || destination.altitude || 1000;
+      
+      // Get coordinate system from config
+      const coordinateSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
+      // Transform coordinates if needed (from configured system to WGS84 for Cesium)
+      if (coordinateSystem && coordinateSystem !== 'WGS84') {
+        const transformed = CoordinateTransformer.transform(
+          { longitude, latitude },
+          coordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
+        console.log(`[GisPlugin] Transforming camera flyTo destination from ${coordinateSystem} to WGS84:`, {
+          original: { longitude: destination.longitude || destination.lng, latitude: destination.latitude || destination.lat },
+          transformed: { longitude, latitude }
+        });
+      }
+      
+      this.cameraManager.flyTo({
+        destination: {
+          longitude,
+          latitude,
+          height
+        },
+        orientation: orientation ? {
+          heading: orientation.heading,
+          pitch: orientation.pitch,
+          roll: orientation.roll
+        } : undefined,
+        duration: duration || 2.0
+      });
+    }
+  }
+
+  /**
+   * Handle camera setView event (immediate positioning)
+   */
+  private handleCameraSetView(payload: any): void {
+    if (!this.cameraManager) {
+      console.warn('[GisPlugin] Camera manager not available');
+      return;
+    }
+
+    const { position, orientation } = payload;
+    
+    if (position) {
+      // Transform coordinates if coordinate system is configured
+      let longitude = position.longitude || position.lng;
+      let latitude = position.latitude || position.lat;
+      const height = position.height || position.altitude || 1000;
+      
+      // Get coordinate system from config
+      const coordinateSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
+      // Transform coordinates if needed (from configured system to WGS84 for Cesium)
+      if (coordinateSystem && coordinateSystem !== 'WGS84') {
+        const transformed = CoordinateTransformer.transform(
+          { longitude, latitude },
+          coordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
+        console.log(`[GisPlugin] Transforming camera setView position from ${coordinateSystem} to WGS84:`, {
+          original: { longitude: position.longitude || position.lng, latitude: position.latitude || position.lat },
+          transformed: { longitude, latitude }
+        });
+      }
+      
+      this.cameraManager.setPosition({
+        longitude,
+        latitude,
+        height,
+        heading: orientation?.heading,
+        pitch: orientation?.pitch,
+        roll: orientation?.roll
+      });
+    }
+  }
+
+  /**
+   * Handle view switch event (fly to look at target)
+   */
+  private handleViewSwitch(payload: any): void {
+    if (!this.cameraManager) {
+      console.warn('[GisPlugin] Camera manager not available');
+      return;
+    }
+
+    const { target, options } = payload;
+    
+    if (target) {
+      // Transform coordinates if coordinate system is configured
+      let longitude = target.longitude || target.lng;
+      let latitude = target.latitude || target.lat;
+      const height = target.height || target.altitude || 0;
+      
+      // Get coordinate system from config
+      const coordinateSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
+      // Transform coordinates if needed (from configured system to WGS84 for Cesium)
+      if (coordinateSystem && coordinateSystem !== 'WGS84') {
+        const transformed = CoordinateTransformer.transform(
+          { longitude, latitude },
+          coordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
+        console.log(`[GisPlugin] Transforming view switch target from ${coordinateSystem} to WGS84:`, {
+          original: { longitude: target.longitude || target.lng, latitude: target.latitude || target.lat },
+          transformed: { longitude, latitude }
+        });
+      }
+      
+      this.cameraManager.flyToLookAt({
+        longitude,
+        latitude,
+        height
+      }, {
+        heading: options?.heading,
+        pitch: options?.pitch,
+        range: options?.range,
+        roll: options?.roll,
+        duration: options?.duration
+      });
+    }
   }
 
   private handleDataUpdate(data: any): void {
