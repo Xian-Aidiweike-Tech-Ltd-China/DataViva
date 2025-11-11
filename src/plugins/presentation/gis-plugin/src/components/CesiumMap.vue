@@ -1561,34 +1561,34 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
                 }
                 
                 function fallbackToBillboard() {
-                  // Convert Three.js model to Cesium primitive
-                  // Pass the user scale for billboard display size
-                  const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
-                    modelResult.model,
-                    Cesium,
-                    entityConfig.position || { longitude: 0, latitude: 0, height: 0 },
-                    { scale: entityConfig.scale || 1.0 }
-                  );
-                  
-                  // Find and update the entity
-                  if (dataSource) {
-                    const entity = dataSource.entities.getById(entityConfig.id);
-                    if (entity) {
-                      // Remove the placeholder point
-                      entity.point = undefined;
-                      // Add the model as a billboard or entity
-                      if (cesiumPrimitive instanceof Cesium.Entity) {
-                        // Copy properties from the primitive to the existing entity
-                        if (cesiumPrimitive.billboard) {
-                          entity.billboard = cesiumPrimitive.billboard;
-                          console.log('[CesiumMap] Model loaded successfully as billboard');
-                        } else if (cesiumPrimitive.point) {
-                          entity.point = cesiumPrimitive.point;
-                          console.log('[CesiumMap] Model loaded successfully as point');
-                        }
+                // Convert Three.js model to Cesium primitive
+                // Pass the user scale for billboard display size
+                const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
+                  modelResult.model,
+                  Cesium,
+                  entityConfig.position || { longitude: 0, latitude: 0, height: 0 },
+                  { scale: entityConfig.scale || 1.0 }
+                );
+                
+                // Find and update the entity
+                if (dataSource) {
+                  const entity = dataSource.entities.getById(entityConfig.id);
+                  if (entity) {
+                    // Remove the placeholder point
+                    entity.point = undefined;
+                    // Add the model as a billboard or entity
+                    if (cesiumPrimitive instanceof Cesium.Entity) {
+                      // Copy properties from the primitive to the existing entity
+                      if (cesiumPrimitive.billboard) {
+                        entity.billboard = cesiumPrimitive.billboard;
+                        console.log('[CesiumMap] Model loaded successfully as billboard');
+                      } else if (cesiumPrimitive.point) {
+                        entity.point = cesiumPrimitive.point;
+                        console.log('[CesiumMap] Model loaded successfully as point');
                       }
-                    } else {
-                      console.warn('[CesiumMap] Entity not found after model load:', entityConfig.id);
+                    }
+                  } else {
+                    console.warn('[CesiumMap] Entity not found after model load:', entityConfig.id);
                     }
                   }
                 }

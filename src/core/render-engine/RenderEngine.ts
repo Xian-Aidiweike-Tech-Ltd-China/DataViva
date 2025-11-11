@@ -458,20 +458,20 @@ export class RenderEngine {
         if (existingDescriptor) {
           if (!existingDescriptor.configurable) {
             // Metadata is non-configurable (likely from browser extension), use alternative
-            contextObj._renderMetadata = {
-              renderCount: 0
-            };
-          } else {
+          contextObj._renderMetadata = {
+            renderCount: 0
+          };
+        } else {
             // Metadata exists but is configurable, we can update it
             try {
-              contextObj.metadata = {
-                renderCount: 0
-              };
+          contextObj.metadata = {
+            renderCount: 0
+          };
             } catch (e) {
               // If update fails, use alternative
-              contextObj._renderMetadata = {
-                renderCount: 0
-              };
+          contextObj._renderMetadata = {
+            renderCount: 0
+          };
             }
           }
         } else {
@@ -486,9 +486,9 @@ export class RenderEngine {
           } catch (e) {
             // If defineProperty fails, use alternative property
             contextObj._renderMetadata = {
-              renderCount: 0
-            };
-          }
+            renderCount: 0
+          };
+        }
         }
       } catch (error) {
         // If anything goes wrong, use alternative property name
