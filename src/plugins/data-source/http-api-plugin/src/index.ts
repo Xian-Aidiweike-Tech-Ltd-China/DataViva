@@ -185,8 +185,31 @@ export default class HttpApiPlugin extends BasePlugin {
     // console.log(`[${this.metadata.id}] Cache config:`, { cacheEnabled, cacheTTL, cacheConfig });
     
     if (cacheEnabled && cached && Date.now() - cached.timestamp < cacheTTL) {
+      const cachedData = cached.data;
+      
+      // Emit event for cached data too (for consistency with fresh fetches)
+      // This ensures listeners get the data even if it's cached
+      const config = this.getConfig();
+      if (config && config.id) {
+        const { eventBus } = await import('@/core/event-bus');
+        // Use setTimeout to ensure listeners are registered first (defer event emission)
+        setTimeout(() => {
+          eventBus.emitTyped({
+            type: 'data:updated',
+            timestamp: Date.now(),
+            source: this.metadata.id,
+            pluginId: config.id,
+            data: cachedData,
+            correlationId: `cached-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+          });
+        }, 0);
+      }
+      
+      // Also notify subscribers for direct callback flow
+      this.notifySubscribers(cachedData);
+      
       return {
-        data: cached.data,
+        data: cachedData,
         metadata: {
           source: endpointUrl,
           timestamp: cached.timestamp,
@@ -239,8 +262,23 @@ export default class HttpApiPlugin extends BasePlugin {
           });
         }
         
-        // Notify subscribers
+        // Notify subscribers (direct callback flow)
         this.notifySubscribers(data);
+        
+        // Emit event for event-driven updates (same as polling)
+        // This ensures initial fetch also triggers events, making the flow consistent
+        const config = this.getConfig();
+        if (config && config.id) {
+          const { eventBus } = await import('@/core/event-bus');
+          eventBus.emitTyped({
+            type: 'data:updated',
+            timestamp: Date.now(),
+            source: this.metadata.id,
+            pluginId: config.id,
+            data: data,
+            correlationId: `fetch-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+          });
+        }
         
         resolvePromise!({
           data: data,

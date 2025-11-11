@@ -2,6 +2,7 @@ import { h } from 'vue';
 import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import type { UnifiedDataSet } from '@/types/data-protocol';
 // import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
 // Panel configuration interfaces
@@ -830,33 +831,56 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
             }
             
             // FULLY EVENT-DRIVEN: Render immediately without data, data will arrive via events
+            // Both initial fetch and periodic updates use the same event-driven mechanism
             childData = undefined;
             
-            // Only set up event listeners if dataSourceConfig is available
+            // Set up event listener FIRST (before triggering initial fetch)
+            // This ensures we catch the initial data event when it's emitted
             if (dataSourceConfig) {
               // Store references for the event handler closure
               const eventInstanceId = uniqueInstanceId;
               const eventChildId = childConfig.id;
               const eventPluginType = childConfig.pluginId;
               
-              // Set up event listener for data updates (fully event-driven)
+              // Set up event listener for data updates (handles both initial and periodic updates)
               const { eventBus } = await import('@/core/event-bus');
+              const { DataTransformer } = await import('@/core/data/transformer');
               const handleChildDataUpdate = async (event: any) => {
                 if (event.pluginId === dataSourceConfig.id) {
+                  console.log(`[${this.metadata.id}] 📥 Received data event for child plugin ${eventChildId}, data source ${dataSourceConfig.id}`);
+                  
+                  // Transform raw event data to UnifiedDataSet format (same as DataSourceManager does)
+                  // The event contains raw data, we need to transform it to UnifiedDataSet
+                  let unifiedData: UnifiedDataSet;
+                  try {
+                    unifiedData = DataTransformer.toUnifiedFormat(event.data, dataSourceConfig.type, {
+                      dataId: dataSourceConfig.id,
+                      dataName: dataSourceConfig.id,
+                      source: dataSourceConfig.endpoint || 'unknown',
+                      version: '1.0.0'
+                    });
+                  } catch (error) {
+                    console.error(`[${this.metadata.id}] Failed to transform event data for ${eventChildId}:`, error);
+                    return; // Skip update if transformation fails
+                  }
+                  
+                  // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
                   let extractedData;
                   if (eventPluginType === 'echarts') {
-                    extractedData = event.data; // Pass full UnifiedDataSet for ECharts
+                    extractedData = unifiedData; // Pass full UnifiedDataSet for ECharts
                   } else {
-                    extractedData = this.extractDataFromUnifiedDataSet(event.data, childConfig);
+                    extractedData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
                   }
                   
                   // Use RenderEngine to update the plugin with the composite plugin ID
+                  // This ensures we're updating the correct unique instance
                   const { renderEngine } = await import('@/core/render-engine');
                   const childInstance = this.childPlugins.find(c => 
                     c.instanceId === eventInstanceId || 
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
+                    console.log(`[${this.metadata.id}] ✅ Updating child plugin ${eventChildId} with event data`);
                     await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
                   } else {
                     console.warn(`[${this.metadata.id}] Child instance not found for update: ${eventChildId} (instanceId: ${eventInstanceId})`);
@@ -864,7 +888,8 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                 }
               };
               
-              // Register event listener BEFORE triggering fetch
+              // Register event listener FIRST (before triggering fetch)
+              // This ensures we catch the event even if fetch completes immediately (cached data)
               eventBus.onTyped('data:updated', handleChildDataUpdate);
               
               // Store cleanup function
@@ -872,12 +897,22 @@ export default class PanelPlugin extends BaseVisualizationPlugin {
                 eventBus.offTyped('data:updated', handleChildDataUpdate);
               };
               
-              // Trigger async data fetch (don't await - fully event-driven)
-              // The event will arrive and update the child plugin via handleChildDataUpdate
-              console.log(`[${this.metadata.id}] 📡 Triggering async data fetch for child plugin ${childConfig.id}, data source ${dataSourceConfig.id}`);
-              dataSourceManager.fetchData(dataSourceConfig).catch((error) => {
-                console.warn(`[${this.metadata.id}] Failed to fetch data for child plugin ${childConfig.id}:`, error);
-              });
+              // Trigger initial fetch AFTER listener is registered
+              // Use setTimeout to defer fetch to next tick, ensuring listener is fully registered
+              // This prevents race condition where fetch completes before listener is ready
+              console.log(`[${this.metadata.id}] 📡 Triggering initial data fetch for child plugin ${childConfig.id}, data source ${dataSourceConfig.id}`);
+              
+              // Defer fetch to next event loop tick to ensure listener is registered
+              setTimeout(async () => {
+                try {
+                  // Call fetchData - it will emit an event that our listener will catch
+                  // Even if it returns immediately (cached), the event will be emitted asynchronously
+                  await dataSourceManager.fetchData(dataSourceConfig);
+                  // Note: We don't use the return value - events handle all updates for consistency
+                } catch (error) {
+                  console.warn(`[${this.metadata.id}] Failed to trigger initial fetch for child plugin ${childConfig.id}:`, error);
+                }
+              }, 0);
             }
           } catch (error) {
             console.error(`[${this.metadata.id}] Failed to setup data source for child plugin ${childConfig.id}:`, error);
