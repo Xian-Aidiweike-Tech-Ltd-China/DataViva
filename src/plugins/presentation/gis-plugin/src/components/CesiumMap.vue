@@ -903,8 +903,11 @@ const initViewer = async () => {
     // Add event handlers
     setupEventHandlers();
 
-    // Set up camera look-at mark
-    setupCameraLookAtMark();
+    // Set up camera look-at mark with a delay to ensure camera is fully positioned
+    // The camera positioning happens asynchronously, so we need to wait a bit
+    setTimeout(async () => {
+      await setupCameraLookAtMark();
+    }, 500);
 
     // Emit ready event
     emit('map-ready', viewer.value);
@@ -1645,9 +1648,10 @@ const setupEventHandlers = () => {
 };
 
 /**
- * Set up camera look-at mark to show the point the camera is looking at
+ * Set up camera look-at mark to show the current camera look-at point
+ * The marker updates its position to always point to where the camera is looking
  */
-const setupCameraLookAtMark = () => {
+const setupCameraLookAtMark = async () => {
   if (!viewer.value || !dataSource) return;
   
   // Check if look-at marker is enabled (default to false if not specified)
@@ -1660,25 +1664,48 @@ const setupCameraLookAtMark = () => {
     return;
   }
 
+  // Get the initial look-at point
+  // Retry a few times in case camera is still positioning
+  let initialLookAtPoint: Cesium.Cartesian3 | null = null;
+  let retries = 0;
+  const maxRetries = 5;
+  
+  while (!initialLookAtPoint && retries < maxRetries) {
+    initialLookAtPoint = CesiumCameraUtils.getCameraLookAtPoint(viewer.value);
+    if (!initialLookAtPoint && retries < maxRetries - 1) {
+      // Wait a bit before retrying
+      await new Promise(resolve => setTimeout(resolve, 100));
+      retries++;
+    } else {
+      break;
+    }
+  }
+  
+  if (!initialLookAtPoint) {
+    console.warn('[CesiumMap] Cannot create look-at marker: unable to determine initial look-at point after retries');
+    return;
+  }
+
   // Create the mark entity
   cameraLookAtMark = dataSource.entities.add({
     id: 'camera-look-at-mark',
-    name: 'Camera Look-At Point',
+    name: 'Look-At Point',
+    position: initialLookAtPoint, // Initial position, will be updated
     point: {
-      pixelSize: 15,
+      pixelSize: 10, // Smaller marker
       color: Cesium.Color.CYAN,
       outlineColor: Cesium.Color.WHITE,
-      outlineWidth: 3,
+      outlineWidth: 2,
       heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
       disableDepthTestDistance: Number.POSITIVE_INFINITY // Always visible
     },
     label: {
       text: 'Look-At Point',
-      show: false
+      show: false // Hide label for cleaner look
     }
   });
 
-  // Update function to refresh the mark position
+  // Update function to refresh the mark position to current camera look-at point
   const updateLookAtMark = () => {
     if (!viewer.value || !cameraLookAtMark) return;
 
@@ -1691,13 +1718,15 @@ const setupCameraLookAtMark = () => {
     }
   };
 
-  // Listen to camera changes and update the mark
+  // Listen to camera changes and update the mark position
   cameraChangedListener = viewer.value.camera.changed.addEventListener(() => {
     updateLookAtMark();
   });
 
   // Initial update
   updateLookAtMark();
+  
+  console.log('[CesiumMap] Look-at marker created and will update with camera movement');
 };
 
 // Update entities when data changes
@@ -1973,7 +2002,7 @@ watch(() => props.config?.options?.showInitialViewMarker, (show) => {
 });
 
 // Watch for look-at marker visibility changes
-watch(() => props.config?.options?.showLookAtMarker, (show) => {
+watch(() => props.config?.options?.showLookAtMarker, async (show) => {
   if (!viewer.value || !dataSource) return;
   
   if (cameraLookAtMark) {
@@ -1981,7 +2010,7 @@ watch(() => props.config?.options?.showLookAtMarker, (show) => {
     cameraLookAtMark.show = show === true;
   } else if (show === true) {
     // Create marker if it doesn't exist and should be shown
-    setupCameraLookAtMark();
+    await setupCameraLookAtMark();
   }
 });
 
