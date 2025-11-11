@@ -71,6 +71,9 @@ export class CesiumThreeJSIntegrator {
       1000000
     );
     
+    // Disable automatic matrix updates - we'll sync manually from Cesium camera
+    this.threeCamera.matrixAutoUpdate = false;
+    
     // Create Three.js renderer with canvas overlay
     this.threeCanvas = document.createElement('canvas');
     this.threeCanvas.style.position = 'absolute';
@@ -492,10 +495,13 @@ export class CesiumThreeJSIntegrator {
     }
 
     // Get Cesium's camera view matrix (transforms from world to view space)
+    // Cesium uses column-major, Three.js uses row-major
     const cvm = this.viewer.camera.viewMatrix;
 
     // Convert Cesium's column-major view matrix to Three.js row-major format
-    // The view matrix needs to be inverted to get the camera's world transformation
+    // The view matrix transforms from world to view space, so we need to invert it
+    // to get the camera's world transformation matrix
+    // Set matrixWorldInverse directly (this is the view matrix)
     this.threeCamera.matrixWorldInverse.set(
       cvm[0], cvm[4], cvm[8], cvm[12],
       cvm[1], cvm[5], cvm[9], cvm[13],
@@ -503,36 +509,51 @@ export class CesiumThreeJSIntegrator {
       cvm[3], cvm[7], cvm[11], cvm[15]
     );
 
-    // Invert to get world-to-view transformation (camera's world matrix)
+    // Invert to get the camera's world matrix (transforms from world to camera space)
     this.threeCamera.matrixWorld.copy(this.threeCamera.matrixWorldInverse).invert();
     
-    // Update camera's position, rotation, and scale from the matrix
-    this.threeCamera.matrixWorld.decompose(
+    // For proper rendering, we need to update the camera's local matrix
+    // Since the camera has no parent, matrixWorld = matrix
+    // But we still need to decompose to update position/quaternion for Three.js internals
+    this.threeCamera.matrix.copy(this.threeCamera.matrixWorld);
+    
+    // Decompose to update camera's position and quaternion (needed for Three.js rendering)
+    this.threeCamera.matrix.decompose(
       this.threeCamera.position,
       this.threeCamera.quaternion,
       this.threeCamera.scale
     );
 
-    // Update camera projection matrix to match Cesium's
+    // Update camera projection matrix to match Cesium's exactly
+    // Use Cesium's projection matrix directly to ensure perfect match
+    const cesiumProjectionMatrix = this.viewer.camera.frustum.projectionMatrix;
+    
+    // Convert Cesium's column-major projection matrix to Three.js row-major format
+    // Three.js expects the projection matrix in a specific format
+    const projArray = this.cesium.Matrix4.toArray(cesiumProjectionMatrix);
+    this.threeCamera.projectionMatrix.set(
+      projArray[0], projArray[4], projArray[8], projArray[12],
+      projArray[1], projArray[5], projArray[9], projArray[13],
+      projArray[2], projArray[6], projArray[10], projArray[14],
+      projArray[3], projArray[7], projArray[11], projArray[15]
+    );
+    
+    // Invert to get the inverse projection matrix (needed for Three.js)
+    this.threeCamera.projectionMatrixInverse.copy(this.threeCamera.projectionMatrix).invert();
+    
+    // Also update the camera's internal projection parameters for consistency
+    // (though we're using the matrix directly)
     const width = this.threeCanvas.clientWidth;
     const height = this.threeCanvas.clientHeight;
-    const aspect = width / height;
+    this.threeCamera.aspect = width / height;
     
-    // Get FOV from Cesium camera frustum
-    let fov: number;
     if (this.viewer.camera.frustum instanceof this.cesium.PerspectiveFrustum) {
       const cesiumFov = this.viewer.camera.frustum.fov;
-      fov = cesiumFov !== undefined ? this.cesium.Math.toDegrees(cesiumFov) : 60;
-    } else {
-      // Fallback for other frustum types
-      fov = 60; // Default FOV
+      this.threeCamera.fov = cesiumFov !== undefined ? this.cesium.Math.toDegrees(cesiumFov) : 60;
     }
     
-    this.threeCamera.aspect = aspect;
-    this.threeCamera.fov = fov;
     this.threeCamera.near = this.viewer.camera.frustum.near;
     this.threeCamera.far = this.viewer.camera.frustum.far;
-    this.threeCamera.updateProjectionMatrix();
   }
 
   /**
