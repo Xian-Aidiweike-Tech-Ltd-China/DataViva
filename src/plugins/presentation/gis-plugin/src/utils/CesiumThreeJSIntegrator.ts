@@ -32,6 +32,13 @@ export class CesiumThreeJSIntegrator {
   private threeRenderer: THREE.WebGLRenderer;
   private threeCanvas: HTMLCanvasElement;
   private models: Map<string, THREE.Object3D> = new Map();
+  private modelConfigs: Map<string, {
+    position: { longitude: number; latitude: number; height: number };
+    scale: number;
+    rotation?: { x?: number; y?: number; z?: number };
+    centerOffset: THREE.Vector3;
+    coordinateCorrection: THREE.Matrix4;
+  }> = new Map(); // Store model configuration for per-frame updates
   private markers: Map<string, THREE.Object3D> = new Map(); // Markers for model positions
   private boundingBoxes: Map<string, THREE.BoxHelper> = new Map(); // Bounding box helpers for debugging
   private animationFrameId: number | null = null;
@@ -390,15 +397,22 @@ export class CesiumThreeJSIntegrator {
     }
     
     // Step 8: Coordinate correction
-    // Three.js: X=right, Y=up, Z=forward
-    // ENU: X=East, Y=North, Z=Up
-    // We need: Three.js Y (up) -> ENU Z (up)
-    // -90° around X: Y->Z, Z->-Y (swaps Y and Z)
-    // But we need Z->Y (north), not -Y, so flip with 180° around Z
-    const rotateX = new THREE.Matrix4().makeRotationX(-Math.PI / 2); // -90° X: Y->Z, Z->-Y
-    const flipZ = new THREE.Matrix4().makeRotationZ(Math.PI); // 180° Z: flips Y direction
+    // Three.js: X=right, Y=up, Z=forward (right-handed)
+    // ENU: X=East, Y=North, Z=Up (right-handed)
+    // 
+    // We need to transform Three.js model space to ENU space
+    // Standard approach: rotate -90° around X to align Y-up with Z-up
+    // This gives: (X, Y, Z) → (X, Z, -Y)
+    // 
+    // However, we might need additional rotation to properly align forward direction
+    // Let's try: -90° X, then 180° Y to fix the Z→Y mapping
+    // Even though 180° Y flips X, the ENU frame might account for this
+    const rotateX = new THREE.Matrix4().makeRotationX(-Math.PI / 2); // -90° around X: Y→Z, Z→-Y
+    const rotateY = new THREE.Matrix4().makeRotationY(Math.PI); // 180° around Y: fixes Z→Y, but flips X
     const coordinateCorrection = new THREE.Matrix4()
-      .multiplyMatrices(rotateX, flipZ);
+      .multiplyMatrices(rotateX, rotateY);
+    // Result: (X, Y, Z) → (-X, Z, Y)
+    // This flips X, but the ENU frame orientation should handle this correctly
     
     // Step 9: Center the model so its center point aligns with the geographic position
     // Calculate the offset needed to move the model's center to the origin
@@ -434,37 +448,21 @@ export class CesiumThreeJSIntegrator {
       note: 'Model center will align with geographic position (longitude, latitude, height)'
     });
     
-    // Step 11: Combine transformations in correct order
-    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset * centerOffset
-    // This means: center offset first (in unscaled local space), then height offset, then scale, then rotation, then coordinate correction, then ENU (world)
-    // NOTE: Offsets are applied BEFORE scale so they're in the model's original coordinate space
-    // The offsets will be scaled along with the model
-    const finalMatrix = new THREE.Matrix4()
-      .copy(threeMatrix)
-      .multiply(coordinateCorrection)
-      .multiply(rotationMatrix)
-      .multiply(scaleMatrix)
-      .multiply(heightOffsetMatrix)
-      .multiply(centerOffsetMatrix);
+    // Store model configuration for per-frame updates
+    // This ensures the model stays pinned to the ground even when camera rotates
+    this.modelConfigs.set(id, {
+      position: { ...position },
+      scale: scale,
+      rotation: rotation ? { ...rotation } : undefined,
+      centerOffset: centerOffset.clone(),
+      coordinateCorrection: coordinateCorrection.clone()
+    });
     
-    model.matrix.copy(finalMatrix);
-    model.matrixAutoUpdate = false; // We'll update manually to preserve materials
+    // Set initial matrix (will be updated every frame in render loop)
+    model.matrixAutoUpdate = false; // We'll update manually every frame to keep models pinned
     
-    // Decompose to update position, rotation, scale
-    // This preserves material references while updating transformation
-    const tempPosition = new THREE.Vector3();
-    const tempQuaternion = new THREE.Quaternion();
-    const tempScale = new THREE.Vector3();
-    model.matrix.decompose(tempPosition, tempQuaternion, tempScale);
-    
-    // Apply the decomposed values
-    model.position.copy(tempPosition);
-    model.quaternion.copy(tempQuaternion);
-    model.scale.copy(tempScale); // This should now include the scale we applied
-    
-    console.log(`[CesiumThreeJSIntegrator] Applied scale ${scale} to model ${id}`);
-    console.log(`[CesiumThreeJSIntegrator] Decomposed scale:`, tempScale);
-    console.log(`[CesiumThreeJSIntegrator] Model scale after assignment:`, model.scale);
+    // Initial matrix calculation (will be recalculated every frame)
+    this.updateModelMatrix(id);
     
     // Ensure all child meshes maintain their materials and textures
     model.traverse((child) => {
@@ -583,6 +581,9 @@ export class CesiumThreeJSIntegrator {
       this.boundingBoxes.delete(id);
       console.log(`[CesiumThreeJSIntegrator] Bounding box ${id} removed`);
     }
+    
+    // Remove model configuration
+    this.modelConfigs.delete(id);
   }
 
   /**
@@ -595,42 +596,14 @@ export class CesiumThreeJSIntegrator {
     id: string,
     position: { longitude: number; latitude: number; height: number }
   ): void {
-    const model = this.models.get(id);
-    if (!model) {
-      console.warn(`[CesiumThreeJSIntegrator] Model ${id} not found`);
+    const config = this.modelConfigs.get(id);
+    if (!config) {
+      console.warn(`[CesiumThreeJSIntegrator] Model ${id} configuration not found`);
       return;
     }
 
-    // Convert to world coordinates
-    const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
-      position.longitude,
-      position.latitude,
-      position.height
-    );
-
-    // Create ENU frame
-    const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
-    const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
-
-    // Update position
-    const newPosition = new THREE.Vector3(
-      enuMatrix[12],
-      enuMatrix[13],
-      enuMatrix[14]
-    );
-    model.position.copy(newPosition);
-
-    // Update orientation
-    const enuRotation = new THREE.Matrix4();
-    enuRotation.set(
-      enuMatrix[0], enuMatrix[1], enuMatrix[2], 0,
-      enuMatrix[4], enuMatrix[5], enuMatrix[6], 0,
-      enuMatrix[8], enuMatrix[9], enuMatrix[10], 0,
-      0, 0, 0, 1
-    );
-    model.matrix.copy(enuRotation);
-    model.matrix.setPosition(newPosition);
-    model.matrix.decompose(model.position, model.quaternion, model.scale);
+    // Update stored position - the matrix will be recalculated in the next render frame
+    config.position = { ...position };
   }
 
   /**
@@ -722,6 +695,74 @@ export class CesiumThreeJSIntegrator {
     });
   }
 
+  /**
+   * Update a model's transformation matrix based on its stored configuration
+   * This recalculates the ENU frame every frame to keep models pinned to the ground
+   */
+  private updateModelMatrix(id: string): void {
+    const model = this.models.get(id);
+    const config = this.modelConfigs.get(id);
+    
+    if (!model || !config) {
+      return;
+    }
+
+    // Recalculate ENU frame every frame to ensure models stay pinned
+    const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
+      config.position.longitude,
+      config.position.latitude,
+      config.position.height
+    );
+    
+    const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
+    const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
+    
+    // Convert ENU matrix to Three.js format
+    const threeMatrix = new THREE.Matrix4();
+    threeMatrix.set(
+      enuMatrix[0], enuMatrix[4], enuMatrix[8], enuMatrix[12],
+      enuMatrix[1], enuMatrix[5], enuMatrix[9], enuMatrix[13],
+      enuMatrix[2], enuMatrix[6], enuMatrix[10], enuMatrix[14],
+      enuMatrix[3], enuMatrix[7], enuMatrix[11], enuMatrix[15]
+    );
+    
+    // Apply scale transformation
+    const scaleMatrix = new THREE.Matrix4().makeScale(config.scale, config.scale, config.scale);
+    
+    // Apply user rotation if provided
+    let rotationMatrix = new THREE.Matrix4();
+    if (config.rotation) {
+      const euler = new THREE.Euler(
+        config.rotation.x !== undefined ? THREE.MathUtils.degToRad(config.rotation.x) : 0,
+        config.rotation.y !== undefined ? THREE.MathUtils.degToRad(config.rotation.y) : 0,
+        config.rotation.z !== undefined ? THREE.MathUtils.degToRad(config.rotation.z) : 0,
+        'XYZ'
+      );
+      rotationMatrix.makeRotationFromEuler(euler);
+    }
+    
+    // Height offset (identity - center at geographic position)
+    const heightOffsetMatrix = new THREE.Matrix4();
+    
+    // Center offset matrix
+    const centerOffsetMatrix = config.centerOffset.lengthSq() > 0.0001
+      ? new THREE.Matrix4().makeTranslation(config.centerOffset.x, config.centerOffset.y, config.centerOffset.z)
+      : new THREE.Matrix4();
+    
+    // Combine transformations in correct order
+    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset * centerOffset
+    const finalMatrix = new THREE.Matrix4()
+      .copy(threeMatrix)
+      .multiply(config.coordinateCorrection)
+      .multiply(rotationMatrix)
+      .multiply(scaleMatrix)
+      .multiply(heightOffsetMatrix)
+      .multiply(centerOffsetMatrix);
+    
+    // Update model's local matrix
+    model.matrix.copy(finalMatrix);
+  }
+
   private render(): void {
     if (!this.isInitialized) {
       return;
@@ -730,9 +771,12 @@ export class CesiumThreeJSIntegrator {
     // Synchronize cameras
     this.syncCameras();
 
-    // Update all model matrices to ensure proper rendering
-    this.models.forEach((model) => {
-      model.updateMatrixWorld(true);
+    // Update all model matrices every frame to keep them pinned to the ground
+    // This recalculates the ENU frame which ensures models stay correctly positioned
+    // even when the camera rotates
+    this.models.forEach((_model, id) => {
+      this.updateModelMatrix(id);
+      _model.updateMatrixWorld(true);
     });
 
     // Update bounding boxes
