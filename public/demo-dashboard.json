@@ -648,10 +648,135 @@
             "height": 0
           },
           "modelUrl": "/models/antenna/antenna_simple.obj",
-          "scale": 0.5,
+          "scale": 0.05,
           "properties": {
             "name": "Antenna Model",
             "description": "3D antenna model at initial view point (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "antenna-model-1",
+          "type": "model",
+          "position": {
+            "longitude": 108.771397,
+            "latitude": 34.463817,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.05,
+          "properties": {
+            "name": "Antenna Model 1",
+            "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "antenna-model-2",
+          "type": "model",
+          "position": {
+            "longitude": 108.771601,
+            "latitude": 34.463954,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.05,
+          "properties": {
+            "name": "Antenna Model 2",
+            "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "antenna-model-3",
+          "type": "model",
+          "position": {
+            "longitude": 108.771794,
+            "latitude": 34.464092,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.05,
+          "properties": {
+            "name": "Antenna Model 3",
+            "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "antenna-model-4",
+          "type": "model",
+          "position": {
+            "longitude": 108.771966,
+            "latitude": 34.46422,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.05,
+          "properties": {
+            "name": "Antenna Model 4",
+            "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
+            "format": "obj",
+            "category": "model"
+          },
+          "visibility": {
+            "show": true
+          },
+          "interactions": {
+            "clickable": true,
+            "hoverable": true,
+            "selectable": true
+          }
+        },
+        {
+          "id": "antenna-model-5",
+          "type": "model",
+          "position": {
+            "longitude": 108.772132,
+            "latitude": 34.464344,
+            "height": 0
+          },
+          "modelUrl": "/models/antenna/antenna_simple.obj",
+          "scale": 0.05,
+          "properties": {
+            "name": "Antenna Model 5",
+            "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
             "format": "obj",
             "category": "model"
           },
