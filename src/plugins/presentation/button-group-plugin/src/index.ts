@@ -282,11 +282,12 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     switch (button.action) {
       case 'event':
         if (button.eventName) {
-          console.warn(`[ButtonGroupPlugin] Broadcasting event: ${button.eventName}`);
+          console.log(`[ButtonGroupPlugin] Broadcasting event: ${button.eventName}`, button.eventData);
           this.broadcastToPlugins(button.eventName, {
             buttonId: button.id,
             label: button.label,
-            timestamp: Date.now()
+            timestamp: Date.now(),
+            ...(button.eventData || {}) // Merge custom event data
           }, { scope: 'dashboard' });
         }
         break;

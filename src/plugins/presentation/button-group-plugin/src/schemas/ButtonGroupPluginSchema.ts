@@ -33,6 +33,10 @@ export const BUTTON_GROUP_PLUGIN_SCHEMA = {
             type: 'string',
             description: 'Event name to emit (for action: event)'
           },
+          eventData: {
+            type: 'object',
+            description: 'Custom data to include in event payload (for action: event)'
+          },
           target: {
             type: 'string',
             description: 'Target page ID or URL (for action: navigate)'

@@ -48,6 +48,7 @@ export default class GisPlugin extends BasePresentationPlugin {
   private config: any = {};
   private modelLoader: HybridModelLoader | null = null;
   private geometryRenderer: HybridGeometryRenderer | null = null;
+  private eventUnsubscribers: (() => void)[] = []; // Store unsubscribe functions for cleanup
 
   constructor() {
     super();
@@ -361,6 +362,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Mount the app
     app.mount(container);
     
+    // Setup event listeners for entity visibility control
+    this.setupEntityVisibilityListeners();
+    
     // Hide loading animation after map is mounted
     this.hideLoadingAnimation();
   }
@@ -427,6 +431,16 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
+    // Unsubscribe from all event listeners
+    this.eventUnsubscribers.forEach(unsubscribe => {
+      try {
+        unsubscribe();
+      } catch (error) {
+        console.warn('[GisPlugin] Error unsubscribing from event:', error);
+      }
+    });
+    this.eventUnsubscribers = [];
+
     // Cleanup masking before destroying viewer
     if (this.viewer) {
       try {
@@ -1483,5 +1497,181 @@ export default class GisPlugin extends BasePresentationPlugin {
    */
   getMaskingConfig(): MaskingConfig | null {
     return this.config.masking || null;
+  }
+
+  /**
+   * Setup event listeners for entity visibility control
+   * Allows external plugins (e.g., button-group) to control entity visibility
+   */
+  private setupEntityVisibilityListeners(): void {
+    // Subscribe to single entity toggle event
+    const unsubscribeToggle = this.subscribeToBroadcasts('gis:entity:toggle', (payload) => {
+      this.handleEntityToggle(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribeToggle);
+
+    // Subscribe to single entity show event
+    const unsubscribeShow = this.subscribeToBroadcasts('gis:entity:show', (payload) => {
+      this.handleEntityShow(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribeShow);
+
+    // Subscribe to single entity hide event
+    const unsubscribeHide = this.subscribeToBroadcasts('gis:entity:hide', (payload) => {
+      this.handleEntityHide(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribeHide);
+
+    // Subscribe to feature type toggle event (controls multiple entities by type)
+    const unsubscribeFeatureToggle = this.subscribeToBroadcasts('gis:feature:toggle', (payload) => {
+      this.handleFeatureToggle(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribeFeatureToggle);
+
+    console.log('[GisPlugin] Entity visibility event listeners registered');
+  }
+
+  /**
+   * Handle entity toggle event
+   * Supports both single entity (entityId) and multiple entities (entityIds array)
+   */
+  private handleEntityToggle(payload: any): void {
+    if (!this.viewer) {
+      console.warn('[GisPlugin] Cannot toggle entity: viewer not initialized');
+      return;
+    }
+
+    try {
+      // Handle single entity
+      if (payload.entityId) {
+        const entity = this.viewer.entities.getById(payload.entityId);
+        if (entity) {
+          const newVisibility = payload.visible !== undefined ? payload.visible : !entity.show;
+          entity.show = newVisibility;
+          console.log(`[GisPlugin] Toggled entity ${payload.entityId} visibility to ${newVisibility}`);
+        } else {
+          console.warn(`[GisPlugin] Entity ${payload.entityId} not found`);
+        }
+      }
+      
+      // Handle multiple entities
+      if (payload.entityIds && Array.isArray(payload.entityIds)) {
+        payload.entityIds.forEach((id: string) => {
+          const entity = this.viewer!.entities.getById(id);
+          if (entity) {
+            const newVisibility = payload.visible !== undefined ? payload.visible : !entity.show;
+            entity.show = newVisibility;
+            console.log(`[GisPlugin] Toggled entity ${id} visibility to ${newVisibility}`);
+          } else {
+            console.warn(`[GisPlugin] Entity ${id} not found`);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('[GisPlugin] Error toggling entity visibility:', error);
+    }
+  }
+
+  /**
+   * Handle entity show event
+   */
+  private handleEntityShow(payload: any): void {
+    if (!this.viewer) {
+      console.warn('[GisPlugin] Cannot show entity: viewer not initialized');
+      return;
+    }
+
+    try {
+      if (payload.entityId) {
+        const entity = this.viewer.entities.getById(payload.entityId);
+        if (entity) {
+          entity.show = true;
+          console.log(`[GisPlugin] Showed entity ${payload.entityId}`);
+        }
+      }
+      
+      if (payload.entityIds && Array.isArray(payload.entityIds)) {
+        payload.entityIds.forEach((id: string) => {
+          const entity = this.viewer!.entities.getById(id);
+          if (entity) {
+            entity.show = true;
+            console.log(`[GisPlugin] Showed entity ${id}`);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('[GisPlugin] Error showing entity:', error);
+    }
+  }
+
+  /**
+   * Handle entity hide event
+   */
+  private handleEntityHide(payload: any): void {
+    if (!this.viewer) {
+      console.warn('[GisPlugin] Cannot hide entity: viewer not initialized');
+      return;
+    }
+
+    try {
+      if (payload.entityId) {
+        const entity = this.viewer.entities.getById(payload.entityId);
+        if (entity) {
+          entity.show = false;
+          console.log(`[GisPlugin] Hid entity ${payload.entityId}`);
+        }
+      }
+      
+      if (payload.entityIds && Array.isArray(payload.entityIds)) {
+        payload.entityIds.forEach((id: string) => {
+          const entity = this.viewer!.entities.getById(id);
+          if (entity) {
+            entity.show = false;
+            console.log(`[GisPlugin] Hid entity ${id}`);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('[GisPlugin] Error hiding entity:', error);
+    }
+  }
+
+  /**
+   * Handle feature type toggle event
+   * Controls visibility of all entities of a specific type
+   */
+  private handleFeatureToggle(payload: any): void {
+    if (!this.viewer || !payload.featureType) {
+      console.warn('[GisPlugin] Cannot toggle feature: viewer not initialized or featureType missing');
+      return;
+    }
+
+    try {
+      const newVisibility = payload.visible !== undefined ? payload.visible : true;
+      let count = 0;
+
+      this.viewer.entities.values.forEach((entity: any) => {
+        // Check entity type from properties
+        const entityType = entity.properties?.entityType?.getValue();
+        const featureType = entity.properties?.featureType?.getValue();
+        const type = entity.properties?.type?.getValue();
+        
+        // Also check the entity's type property directly if available
+        const matchesType = 
+          entityType === payload.featureType ||
+          featureType === payload.featureType ||
+          type === payload.featureType ||
+          entity.id?.includes(payload.featureType); // Fallback: check if ID contains the type
+
+        if (matchesType) {
+          entity.show = newVisibility;
+          count++;
+        }
+      });
+
+      console.log(`[GisPlugin] Toggled ${count} entities of type '${payload.featureType}' to ${newVisibility}`);
+    } catch (error) {
+      console.error('[GisPlugin] Error toggling feature visibility:', error);
+    }
   }
 }

@@ -17,6 +17,7 @@ export interface ButtonConfig {
   icon?: string;
   action: 'event' | 'navigate' | 'custom' | 'callback';
   eventName?: string;
+  eventData?: any; // Custom data to include in event payload
   target?: string;
   customHandler?: string;
   disabled?: boolean;
