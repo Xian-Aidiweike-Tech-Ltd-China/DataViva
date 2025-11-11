@@ -53,6 +53,16 @@ export class CesiumThreeJSIntegrator {
     // Initialize Three.js scene
     this.threeScene = new THREE.Scene();
     
+    // Add ambient light for basic illumination (required for materials with lighting)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.0);
+    this.threeScene.add(ambientLight);
+    
+    // Add directional light to simulate sunlight (important for realistic rendering)
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    directionalLight.position.set(1, 1, 1);
+    directionalLight.castShadow = false; // Disable shadows for performance
+    this.threeScene.add(directionalLight);
+    
     // Create Three.js camera
     this.threeCamera = new THREE.PerspectiveCamera(
       75,
@@ -272,28 +282,77 @@ export class CesiumThreeJSIntegrator {
     }
 
     // Step 7: Orient model for Cesium's coordinate system using ENU frame
-    // The ENU frame matrix contains the orientation information
-    // Extract rotation matrix from ENU frame (first 3x3 submatrix)
+    // Convert Cesium matrix (column-major) to Three.js matrix (row-major)
     const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
-    const enuRotation = new THREE.Matrix4();
-    enuRotation.set(
-      enuMatrix[0], enuMatrix[1], enuMatrix[2], 0,   // X axis (East)
-      enuMatrix[4], enuMatrix[5], enuMatrix[6], 0,   // Y axis (North)
-      enuMatrix[8], enuMatrix[9], enuMatrix[10], 0, // Z axis (Up)
-      0, 0, 0, 1
+    const threeMatrix = new THREE.Matrix4();
+    threeMatrix.set(
+      enuMatrix[0], enuMatrix[4], enuMatrix[8], enuMatrix[12],
+      enuMatrix[1], enuMatrix[5], enuMatrix[9], enuMatrix[13],
+      enuMatrix[2], enuMatrix[6], enuMatrix[10], enuMatrix[14],
+      enuMatrix[3], enuMatrix[7], enuMatrix[11], enuMatrix[15]
     );
     
-    // Apply ENU orientation to model
-    // Combine rotation with position and scale
-    model.matrix.copy(enuRotation);
-    model.matrix.setPosition(modelPosition);
+    // Apply ENU transformation to model
+    // The ENU frame matrix already contains position in translation part
+    model.matrix.copy(threeMatrix);
+    model.matrixAutoUpdate = false; // We'll update manually to preserve materials
+    
+    // Decompose to update position, rotation, scale
+    // This preserves material references while updating transformation
     model.matrix.decompose(model.position, model.quaternion, model.scale);
+    
+    // Ensure all child meshes maintain their materials and textures
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        // Ensure material is properly set and visible
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((mat) => {
+              if (mat) {
+                mat.needsUpdate = true;
+                // Ensure textures are properly loaded
+                if ('map' in mat && mat.map) {
+                  mat.map.needsUpdate = true;
+                }
+              }
+            });
+          } else {
+            child.material.needsUpdate = true;
+            // Ensure textures are properly loaded
+            if ('map' in child.material && child.material.map) {
+              child.material.map.needsUpdate = true;
+            }
+          }
+        }
+        // Update matrix world to ensure proper rendering
+        child.updateMatrixWorld(true);
+      }
+    });
 
     // Add model to scene
     this.threeScene.add(model);
     this.models.set(id, model);
 
     console.log(`[CesiumThreeJSIntegrator] Model ${id} added at position:`, position);
+    
+    // Log material information for debugging
+    let materialCount = 0;
+    let textureCount = 0;
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.material) {
+        materialCount++;
+        if (Array.isArray(child.material)) {
+          child.material.forEach((mat) => {
+            if (mat && 'map' in mat && mat.map) {
+              textureCount++;
+            }
+          });
+        } else if ('map' in child.material && child.material.map) {
+          textureCount++;
+        }
+      }
+    });
+    console.log(`[CesiumThreeJSIntegrator] Model ${id} has ${materialCount} materials and ${textureCount} textures`);
   }
 
   /**
@@ -460,6 +519,11 @@ export class CesiumThreeJSIntegrator {
 
     // Synchronize cameras
     this.syncCameras();
+
+    // Update all model matrices to ensure proper rendering
+    this.models.forEach((model) => {
+      model.updateMatrixWorld(true);
+    });
 
     // Render Three.js scene
     this.threeRenderer.render(this.threeScene, this.threeCamera);
