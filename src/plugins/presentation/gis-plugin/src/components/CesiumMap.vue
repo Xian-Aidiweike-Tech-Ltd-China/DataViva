@@ -1535,7 +1535,8 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
                       model: modelResult.model,
                       position: transformedPosition,
                       scale: entityConfig.scale || 1.0,
-                      rotation: entityConfig.rotation
+                      rotation: entityConfig.rotation,
+                      showBoundingBox: entityConfig.showBoundingBox || false
                     });
                     
                     // Remove the placeholder point

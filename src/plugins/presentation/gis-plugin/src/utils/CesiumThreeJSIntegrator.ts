@@ -21,6 +21,7 @@ export interface ThreeJSModelConfig {
   position: { longitude: number; latitude: number; height: number };
   scale?: number;
   rotation?: { x?: number; y?: number; z?: number };
+  showBoundingBox?: boolean;
 }
 
 export class CesiumThreeJSIntegrator {
@@ -32,6 +33,7 @@ export class CesiumThreeJSIntegrator {
   private threeCanvas: HTMLCanvasElement;
   private models: Map<string, THREE.Object3D> = new Map();
   private markers: Map<string, THREE.Object3D> = new Map(); // Markers for model positions
+  private boundingBoxes: Map<string, THREE.BoxHelper> = new Map(); // Bounding box helpers for debugging
   private animationFrameId: number | null = null;
   private isInitialized: boolean = false;
 
@@ -233,7 +235,7 @@ export class CesiumThreeJSIntegrator {
       this.removeModel(id);
     }
 
-    const { model, position, scale = 1.0, rotation } = config;
+    const { model, position, scale = 1.0, rotation, showBoundingBox = false } = config;
     
     // Create and add a marker at the model position
     const marker = this.createMarker(position);
@@ -255,6 +257,52 @@ export class CesiumThreeJSIntegrator {
     model.scale.set(1.0, 1.0, 1.0);
     model.rotation.set(0, 0, 0);
     model.position.set(0, 0, 0);
+    
+    // Step 3.5: Calculate model's bounding box to adjust height offset
+    // Many models have their origin at the bottom, so we need to lift them up
+    // Calculate bounding box in the model's local space (before any transformations)
+    const box = new THREE.Box3();
+    box.setFromObject(model);
+    const modelSize = box.getSize(new THREE.Vector3());
+    const modelCenter = box.getCenter(new THREE.Vector3());
+    
+    // Create a visual bounding box helper for debugging (if enabled)
+    if (showBoundingBox) {
+      // BoxHelper automatically calculates and displays the bounding box
+      const boxHelper = new THREE.BoxHelper(model, 0x00ff00); // Green wireframe
+      boxHelper.material.linewidth = 2;
+      // Add to scene directly (not as child) so it's always visible
+      // We'll update it manually since model.matrixAutoUpdate = false
+      this.threeScene.add(boxHelper);
+      
+      // Store reference to update it in render loop
+      this.boundingBoxes.set(id, boxHelper);
+    }
+    
+    // The offset needed to place the bottom of the model at the surface
+    // In Three.js local space, Y is up, so box.min.y is the bottom
+    // After coordinate correction (-90° X, 180° Z): Three.js Y -> ENU Z (up)
+    // So translating along Three.js Y will translate along ENU Z (up direction)
+    // 
+    // The issue: if the model is above the surface, we're applying too much offset
+    // We want the model's bottom to sit exactly on the surface (height 0)
+    // If min.y is negative, the model extends below origin - we need to lift it by -min.y
+    // If min.y is 0, the model's bottom is at origin - no offset needed
+    // If min.y is positive, the model is above origin - we might need to lower it, but that's unusual
+    // 
+    // Actually, the correct approach: we want the lowest point (min.y) to be at the surface
+    // So we offset by -min.y to move the bottom to y=0
+    // But if the model is already above, maybe the origin is at the bottom and min.y = 0
+    // Let's be more conservative: only offset if min.y is significantly negative
+    const bottomOffset = box.min.y < -0.001 ? -box.min.y : 0; // Only offset if model extends below origin
+    console.log(`[CesiumThreeJSIntegrator] Model ${id} bounding box:`, {
+      min: box.min,
+      max: box.max,
+      size: modelSize,
+      center: modelCenter,
+      bottomOffset: bottomOffset,
+      note: 'Offset applied along Three.js Y axis (becomes ENU Z up after coordinate correction)'
+    });
 
     // Step 4: Orient model for Cesium's coordinate system using ENU frame
     // Convert Cesium matrix (column-major) to Three.js matrix (row-major)
@@ -302,13 +350,23 @@ export class CesiumThreeJSIntegrator {
     const coordinateCorrection = new THREE.Matrix4()
       .multiplyMatrices(rotateX, flipZ);
     
-    // Step 9: Combine transformations in correct order
-    // Order: ENU * coordinateCorrection * rotation * scale
-    // This means: scale first (local), then rotation, then coordinate correction, then ENU (world)
+    // Step 9: Apply height offset to lift model so bottom sits on surface
+    // Create a translation matrix to move the model up by the bottom offset
+    // This offset needs to be applied in the model's local space (before ENU transformation)
+    // The offset is in Three.js Y-up space, so we translate along Y axis
+    // Only apply offset if it's non-zero to avoid unnecessary transformations
+    const heightOffsetMatrix = bottomOffset !== 0 
+      ? new THREE.Matrix4().makeTranslation(0, bottomOffset, 0)
+      : new THREE.Matrix4(); // Identity matrix if no offset needed
+    
+    // Step 10: Combine transformations in correct order
+    // Order: ENU * coordinateCorrection * rotation * heightOffset * scale
+    // This means: scale first, then height offset, then rotation, then coordinate correction, then ENU (world)
     const finalMatrix = new THREE.Matrix4()
       .copy(threeMatrix)
       .multiply(coordinateCorrection)
       .multiply(rotationMatrix)
+      .multiply(heightOffsetMatrix)
       .multiply(scaleMatrix);
     
     model.matrix.copy(finalMatrix);
@@ -432,6 +490,20 @@ export class CesiumThreeJSIntegrator {
       });
       this.markers.delete(id);
       console.log(`[CesiumThreeJSIntegrator] Marker ${id} removed`);
+    }
+    
+    // Remove associated bounding box
+    const boxHelper = this.boundingBoxes.get(id);
+    if (boxHelper) {
+      this.threeScene.remove(boxHelper);
+      if (boxHelper.geometry) {
+        boxHelper.geometry.dispose();
+      }
+      if (boxHelper.material) {
+        boxHelper.material.dispose();
+      }
+      this.boundingBoxes.delete(id);
+      console.log(`[CesiumThreeJSIntegrator] Bounding box ${id} removed`);
     }
   }
 
@@ -559,6 +631,19 @@ export class CesiumThreeJSIntegrator {
   /**
    * Render loop - synchronizes cameras and renders Three.js scene
    */
+  /**
+   * Update bounding box helpers to match model transformations
+   */
+  private updateBoundingBoxes(): void {
+    this.boundingBoxes.forEach((boxHelper, id) => {
+      const model = this.models.get(id);
+      if (model) {
+        // BoxHelper automatically updates when we call update()
+        boxHelper.update();
+      }
+    });
+  }
+
   private render(): void {
     if (!this.isInitialized) {
       return;
@@ -571,6 +656,9 @@ export class CesiumThreeJSIntegrator {
     this.models.forEach((model) => {
       model.updateMatrixWorld(true);
     });
+
+    // Update bounding boxes
+    this.updateBoundingBoxes();
 
     // Render Three.js scene
     this.threeRenderer.render(this.threeScene, this.threeCamera);
