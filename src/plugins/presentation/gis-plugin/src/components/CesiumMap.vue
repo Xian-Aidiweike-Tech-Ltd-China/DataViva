@@ -518,14 +518,24 @@ const initViewer = async () => {
     modelLoader = new HybridModelLoader(Cesium);
     
     // Initialize Three.js integrator for real-time rendering of unsupported formats
+    // Use nextTick to ensure DOM is ready
     if (cesiumContainer.value && viewer.value) {
-      threeJSIntegrator = new CesiumThreeJSIntegrator(
-        Cesium,
-        viewer.value,
-        cesiumContainer.value
-      );
-      threeJSIntegrator.initialize();
-      console.log('[CesiumMap] Three.js integrator initialized');
+      // Wait for next tick to ensure Cesium has finished initializing
+      setTimeout(() => {
+        if (cesiumContainer.value && viewer.value) {
+          try {
+            threeJSIntegrator = new CesiumThreeJSIntegrator(
+              Cesium,
+              viewer.value,
+              cesiumContainer.value
+            );
+            threeJSIntegrator.initialize();
+            console.log('[CesiumMap] Three.js integrator initialized');
+          } catch (error) {
+            console.error('[CesiumMap] Failed to initialize Three.js integrator:', error);
+          }
+        }
+      }, 100);
     }
 
     // Apply masking if configured

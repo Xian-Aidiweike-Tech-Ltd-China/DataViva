@@ -111,13 +111,8 @@ export class RenderEngine {
           // Use helper to get metadata (checks both metadata and _renderMetadata)
           const meta = this.getMetadata(context);
           if (!meta) {
-            // Try to create metadata
-            try {
-              context.metadata = {};
-            } catch (e) {
-              // If metadata can't be set, use alternative
-              (context as any)._renderMetadata = {};
-            }
+            // Try to create metadata safely
+            this.safelySetMetadata(context, {});
           }
           const finalMeta = this.getMetadata(context);
           if (finalMeta) {
@@ -235,13 +230,8 @@ export class RenderEngine {
           // Use helper to get metadata (checks both metadata and _renderMetadata)
           const meta = this.getMetadata(context);
           if (!meta) {
-            // Try to create metadata
-            try {
-              context.metadata = {};
-            } catch (e) {
-              // If metadata can't be set, use alternative
-              (context as any)._renderMetadata = {};
-            }
+            // Try to create metadata safely
+            this.safelySetMetadata(context, {});
           }
           const finalMeta = this.getMetadata(context);
           if (finalMeta) {
@@ -461,31 +451,50 @@ export class RenderEngine {
       };
       
       // Safely set metadata - handle cases where metadata might be reserved by external scripts
+      // Browser extensions or page scripts may define metadata as non-configurable
       try {
-        // Check if metadata is already defined as non-configurable
+        // Check if metadata is already defined
         const existingDescriptor = Object.getOwnPropertyDescriptor(contextObj, 'metadata');
-        if (existingDescriptor && !existingDescriptor.configurable) {
-          // Metadata is non-configurable, use alternative property name
-          contextObj._renderMetadata = {
-            renderCount: 0
-          };
+        if (existingDescriptor) {
+          if (!existingDescriptor.configurable) {
+            // Metadata is non-configurable (likely from browser extension), use alternative
+            contextObj._renderMetadata = {
+              renderCount: 0
+            };
+          } else {
+            // Metadata exists but is configurable, we can update it
+            try {
+              contextObj.metadata = {
+                renderCount: 0
+              };
+            } catch (e) {
+              // If update fails, use alternative
+              contextObj._renderMetadata = {
+                renderCount: 0
+              };
+            }
+          }
         } else {
-          contextObj.metadata = {
-            renderCount: 0
-          };
+          // Metadata doesn't exist, define it
+          try {
+            Object.defineProperty(contextObj, 'metadata', {
+              value: { renderCount: 0 },
+              writable: true,
+              enumerable: true,
+              configurable: true
+            });
+          } catch (e) {
+            // If defineProperty fails, use alternative property
+            contextObj._renderMetadata = {
+              renderCount: 0
+            };
+          }
         }
       } catch (error) {
-        // If metadata can't be set (e.g., from browser extension), use a different property name
-        if (error instanceof TypeError && error.message.includes('redefine')) {
-          contextObj._renderMetadata = {
-            renderCount: 0
-          };
-        } else {
-          // Try to set metadata normally
-          contextObj.metadata = {
-            renderCount: 0
-          };
-        }
+        // If anything goes wrong, use alternative property name
+        contextObj._renderMetadata = {
+          renderCount: 0
+        };
       }
       
       context = contextObj as RenderContext;
@@ -542,6 +551,46 @@ export class RenderEngine {
       } catch (e) {
         return undefined;
       }
+    }
+  }
+
+  /**
+   * Safely set metadata on context, handling cases where metadata is non-configurable
+   * @private
+   */
+  private safelySetMetadata(context: RenderContext, value: any): void {
+    try {
+      const existingDescriptor = Object.getOwnPropertyDescriptor(context, 'metadata');
+      if (existingDescriptor) {
+        if (!existingDescriptor.configurable) {
+          // Metadata is non-configurable (likely from browser extension), use alternative
+          (context as any)._renderMetadata = value;
+        } else {
+          // Metadata exists but is configurable, we can update it
+          try {
+            (context as any).metadata = value;
+          } catch (e) {
+            // If update fails, use alternative
+            (context as any)._renderMetadata = value;
+          }
+        }
+      } else {
+        // Metadata doesn't exist, define it
+        try {
+          Object.defineProperty(context, 'metadata', {
+            value: value,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        } catch (e) {
+          // If defineProperty fails, use alternative property
+          (context as any)._renderMetadata = value;
+        }
+      }
+    } catch (error) {
+      // If anything goes wrong, use alternative property name
+      (context as any)._renderMetadata = value;
     }
   }
 }

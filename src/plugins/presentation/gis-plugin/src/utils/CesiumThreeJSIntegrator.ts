@@ -31,6 +31,7 @@ export class CesiumThreeJSIntegrator {
   private threeRenderer: THREE.WebGLRenderer;
   private threeCanvas: HTMLCanvasElement;
   private models: Map<string, THREE.Object3D> = new Map();
+  private markers: Map<string, THREE.Object3D> = new Map(); // Markers for model positions
   private animationFrameId: number | null = null;
   private isInitialized: boolean = false;
 
@@ -69,6 +70,7 @@ export class CesiumThreeJSIntegrator {
     this.threeCanvas.style.height = '100%';
     this.threeCanvas.style.pointerEvents = 'none'; // Let Cesium handle interactions
     this.threeCanvas.style.zIndex = '1';
+    this.threeCanvas.style.border = 'solid 1px red'; // Debug: Visual indicator for canvas rendering
     
     this.threeRenderer = new THREE.WebGLRenderer({
       canvas: this.threeCanvas,
@@ -82,7 +84,57 @@ export class CesiumThreeJSIntegrator {
     this.threeRenderer.setClearColor(0x000000, 0); // Transparent background
     
     // Append canvas to container
-    container.appendChild(this.threeCanvas);
+    // Use a more robust approach to handle Vue's DOM management
+    // Vue manages the DOM, so we need to be careful about when we insert
+    const appendCanvas = () => {
+      if (!container) {
+        console.warn('[CesiumThreeJSIntegrator] Container is null');
+        return false;
+      }
+      
+      // Check if canvas is already appended
+      if (this.threeCanvas.parentNode === container) {
+        return true;
+      }
+      
+      // Check if container is in the DOM and connected
+      if (!container.isConnected && !container.parentNode) {
+        return false;
+      }
+      
+      // Check if container has a parent (it should be in the DOM)
+      // For Cesium, the container should be the viewer's container which is always in DOM
+      try {
+        // Use insertBefore with null as second argument to append at the end
+        // This is more compatible with Vue's DOM patching
+        if (container.firstChild) {
+          container.insertBefore(this.threeCanvas, container.firstChild);
+        } else {
+          container.appendChild(this.threeCanvas);
+        }
+        return true;
+      } catch (error) {
+        console.error('[CesiumThreeJSIntegrator] Failed to append canvas:', error);
+        return false;
+      }
+    };
+    
+    // Try immediate append
+    if (!appendCanvas()) {
+      // If immediate append fails, try after a short delay
+      // This handles cases where Vue is still managing the DOM or Cesium is initializing
+      const retryAppend = () => {
+        if (!appendCanvas()) {
+          // Try one more time after a longer delay
+          setTimeout(() => {
+            if (!appendCanvas()) {
+              console.warn('[CesiumThreeJSIntegrator] Canvas could not be appended after multiple retries. Three.js rendering may not work.');
+            }
+          }, 200);
+        }
+      };
+      setTimeout(retryAppend, 100);
+    }
     
     // Handle window resize
     window.addEventListener('resize', this.handleResize.bind(this));
@@ -102,6 +154,62 @@ export class CesiumThreeJSIntegrator {
   }
 
   /**
+   * Create a marker at the specified position
+   * 
+   * @param position - Geographic position
+   * @returns Three.js marker object
+   */
+  private createMarker(position: { longitude: number; latitude: number; height: number }): THREE.Object3D {
+    // Create a visible marker (red sphere)
+    const markerGeometry = new THREE.SphereGeometry(10, 16, 16); // 10 meter radius
+    const markerMaterial = new THREE.MeshBasicMaterial({
+      color: 0xff0000, // Red color
+      transparent: true,
+      opacity: 0.9
+    });
+    const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+    
+    // Convert position to Cesium world coordinates
+    const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
+      position.longitude,
+      position.latitude,
+      position.height
+    );
+    
+    // Create ENU frame for proper orientation
+    const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
+    
+    // Convert Cesium matrix to Three.js matrix
+    // Cesium uses column-major, Three.js uses row-major
+    const cesiumMatrix = this.cesium.Matrix4.toArray(enuFrame);
+    const threeMatrix = new THREE.Matrix4();
+    threeMatrix.set(
+      cesiumMatrix[0], cesiumMatrix[4], cesiumMatrix[8], cesiumMatrix[12],
+      cesiumMatrix[1], cesiumMatrix[5], cesiumMatrix[9], cesiumMatrix[13],
+      cesiumMatrix[2], cesiumMatrix[6], cesiumMatrix[10], cesiumMatrix[14],
+      cesiumMatrix[3], cesiumMatrix[7], cesiumMatrix[11], cesiumMatrix[15]
+    );
+    
+    // Apply the transformation matrix
+    // The ENU frame matrix already contains the position in the translation part
+    marker.matrix.copy(threeMatrix);
+    marker.matrixAutoUpdate = false; // We'll update manually
+    
+    // Decompose to update position, rotation, scale
+    marker.matrix.decompose(marker.position, marker.quaternion, marker.scale);
+    
+    console.log(`[CesiumThreeJSIntegrator] Marker created at:`, {
+      lon: position.longitude,
+      lat: position.latitude,
+      height: position.height,
+      threePos: marker.position,
+      worldPos: modelWorldPosition
+    });
+    
+    return marker;
+  }
+
+  /**
    * Add a Three.js model to the scene
    * 
    * @param id - Unique identifier for the model
@@ -114,6 +222,12 @@ export class CesiumThreeJSIntegrator {
     }
 
     const { model, position, scale = 1.0, rotation } = config;
+    
+    // Create and add a marker at the model position
+    const marker = this.createMarker(position);
+    this.threeScene.add(marker);
+    this.markers.set(id, marker);
+    console.log(`[CesiumThreeJSIntegrator] Marker added at position:`, position);
 
     // Step 1: Convert cartographic coordinates to Cesium world coordinates
     const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
@@ -209,6 +323,28 @@ export class CesiumThreeJSIntegrator {
       this.models.delete(id);
       console.log(`[CesiumThreeJSIntegrator] Model ${id} removed`);
     }
+    
+    // Remove associated marker
+    const marker = this.markers.get(id);
+    if (marker) {
+      this.threeScene.remove(marker);
+      marker.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          if (child.geometry) {
+            child.geometry.dispose();
+          }
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach((mat) => mat.dispose());
+            } else {
+              child.material.dispose();
+            }
+          }
+        }
+      });
+      this.markers.delete(id);
+      console.log(`[CesiumThreeJSIntegrator] Marker ${id} removed`);
+    }
   }
 
   /**
@@ -270,22 +406,27 @@ export class CesiumThreeJSIntegrator {
       return;
     }
 
-    // Get Cesium's camera view matrix
+    // Get Cesium's camera view matrix (transforms from world to view space)
     const cvm = this.viewer.camera.viewMatrix;
 
-    // Apply the inverse view matrix to the Three.js camera to synchronize viewpoints
-    // Cesium's view matrix transforms from world to view space
-    // We need to invert it to get the world-to-view transformation for Three.js
-    // The view matrix is column-major, so we transpose it for row-major Three.js
-    this.threeCamera.matrixWorld.set(
+    // Convert Cesium's column-major view matrix to Three.js row-major format
+    // The view matrix needs to be inverted to get the camera's world transformation
+    this.threeCamera.matrixWorldInverse.set(
       cvm[0], cvm[4], cvm[8], cvm[12],
       cvm[1], cvm[5], cvm[9], cvm[13],
       cvm[2], cvm[6], cvm[10], cvm[14],
       cvm[3], cvm[7], cvm[11], cvm[15]
     );
 
-    // Invert to get view-to-world transformation
-    this.threeCamera.matrixWorldInverse.copy(this.threeCamera.matrixWorld).invert();
+    // Invert to get world-to-view transformation (camera's world matrix)
+    this.threeCamera.matrixWorld.copy(this.threeCamera.matrixWorldInverse).invert();
+    
+    // Update camera's position, rotation, and scale from the matrix
+    this.threeCamera.matrixWorld.decompose(
+      this.threeCamera.position,
+      this.threeCamera.quaternion,
+      this.threeCamera.scale
+    );
 
     // Update camera projection matrix to match Cesium's
     const width = this.threeCanvas.clientWidth;
@@ -295,7 +436,8 @@ export class CesiumThreeJSIntegrator {
     // Get FOV from Cesium camera frustum
     let fov: number;
     if (this.viewer.camera.frustum instanceof this.cesium.PerspectiveFrustum) {
-      fov = this.cesium.Math.toDegrees(this.viewer.camera.frustum.fov);
+      const cesiumFov = this.viewer.camera.frustum.fov;
+      fov = cesiumFov !== undefined ? this.cesium.Math.toDegrees(cesiumFov) : 60;
     } else {
       // Fallback for other frustum types
       fov = 60; // Default FOV
@@ -350,12 +492,17 @@ export class CesiumThreeJSIntegrator {
    * Handle window resize
    */
   private handleResize(): void {
-    if (!this.threeCanvas || !this.threeCanvas.parentElement) {
+    if (!this.threeCanvas || !this.threeCanvas.parentNode) {
       return;
     }
 
-    const width = this.threeCanvas.parentElement.clientWidth;
-    const height = this.threeCanvas.parentElement.clientHeight;
+    const parent = this.threeCanvas.parentNode as HTMLElement;
+    if (!parent) {
+      return;
+    }
+
+    const width = parent.clientWidth;
+    const height = parent.clientHeight;
 
     this.threeRenderer.setSize(width, height);
     this.threeCamera.aspect = width / height;
@@ -390,20 +537,25 @@ export class CesiumThreeJSIntegrator {
     // Stop render loop
     this.stopRenderLoop();
 
-    // Remove all models
-    this.models.forEach((model, id) => {
+    // Remove all models (this will also remove markers)
+    this.models.forEach((_model, id) => {
       this.removeModel(id);
     });
     this.models.clear();
+    this.markers.clear();
 
     // Dispose of renderer
     if (this.threeRenderer) {
       this.threeRenderer.dispose();
     }
 
-    // Remove canvas
-    if (this.threeCanvas && this.threeCanvas.parentElement) {
-      this.threeCanvas.parentElement.removeChild(this.threeCanvas);
+    // Remove canvas safely
+    if (this.threeCanvas && this.threeCanvas.parentNode) {
+      try {
+        this.threeCanvas.parentNode.removeChild(this.threeCanvas);
+      } catch (error) {
+        console.warn('[CesiumThreeJSIntegrator] Error removing canvas:', error);
+      }
     }
 
     // Remove resize listener
