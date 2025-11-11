@@ -648,7 +648,7 @@
             "height": 0
           },
           "modelUrl": "/models/antenna/antenna_simple.obj",
-          "scale": 0.1,
+          "scale": 0.5,
           "properties": {
             "name": "Antenna Model",
             "description": "3D antenna model at initial view point (OBJ format - rendered via Cesium + Three.js)",

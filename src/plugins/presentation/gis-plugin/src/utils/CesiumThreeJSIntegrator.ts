@@ -80,7 +80,6 @@ export class CesiumThreeJSIntegrator {
     this.threeCanvas.style.height = '100%';
     this.threeCanvas.style.pointerEvents = 'none'; // Let Cesium handle interactions
     this.threeCanvas.style.zIndex = '1';
-    this.threeCanvas.style.border = 'solid 1px red'; // Debug: Visual indicator for canvas rendering
     
     this.threeRenderer = new THREE.WebGLRenderer({
       canvas: this.threeCanvas,
@@ -249,26 +248,10 @@ export class CesiumThreeJSIntegrator {
     // Step 2: Create local ENU (East-North-Up) reference frame at the target position
     const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
 
-    // Step 3: Convert Cesium world position to Three.js coordinates
-    // Cesium uses geocentric coordinates (meters from Earth center)
-    // Three.js uses local Cartesian coordinates
-    // We use the ENU frame to transform local offsets, but the position itself
-    // comes from the world position converted to Three.js space
-    const modelPosition = new THREE.Vector3(
-      modelWorldPosition.x,
-      modelWorldPosition.y,
-      modelWorldPosition.z
-    );
+    // Step 3: Reset scale to 1.0 first (scale may have been applied in HybridModelLoader)
+    model.scale.set(1.0, 1.0, 1.0);
 
-    // Step 4: Position the model
-    model.position.copy(modelPosition);
-
-    // Step 5: Apply scale
-    if (scale !== 1.0) {
-      model.scale.setScalar(scale);
-    }
-
-    // Step 6: Apply rotation if provided
+    // Step 5: Apply rotation if provided (before matrix transformation)
     if (rotation) {
       if (rotation.x !== undefined) {
         model.rotation.x = THREE.MathUtils.degToRad(rotation.x);
@@ -281,7 +264,7 @@ export class CesiumThreeJSIntegrator {
       }
     }
 
-    // Step 7: Orient model for Cesium's coordinate system using ENU frame
+    // Step 6: Orient model for Cesium's coordinate system using ENU frame
     // Convert Cesium matrix (column-major) to Three.js matrix (row-major)
     const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
     const threeMatrix = new THREE.Matrix4();
@@ -294,12 +277,31 @@ export class CesiumThreeJSIntegrator {
     
     // Apply ENU transformation to model
     // The ENU frame matrix already contains position in translation part
-    model.matrix.copy(threeMatrix);
+    // We need to incorporate the scale into the matrix before applying it
+    // Create a scale matrix and premultiply it with the ENU transformation matrix
+    // Order: scale first (local), then ENU transformation (world)
+    // threeMatrix.multiply(scaleMatrix) means: ENU * scale, which applies scale first, then ENU
+    const scaleMatrix = new THREE.Matrix4().makeScale(scale, scale, scale);
+    const scaledMatrix = new THREE.Matrix4().copy(threeMatrix).multiply(scaleMatrix);
+    
+    model.matrix.copy(scaledMatrix);
     model.matrixAutoUpdate = false; // We'll update manually to preserve materials
     
     // Decompose to update position, rotation, scale
     // This preserves material references while updating transformation
-    model.matrix.decompose(model.position, model.quaternion, model.scale);
+    const tempPosition = new THREE.Vector3();
+    const tempQuaternion = new THREE.Quaternion();
+    const tempScale = new THREE.Vector3();
+    model.matrix.decompose(tempPosition, tempQuaternion, tempScale);
+    
+    // Apply the decomposed values
+    model.position.copy(tempPosition);
+    model.quaternion.copy(tempQuaternion);
+    model.scale.copy(tempScale); // This should now include the scale we applied
+    
+    console.log(`[CesiumThreeJSIntegrator] Applied scale ${scale} to model ${id}`);
+    console.log(`[CesiumThreeJSIntegrator] Decomposed scale:`, tempScale);
+    console.log(`[CesiumThreeJSIntegrator] Model scale after assignment:`, model.scale);
     
     // Ensure all child meshes maintain their materials and textures
     model.traverse((child) => {
