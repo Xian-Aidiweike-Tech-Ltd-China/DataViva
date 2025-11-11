@@ -58,8 +58,8 @@ import type {
   ClippingPlaneConfig,
   CoordinateAxesConfig
 } from '../utils';
-import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
-import { HybridModelLoader } from '../HybridModelLoader';
+import { HybridGeometryRenderer } from '../features/geometry';
+import { HybridModelLoader } from '../features/models';
 import { CesiumThreeJSIntegrator } from '../utils';
 
 const props = defineProps<{

@@ -6,17 +6,16 @@ import type { PluginType } from '@/types/dashboard';
 // Import Cesium types
 import type * as Cesium from 'cesium';
 
-// Import hybrid model loader
-import { HybridModelLoader } from './HybridModelLoader';
-import { ModelFormatRegistry } from './ModelFormatRegistry';
+// Import feature modules
+import { HybridModelLoader, ModelFormatRegistry } from './features/models';
+import { HybridGeometryRenderer } from './features/geometry';
+import { CoordinateManager } from './features/coordinates';
+import { CameraManager } from './features/camera';
+import { EntityVisibilityController } from './features/entities';
 
-// Import hybrid geometry renderer
-import { HybridGeometryRenderer } from './HybridGeometryRenderer';
-
-// Import coordinate transformation utilities
-import { CoordinateTransformer } from './utils';
+// Import coordinate transformation utilities (still needed for some operations)
+import { CoordinateTransformer, CoordinateSystemDetector } from './utils';
 import type { CoordinateSystem } from './utils';
-import { CoordinateSystemDetector } from './utils';
 
 // Import camera utilities
 import { CesiumCameraUtils } from './utils';
@@ -48,7 +47,11 @@ export default class GisPlugin extends BasePresentationPlugin {
   private config: any = {};
   private modelLoader: HybridModelLoader | null = null;
   private geometryRenderer: HybridGeometryRenderer | null = null;
-  private eventUnsubscribers: (() => void)[] = []; // Store unsubscribe functions for cleanup
+  
+  // Feature managers
+  private coordinateManager: CoordinateManager | null = null;
+  private cameraManager: CameraManager | null = null;
+  private entityVisibilityController: EntityVisibilityController | null = null;
 
   constructor() {
     super();
@@ -171,6 +174,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Initialize hybrid geometry renderer
     this.geometryRenderer = new HybridGeometryRenderer(this.cesium);
     
+    // Initialize coordinate manager (will be updated when config is set)
+    this.coordinateManager = new CoordinateManager();
+    
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
@@ -184,7 +190,13 @@ export default class GisPlugin extends BasePresentationPlugin {
     }
     
     this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    const newConfig = { ...this.getConfig(), ...config };
+    this.setConfig(newConfig);
+    
+    // Update coordinate manager with new config
+    if (this.coordinateManager) {
+      this.coordinateManager.updateConfig(newConfig.coordinateSystem);
+    }
     
     // Use data parameter to avoid unused variable warning
     if (data) {
@@ -334,6 +346,10 @@ export default class GisPlugin extends BasePresentationPlugin {
           },
           onMapReady: (viewer: any) => {
             self.viewer = viewer;
+            // Initialize camera manager
+            if (self.cesium) {
+              self.cameraManager = new CameraManager(viewer, self.cesium);
+            }
             // Enable collision detection to prevent camera from going underground
             viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
             viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
@@ -362,8 +378,13 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Mount the app
     app.mount(container);
     
-    // Setup event listeners for entity visibility control
-    this.setupEntityVisibilityListeners();
+    // Setup entity visibility controller
+    if (this.viewer) {
+      this.entityVisibilityController = new EntityVisibilityController(this.viewer);
+      this.entityVisibilityController.setupListeners(
+        (topic, callback, options) => this.subscribeToBroadcasts(topic, callback, options)
+      );
+    }
     
     // Hide loading animation after map is mounted
     this.hideLoadingAnimation();
@@ -387,7 +408,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     
     // Update camera if provided
     if (data?.camera) {
-      this.setCameraPosition(data.camera);
+      if (data.camera && this.cameraManager) {
+        this.cameraManager.setPosition(data.camera);
+      }
     }
     
     // Add new entities
@@ -431,15 +454,11 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
-    // Unsubscribe from all event listeners
-    this.eventUnsubscribers.forEach(unsubscribe => {
-      try {
-        unsubscribe();
-      } catch (error) {
-        console.warn('[GisPlugin] Error unsubscribing from event:', error);
-      }
-    });
-    this.eventUnsubscribers = [];
+    // Cleanup entity visibility controller
+    if (this.entityVisibilityController) {
+      this.entityVisibilityController.destroy();
+      this.entityVisibilityController = null;
+    }
 
     // Cleanup masking before destroying viewer
     if (this.viewer) {
@@ -590,59 +609,6 @@ export default class GisPlugin extends BasePresentationPlugin {
   /**
    * Transform entity coordinates based on plugin configuration
    */
-  private transformEntityCoordinates(entityConfig: any): any {
-    const coordConfig = this.config.coordinateSystem;
-    if (!coordConfig) {
-      return entityConfig;
-    }
-
-    // Support both string format (simple) and object format (backward compatibility)
-    let inputSystem: CoordinateSystem;
-    let outputSystem: CoordinateSystem = 'WGS84'; // Cesium always uses WGS84
-    let transformOptions: any = {};
-
-    if (typeof coordConfig === 'string') {
-      // Simple string format: coordinateSystem is the input system
-      inputSystem = coordConfig as CoordinateSystem;
-    } else if (typeof coordConfig === 'object' && coordConfig.input) {
-      // Object format: backward compatibility
-      inputSystem = coordConfig.input as CoordinateSystem;
-      if (coordConfig.output) {
-        outputSystem = coordConfig.output as CoordinateSystem;
-      }
-      transformOptions = coordConfig.transformOptions || {};
-    } else {
-      // Invalid format, skip transformation
-      return entityConfig;
-    }
-
-    // If input is already WGS84, no transformation needed
-    if (inputSystem === 'WGS84') {
-      return entityConfig;
-    }
-
-    // Transform position
-    if (entityConfig.position) {
-      entityConfig.position = CoordinateTransformer.transform3D(
-        entityConfig.position,
-        inputSystem,
-        outputSystem,
-        transformOptions
-      );
-    }
-
-    // Transform positions array (for polylines, polygons)
-    if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-      entityConfig.positions = CoordinateTransformer.transformArray(
-        entityConfig.positions,
-        inputSystem,
-        outputSystem,
-        transformOptions
-      );
-    }
-
-    return entityConfig;
-  }
 
   // Helper methods
   private setupEventHandlers(): void {
@@ -677,7 +643,7 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Handle camera changes
     this.viewer.camera.changed.addEventListener(() => {
       this.emit('camera-changed', {
-        position: this.getCameraPosition()
+        position: this.cameraManager?.getPosition() || null
       });
     });
     
@@ -741,38 +707,6 @@ export default class GisPlugin extends BasePresentationPlugin {
    * Set camera position using CesiumCameraUtils for consistency
    * @param position - Camera position with longitude, latitude, and height
    */
-  private setCameraPosition(position: any): void {
-    if (!this.viewer || !this.cesium) return;
-    
-    // Validate position
-    if (!position || 
-        typeof position.longitude !== 'number' || 
-        typeof position.latitude !== 'number' || 
-        typeof position.height !== 'number') {
-      console.warn('[GisPlugin] Invalid camera position:', position);
-      return;
-    }
-    
-    try {
-      // Use CesiumCameraUtils for consistent camera positioning
-      // Convert longitude/latitude to lng/lat format expected by utility
-      CesiumCameraUtils.setCameraPositionSimple(
-        this.viewer,
-        {
-          lng: position.longitude,
-          lat: position.latitude,
-          height: position.height
-        },
-        {
-          heading: position.heading || 0,
-          pitch: position.pitch || -0.5,
-          roll: position.roll || 0
-        }
-      );
-    } catch (error) {
-      console.error('[GisPlugin] Error setting camera position:', error);
-    }
-  }
 
   private async addEntities(entities: any[]): Promise<void> {
     if (!this.viewer || !this.cesium) return;
@@ -792,7 +726,7 @@ export default class GisPlugin extends BasePresentationPlugin {
     if (!this.modelLoader) throw new Error('Model loader not available');
     
     // Transform coordinates if needed
-    const transformedEntityConfig = this.transformEntityCoordinates(entityConfig);
+    const transformedEntityConfig = this.coordinateManager?.transformEntityCoordinates(entityConfig) || entityConfig;
     
     const Cesium = this.cesium;
     
@@ -1393,19 +1327,6 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
 
-  private getCameraPosition(): any {
-    if (!this.viewer || !this.cesium) return null;
-    
-    const Cesium = this.cesium;
-    const cameraPosition = this.viewer.camera.position;
-    const cartographic = Cesium.Cartographic.fromCartesian(cameraPosition);
-    
-    return {
-      longitude: Cesium.Math.toDegrees(cartographic.longitude),
-      latitude: Cesium.Math.toDegrees(cartographic.latitude),
-      height: cartographic.height
-    };
-  }
 
   /**
    * Apply masking to show only a specified area
@@ -1499,179 +1420,4 @@ export default class GisPlugin extends BasePresentationPlugin {
     return this.config.masking || null;
   }
 
-  /**
-   * Setup event listeners for entity visibility control
-   * Allows external plugins (e.g., button-group) to control entity visibility
-   */
-  private setupEntityVisibilityListeners(): void {
-    // Subscribe to single entity toggle event
-    const unsubscribeToggle = this.subscribeToBroadcasts('gis:entity:toggle', (payload) => {
-      this.handleEntityToggle(payload);
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribeToggle);
-
-    // Subscribe to single entity show event
-    const unsubscribeShow = this.subscribeToBroadcasts('gis:entity:show', (payload) => {
-      this.handleEntityShow(payload);
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribeShow);
-
-    // Subscribe to single entity hide event
-    const unsubscribeHide = this.subscribeToBroadcasts('gis:entity:hide', (payload) => {
-      this.handleEntityHide(payload);
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribeHide);
-
-    // Subscribe to feature type toggle event (controls multiple entities by type)
-    const unsubscribeFeatureToggle = this.subscribeToBroadcasts('gis:feature:toggle', (payload) => {
-      this.handleFeatureToggle(payload);
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribeFeatureToggle);
-
-    console.log('[GisPlugin] Entity visibility event listeners registered');
-  }
-
-  /**
-   * Handle entity toggle event
-   * Supports both single entity (entityId) and multiple entities (entityIds array)
-   */
-  private handleEntityToggle(payload: any): void {
-    if (!this.viewer) {
-      console.warn('[GisPlugin] Cannot toggle entity: viewer not initialized');
-      return;
-    }
-
-    try {
-      // Handle single entity
-      if (payload.entityId) {
-        const entity = this.viewer.entities.getById(payload.entityId);
-        if (entity) {
-          const newVisibility = payload.visible !== undefined ? payload.visible : !entity.show;
-          entity.show = newVisibility;
-          console.log(`[GisPlugin] Toggled entity ${payload.entityId} visibility to ${newVisibility}`);
-        } else {
-          console.warn(`[GisPlugin] Entity ${payload.entityId} not found`);
-        }
-      }
-      
-      // Handle multiple entities
-      if (payload.entityIds && Array.isArray(payload.entityIds)) {
-        payload.entityIds.forEach((id: string) => {
-          const entity = this.viewer!.entities.getById(id);
-          if (entity) {
-            const newVisibility = payload.visible !== undefined ? payload.visible : !entity.show;
-            entity.show = newVisibility;
-            console.log(`[GisPlugin] Toggled entity ${id} visibility to ${newVisibility}`);
-          } else {
-            console.warn(`[GisPlugin] Entity ${id} not found`);
-          }
-        });
-      }
-    } catch (error) {
-      console.error('[GisPlugin] Error toggling entity visibility:', error);
-    }
-  }
-
-  /**
-   * Handle entity show event
-   */
-  private handleEntityShow(payload: any): void {
-    if (!this.viewer) {
-      console.warn('[GisPlugin] Cannot show entity: viewer not initialized');
-      return;
-    }
-
-    try {
-      if (payload.entityId) {
-        const entity = this.viewer.entities.getById(payload.entityId);
-        if (entity) {
-          entity.show = true;
-          console.log(`[GisPlugin] Showed entity ${payload.entityId}`);
-        }
-      }
-      
-      if (payload.entityIds && Array.isArray(payload.entityIds)) {
-        payload.entityIds.forEach((id: string) => {
-          const entity = this.viewer!.entities.getById(id);
-          if (entity) {
-            entity.show = true;
-            console.log(`[GisPlugin] Showed entity ${id}`);
-          }
-        });
-      }
-    } catch (error) {
-      console.error('[GisPlugin] Error showing entity:', error);
-    }
-  }
-
-  /**
-   * Handle entity hide event
-   */
-  private handleEntityHide(payload: any): void {
-    if (!this.viewer) {
-      console.warn('[GisPlugin] Cannot hide entity: viewer not initialized');
-      return;
-    }
-
-    try {
-      if (payload.entityId) {
-        const entity = this.viewer.entities.getById(payload.entityId);
-        if (entity) {
-          entity.show = false;
-          console.log(`[GisPlugin] Hid entity ${payload.entityId}`);
-        }
-      }
-      
-      if (payload.entityIds && Array.isArray(payload.entityIds)) {
-        payload.entityIds.forEach((id: string) => {
-          const entity = this.viewer!.entities.getById(id);
-          if (entity) {
-            entity.show = false;
-            console.log(`[GisPlugin] Hid entity ${id}`);
-          }
-        });
-      }
-    } catch (error) {
-      console.error('[GisPlugin] Error hiding entity:', error);
-    }
-  }
-
-  /**
-   * Handle feature type toggle event
-   * Controls visibility of all entities of a specific type
-   */
-  private handleFeatureToggle(payload: any): void {
-    if (!this.viewer || !payload.featureType) {
-      console.warn('[GisPlugin] Cannot toggle feature: viewer not initialized or featureType missing');
-      return;
-    }
-
-    try {
-      const newVisibility = payload.visible !== undefined ? payload.visible : true;
-      let count = 0;
-
-      this.viewer.entities.values.forEach((entity: any) => {
-        // Check entity type from properties
-        const entityType = entity.properties?.entityType?.getValue();
-        const featureType = entity.properties?.featureType?.getValue();
-        const type = entity.properties?.type?.getValue();
-        
-        // Also check the entity's type property directly if available
-        const matchesType = 
-          entityType === payload.featureType ||
-          featureType === payload.featureType ||
-          type === payload.featureType ||
-          entity.id?.includes(payload.featureType); // Fallback: check if ID contains the type
-
-        if (matchesType) {
-          entity.show = newVisibility;
-          count++;
-        }
-      });
-
-      console.log(`[GisPlugin] Toggled ${count} entities of type '${payload.featureType}' to ${newVisibility}`);
-    } catch (error) {
-      console.error('[GisPlugin] Error toggling feature visibility:', error);
-    }
-  }
 }
