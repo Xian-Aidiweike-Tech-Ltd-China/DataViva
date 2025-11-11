@@ -1342,10 +1342,11 @@ export default class GisPlugin extends BasePresentationPlugin {
               } else {
                 // Convert Three.js model to Cesium primitive
                 // Pass the user scale for billboard display size
+                // Use transformedEntityConfig.position which has been transformed to WGS84
                 const cesiumPrimitive = this.modelLoader.createCesiumPrimitiveFromThreeJS(
                   modelResult.model,
                   this.cesium,
-                  entityConfig.position,
+                  transformedEntityConfig.position,
                   { scale: entityConfig.scale || 1.0 }
                 );
                 return cesiumPrimitive;

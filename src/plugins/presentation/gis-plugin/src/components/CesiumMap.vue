@@ -1527,9 +1527,13 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
                 if (useRealTimeRendering && threeJSIntegrator) {
                   // Use real-time Three.js rendering with camera synchronization
                   try {
+                    // Transform coordinate using global coordinateSystem if needed
+                    const transformedPosition = transformCoordinate(
+                      entityConfig.position || { longitude: 0, latitude: 0, height: 0 }
+                    );
                     threeJSIntegrator.addModel(entityConfig.id, {
                       model: modelResult.model,
-                      position: entityConfig.position || { longitude: 0, latitude: 0, height: 0 },
+                      position: transformedPosition,
                       scale: entityConfig.scale || 1.0,
                       rotation: entityConfig.rotation
                     });
