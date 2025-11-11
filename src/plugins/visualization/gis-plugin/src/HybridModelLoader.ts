@@ -4,6 +4,7 @@ import type * as Cesium from 'cesium';
 // Import Three.js loaders
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js';
@@ -158,7 +159,13 @@ export class HybridModelLoader {
     }
 
     try {
-      const model = await this.loadWithLoader(loader, url);
+      // For OBJ files, try to load MTL materials if available
+      let model: THREE.Object3D;
+      if (format === 'obj') {
+        model = await this.loadOBJWithMaterials(url, loader as OBJLoader);
+      } else {
+        model = await this.loadWithLoader(loader, url);
+      }
       
       // Apply transformations
       if (options.scale) {
@@ -220,16 +227,71 @@ export class HybridModelLoader {
   }
 
   /**
+   * Load OBJ file with MTL materials if available
+   */
+  private async loadOBJWithMaterials(objUrl: string, objLoader: OBJLoader): Promise<THREE.Object3D> {
+    // Try to find MTL file in the same directory
+    const baseUrl = objUrl.substring(0, objUrl.lastIndexOf('/') + 1);
+    const objFileName = objUrl.substring(objUrl.lastIndexOf('/') + 1);
+    const mtlFileName = objFileName.replace(/\.obj$/i, '.mtl');
+    const mtlUrl = baseUrl + mtlFileName;
+
+    try {
+      // Try to load MTL file first
+      const mtlLoader = new MTLLoader();
+      mtlLoader.setPath(baseUrl);
+      const materials = await new Promise<THREE.MaterialCreator>((resolve) => {
+        mtlLoader.load(
+          mtlFileName,
+          (materials) => {
+            materials.preload();
+            console.log(`[HybridModelLoader] Successfully loaded MTL materials from: ${mtlUrl}`);
+            resolve(materials);
+          },
+          undefined,
+          (error) => {
+            // MTL file not found or failed to load - continue without materials
+            console.warn(`[HybridModelLoader] MTL file not found or failed to load: ${mtlUrl}`, error);
+            resolve(null as any);
+          }
+        );
+      });
+
+      if (materials) {
+        // Set materials on OBJ loader
+        objLoader.setMaterials(materials);
+      }
+
+      // Load OBJ file
+      return await this.loadWithLoader(objLoader, objUrl);
+    } catch (error) {
+      // If MTL loading fails, just load OBJ without materials
+      console.warn(`[HybridModelLoader] Failed to load materials, loading OBJ without materials:`, error);
+      return await this.loadWithLoader(objLoader, objUrl);
+    }
+  }
+
+  /**
    * Generic loader wrapper with Promise support
    */
   private loadWithLoader(loader: any, url: string): Promise<THREE.Object3D> {
     return new Promise((resolve, reject) => {
       loader.load(
         url,
-        (object: THREE.Object3D) => resolve(object),
-        (progress: any) => {
+        (object: THREE.Object3D) => {
+          console.log(`[HybridModelLoader] Successfully loaded model from: ${url}`);
+          resolve(object);
         },
-        (error: any) => reject(error)
+        (progress: any) => {
+          if (progress.lengthComputable) {
+            const percentComplete = (progress.loaded / progress.total) * 100;
+            console.log(`[HybridModelLoader] Loading progress: ${percentComplete.toFixed(2)}%`);
+          }
+        },
+        (error: any) => {
+          console.error(`[HybridModelLoader] Failed to load model from: ${url}`, error);
+          reject(error);
+        }
       );
     });
   }

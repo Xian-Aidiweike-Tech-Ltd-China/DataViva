@@ -59,6 +59,7 @@ import type {
   CoordinateAxesConfig
 } from '../utils';
 import { HybridGeometryRenderer } from '../HybridGeometryRenderer';
+import { HybridModelLoader } from '../HybridModelLoader';
 
 const props = defineProps<{
   config: {
@@ -203,6 +204,7 @@ const transformCoordinate = (coordinate: any): { longitude: number; latitude: nu
 };
 let dataSource: Cesium.CustomDataSource | null = null;
 let geometryRenderer: HybridGeometryRenderer | null = null;
+let modelLoader: HybridModelLoader | null = null;
 let postProcessingManager: CesiumPostProcessingUtils | null = null;
 let dataSources: Map<string, Cesium.DataSource> = new Map();
 let tilesets: Map<string, Cesium.Cesium3DTileset> = new Map();
@@ -509,6 +511,9 @@ const initViewer = async () => {
 
     // Initialize hybrid geometry renderer
     geometryRenderer = new HybridGeometryRenderer(Cesium);
+    
+    // Initialize hybrid model loader
+    modelLoader = new HybridModelLoader(Cesium);
 
     // Apply masking if configured
     if (props.config?.options?.masking?.enabled) {
@@ -1456,23 +1461,78 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
 
     case 'model':
       if (entityConfig.modelUrl) {
-        
-        // Check if it's a Cesium-supported format
-        const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
-        const cesiumFormats = ['gltf', 'glb'];
-        
-        if (extension && cesiumFormats.includes(extension)) {
-          // Use Cesium's native model loading
-          entityOptions.model = {
-            uri: entityConfig.modelUrl,
-            scale: entityConfig.scale || 1.0,
-            minimumPixelSize: 64,
-            maximumScale: 20000
-          };
+        // Use hybrid model loader for all formats
+        if (modelLoader) {
+          // Load model asynchronously - this will be handled by the async wrapper
+          // For now, we'll create a placeholder and load it asynchronously
+          const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
+          const cesiumFormats = ['gltf', 'glb'];
+          
+          if (extension && cesiumFormats.includes(extension)) {
+            // Use Cesium's native model loading
+            entityOptions.model = {
+              uri: entityConfig.modelUrl,
+              scale: entityConfig.scale || 1.0,
+              minimumPixelSize: 64,
+              maximumScale: 20000
+            };
+          } else {
+            // For Three.js formats, we need to load asynchronously
+            // Create a placeholder point first, then replace with model
+            entityOptions.point = {
+              pixelSize: 10,
+              color: Cesium.Color.YELLOW,
+              outlineColor: Cesium.Color.WHITE,
+              outlineWidth: 2
+            };
+            
+            // Load model asynchronously
+            console.log('[CesiumMap] Loading model from URL:', entityConfig.modelUrl);
+            modelLoader.loadModel(entityConfig.modelUrl, {
+              scale: entityConfig.scale || 1.0,
+              position: entityConfig.position,
+              rotation: entityConfig.rotation,
+              ...props.config?.options?.modelLoader?.threejsOptions
+            }).then((modelResult) => {
+              console.log('[CesiumMap] Model load result:', modelResult);
+              if (modelResult.success && modelResult.model) {
+                // Convert Three.js model to Cesium primitive
+                const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
+                  modelResult.model,
+                  Cesium,
+                  entityConfig.position || { longitude: 0, latitude: 0, height: 0 }
+                );
+                
+                // Find and update the entity
+                if (dataSource) {
+                  const entity = dataSource.entities.getById(entityConfig.id);
+                  if (entity) {
+                    // Remove the placeholder point
+                    entity.point = undefined;
+                    // Add the model as a billboard or entity
+                    if (cesiumPrimitive instanceof Cesium.Entity) {
+                      // Copy properties from the primitive to the existing entity
+                      if (cesiumPrimitive.billboard) {
+                        entity.billboard = cesiumPrimitive.billboard;
+                        console.log('[CesiumMap] Model loaded successfully as billboard');
+                      } else if (cesiumPrimitive.point) {
+                        entity.point = cesiumPrimitive.point;
+                        console.log('[CesiumMap] Model loaded successfully as point');
+                      }
+                    }
+                  } else {
+                    console.warn('[CesiumMap] Entity not found after model load:', entityConfig.id);
+                  }
+                }
+              } else {
+                console.error('[CesiumMap] Failed to load model:', modelResult.error);
+              }
+            }).catch((error) => {
+              console.error('[CesiumMap] Error loading model:', error);
+            });
+          }
         } else {
-          // For other formats, we'll handle them in the main plugin
-          // This is a fallback for when the Vue component is used directly
-          console.warn('[CesiumMap] Non-Cesium format detected, should be handled by main plugin:', extension);
+          console.warn('[CesiumMap] Model loader not available');
           entityOptions.point = {
             pixelSize: 15,
             color: Cesium.Color.ORANGE,
@@ -1480,7 +1540,6 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             outlineWidth: 2
           };
         }
-        
       } else {
         console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);
       }
@@ -1792,6 +1851,10 @@ onUnmounted(() => {
   }
   dataSource = null;
   geometryRenderer = null;
+  if (modelLoader) {
+    modelLoader.dispose();
+    modelLoader = null;
+  }
 });
 
 // Watch for masking configuration changes
