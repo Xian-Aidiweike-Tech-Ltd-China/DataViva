@@ -103,11 +103,12 @@ export class HybridModelLoader {
 
   /**
    * Check if format is supported by Three.js
+   * Includes conditional formats that can be lazy-loaded
    */
   isThreeJSFormat(format: string): boolean {
     const lowerFormat = format.toLowerCase();
     return this.threejsFormats.includes(lowerFormat) || 
-           (this.conditionalFormats.includes(lowerFormat) && this.loaders.has(lowerFormat));
+           this.conditionalFormats.includes(lowerFormat);
   }
 
   /**
@@ -371,7 +372,7 @@ export class HybridModelLoader {
       // Try to load MTL file first
       const mtlLoader = new MTLLoader();
       mtlLoader.setPath(baseUrl);
-      const materials = await new Promise<THREE.MaterialCreator>((resolve) => {
+      const materials = await new Promise<any>((resolve) => {
         mtlLoader.load(
           mtlFileName,
           (materials) => {
@@ -405,50 +406,89 @@ export class HybridModelLoader {
   /**
    * Generic loader wrapper with Promise support
    * Handles different loader response formats (some return objects directly, others return scenes or groups)
+   * 
+   * Supported return types:
+   * - THREE.Object3D (includes Group, Mesh, Scene) - OBJ, FBX, 3DS, MD2, PDB, AMF, LDraw
+   * - THREE.BufferGeometry - STL, PLY, PRWM (wrapped in Mesh)
+   * - { scene: THREE.Scene } - COLLADA/DAE, KMZ
+   * - { object: THREE.Object3D } - Some legacy loaders
+   * - { children: THREE.Object3D[] } - Wrapped in Group
    */
   private loadWithLoader(loader: any, url: string): Promise<THREE.Object3D> {
     return new Promise((resolve, reject) => {
       loader.load(
         url,
         (result: any) => {
-          console.log(`[HybridModelLoader] Successfully loaded model from: ${url}`);
+          console.log(`[HybridModelLoader] Successfully loaded model from: ${url}`, {
+            resultType: result?.constructor?.name,
+            isObject3D: result instanceof THREE.Object3D,
+            isBufferGeometry: result instanceof THREE.BufferGeometry,
+            hasScene: !!result?.scene,
+            hasObject: !!result?.object,
+            hasChildren: !!result?.children
+          });
           
           // Handle different loader response formats
           // Some loaders return THREE.Object3D directly, others return scenes, groups, or geometry
           let model: THREE.Object3D;
           
-          if (result instanceof THREE.Object3D) {
-            // Direct Object3D (OBJ, etc.)
-            model = result;
-          } else if (result instanceof THREE.BufferGeometry) {
-            // STLLoader, PLYLoader return BufferGeometry - need to wrap in Mesh
+          // Check for BufferGeometry first (STL, PLY, PRWM loaders)
+          // This must come before Object3D check since BufferGeometry is not an Object3D
+          if (result instanceof THREE.BufferGeometry) {
+            // STLLoader, PLYLoader, PRWMLoader return BufferGeometry - need to wrap in Mesh
             const material = new THREE.MeshStandardMaterial({
               color: 0x808080,
               metalness: 0.3,
               roughness: 0.7
             });
             model = new THREE.Mesh(result, material);
-            console.log(`[HybridModelLoader] Wrapped geometry in Mesh for: ${url}`);
-          } else if (result.scene) {
-            // GLTFLoader, ColladaLoader return { scene: THREE.Scene }
+            console.log(`[HybridModelLoader] Wrapped BufferGeometry in Mesh for: ${url}`);
+          } 
+          // Check for objects with scene property (COLLADA/DAE, KMZ)
+          else if (result?.scene instanceof THREE.Scene) {
+            // ColladaLoader, KMZLoader return { scene: THREE.Scene }
             model = result.scene;
-          } else if (result.object) {
+            console.log(`[HybridModelLoader] Extracted scene from result for: ${url}`);
+          } 
+          // Check for objects with object property (some legacy loaders)
+          else if (result?.object instanceof THREE.Object3D) {
             // Some loaders return { object: THREE.Object3D }
             model = result.object;
-          } else if (result instanceof THREE.Group) {
-            // Some loaders return Group directly
+            console.log(`[HybridModelLoader] Extracted object from result for: ${url}`);
+          } 
+          // Check for Object3D directly (OBJ, FBX, 3DS, MD2, PDB, AMF, LDraw, VRML)
+          // This includes Group, Mesh, Scene, and other Object3D subclasses
+          else if (result instanceof THREE.Object3D) {
+            // Direct Object3D (OBJ returns Group, FBX returns Group, 3DS returns Group, etc.)
             model = result;
-          } else if (result.children && result.children.length > 0) {
+            console.log(`[HybridModelLoader] Using Object3D directly for: ${url} (type: ${result.constructor.name})`);
+          } 
+          // Check for objects with children array (wrap in Group)
+          else if (result?.children && Array.isArray(result.children) && result.children.length > 0) {
             // If result has children, wrap in a group
             const group = new THREE.Group();
-            if (Array.isArray(result.children)) {
-              result.children.forEach((child: THREE.Object3D) => group.add(child));
-            }
+            result.children.forEach((child: THREE.Object3D) => {
+              if (child instanceof THREE.Object3D) {
+                group.add(child);
+              }
+            });
             model = group;
-          } else {
-            // Fallback: try to use result as-is
-            console.warn(`[HybridModelLoader] Unexpected loader response format, attempting to use as-is:`, result);
+            console.log(`[HybridModelLoader] Wrapped children array in Group for: ${url}`);
+          } 
+          // Fallback: try to use result as-is (with warning)
+          else {
+            console.warn(`[HybridModelLoader] Unexpected loader response format for ${url}, attempting to use as-is:`, {
+              resultType: result?.constructor?.name,
+              resultKeys: result ? Object.keys(result) : [],
+              result
+            });
             model = result as THREE.Object3D;
+          }
+          
+          // Validate that we have a valid model
+          if (!model || !(model instanceof THREE.Object3D)) {
+            reject(new Error(`Failed to extract valid THREE.Object3D from loader result for: ${url}`));
+            return;
           }
           
           resolve(model);
