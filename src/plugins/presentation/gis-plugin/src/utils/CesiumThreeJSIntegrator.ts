@@ -119,16 +119,33 @@ export class CesiumThreeJSIntegrator {
       // Check if container has a parent (it should be in the DOM)
       // For Cesium, the container should be the viewer's container which is always in DOM
       try {
+        // Verify container and firstChild are still valid (Vue might have removed them)
+        if (!container || !container.parentNode) {
+          console.warn('[CesiumThreeJSIntegrator] Container is no longer valid');
+          return false;
+        }
+        
         // Use insertBefore with null as second argument to append at the end
         // This is more compatible with Vue's DOM patching
-        if (container.firstChild) {
-          container.insertBefore(this.threeCanvas, container.firstChild);
+        const firstChild = container.firstChild;
+        if (firstChild && firstChild.parentNode === container) {
+          // Verify firstChild is still in the container before using it
+          container.insertBefore(this.threeCanvas, firstChild);
         } else {
           container.appendChild(this.threeCanvas);
         }
         return true;
       } catch (error) {
         console.error('[CesiumThreeJSIntegrator] Failed to append canvas:', error);
+        // Try fallback: just append if insertBefore fails
+        try {
+          if (container && container.parentNode) {
+            container.appendChild(this.threeCanvas);
+            return true;
+          }
+        } catch (fallbackError) {
+          console.error('[CesiumThreeJSIntegrator] Fallback append also failed:', fallbackError);
+        }
         return false;
       }
     };
@@ -244,6 +261,13 @@ export class CesiumThreeJSIntegrator {
     console.log(`[CesiumThreeJSIntegrator] Marker added at position:`, position);
 
     // Step 1: Convert cartographic coordinates to Cesium world coordinates
+    console.log(`[CesiumThreeJSIntegrator] Model ${id} position:`, {
+      longitude: position.longitude,
+      latitude: position.latitude,
+      height: position.height,
+      note: 'Position height should be 0 for surface placement'
+    });
+    
     const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
       position.longitude,
       position.latitude,
@@ -252,6 +276,17 @@ export class CesiumThreeJSIntegrator {
 
     // Step 2: Create local ENU (East-North-Up) reference frame at the target position
     const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
+    
+    // Verify the ENU frame position
+    const enuPosition = this.cesium.Matrix4.getTranslation(enuFrame, new this.cesium.Cartesian3());
+    const cartographic = this.cesium.Cartographic.fromCartesian(enuPosition);
+    console.log(`[CesiumThreeJSIntegrator] ENU frame position:`, {
+      x: enuPosition.x,
+      y: enuPosition.y,
+      z: enuPosition.z,
+      height: cartographic.height,
+      note: 'ENU frame height should match position.height'
+    });
 
     // Step 3: Reset scale to 1.0 first (scale may have been applied in HybridModelLoader)
     model.scale.set(1.0, 1.0, 1.0);
@@ -261,10 +296,14 @@ export class CesiumThreeJSIntegrator {
     // Step 3.5: Calculate model's bounding box to adjust height offset
     // Many models have their origin at the bottom, so we need to lift them up
     // Calculate bounding box in the model's local space (before any transformations)
+    // IMPORTANT: Calculate BEFORE applying scale, as scale affects bounding box
     const box = new THREE.Box3();
     box.setFromObject(model);
     const modelSize = box.getSize(new THREE.Vector3());
     const modelCenter = box.getCenter(new THREE.Vector3());
+    
+    // The bounding box is in the model's unscaled local space
+    // The offset we calculate will be applied in local space, then scaled
     
     // Create a visual bounding box helper for debugging (if enabled)
     if (showBoundingBox) {
@@ -284,24 +323,44 @@ export class CesiumThreeJSIntegrator {
     // After coordinate correction (-90° X, 180° Z): Three.js Y -> ENU Z (up)
     // So translating along Three.js Y will translate along ENU Z (up direction)
     // 
-    // The issue: if the model is above the surface, we're applying too much offset
-    // We want the model's bottom to sit exactly on the surface (height 0)
-    // If min.y is negative, the model extends below origin - we need to lift it by -min.y
-    // If min.y is 0, the model's bottom is at origin - no offset needed
-    // If min.y is positive, the model is above origin - we might need to lower it, but that's unusual
+    // Goal: Place the model's bottom (lowest point) at height 0 (the surface)
+    // The model's origin might be at the bottom, center, or top
     // 
-    // Actually, the correct approach: we want the lowest point (min.y) to be at the surface
-    // So we offset by -min.y to move the bottom to y=0
-    // But if the model is already above, maybe the origin is at the bottom and min.y = 0
-    // Let's be more conservative: only offset if min.y is significantly negative
-    const bottomOffset = box.min.y < -0.001 ? -box.min.y : 0; // Only offset if model extends below origin
+    // If min.y < 0: Model extends below origin, lift by -min.y to bring bottom to y=0
+    // If min.y = 0: Model's bottom is at origin, no offset needed (origin is at bottom)
+    // If min.y > 0: Model's bottom is above origin, lower by -min.y (negative offset)
+    // 
+    // However, if the model is above the surface, it might mean:
+    // 1. The model's origin is at the bottom (min.y = 0), so no offset should be applied
+    // 2. We're applying an offset when we shouldn't
+    // 3. The position height is not 0
+    // 
+    // The correct approach: we want the model's bottom to sit at the surface (height 0)
+    // If min.y < 0: Model extends below origin, lift by -min.y
+    // If min.y = 0: Model's bottom is at origin, no offset needed
+    // If min.y > 0: Model's bottom is above origin, we need to lower it by min.y (negative offset)
+    // 
+    // But wait - if the model is above the surface, maybe min.y is positive (bottom above origin)
+    // In that case, we need a negative offset to lower it
+    // Let's try: always use -min.y, which will:
+    // - Lift if min.y < 0 (positive offset)
+    // - Do nothing if min.y = 0 (zero offset)
+    // - Lower if min.y > 0 (negative offset)
+    // 
+    // Actually, if the model is above the surface and min.y > 0, we need to lower it
+    const bottomOffset = -box.min.y; // This will lower the model if min.y > 0
     console.log(`[CesiumThreeJSIntegrator] Model ${id} bounding box:`, {
-      min: box.min,
-      max: box.max,
-      size: modelSize,
-      center: modelCenter,
+      min: { x: box.min.x, y: box.min.y, z: box.min.z },
+      max: { x: box.max.x, y: box.max.y, z: box.max.z },
+      size: { x: modelSize.x, y: modelSize.y, z: modelSize.z },
+      center: { x: modelCenter.x, y: modelCenter.y, z: modelCenter.z },
       bottomOffset: bottomOffset,
-      note: 'Offset applied along Three.js Y axis (becomes ENU Z up after coordinate correction)'
+      note: 'Offset applied along Three.js Y axis (becomes ENU Z up after coordinate correction)',
+      interpretation: box.min.y < 0 
+        ? `Model extends ${-box.min.y.toFixed(2)}m below origin, will lift by ${bottomOffset.toFixed(2)}m`
+        : (box.min.y === 0 
+          ? 'Model bottom at origin, no offset'
+          : `Model bottom ${box.min.y.toFixed(2)}m above origin, will lower by ${bottomOffset.toFixed(2)}m`)
     });
 
     // Step 4: Orient model for Cesium's coordinate system using ENU frame
@@ -360,14 +419,16 @@ export class CesiumThreeJSIntegrator {
       : new THREE.Matrix4(); // Identity matrix if no offset needed
     
     // Step 10: Combine transformations in correct order
-    // Order: ENU * coordinateCorrection * rotation * heightOffset * scale
-    // This means: scale first, then height offset, then rotation, then coordinate correction, then ENU (world)
+    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset
+    // This means: height offset first (in unscaled local space), then scale, then rotation, then coordinate correction, then ENU (world)
+    // NOTE: Height offset is applied BEFORE scale so it's in the model's original coordinate space
+    // The offset will be scaled along with the model
     const finalMatrix = new THREE.Matrix4()
       .copy(threeMatrix)
       .multiply(coordinateCorrection)
       .multiply(rotationMatrix)
-      .multiply(heightOffsetMatrix)
-      .multiply(scaleMatrix);
+      .multiply(scaleMatrix)
+      .multiply(heightOffsetMatrix);
     
     model.matrix.copy(finalMatrix);
     model.matrixAutoUpdate = false; // We'll update manually to preserve materials
