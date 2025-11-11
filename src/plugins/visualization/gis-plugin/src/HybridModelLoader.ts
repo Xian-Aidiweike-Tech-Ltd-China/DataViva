@@ -367,6 +367,14 @@ export class HybridModelLoader {
       renderer.setClearColor(0x000000, 0); // Transparent background
       renderer.render(scene, camera);
       
+      // Extract image data before disposing
+      const imageData = canvas.toDataURL();
+      
+      // Clean up Three.js resources
+      renderer.dispose();
+      scene.clear();
+      // Note: canvas will be garbage collected after use
+      
       // Create Cesium billboard with the rendered texture
       return new cesium.Entity({
         position: cesium.Cartesian3.fromDegrees(
@@ -375,7 +383,7 @@ export class HybridModelLoader {
           position.height
         ),
         billboard: {
-          image: canvas.toDataURL(),
+          image: imageData,
           scale: options?.scale || 1.0,
           verticalOrigin: cesium.VerticalOrigin.CENTER,
           horizontalOrigin: cesium.HorizontalOrigin.CENTER
@@ -411,9 +419,13 @@ export class HybridModelLoader {
               vertex.applyMatrix4(modelMatrix);
               
               // Transform from Three.js local space to Cesium geocentric
-              // This is a simplified transformation - proper ENU would be more accurate
+              // NOTE: This is a simplified approximation. For accurate geospatial positioning,
+              // proper ENU (East-North-Up) transformation should be used based on the geographic center.
+              // The 0.0001 multiplier approximates meters to degrees (roughly 1m ≈ 0.00001° at equator).
+              // For production use, consider implementing proper ENU transformation using:
+              // - Cesium.Transforms.eastNorthUpToFixedFrame() for local-to-global conversion
               const offset = new cesium.Cartesian3(
-                vertex.x * 0.0001, // Approximate degree conversion
+                vertex.x * 0.0001, // Approximate degree conversion (meters to degrees)
                 vertex.y * 0.0001,
                 vertex.z
               );

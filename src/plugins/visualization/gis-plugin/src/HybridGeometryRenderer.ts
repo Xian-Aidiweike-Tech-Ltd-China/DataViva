@@ -234,6 +234,14 @@ export class HybridGeometryRenderer {
     
     renderer.render(scene, camera);
     
+    // Extract image data before disposing
+    const imageData = canvas.toDataURL();
+    
+    // Clean up Three.js resources
+    renderer.dispose();
+    scene.clear();
+    // Note: canvas will be garbage collected after use
+    
     // Create Cesium billboard
     return new cesium.Entity({
       position: cesium.Cartesian3.fromDegrees(
@@ -242,7 +250,7 @@ export class HybridGeometryRenderer {
         position.height
       ),
       billboard: {
-        image: canvas.toDataURL(),
+        image: imageData,
         scale: 1.0,
         verticalOrigin: cesium.VerticalOrigin.BOTTOM
       }
@@ -273,9 +281,13 @@ export class HybridGeometryRenderer {
       const z = positions.getZ(i);
       
       // Transform to geocentric coordinates
-      // In a real implementation, you'd properly transform from local to geocentric
+      // NOTE: This is a simplified approximation. For accurate geospatial positioning,
+      // proper ENU (East-North-Up) transformation should be used based on the geographic center.
+      // The 0.0001 multiplier approximates meters to degrees (roughly 1m ≈ 0.00001° at equator).
+      // For production use, consider implementing proper ENU transformation using:
+      // - Cesium.Transforms.eastNorthUpToFixedFrame() for local-to-global conversion
       const cesiumPos = cesium.Cartesian3.fromDegrees(
-        position.longitude + x * 0.0001, // Approximate conversion
+        position.longitude + x * 0.0001, // Approximate conversion (meters to degrees)
         position.latitude + y * 0.0001,
         position.height + z
       );
@@ -342,9 +354,12 @@ export class HybridGeometryRenderer {
 
   /**
    * Dispose of resources
+   * Note: Individual renderers are disposed after each use in createBillboardFromMesh
+   * This method is kept for future use if we need to track renderer instances
    */
   dispose(): void {
-    // Clean up any Three.js resources if needed
+    // Individual Three.js renderers are disposed immediately after use
+    // to prevent memory leaks. No persistent resources to clean up here.
   }
 }
 

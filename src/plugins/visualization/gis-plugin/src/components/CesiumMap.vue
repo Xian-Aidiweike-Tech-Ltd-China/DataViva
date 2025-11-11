@@ -364,16 +364,8 @@ const initViewer = async () => {
               },
               label: {
                 text: 'Initial View',
-                font: '20px sans-serif',
-                fillColor: Cesium.Color.YELLOW,
-                outlineColor: Cesium.Color.BLACK,
-                outlineWidth: 3,
-                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                pixelOffset: new Cesium.Cartesian2(0, -30),
-                showBackground: true,
-                backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
-                backgroundPadding: new Cesium.Cartesian2(8, 4)
+        show: false,
+                show: false
               }
             });
           }
@@ -422,16 +414,8 @@ const initViewer = async () => {
             },
             label: {
               text: 'Initial View',
-              font: '20px sans-serif',
-              fillColor: Cesium.Color.YELLOW,
-              outlineColor: Cesium.Color.BLACK,
-              outlineWidth: 3,
-              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-              verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-              pixelOffset: new Cesium.Cartesian2(0, -30),
-              showBackground: true,
-              backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
-              backgroundPadding: new Cesium.Cartesian2(8, 4)
+        show: false,
+              show: false
             }
           });
         }
@@ -1566,17 +1550,7 @@ const setupCameraLookAtMark = () => {
     },
     label: {
       text: 'Look-At Point',
-      font: '14px sans-serif',
-      fillColor: Cesium.Color.CYAN,
-      outlineColor: Cesium.Color.BLACK,
-      outlineWidth: 2,
-      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      pixelOffset: new Cesium.Cartesian2(0, -30),
-      showBackground: true,
-      backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
-      backgroundPadding: new Cesium.Cartesian2(8, 4),
-      disableDepthTestDistance: Number.POSITIVE_INFINITY // Always visible
+      show: false
     }
   });
 
@@ -1860,16 +1834,7 @@ watch(() => props.config?.options?.showInitialViewMarker, (show) => {
       },
       label: {
         text: 'Initial View',
-        font: '20px sans-serif',
-        fillColor: Cesium.Color.YELLOW,
-        outlineColor: Cesium.Color.BLACK,
-        outlineWidth: 3,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        pixelOffset: new Cesium.Cartesian2(0, -30),
-        showBackground: true,
-        backgroundColor: new Cesium.Color(0, 0, 0, 0.7),
-        backgroundPadding: new Cesium.Cartesian2(8, 4)
+        show: false
       }
     });
   }
