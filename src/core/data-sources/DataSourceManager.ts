@@ -278,8 +278,19 @@ export class DataSourceManager {
           console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
         }
         
-        // Return data directly - no event emission here
-        // Events are only emitted during polling/async operations (see HttpApiPlugin)
+        // Emit event for event-driven architecture
+        // This allows plugins to listen for data updates instead of awaiting fetchData
+        const { eventBus } = await import('@/core/event-bus');
+        eventBus.emitTyped({
+          type: 'data:updated',
+          timestamp: Date.now(),
+          source: 'DataSourceManager',
+          pluginId: config.id,
+          data: unifiedData,
+          correlationId: `fetch-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        });
+        
+        // Return data directly (for backwards compatibility with direct calls)
         resolvePromise!(unifiedData);
       } catch (error) {
         rejectPromise!(error);

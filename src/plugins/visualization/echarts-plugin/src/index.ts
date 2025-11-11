@@ -299,9 +299,27 @@ export default class EchartsPlugin extends BaseVisualizationPlugin {
           }
         }
       } else {
-        console.warn('[EChartsPlugin] ⚠️ No initial data available during render!');
-        console.warn('[EChartsPlugin] Data parameter was:', data);
-        console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
+        // Only warn if a data source is configured but no data was provided
+        // This avoids false warnings for plugins that will receive data asynchronously
+        const hasDataSource = mergedConfig?.dataSource || mergedConfig?.dataSourceConfig;
+        const isChildPlugin = this.metadata?.id?.includes('child') || 
+                             (mergedConfig as any)?._isChildPlugin ||
+                             (container.parentElement?.classList.contains('child-plugin-container'));
+        
+        if (hasDataSource && !isChildPlugin) {
+          // Only warn for standalone plugins with data source but no data
+          // Child plugins in panels will receive data asynchronously, so warnings are expected
+          console.warn('[EChartsPlugin] ⚠️ No initial data available during render (data source configured)!');
+          console.warn('[EChartsPlugin] Data parameter was:', data);
+          console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
+        } else if (hasDataSource && isChildPlugin) {
+          // Child plugin with data source - data will arrive asynchronously, just debug log
+          console.debug('[EChartsPlugin] Child plugin: No initial data yet (will receive via async update)');
+        } else {
+          // No data source configured - this is expected, data will come later via updates
+          // Only log at debug level to avoid console noise
+          console.debug('[EChartsPlugin] No initial data (no data source configured - will receive data via updates)');
+        }
         
         // Ensure chartOptions doesn't contain any undefined values that could render as "undefined" text
         // Set empty series/data to show an empty chart instead of "undefined"

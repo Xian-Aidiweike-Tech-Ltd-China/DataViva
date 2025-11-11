@@ -218,16 +218,11 @@ const initializePlugin = async (initialData?: any) => {
     
     
     
-    // Validate data is available if data source is configured
+    // In event-driven architecture, plugins can render without initial data
+    // Data will arrive via events and update the plugin
+    // Only log a debug message if data source is configured but no data yet
     if (dataSourceConfig.value && !dataToRender) {
-      console.error(`[PluginRenderer] ERROR: Data source configured but no data available for ${props.pluginId} - aborting render`);
-      console.error(`[PluginRenderer] Debug info:`, {
-        dataSourceConfig: dataSourceConfig.value,
-        initialData: initialData,
-        dataSourceDataValue: dataSourceData.value,
-        propsDataBinding: props.dataBinding
-      });
-      throw new Error(`Data source ${dataSourceConfig.value.id} configured but failed to fetch initial data`);
+      console.debug(`[PluginRenderer] Data source ${dataSourceConfig.value.id} configured for ${props.pluginId} - rendering without initial data (will receive via events)`);
     }
     
     // Debug logging for data flow
@@ -407,59 +402,38 @@ onMounted(async () => {
   // Resolve data source configuration
   await resolveDataSourceConfig();
   
-  // Track if initial data was successfully fetched and store it
-  let initialDataFetched = false;
-  let fetchedInitialData: UnifiedDataSet | null = null;
-  
-  // Initialize data source if configured
+  // Initialize data source if configured - FULLY EVENT-DRIVEN
   if (dataSourceConfig.value) {
-    try {
-      // Fetch initial data BEFORE plugin initialization
-      dataSourceLoading.value = true;
-      if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
-        throw new Error(`Invalid data source configuration for ${props.pluginId}`);
-      }
-      
-      console.log(`[PluginRenderer] 📡 Calling fetchData for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
-      const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
-      console.log(`[PluginRenderer] ✅ Received data for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
-      
-      
-      // Validate data was fetched successfully
-      if (!unifiedData) {
-        throw new Error(`Failed to fetch data from ${dataSourceConfig.value.id}: returned null or undefined`);
-      }
-      
-      // Store the fetched data directly (for use in initializePlugin)
-      fetchedInitialData = unifiedData;
-      
-      // Also update reactive state
-      dataSourceData.value = unifiedData;
-      dataSourceLoading.value = false;
-      initialDataFetched = true;
-      
-      // Register event listener BEFORE plugin initialization
-      // This ensures we catch any events emitted during plugin initialization (e.g., when polling starts)
-      // The handler queues updates if pluginInstance isn't ready yet
+    if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
+      console.error(`[PluginRenderer] Invalid data source configuration for ${props.pluginId}`);
+    } else {
+      // Register event listener FIRST (before triggering fetch)
+      // This ensures we catch the initial data event when it arrives
       eventBus.onTyped('data:updated', handleDataUpdate);
       
       // Store the handler for cleanup
       (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
       (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
-    } catch (err) {
-      console.error(`[PluginRenderer] ❌ Failed to initialize data source for ${props.pluginId}:`, err);
-      console.error(`[PluginRenderer] Error details:`, {
-        message: err instanceof Error ? err.message : 'Unknown error',
-        stack: err instanceof Error ? err.stack : undefined,
-        error: err
+      // Trigger async data fetch (don't await - fully event-driven)
+      // The event will arrive and update the plugin via handleDataUpdate
+      dataSourceLoading.value = true;
+      console.log(`[PluginRenderer] 📡 Triggering async data fetch for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
+      
+      // Fetch asynchronously - event will handle the update
+      dataSourceManager.fetchData(dataSourceConfig.value).then((unifiedData) => {
+        // Data will be delivered via event, but we can also update loading state here
+        if (unifiedData) {
+          console.log(`[PluginRenderer] ✅ Data fetch completed for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id} (event will update plugin)`);
+          dataSourceLoading.value = false;
+        }
+      }).catch((err) => {
+        console.error(`[PluginRenderer] ❌ Failed to fetch data for ${props.pluginId}:`, err);
+        dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
+        dataSourceLoading.value = false;
+        // Don't prevent plugin initialization - plugin can render with empty state
       });
-      dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
-      dataSourceLoading.value = false;
-      // Don't prevent plugin initialization - plugin can render with empty state
     }
-  } else {
-    
   }
 
   // Listen for grid resize events
@@ -482,19 +456,13 @@ onMounted(async () => {
   }, 30000); // 30 second timeout
   
   try {
-    // Initialize plugin with current data (should include initial fetch if data source is configured)
-    // Pass fetchedInitialData directly to avoid Vue reactivity timing issues
-    if (fetchedInitialData && dataSourceConfig.value) {
-      // Ensure reactive state is synced for future updates
-      dataSourceData.value = fetchedInitialData;
-      console.log(`[PluginRenderer] ✅ Passing fetched initial data to plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
-    }
-    // Pass fetchedInitialData directly to initializePlugin to ensure it's used
-    await initializePlugin(fetchedInitialData || undefined);
+    // Initialize plugin WITHOUT data - fully event-driven
+    // Data will arrive via events and update the plugin
+    await initializePlugin(undefined);
     
     // Process any data updates that arrived during initialization
-    // (e.g., events emitted when polling starts during plugin initialization)
-    if (dataSourceConfig.value && initialDataFetched) {
+    // (events may have been queued while plugin was initializing)
+    if (dataSourceConfig.value) {
       await processPendingDataUpdates();
     }
     
