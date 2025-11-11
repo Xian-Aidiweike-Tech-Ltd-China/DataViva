@@ -250,21 +250,10 @@ export class CesiumThreeJSIntegrator {
 
     // Step 3: Reset scale to 1.0 first (scale may have been applied in HybridModelLoader)
     model.scale.set(1.0, 1.0, 1.0);
+    model.rotation.set(0, 0, 0);
+    model.position.set(0, 0, 0);
 
-    // Step 5: Apply rotation if provided (before matrix transformation)
-    if (rotation) {
-      if (rotation.x !== undefined) {
-        model.rotation.x = THREE.MathUtils.degToRad(rotation.x);
-      }
-      if (rotation.y !== undefined) {
-        model.rotation.y = THREE.MathUtils.degToRad(rotation.y);
-      }
-      if (rotation.z !== undefined) {
-        model.rotation.z = THREE.MathUtils.degToRad(rotation.z);
-      }
-    }
-
-    // Step 6: Orient model for Cesium's coordinate system using ENU frame
+    // Step 4: Orient model for Cesium's coordinate system using ENU frame
     // Convert Cesium matrix (column-major) to Three.js matrix (row-major)
     const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
     const threeMatrix = new THREE.Matrix4();
@@ -275,16 +264,51 @@ export class CesiumThreeJSIntegrator {
       enuMatrix[3], enuMatrix[7], enuMatrix[11], enuMatrix[15]
     );
     
-    // Apply ENU transformation to model
-    // The ENU frame matrix already contains position in translation part
-    // We need to incorporate the scale into the matrix before applying it
-    // Create a scale matrix and premultiply it with the ENU transformation matrix
-    // Order: scale first (local), then ENU transformation (world)
-    // threeMatrix.multiply(scaleMatrix) means: ENU * scale, which applies scale first, then ENU
-    const scaleMatrix = new THREE.Matrix4().makeScale(scale, scale, scale);
-    const scaledMatrix = new THREE.Matrix4().copy(threeMatrix).multiply(scaleMatrix);
+    // Step 5: Apply coordinate system correction
+    // Three.js: X=right, Y=up, Z=forward
+    // ENU: X=East, Y=North, Z=Up
+    // Mapping: Three.js (x,y,z) -> ENU (x,z,y)
+    // This requires: Y->Z (up), Z->Y (north), X->X (east)
+    // Use Euler angles for clearer understanding: rotate -90° around X, then adjust
+    // Actually, let's try applying correction AFTER ENU transformation
+    // First apply ENU, then correct orientation in ENU space
     
-    model.matrix.copy(scaledMatrix);
+    // Step 6: Apply scale transformation
+    const scaleMatrix = new THREE.Matrix4().makeScale(scale, scale, scale);
+    
+    // Step 7: Apply user rotation if provided
+    let rotationMatrix = new THREE.Matrix4();
+    if (rotation) {
+      const euler = new THREE.Euler(
+        rotation.x !== undefined ? THREE.MathUtils.degToRad(rotation.x) : 0,
+        rotation.y !== undefined ? THREE.MathUtils.degToRad(rotation.y) : 0,
+        rotation.z !== undefined ? THREE.MathUtils.degToRad(rotation.z) : 0,
+        'XYZ'
+      );
+      rotationMatrix.makeRotationFromEuler(euler);
+    }
+    
+    // Step 8: Coordinate correction
+    // Three.js: X=right, Y=up, Z=forward
+    // ENU: X=East, Y=North, Z=Up
+    // We need: Three.js Y (up) -> ENU Z (up)
+    // -90° around X: Y->Z, Z->-Y (swaps Y and Z)
+    // But we need Z->Y (north), not -Y, so flip with 180° around Z
+    const rotateX = new THREE.Matrix4().makeRotationX(-Math.PI / 2); // -90° X: Y->Z, Z->-Y
+    const flipZ = new THREE.Matrix4().makeRotationZ(Math.PI); // 180° Z: flips Y direction
+    const coordinateCorrection = new THREE.Matrix4()
+      .multiplyMatrices(rotateX, flipZ);
+    
+    // Step 9: Combine transformations in correct order
+    // Order: ENU * coordinateCorrection * rotation * scale
+    // This means: scale first (local), then rotation, then coordinate correction, then ENU (world)
+    const finalMatrix = new THREE.Matrix4()
+      .copy(threeMatrix)
+      .multiply(coordinateCorrection)
+      .multiply(rotationMatrix)
+      .multiply(scaleMatrix);
+    
+    model.matrix.copy(finalMatrix);
     model.matrixAutoUpdate = false; // We'll update manually to preserve materials
     
     // Decompose to update position, rotation, scale

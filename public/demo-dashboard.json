@@ -1029,6 +1029,11 @@
     },
     "retryAttempts": 3
   },
+  "navigation": {
+    "type": "none",
+    "position": "top",
+    "defaultPage": "overview"
+  },
   "pages": [
     {
       "id": "overview",
