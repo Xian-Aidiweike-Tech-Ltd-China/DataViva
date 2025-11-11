@@ -1,4 +1,4 @@
-import { BaseVisualizationPlugin } from '@/plugins/visualization/BaseVisualizationPlugin';
+import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 
@@ -16,7 +16,7 @@ import type { PluginType } from '@/types/dashboard';
  * 5. Update package.json with your plugin information
  */
 
-export default class MyVisualizationPlugin extends BaseVisualizationPlugin {
+export default class MyPresentationPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-visualization-plugin',
     name: 'My Visualization Plugin',

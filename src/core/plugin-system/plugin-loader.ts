@@ -60,7 +60,7 @@ class PluginLoaderImpl implements PluginLoader {
     try {
       // Try to load from common plugin paths
       const possiblePaths = [
-        `@/plugins/visualization/${pluginId}/src/index`,
+        `@/plugins/presentation/${pluginId}/src/index`,
         `@/plugins/data-source/${pluginId}/src/index`,
         `@/plugins/utility/${pluginId}/src/index`,
         `@/plugins/${pluginId}/src/index`,

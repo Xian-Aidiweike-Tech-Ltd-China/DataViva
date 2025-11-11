@@ -5,15 +5,15 @@
  * When you create a new plugin, add its import here to register it with the system.
  */
 
-// Visualization plugins
-import buttonGroupPluginList from './visualization/button-group-plugin/plugin-list';
-import cardPluginList from './visualization/card-plugin/plugin-list';
-import echartsPluginList from './visualization/echarts-plugin/plugin-list';
-import tablePluginList from './visualization/table-plugin/plugin-list';
-import panelPluginList from './visualization/panel-plugin/plugin-list';
-import gisPluginList from './visualization/gis-plugin/plugin-list';
-import modalPluginList from './visualization/modal-plugin/plugin-list';
-import viewSwitcherPluginList from './visualization/view-switcher-plugin/plugin-list';
+// Presentation plugins
+import buttonGroupPluginList from './presentation/button-group-plugin/plugin-list';
+import cardPluginList from './presentation/card-plugin/plugin-list';
+import echartsPluginList from './presentation/echarts-plugin/plugin-list';
+import tablePluginList from './presentation/table-plugin/plugin-list';
+import panelPluginList from './presentation/panel-plugin/plugin-list';
+import gisPluginList from './presentation/gis-plugin/plugin-list';
+import modalPluginList from './presentation/modal-plugin/plugin-list';
+import viewSwitcherPluginList from './presentation/view-switcher-plugin/plugin-list';
 
 // Data source plugins
 import httpApiPluginList from './data-source/http-api-plugin/plugin-list';
