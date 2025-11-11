@@ -50,7 +50,7 @@ export class HybridModelLoader {
   ];
   // Formats that require community loaders or conversion (not implemented yet)
   private unsupportedFormats = [
-    'awd', 'gcode', 'pmd', 'pmx', 'sea', 'x3d', 'ifc'
+    'abc', 'awd', 'gcode', 'pmd', 'pmx', 'sea', 'x3d', 'ifc', 'usd', 'usdc', 'usda', 'usdz'
   ];
 
   constructor(cesium?: typeof Cesium) {
@@ -226,7 +226,8 @@ export class HybridModelLoader {
     // Create a promise for loading the loader class
     const loaderPromise = (async () => {
       try {
-        const module = await import(loaderPath);
+        // @vite-ignore - Dynamic import for optional loaders that may not exist
+        const module = await import(/* @vite-ignore */ loaderPath);
         // Try to get the loader class by name or as default export
         const loaderNames: Record<string, string> = {
           '3ds': 'TDSLoader',
@@ -403,7 +404,7 @@ export class HybridModelLoader {
 
   /**
    * Generic loader wrapper with Promise support
-   * Handles different loader response formats (some return objects directly, others return scenes)
+   * Handles different loader response formats (some return objects directly, others return scenes or groups)
    */
   private loadWithLoader(loader: any, url: string): Promise<THREE.Object3D> {
     return new Promise((resolve, reject) => {
@@ -413,12 +414,21 @@ export class HybridModelLoader {
           console.log(`[HybridModelLoader] Successfully loaded model from: ${url}`);
           
           // Handle different loader response formats
-          // Some loaders return THREE.Object3D directly, others return scenes or groups
+          // Some loaders return THREE.Object3D directly, others return scenes, groups, or geometry
           let model: THREE.Object3D;
           
           if (result instanceof THREE.Object3D) {
-            // Direct Object3D (OBJ, STL, PLY, etc.)
+            // Direct Object3D (OBJ, etc.)
             model = result;
+          } else if (result instanceof THREE.BufferGeometry) {
+            // STLLoader, PLYLoader return BufferGeometry - need to wrap in Mesh
+            const material = new THREE.MeshStandardMaterial({
+              color: 0x808080,
+              metalness: 0.3,
+              roughness: 0.7
+            });
+            model = new THREE.Mesh(result, material);
+            console.log(`[HybridModelLoader] Wrapped geometry in Mesh for: ${url}`);
           } else if (result.scene) {
             // GLTFLoader, ColladaLoader return { scene: THREE.Scene }
             model = result.scene;

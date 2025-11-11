@@ -584,9 +584,9 @@
         "roll": 0,
         "range": 0
       },
-      "showCoordinateAxes": true,
-      "showInitialViewMarker": true,
-      "showLookAtMarker": true,
+      "showCoordinateAxes": false,
+      "showInitialViewMarker": false,
+      "showLookAtMarker": false,
       "terrain": {
         "provider": "ellipsoid"
       },
@@ -654,144 +654,6 @@
             "description": "3D antenna model at initial view point (OBJ format - rendered via Cesium + Three.js)",
             "format": "obj",
             "category": "model"
-          },
-          "visibility": {
-            "show": true
-          },
-          "interactions": {
-            "clickable": true,
-            "hoverable": true,
-            "selectable": true
-          }
-        },
-        {
-          "id": "factory-area-2d",
-          "type": "polygon",
-          "positions": [
-            {
-              "longitude": 108.932633,
-              "latitude": 34.251083,
-              "height": 0,
-              "coordinateSystem": "WGS84"
-            },
-            {
-              "longitude": 108.952633,
-              "latitude": 34.251083,
-              "height": 0,
-              "coordinateSystem": "WGS84"
-            },
-            {
-              "longitude": 108.952633,
-              "latitude": 34.271083,
-              "height": 0,
-              "coordinateSystem": "WGS84"
-            },
-            {
-              "longitude": 108.932633,
-              "latitude": 34.271083,
-              "height": 0,
-              "coordinateSystem": "WGS84"
-            }
-          ],
-          "properties": {
-            "name": "Factory Area",
-            "description": "2D polygon showing factory operational area",
-            "category": "area",
-            "status": "active"
-          },
-          "material": {
-            "color": "#00ff00"
-          },
-          "style": {
-            "opacity": 0.7
-          },
-          "visibility": {
-            "show": true
-          },
-          "interactions": {
-            "clickable": true,
-            "hoverable": true,
-            "selectable": true
-          }
-        },
-        {
-          "id": "warehouse-3d",
-          "type": "polygon",
-          "positions": [
-            {
-              "longitude": 108.937633,
-              "latitude": 34.256083,
-              "height": 0
-            },
-            {
-              "longitude": 108.947633,
-              "latitude": 34.256083,
-              "height": 0
-            },
-            {
-              "longitude": 108.947633,
-              "latitude": 34.266083,
-              "height": 0
-            },
-            {
-              "longitude": 108.937633,
-              "latitude": 34.266083,
-              "height": 0
-            }
-          ],
-          "properties": {
-            "name": "Warehouse Building",
-            "description": "3D extruded polygon representing warehouse structure",
-            "category": "building",
-            "status": "active"
-          },
-          "material": {
-            "color": "#ff6600"
-          },
-          "style": {
-            "opacity": 0.8
-          },
-          "extrudedHeight": 50,
-          "height": 0,
-          "visibility": {
-            "show": true,
-            "distanceDisplayCondition": {
-              "near": 0,
-              "far": 50000
-            }
-          },
-          "interactions": {
-            "clickable": true,
-            "hoverable": true,
-            "selectable": true
-          }
-        },
-        {
-          "id": "safety-zone-circle",
-          "type": "circle",
-          "position": {
-            "longitude": 108.942633,
-            "latitude": 34.261083,
-            "height": 0,
-            "coordinateSystem": "WGS84"
-          },
-          "circle": {
-            "radius": 500
-          },
-          "properties": {
-            "name": "Safety Zone",
-            "description": "Circular safety zone around factory area",
-            "category": "safety",
-            "status": "active",
-            "radius": 500
-          },
-          "material": {
-            "color": "#ff0000"
-          },
-          "style": {
-            "opacity": 0.3,
-            "outline": true,
-            "outlineColor": "#ff0000"
           },
           "visibility": {
             "show": true
@@ -985,12 +847,6 @@
             "color": "#0c467c"
           },
           "left": {
-            "size": 20,
-            "blur": 30,
-            "spread": 0,
-            "color": "#0c467c"
-          },
-          "right": {
             "size": 20,
             "blur": 30,
             "spread": 0,

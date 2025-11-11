@@ -254,12 +254,6 @@ export class CesiumThreeJSIntegrator {
 
     const { model, position, scale = 1.0, rotation, showBoundingBox = false } = config;
     
-    // Create and add a marker at the model position
-    const marker = this.createMarker(position);
-    this.threeScene.add(marker);
-    this.markers.set(id, marker);
-    console.log(`[CesiumThreeJSIntegrator] Marker added at position:`, position);
-
     // Step 1: Convert cartographic coordinates to Cesium world coordinates
     console.log(`[CesiumThreeJSIntegrator] Model ${id} position:`, {
       longitude: position.longitude,

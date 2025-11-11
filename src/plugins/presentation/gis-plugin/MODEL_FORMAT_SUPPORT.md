@@ -25,9 +25,11 @@ All formats below are loaded via Three.js and rendered using the `CesiumThreeJSI
 - ✅ **COLLADA** (`.dae`) - COLLAborative Design Activity
 - ✅ **PLY** (`.ply`) - Polygon File Format
 
-### Unsupported Formats (13 formats)
+### Unsupported Formats (18 formats)
 These formats are listed in the registry but require community loaders, are not consistently available across Three.js versions, or need conversion:
 
+- ❌ **Alembic** (`.abc`) - Alembic format (used in VFX/animation, no Three.js loader available)
+- ❌ **USD** (`.usd`, `.usdc`, `.usda`, `.usdz`) - Universal Scene Description (Pixar format, no Three.js or Cesium loader available)
 - ❌ **3DS** (`.3ds`) - Autodesk 3D Studio format (loader not consistently available)
 - ❌ **AWD** (`.awd`) - Away3D format (requires community loader)
 - ❌ **BVH** (`.bvh`) - Biovision Hierarchy (loader not consistently available)
