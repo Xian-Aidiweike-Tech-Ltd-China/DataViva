@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type * as Cesium from 'cesium';
 
-// Import Three.js loaders
+// Import Three.js loaders - Core loaders (always available)
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
@@ -10,6 +10,9 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js';
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+
+// Additional 3D model loaders - Will be loaded lazily on demand
+// These may not all be available in every Three.js version
 
 export interface ModelLoadResult {
   success: boolean;
@@ -32,13 +35,22 @@ export interface ModelLoadOptions {
 export class HybridModelLoader {
   private cesium: typeof Cesium | null = null;
   private loaders: Map<string, any> = new Map();
+  private loaderClasses: Map<string, Promise<any>> = new Map(); // Cache for lazy-loaded loader classes
   private dracoLoader!: DRACOLoader;
 
   // Supported formats
   private cesiumFormats = ['gltf', 'glb'];
+  // Formats with confirmed working Three.js loaders (always available)
   private threejsFormats = [
-    'obj', 'stl', 'fbx', 'dae', 'ply', '3ds', 'awd', 'bvh', 'gcode', 
-    'md2', 'pmd', 'pmx', 'pdb', 'prwm', 'sea', 'wrl', 'x3d'
+    'obj', 'stl', 'fbx', 'dae', 'ply'
+  ];
+  // Formats with conditionally available Three.js loaders (lazy-loaded on demand)
+  private conditionalFormats = [
+    '3ds', 'bvh', 'md2', 'pdb', 'prwm', 'wrl', 'amf', 'kmz', 'ldr', 'dat', 'nrrd', 'svg'
+  ];
+  // Formats that require community loaders or conversion (not implemented yet)
+  private unsupportedFormats = [
+    'awd', 'gcode', 'pmd', 'pmx', 'sea', 'x3d', 'ifc'
   ];
 
   constructor(cesium?: typeof Cesium) {
@@ -51,7 +63,8 @@ export class HybridModelLoader {
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
 
-    // Initialize Three.js loaders
+    // Initialize Three.js loaders for all supported formats
+    // Core formats (confirmed to work in Three.js 0.155+)
     this.loaders.set('gltf', new GLTFLoader());
     this.loaders.set('glb', new GLTFLoader());
     this.loaders.set('obj', new OBJLoader());
@@ -59,6 +72,9 @@ export class HybridModelLoader {
     this.loaders.set('fbx', new FBXLoader());
     this.loaders.set('dae', new ColladaLoader());
     this.loaders.set('ply', new PLYLoader());
+    
+    // Conditionally available loaders will be loaded lazily when needed
+    // This avoids blocking initialization and only loads what's actually used
 
     // Configure GLTF loader with DRACO support
     const gltfLoader = this.loaders.get('gltf');
@@ -89,14 +105,23 @@ export class HybridModelLoader {
    * Check if format is supported by Three.js
    */
   isThreeJSFormat(format: string): boolean {
-    return this.threejsFormats.includes(format.toLowerCase());
+    const lowerFormat = format.toLowerCase();
+    return this.threejsFormats.includes(lowerFormat) || 
+           (this.conditionalFormats.includes(lowerFormat) && this.loaders.has(lowerFormat));
   }
 
   /**
    * Get all supported formats
    */
   getSupportedFormats(): string[] {
-    return [...this.cesiumFormats, ...this.threejsFormats];
+    const supported = [...this.cesiumFormats, ...this.threejsFormats];
+    // Add conditionally available formats that have loaders initialized
+    this.conditionalFormats.forEach(format => {
+      if (this.loaders.has(format)) {
+        supported.push(format);
+      }
+    });
+    return supported;
   }
 
   /**
@@ -105,6 +130,15 @@ export class HybridModelLoader {
   async loadModel(url: string, options: ModelLoadOptions = {}): Promise<ModelLoadResult> {
     try {
       const format = this.detectFormat(url);
+      
+      // Check if format is unsupported (requires community loaders)
+      if (this.unsupportedFormats.includes(format.toLowerCase())) {
+        throw new Error(
+          `Format ${format} is not yet supported. ` +
+          `Supported formats: ${[...this.cesiumFormats, ...this.threejsFormats].join(', ')}. ` +
+          `Please convert to glTF/GLB or use a supported format.`
+        );
+      }
       
       if (this.isCesiumFormat(format)) {
         return await this.loadWithCesium(url, format, options);
@@ -150,10 +184,96 @@ export class HybridModelLoader {
   }
 
   /**
+   * Lazy load a loader class for a specific format
+   */
+  private async getLoaderForFormat(format: string): Promise<any> {
+    // Check if loader is already initialized
+    if (this.loaders.has(format)) {
+      return this.loaders.get(format);
+    }
+    
+    // Check if we're already loading this loader
+    if (this.loaderClasses.has(format)) {
+      const LoaderClass = await this.loaderClasses.get(format);
+      if (LoaderClass) {
+        const loader = new LoaderClass();
+        this.loaders.set(format, loader);
+        return loader;
+      }
+    }
+    
+    // Map of format to loader path
+    const loaderMap: Record<string, string> = {
+      '3ds': 'three/examples/jsm/loaders/TDSLoader.js',
+      'wrl': 'three/examples/jsm/loaders/VRMLLoader.js',
+      'bvh': 'three/examples/jsm/loaders/BVHLoader.js',
+      'prwm': 'three/examples/jsm/loaders/PRWMLoader.js',
+      'md2': 'three/examples/jsm/loaders/MD2Loader.js',
+      'pdb': 'three/examples/jsm/loaders/PDBLoader.js',
+      'amf': 'three/examples/jsm/loaders/AMFLoader.js',
+      'kmz': 'three/examples/jsm/loaders/KMZLoader.js',
+      'ldr': 'three/examples/jsm/loaders/LDrawLoader.js',
+      'dat': 'three/examples/jsm/loaders/LDrawLoader.js',
+      'nrrd': 'three/examples/jsm/loaders/NRRDLoader.js',
+      'svg': 'three/examples/jsm/loaders/SVGLoader.js'
+    };
+    
+    const loaderPath = loaderMap[format];
+    if (!loaderPath) {
+      throw new Error(`No loader path configured for format: ${format}`);
+    }
+    
+    // Create a promise for loading the loader class
+    const loaderPromise = (async () => {
+      try {
+        const module = await import(loaderPath);
+        // Try to get the loader class by name or as default export
+        const loaderNames: Record<string, string> = {
+          '3ds': 'TDSLoader',
+          'wrl': 'VRMLLoader',
+          'bvh': 'BVHLoader',
+          'prwm': 'PRWMLoader',
+          'md2': 'MD2Loader',
+          'pdb': 'PDBLoader',
+          'amf': 'AMFLoader',
+          'kmz': 'KMZLoader',
+          'ldr': 'LDrawLoader',
+          'dat': 'LDrawLoader',
+          'nrrd': 'NRRDLoader',
+          'svg': 'SVGLoader'
+        };
+        const loaderName = loaderNames[format];
+        const LoaderClass = module[loaderName] || module.default || module[Object.keys(module)[0]];
+        return LoaderClass;
+      } catch (e) {
+        console.warn(`[HybridModelLoader] Failed to load loader for ${format}:`, e);
+        return null;
+      }
+    })();
+    
+    this.loaderClasses.set(format, loaderPromise);
+    const LoaderClass = await loaderPromise;
+    
+    if (!LoaderClass) {
+      throw new Error(`Loader for format ${format} is not available`);
+    }
+    
+    const loader = new LoaderClass();
+    this.loaders.set(format, loader);
+    console.log(`[HybridModelLoader] Lazy-loaded and initialized loader for ${format}`);
+    return loader;
+  }
+
+  /**
    * Load model with Three.js
    */
   private async loadWithThreeJS(url: string, format: string, options: ModelLoadOptions): Promise<ModelLoadResult> {
-    const loader = this.loaders.get(format);
+    // Try to get existing loader or lazy-load it
+    let loader = this.loaders.get(format);
+    if (!loader && this.conditionalFormats.includes(format)) {
+      loader = await this.getLoaderForFormat(format);
+    }
+    
     if (!loader) {
       throw new Error(`No loader available for format: ${format}`);
     }
@@ -283,19 +403,53 @@ export class HybridModelLoader {
 
   /**
    * Generic loader wrapper with Promise support
+   * Handles different loader response formats (some return objects directly, others return scenes)
    */
   private loadWithLoader(loader: any, url: string): Promise<THREE.Object3D> {
     return new Promise((resolve, reject) => {
       loader.load(
         url,
-        (object: THREE.Object3D) => {
+        (result: any) => {
           console.log(`[HybridModelLoader] Successfully loaded model from: ${url}`);
-          resolve(object);
+          
+          // Handle different loader response formats
+          // Some loaders return THREE.Object3D directly, others return scenes or groups
+          let model: THREE.Object3D;
+          
+          if (result instanceof THREE.Object3D) {
+            // Direct Object3D (OBJ, STL, PLY, etc.)
+            model = result;
+          } else if (result.scene) {
+            // GLTFLoader, ColladaLoader return { scene: THREE.Scene }
+            model = result.scene;
+          } else if (result.object) {
+            // Some loaders return { object: THREE.Object3D }
+            model = result.object;
+          } else if (result instanceof THREE.Group) {
+            // Some loaders return Group directly
+            model = result;
+          } else if (result.children && result.children.length > 0) {
+            // If result has children, wrap in a group
+            const group = new THREE.Group();
+            if (Array.isArray(result.children)) {
+              result.children.forEach((child: THREE.Object3D) => group.add(child));
+            }
+            model = group;
+          } else {
+            // Fallback: try to use result as-is
+            console.warn(`[HybridModelLoader] Unexpected loader response format, attempting to use as-is:`, result);
+            model = result as THREE.Object3D;
+          }
+          
+          resolve(model);
         },
         (progress: any) => {
-          if (progress.lengthComputable) {
+          if (progress && progress.lengthComputable) {
             const percentComplete = (progress.loaded / progress.total) * 100;
             console.log(`[HybridModelLoader] Loading progress: ${percentComplete.toFixed(2)}%`);
+          } else if (progress && typeof progress === 'number') {
+            // Some loaders report progress as a number
+            console.log(`[HybridModelLoader] Loading progress: ${progress}%`);
           }
         },
         (error: any) => {
