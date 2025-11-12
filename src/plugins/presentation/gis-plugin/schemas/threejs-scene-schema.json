@@ -833,7 +833,46 @@
         "blendMode": {
           "type": "string",
           "enum": ["NormalBlendMode", "AdditiveBlendMode"],
-          "default": "NormalBlendMode"
+          "default": "NormalBlendMode",
+          "description": "Blending mode for the animation clip"
+        },
+        "additive": {
+          "type": "boolean",
+          "default": false,
+          "description": "Alternative way to specify additive blending (same as blendMode: 'AdditiveBlendMode')"
+        },
+        "loop": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the clip should loop"
+        },
+        "timeScale": {
+          "type": "number",
+          "default": 1,
+          "description": "Time scale multiplier for this clip"
+        },
+        "weight": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Initial weight for this clip (0-1)"
+        },
+        "fadeIn": {
+          "type": "object",
+          "properties": {
+            "duration": { "type": "number", "description": "Fade in duration in seconds" }
+          },
+          "required": ["duration"],
+          "description": "Fade in configuration"
+        },
+        "fadeOut": {
+          "type": "object",
+          "properties": {
+            "duration": { "type": "number", "description": "Fade out duration in seconds" }
+          },
+          "required": ["duration"],
+          "description": "Fade out configuration"
         }
       },
       "required": ["name", "tracks"]
@@ -969,7 +1008,18 @@
                 },
                 "loop": { "type": "boolean", "default": true },
                 "timeScale": { "type": "number", "default": 1 },
-                "weight": { "type": "number", "default": 1 }
+                "weight": { "type": "number", "default": 1 },
+                "crossFade": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": "string", "description": "Source animation clip name" },
+                    "to": { "type": "string", "description": "Target animation clip name" },
+                    "duration": { "type": "number", "description": "Crossfade duration in seconds" },
+                    "warp": { "type": "boolean", "default": true, "description": "Enable time warping" }
+                  },
+                  "required": ["from", "to", "duration"],
+                  "description": "Crossfade configuration between animations"
+                }
               },
               "required": ["clips"]
             }

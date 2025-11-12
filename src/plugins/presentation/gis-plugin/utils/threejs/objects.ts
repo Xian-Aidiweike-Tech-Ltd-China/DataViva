@@ -17,6 +17,7 @@ export interface ObjectAnimationData {
   type: 'simple' | 'keyframe';
   mixer?: THREE.AnimationMixer;
   actions?: THREE.AnimationAction[];
+  actionMap?: Map<string, THREE.AnimationAction>; // Map clip names to actions for runtime control
   config?: any;
   startTime?: number;
 }
@@ -75,7 +76,7 @@ function createAnimationClip(clipData: any, object: THREE.Object3D): THREE.Anima
             trackData.interpolation
           );
         } else {
-          // Generic track
+          // Generic track (for bone animations, etc.)
           track = new THREE.KeyframeTrack(
             trackData.name,
             trackData.times,
@@ -95,7 +96,14 @@ function createAnimationClip(clipData: any, object: THREE.Object3D): THREE.Anima
       return null;
     }
     
-    return new THREE.AnimationClip(clipData.name || 'clip', duration, tracks);
+    let clip = new THREE.AnimationClip(clipData.name || 'clip', duration, tracks);
+    
+    // Apply additive blending if specified
+    if (clipData.blendMode === 'AdditiveBlendMode' || clipData.additive === true) {
+      clip = THREE.AnimationUtils.makeClipAdditive(clip);
+    }
+    
+    return clip;
   } catch (error) {
     console.error('[buildThreeJSObject] Failed to create animation clip:', error);
     return null;
@@ -120,6 +128,11 @@ function setupKeyframeAnimation(
     
     // Create and play animation clips
     const actions: THREE.AnimationAction[] = [];
+    const actionMap = new Map<string, THREE.AnimationAction>();
+    
+    // Track base and additive actions separately
+    const baseActions: THREE.AnimationAction[] = [];
+    const additiveActions: THREE.AnimationAction[] = [];
     
     for (const clipData of animationConfig.clips) {
       const clip = createAnimationClip(clipData, object);
@@ -128,31 +141,101 @@ function setupKeyframeAnimation(
       }
       
       const action = mixer.clipAction(clip);
+      const clipName = clipData.name || clip.name || `clip_${actions.length}`;
+      
+      // Store action by name for runtime control
+      actionMap.set(clipName, action);
+      
+      // Determine if this is an additive action
+      const isAdditive = clipData.blendMode === 'AdditiveBlendMode' || clipData.additive === true;
       
       // Configure action
-      if (animationConfig.loop !== undefined) {
+      if (clipData.loop !== undefined) {
+        action.setLoop(clipData.loop ? THREE.LoopRepeat : THREE.LoopOnce);
+      } else if (animationConfig.loop !== undefined) {
         action.setLoop(animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce);
       }
-      if (animationConfig.timeScale !== undefined) {
+      
+      if (clipData.timeScale !== undefined) {
+        action.timeScale = clipData.timeScale;
+      } else if (animationConfig.timeScale !== undefined) {
         action.timeScale = animationConfig.timeScale;
       }
-      if (animationConfig.weight !== undefined) {
-        action.weight = animationConfig.weight;
+      
+      // Set initial weight
+      let initialWeight = 0;
+      if (clipData.weight !== undefined) {
+        initialWeight = clipData.weight;
+      } else if (animationConfig.weight !== undefined) {
+        initialWeight = animationConfig.weight;
+      } else if (isAdditive) {
+        // Additive actions start with weight 0 by default
+        initialWeight = 0;
+      } else {
+        // Base actions start with weight 1 by default
+        initialWeight = 1;
       }
       
-      // Play action if enabled
-      if (animationConfig.enabled !== false) {
-        action.play();
+      action.setEffectiveWeight(initialWeight);
+      action.enabled = true;
+      
+      // Categorize action
+      if (isAdditive) {
+        additiveActions.push(action);
+      } else {
+        baseActions.push(action);
       }
       
       actions.push(action);
+      
+      // Handle fade in/out for this clip (before playing)
+      if (clipData.fadeIn !== undefined && clipData.fadeIn.duration) {
+        action.fadeIn(clipData.fadeIn.duration);
+      }
+      
+      if (clipData.fadeOut !== undefined && clipData.fadeOut.duration) {
+        action.fadeOut(clipData.fadeOut.duration);
+      }
+      
+      // Play action if enabled
+      if (animationConfig.enabled !== false && clipData.enabled !== false) {
+        action.play();
+      }
+    }
+    
+    // Handle crossfading configuration if provided
+    if (animationConfig.crossFade) {
+      const crossFadeConfig = animationConfig.crossFade;
+      if (crossFadeConfig.from && crossFadeConfig.to && crossFadeConfig.duration) {
+        const fromAction = actionMap.get(crossFadeConfig.from);
+        const toAction = actionMap.get(crossFadeConfig.to);
+        
+        if (fromAction && toAction) {
+          // Set initial states
+          fromAction.setEffectiveWeight(1);
+          toAction.setEffectiveWeight(0);
+          toAction.time = 0;
+          
+          // Perform crossfade
+          if (crossFadeConfig.warp !== false) {
+            fromAction.crossFadeTo(toAction, crossFadeConfig.duration, true);
+          } else {
+            fromAction.crossFadeTo(toAction, crossFadeConfig.duration, false);
+          }
+        }
+      }
     }
     
     return {
       type: 'keyframe',
       mixer,
       actions,
-      config: animationConfig,
+      actionMap,
+      config: {
+        ...animationConfig,
+        baseActions,
+        additiveActions
+      },
       startTime: Date.now()
     };
   } catch (error) {
@@ -407,6 +490,114 @@ export function collectAnimationMixers(object: THREE.Object3D): THREE.AnimationM
   });
   
   return mixers;
+}
+
+/**
+ * Get animation action by clip name from an object
+ */
+export function getAnimationAction(object: THREE.Object3D, clipName: string): THREE.AnimationAction | null {
+  const animationData = object.userData._animationData as ObjectAnimationData | undefined;
+  if (animationData && animationData.type === 'keyframe' && animationData.actionMap) {
+    return animationData.actionMap.get(clipName) || null;
+  }
+  return null;
+}
+
+/**
+ * Set animation weight at runtime
+ */
+export function setAnimationWeight(object: THREE.Object3D, clipName: string, weight: number): boolean {
+  const action = getAnimationAction(object, clipName);
+  if (action) {
+    action.setEffectiveWeight(weight);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Crossfade between two animations
+ */
+export function crossFadeAnimation(
+  object: THREE.Object3D,
+  fromClipName: string,
+  toClipName: string,
+  duration: number,
+  warp: boolean = true
+): boolean {
+  const fromAction = getAnimationAction(object, fromClipName);
+  const toAction = getAnimationAction(object, toClipName);
+  
+  if (fromAction && toAction) {
+    // Set initial states
+    fromAction.setEffectiveWeight(1);
+    toAction.setEffectiveWeight(0);
+    toAction.time = 0;
+    
+    // Perform crossfade
+    fromAction.crossFadeTo(toAction, duration, warp);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Fade in an animation
+ */
+export function fadeInAnimation(object: THREE.Object3D, clipName: string, duration: number): boolean {
+  const action = getAnimationAction(object, clipName);
+  if (action) {
+    action.fadeIn(duration);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Fade out an animation
+ */
+export function fadeOutAnimation(object: THREE.Object3D, clipName: string, duration: number): boolean {
+  const action = getAnimationAction(object, clipName);
+  if (action) {
+    action.fadeOut(duration);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Set animation time scale
+ */
+export function setAnimationTimeScale(object: THREE.Object3D, clipName: string, timeScale: number): boolean {
+  const action = getAnimationAction(object, clipName);
+  if (action) {
+    action.timeScale = timeScale;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Set mixer time scale (affects all animations on the object)
+ */
+export function setMixerTimeScale(object: THREE.Object3D, timeScale: number): boolean {
+  const animationData = object.userData._animationData as ObjectAnimationData | undefined;
+  if (animationData && animationData.type === 'keyframe' && animationData.mixer) {
+    animationData.mixer.timeScale = timeScale;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Get all animation clip names for an object
+ */
+export function getAnimationClipNames(object: THREE.Object3D): string[] {
+  const animationData = object.userData._animationData as ObjectAnimationData | undefined;
+  if (animationData && animationData.type === 'keyframe' && animationData.actionMap) {
+    return Array.from(animationData.actionMap.keys());
+  }
+  return [];
 }
 
 

@@ -21,6 +21,7 @@ export interface ModelLoadResult {
   format: string;
   boundingBox?: THREE.Box3;
   center?: THREE.Vector3;
+  animations?: THREE.AnimationClip[]; // Extracted animations from GLTF/FBX/etc.
 }
 
 export interface ModelLoadOptions {
@@ -283,10 +284,14 @@ export class HybridModelLoader {
     try {
       // For OBJ files, try to load MTL materials if available
       let model: THREE.Object3D;
+      let animations: THREE.AnimationClip[] | undefined;
+      
       if (format === 'obj') {
         model = await this.loadOBJWithMaterials(url, loader as OBJLoader);
       } else {
-        model = await this.loadWithLoader(loader, url);
+        const loadResult = await this.loadWithLoader(loader, url, format);
+        model = loadResult.model;
+        animations = loadResult.animations;
       }
       
       // Apply transformations
@@ -351,7 +356,8 @@ export class HybridModelLoader {
         model,
         format,
         boundingBox: box,
-        center
+        center,
+        animations // Include extracted animations
       };
     } catch (error) {
       throw new Error(`Failed to load ${format} model with Three.js: ${error}`);
@@ -395,11 +401,13 @@ export class HybridModelLoader {
       }
 
       // Load OBJ file
-      return await this.loadWithLoader(objLoader, objUrl);
+      const loadResult = await this.loadWithLoader(objLoader, objUrl);
+      return loadResult.model;
     } catch (error) {
       // If MTL loading fails, just load OBJ without materials
       console.warn(`[HybridModelLoader] Failed to load materials, loading OBJ without materials:`, error);
-      return await this.loadWithLoader(objLoader, objUrl);
+      const loadResult = await this.loadWithLoader(objLoader, objUrl);
+      return loadResult.model;
     }
   }
 
@@ -410,11 +418,12 @@ export class HybridModelLoader {
    * Supported return types:
    * - THREE.Object3D (includes Group, Mesh, Scene) - OBJ, FBX, 3DS, MD2, PDB, AMF, LDraw
    * - THREE.BufferGeometry - STL, PLY, PRWM (wrapped in Mesh)
+   * - { scene: THREE.Scene, animations: AnimationClip[] } - GLTF/GLB (animations extracted)
    * - { scene: THREE.Scene } - COLLADA/DAE, KMZ
    * - { object: THREE.Object3D } - Some legacy loaders
    * - { children: THREE.Object3D[] } - Wrapped in Group
    */
-  private loadWithLoader(loader: any, url: string): Promise<THREE.Object3D> {
+  private loadWithLoader(loader: any, url: string, format?: string): Promise<{ model: THREE.Object3D; animations?: THREE.AnimationClip[] }> {
     return new Promise((resolve, reject) => {
       loader.load(
         url,
@@ -424,9 +433,18 @@ export class HybridModelLoader {
             isObject3D: result instanceof THREE.Object3D,
             isBufferGeometry: result instanceof THREE.BufferGeometry,
             hasScene: !!result?.scene,
+            hasAnimations: !!result?.animations,
             hasObject: !!result?.object,
-            hasChildren: !!result?.children
+            hasChildren: !!result?.children,
+            animationCount: result?.animations?.length || 0
           });
+          
+          // Extract animations first (before processing model)
+          let animations: THREE.AnimationClip[] | undefined;
+          if (result?.animations && Array.isArray(result.animations) && result.animations.length > 0) {
+            animations = result.animations;
+            console.log(`[HybridModelLoader] Extracted ${animations.length} animation(s) from: ${url}`);
+          }
           
           // Handle different loader response formats
           // Some loaders return THREE.Object3D directly, others return scenes, groups, or geometry
@@ -444,8 +462,9 @@ export class HybridModelLoader {
             model = new THREE.Mesh(result, material);
             console.log(`[HybridModelLoader] Wrapped BufferGeometry in Mesh for: ${url}`);
           } 
-          // Check for objects with scene property (COLLADA/DAE, KMZ)
+          // Check for objects with scene property (GLTF/GLB, COLLADA/DAE, KMZ)
           else if (result?.scene instanceof THREE.Scene) {
+            // GLTFLoader returns { scene: THREE.Scene, animations: AnimationClip[] }
             // ColladaLoader, KMZLoader return { scene: THREE.Scene }
             model = result.scene;
             console.log(`[HybridModelLoader] Extracted scene from result for: ${url}`);
@@ -491,7 +510,7 @@ export class HybridModelLoader {
             return;
           }
           
-          resolve(model);
+          resolve({ model, animations });
         },
         (progress: any) => {
           if (progress && progress.lengthComputable) {

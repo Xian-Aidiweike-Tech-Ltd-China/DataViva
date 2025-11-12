@@ -1651,12 +1651,24 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                     const transformedPosition = transformCoordinate(
                       entityConfig.position || { longitude: 0, latitude: 0, height: 0 }
                     );
+                    
+                    // Get animation configuration from entity config or model type settings
+                    const animationConfig = entityConfig.modelTypeSettings?.animation || {};
+                    const animationsEnabled = animationConfig.enabled !== false; // Default to true for GLTF/GLB
+                    
                     threeJSIntegrator.addModel(entityConfig.id, {
                       model: modelResult.model,
                       position: transformedPosition,
                       scale: entityConfig.scale || 1.0,
                       rotation: entityConfig.rotation,
-                      showBoundingBox: entityConfig.showBoundingBox || false
+                      showBoundingBox: entityConfig.showBoundingBox || false,
+                      animations: modelResult.animations, // Pass extracted animations
+                      animationConfig: animationsEnabled ? {
+                        enabled: true,
+                        loop: animationConfig.loop !== false,
+                        timeScale: animationConfig.speed || 1.0,
+                        clipIndex: 0 // Play first animation by default
+                      } : { enabled: false }
                     });
                     
                     // Remove the placeholder point

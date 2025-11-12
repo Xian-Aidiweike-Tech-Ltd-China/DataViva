@@ -28,6 +28,13 @@ export interface ThreeJSModelConfig {
   rotation?: { x?: number; y?: number; z?: number };
   showBoundingBox?: boolean;
   sceneId?: string; // Optional: assign to a specific scene (defaults to main scene)
+  animations?: THREE.AnimationClip[]; // Optional: animations from GLTF/FBX/etc. (auto-played if enabled)
+  animationConfig?: {
+    enabled?: boolean;
+    loop?: boolean;
+    timeScale?: number;
+    clipIndex?: number; // Index of animation to play (default: 0)
+  };
 }
 
 /**
@@ -886,7 +893,66 @@ export class CesiumThreeJSIntegrator {
     targetScene.models.add(id);
     this.models.set(id, model);
 
-    // Collect and track animation mixers from this model
+    // Set up animations from GLTF/FBX if provided
+    if (config.animations && config.animations.length > 0) {
+      const animationConfig = config.animationConfig || {};
+      const enabled = animationConfig.enabled !== false; // Default to true
+      
+      if (enabled) {
+        // Create AnimationMixer for this model
+        const mixer = new THREE.AnimationMixer(model);
+        
+        // Get the animation clip to play
+        const clipIndex = animationConfig.clipIndex !== undefined ? animationConfig.clipIndex : 0;
+        const clip = config.animations[clipIndex];
+        
+        if (clip) {
+          const action = mixer.clipAction(clip);
+          
+          // Configure action
+          if (animationConfig.loop !== undefined) {
+            action.setLoop(animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce);
+          } else {
+            action.setLoop(THREE.LoopRepeat); // Default to looping
+          }
+          
+          if (animationConfig.timeScale !== undefined) {
+            action.timeScale = animationConfig.timeScale;
+          }
+          
+          // Play the animation
+          action.play();
+          
+          // Track the mixer
+          this.animationMixers.add(mixer);
+          
+          // Store animation data in model's userData for reference
+          if (!model.userData) {
+            model.userData = {};
+          }
+          model.userData._gltfAnimations = {
+            mixer,
+            action,
+            clips: config.animations,
+            currentClipIndex: clipIndex
+          };
+          
+          console.log(`[CesiumThreeJSIntegrator] Model ${id} animation setup:`, {
+            clipName: clip.name,
+            clipIndex,
+            totalClips: config.animations.length,
+            loop: animationConfig.loop !== false,
+            timeScale: animationConfig.timeScale || 1.0
+          });
+        } else {
+          console.warn(`[CesiumThreeJSIntegrator] Model ${id} animation clip index ${clipIndex} not found (total: ${config.animations.length})`);
+        }
+      } else {
+        console.log(`[CesiumThreeJSIntegrator] Model ${id} has ${config.animations.length} animation(s) but animations are disabled`);
+      }
+    }
+    
+    // Collect and track animation mixers from this model (including any from userData)
     const mixers = collectAnimationMixers(model);
     mixers.forEach(mixer => {
       this.animationMixers.add(mixer);

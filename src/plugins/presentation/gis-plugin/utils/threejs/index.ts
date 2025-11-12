@@ -27,4 +27,17 @@ export { buildGeometry } from './geometries';
 export { buildMaterial } from './materials';
 export { loadTexture, parseColor, clearTextureCache } from './textures';
 
+// Export animation control functions
+export {
+  getAnimationAction,
+  setAnimationWeight,
+  crossFadeAnimation,
+  fadeInAnimation,
+  fadeOutAnimation,
+  setAnimationTimeScale,
+  setMixerTimeScale,
+  getAnimationClipNames,
+  collectAnimationMixers
+} from './objects';
+
 
