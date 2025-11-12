@@ -194,7 +194,7 @@ export function buildGeometry(geometryDef: any): THREE.BufferGeometry {
       }
       return bufferGeo;
 
-    case 'curve':
+    case 'curve': {
       // Curve-based geometry
       const curvePoints = geometryDef.curve?.points?.map((p: any) => new THREE.Vector3(p.x, p.y, p.z)) || [];
       if (curvePoints.length < 2) {
@@ -228,6 +228,7 @@ export function buildGeometry(geometryDef: any): THREE.BufferGeometry {
         geometryDef.radialSegments || 8,
         geometryDef.closed || false
       );
+    }
 
     case 'custom':
       // Custom geometry from URL - would need loader
