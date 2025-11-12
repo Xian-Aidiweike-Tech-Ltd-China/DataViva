@@ -49,15 +49,21 @@
               "preserveHeight": 4000
             },
             "buttonStyle": {
-              "backgroundColor": "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
-              "textColor": "#ffffff",
+              "backgroundColor": "rgba(59, 130, 246, 0.15)",
+              "textColor": "rgba(255, 255, 255, 0.95)",
+              "borderColor": "rgba(59, 130, 246, 0.3)",
               "padding": "10px 20px",
-              "borderRadius": "8px",
+              "borderRadius": "12px",
               "fontSize": "14px",
-              "boxShadow": "0 4px 12px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
-              "border": "1px solid rgba(255, 255, 255, 0.2)",
+              "fontWeight": "600",
+              "letterSpacing": "0.5px",
+              "border": "1px solid rgba(59, 130, 246, 0.3)",
               "transition": "all 0.3s ease",
-              "fontWeight": "600"
+              "activeColor": "rgba(59, 130, 246, 0.25)",
+              "activeTextColor": "rgba(255, 255, 255, 1)",
+              "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+              "hoverColor": "rgba(59, 130, 246, 0.2)",
+              "hoverTextColor": "rgba(255, 255, 255, 1)"
             }
           },
           {
@@ -80,15 +86,21 @@
               "duration": 2.5
             },
             "buttonStyle": {
-              "backgroundColor": "linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)",
-              "textColor": "#ffffff",
+              "backgroundColor": "rgba(139, 92, 246, 0.15)",
+              "textColor": "rgba(255, 255, 255, 0.95)",
+              "borderColor": "rgba(139, 92, 246, 0.3)",
               "padding": "10px 20px",
-              "borderRadius": "8px",
+              "borderRadius": "12px",
               "fontSize": "14px",
-              "boxShadow": "0 4px 12px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
-              "border": "1px solid rgba(255, 255, 255, 0.2)",
+              "fontWeight": "600",
+              "letterSpacing": "0.5px",
+              "border": "1px solid rgba(139, 92, 246, 0.3)",
               "transition": "all 0.3s ease",
-              "fontWeight": "600"
+              "activeColor": "rgba(139, 92, 246, 0.25)",
+              "activeTextColor": "rgba(255, 255, 255, 1)",
+              "activeBorderColor": "rgba(139, 92, 246, 0.5)",
+              "hoverColor": "rgba(139, 92, 246, 0.2)",
+              "hoverTextColor": "rgba(255, 255, 255, 1)"
             }
           }
         ],
@@ -102,12 +114,14 @@
         },
         "enableActiveState": true,
         "containerStyle": {
-          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%)",
-          "padding": "12px",
-          "borderRadius": "12px",
-          "backdropFilter": "blur(8px)",
-          "border": "1px solid rgba(255, 255, 255, 0.1)",
-          "boxShadow": "0 4px 16px rgba(0, 0, 0, 0.2)"
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
+          "padding": "12px 16px",
+          "borderRadius": "20px",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "border": "none",
+          "borderWidth": "0",
+          "outline": "none",
+          "boxShadow": "none"
         }
       }
     },
@@ -893,48 +907,45 @@
         },
         "children": [
           {
-            "id": "env-metrics",
-            "pluginId": "table",
+            "id": "env-metric-card",
+            "pluginId": "card",
             "dataSource": "environmental-metrics-source",
             "config": {
-              "title": "",
-              "columns": [
-                {
-                  "key": "metric",
-                  "title": "指标",
-                  "sortable": false,
-                  "width": "50%"
-                },
-                {
-                  "key": "value",
-                  "title": "数值",
-                  "sortable": false,
-                  "width": "50%"
-                }
-              ],
-              "pagination": {
-                "enabled": false
+              "dataFormat": {
+                "nameField": "temperature.title",
+                "valueField": "temperature.value",
+                "subtitleField": "temperature.subtitle",
+                "iconField": "temperature.icon"
               },
-              "striped": true,
-              "compact": true,
-              "headerStyle": {
-                "color": "#ffffff",
-                "backgroundColor": "rgba(15, 23, 42, 0.8)",
-                "fontWeight": "700",
-                "letterSpacing": "0.8px",
-                "borderBottom": "2px solid rgba(59, 130, 246, 0.3)"
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
               },
-              "rowStyle": {
+              "cardStyle": {
+                "backgroundColor": "transparent",
+                "borderRadius": "0",
+                "padding": "20px",
+                "border": "none",
+                "height": "100%"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.8)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
                 "color": "rgba(255, 255, 255, 0.95)",
-                "fontSize": "13px"
+                "fontSize": "24px",
+                "fontWeight": "700"
               },
-              "backgroundColor": "transparent",
-              "hoverBackgroundColor": "rgba(59, 130, 246, 0.15)",
-              "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
-              "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
-              "scrollbarThumbColor": "rgba(59, 130, 246, 0.5)",
-              "scrollbarThumbHoverColor": "rgba(59, 130, 246, 0.7)",
-              "$schema": "./schemas/panel-plugin-schema.json"
+              "subtitleStyle": {
+                "color": "rgba(255, 255, 255, 0.6)",
+                "fontSize": "12px"
+              },
+              "iconStyle": {
+                "fontSize": "32px"
+              }
             }
           }
         ],
@@ -1520,8 +1531,19 @@
                 "buttonStyle": {
                   "size": "medium",
                   "type": "default",
-                  "activeColor": "#1890ff",
-                  "activeTextColor": "#ffffff"
+                  "backgroundColor": "rgba(59, 130, 246, 0.15)",
+                  "textColor": "rgba(255, 255, 255, 0.95)",
+                  "borderColor": "rgba(59, 130, 246, 0.3)",
+                  "borderRadius": "12px",
+                  "fontSize": "14px",
+                  "fontWeight": "600",
+                  "letterSpacing": "0.5px",
+                  "padding": "8px 16px",
+                  "activeColor": "rgba(59, 130, 246, 0.25)",
+                  "activeTextColor": "rgba(255, 255, 255, 1)",
+                  "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+                  "hoverColor": "rgba(59, 130, 246, 0.2)",
+                  "hoverTextColor": "rgba(255, 255, 255, 1)"
                 }
               },
               "layout": {

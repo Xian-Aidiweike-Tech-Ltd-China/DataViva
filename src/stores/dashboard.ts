@@ -16,29 +16,42 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const dashboardTitle = computed(() => currentDashboard.value?.metadata.title || '');
   
   // Actions
-  function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false) {
+  async function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false) {
     // Create a new object reference to ensure Vue reactivity
     const newDashboard = JSON.parse(JSON.stringify(dashboard));
     
     // If this is a hot reload, clean up old data source instances to prevent duplicate polling
     if (isHotReload) {
       // Import dynamically to avoid circular dependencies
-      import('@/core/data-sources/DataSourceManager').then(({ dataSourceManager }) => {
+      const cleanupPromise = import('@/core/data-sources/DataSourceManager').then(async ({ dataSourceManager }) => {
         // Get all active instances and clean them up
         const activeInstances = dataSourceManager.getActiveInstances();
         console.log(`[DashboardStore] Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
         
-        // Clean up all instances - they will be recreated as needed
-        activeInstances.forEach(instanceKey => {
+        // Clean up all instances synchronously - wait for all to complete
+        const cleanupPromises = activeInstances.map(instanceKey => {
           const [type, id] = instanceKey.split('-');
-          dataSourceManager.cleanup({ type, id } as any).catch(err => {
+          return dataSourceManager.cleanup({ type, id } as any).catch(err => {
             console.warn(`[DashboardStore] Failed to cleanup data source ${instanceKey}:`, err);
           });
         });
+        
+        // Wait for all cleanup operations to complete
+        await Promise.all(cleanupPromises);
+        console.log(`[DashboardStore] ✅ All data source instances cleaned up`);
+        
+        // Small delay to ensure all intervals are fully cleared from memory
+        // This prevents race conditions where new instances might be created before old timers are cleared
+        await new Promise(resolve => setTimeout(resolve, 50));
       });
+      
+      // Wait for cleanup to complete before updating dashboard
+      // This ensures old polling timers are stopped before new instances are created
+      await cleanupPromise;
     }
     
     // Use requestAnimationFrame to batch the update and make it smoother
+    // Only update after cleanup is complete (if hot reload) to prevent race conditions
     requestAnimationFrame(() => {
       currentDashboard.value = newDashboard;
       // Save to localStorage for persistence (skip during hot reload to avoid flicker)

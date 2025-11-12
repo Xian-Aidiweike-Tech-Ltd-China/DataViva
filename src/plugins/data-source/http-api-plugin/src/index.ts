@@ -407,6 +407,10 @@ export default class HttpApiPlugin extends BasePlugin {
     this.eventCallbacks.clear();
     this.inFlightRequests.clear();
     this.stopAllPolling();
+    
+    // Also call destroy to ensure complete cleanup
+    // This is important for hot reload scenarios where instances are recreated
+    await this.destroy();
   }
 
   getConfig(): any {
@@ -659,11 +663,21 @@ export default class HttpApiPlugin extends BasePlugin {
       const dataSourceId = config.id || 'unknown';
       console.log(`[${this.metadata.id}] ⏹️ Stopping all polling for ${dataSourceId} (${count} active timer(s))`);
       
+      // Clear all intervals and remove from map
       for (const [endpointKey, interval] of this.pollingIntervals.entries()) {
-        clearInterval(interval);
-        console.log(`[${this.metadata.id}]   - Cleared interval for endpoint: ${endpointKey}`);
+        if (interval) {
+          clearInterval(interval);
+          console.log(`[${this.metadata.id}]   - Cleared interval for endpoint: ${endpointKey}`);
+        }
       }
+      // Clear the map to ensure no references remain
       this.pollingIntervals.clear();
+      
+      // Double-check: verify all intervals are cleared
+      if (this.pollingIntervals.size > 0) {
+        console.warn(`[${this.metadata.id}] ⚠️ Warning: ${this.pollingIntervals.size} intervals still in map after clear`);
+        this.pollingIntervals.clear(); // Force clear again
+      }
     }
   }
 
