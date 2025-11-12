@@ -1,0 +1,1167 @@
+{
+  "id": "overview",
+  "title": "跑道运营监控",
+  "description": "Runway operations monitoring and airport metrics",
+  "icon": "📊",
+  "order": 1,
+  "plugins": [
+    {
+      "id": "gis-view-switcher",
+      "type": "control",
+      "pluginId": "button-group",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 4,
+          "end": 9
+        },
+        "gridRow": {
+          "start": 3,
+          "end": 4
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10,
+        "padding": "12px 16px"
+      },
+      "config": {
+        "buttons": [
+          {
+            "id": "view-initial-position",
+            "label": "返回初始位置",
+            "icon": "🏠",
+            "action": "event",
+            "eventName": "gis:camera:lookAt",
+            "eventData": {
+              "target": {
+                "longitude": 108.765245,
+                "latitude": 34.44044,
+                "height": 4000
+              },
+              "orientation": {
+                "heading": 0,
+                "pitch": -45,
+                "range": 0,
+                "roll": 0
+              },
+              "preserveHeight": 4000
+            },
+            "buttonStyle": {
+              "backgroundColor": "#1890ff",
+              "textColor": "#ffffff",
+              "padding": "8px 16px",
+              "borderRadius": "4px",
+              "fontSize": "14px"
+            }
+          },
+          {
+            "id": "view-antenna-closeup",
+            "label": "天线特写",
+            "icon": "🔍",
+            "action": "event",
+            "eventName": "gis:camera:flyTo",
+            "eventData": {
+              "destination": {
+                "longitude": 108.771397,
+                "latitude": 34.463817,
+                "height": 500
+              },
+              "orientation": {
+                "heading": 45,
+                "pitch": -70,
+                "roll": 0
+              },
+              "duration": 2.5
+            },
+            "buttonStyle": {
+              "backgroundColor": "#722ed1",
+              "textColor": "#ffffff",
+              "padding": "8px 16px",
+              "borderRadius": "4px",
+              "fontSize": "14px"
+            }
+          }
+        ],
+        "layout": {
+          "direction": "row",
+          "gap": "8px"
+        },
+        "alignment": {
+          "horizontal": "center",
+          "vertical": "center"
+        },
+        "enableActiveState": true,
+        "containerStyle": {
+          "background": "rgba(0, 0, 0, 0.6)",
+          "backdropFilter": "blur(10px)",
+          "borderRadius": "8px",
+          "padding": "8px"
+        }
+      }
+    },
+    {
+      "id": "energy-consumption-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 4
+        },
+        "gridRow": {
+          "start": 4,
+          "end": 11
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "跑道使用统计",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "material-line-chart-panel1",
+            "pluginId": "echarts",
+            "dataSource": "material-consumption-source",
+            "config": {
+              "title": "",
+              "chartType": "line",
+              "xAxis": {
+                "type": "category",
+                "dataField": "dates",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "yAxis": {
+                "type": "value",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "series": [
+                {
+                  "name": "物料1",
+                  "type": "line",
+                  "dataField": "materials[0].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#4299e1"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料2",
+                  "type": "line",
+                  "dataField": "materials[1].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#48bb78"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料3",
+                  "type": "line",
+                  "dataField": "materials[2].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#ed8936"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                }
+              ],
+              "legend": {
+                "data": [
+                  "物料1",
+                  "物料2",
+                  "物料3"
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                },
+                "top": "5%"
+              },
+              "grid": {
+                "left": "15%",
+                "right": "10%",
+                "top": "20%",
+                "bottom": "15%"
+              },
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "equipment-status-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 4
+        },
+        "gridRow": {
+          "start": 11,
+          "end": 18
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "跑道状态监测",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "material-line-chart-panel2",
+            "pluginId": "echarts",
+            "dataSource": "material-consumption-source",
+            "config": {
+              "title": "",
+              "chartType": "line",
+              "xAxis": {
+                "type": "category",
+                "dataField": "dates",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "yAxis": {
+                "type": "value",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "series": [
+                {
+                  "name": "物料1",
+                  "type": "line",
+                  "dataField": "materials[0].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#4299e1"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料2",
+                  "type": "line",
+                  "dataField": "materials[1].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#48bb78"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料3",
+                  "type": "line",
+                  "dataField": "materials[2].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#ed8936"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                }
+              ],
+              "legend": {
+                "data": [
+                  "物料1",
+                  "物料2",
+                  "物料3"
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                },
+                "top": "5%"
+              },
+              "grid": {
+                "left": "15%",
+                "right": "10%",
+                "top": "20%",
+                "bottom": "15%"
+              },
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "material-consumption-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 4
+        },
+        "gridRow": {
+          "start": 18,
+          "end": 25
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "跑道维护计划",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "material-line-chart",
+            "pluginId": "echarts",
+            "dataSource": "material-consumption-source",
+            "config": {
+              "title": "",
+              "chartType": "line",
+              "xAxis": {
+                "type": "category",
+                "dataField": "time",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "yAxis": {
+                "type": "value",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "series": [
+                {
+                  "name": "物料1",
+                  "type": "line",
+                  "dataField": "materials[0].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#4299e1"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料2",
+                  "type": "line",
+                  "dataField": "materials[1].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#48bb78"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                },
+                {
+                  "name": "物料3",
+                  "type": "line",
+                  "dataField": "materials[2].data",
+                  "smooth": true,
+                  "itemStyle": {
+                    "color": "#ed8936"
+                  },
+                  "lineStyle": {
+                    "width": 2
+                  }
+                }
+              ],
+              "legend": {
+                "data": [
+                  "物料1",
+                  "物料2",
+                  "物料3"
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                },
+                "top": "5%"
+              },
+              "grid": {
+                "left": "15%",
+                "right": "10%",
+                "top": "20%",
+                "bottom": "15%"
+              },
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "environmental-monitoring-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 10,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 4,
+          "end": 11
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "跑道气象监测",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "env-metrics",
+            "pluginId": "table",
+            "dataSource": "environmental-metrics-source",
+            "config": {
+              "title": "",
+              "columns": [
+                {
+                  "key": "metric",
+                  "title": "指标",
+                  "sortable": false,
+                  "width": "50%"
+                },
+                {
+                  "key": "value",
+                  "title": "数值",
+                  "sortable": false,
+                  "width": "50%"
+                }
+              ],
+              "pagination": {
+                "enabled": false
+              },
+              "striped": true,
+              "compact": true,
+              "headerStyle": {
+                "color": "#ffffff",
+                "backgroundColor": "#0a0a0a"
+              },
+              "rowStyle": {
+                "color": "rgba(255, 255, 255, 0.9)"
+              },
+              "backgroundColor": "transparent",
+              "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+              "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+              "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+              "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+              "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)",
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "equipment-alarm-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 10,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 11,
+          "end": 18
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "跑道告警列表",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "alarm-table",
+            "pluginId": "table",
+            "dataSource": "alarm-data-source",
+            "config": {
+              "title": "",
+              "columns": [
+                {
+                  "key": "level",
+                  "title": "报警等级",
+                  "sortable": false,
+                  "width": "20%"
+                },
+                {
+                  "key": "event",
+                  "title": "事件明细",
+                  "sortable": false,
+                  "width": "40%"
+                },
+                {
+                  "key": "status",
+                  "title": "处理情况",
+                  "sortable": false,
+                  "width": "20%"
+                },
+                {
+                  "key": "time",
+                  "title": "报警时间",
+                  "sortable": false,
+                  "width": "20%"
+                }
+              ],
+              "pagination": {
+                "enabled": false
+              },
+              "striped": true,
+              "compact": true,
+              "headerStyle": {
+                "color": "#ffffff",
+                "backgroundColor": "#0a0a0a"
+              },
+              "rowStyle": {
+                "color": "rgba(255, 255, 255, 0.9)"
+              },
+              "backgroundColor": "transparent",
+              "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+              "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
+              "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
+              "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
+              "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)",
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "daily-production-panel",
+      "type": "visualization",
+      "pluginId": "panel",
+      "version": "1.0.0",
+      "position": {
+        "gridColumn": {
+          "start": 10,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 18,
+          "end": 25
+        },
+        "zIndex": 10
+      },
+      "styles": {
+        "position": "relative",
+        "zIndex": 10
+      },
+      "config": {
+        "title": "当日航班统计",
+        "showHeader": true,
+        "headerStyle": {
+          "padding": "20px 16px 0 24px",
+          "paddingBottom": "0",
+          "background": "transparent",
+          "borderBottom": "none",
+          "fontWeight": "600",
+          "fontSize": "14px",
+          "color": "#ffffff",
+          "textAlign": "left",
+          "borderRadius": "0"
+        },
+        "cardStyle": {
+          "borderRadius": "8px",
+          "border": "none",
+          "outline": "none",
+          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "padding": "0",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%",
+          "overflow": "hidden",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        "contentStyle": {
+          "padding": "16px",
+          "background": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0",
+          "overflow": "auto",
+          "flex": "1",
+          "color": "#0f1419"
+        },
+        "children": [
+          {
+            "id": "production-bar-chart",
+            "pluginId": "echarts",
+            "dataSource": "production-data-source",
+            "config": {
+              "title": "",
+              "chartType": "bar",
+              "xAxis": {
+                "type": "category",
+                "dataField": "products",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "yAxis": {
+                "type": "value",
+                "axisLabel": {
+                  "color": "rgba(255, 255, 255, 0.9)",
+                  "fontSize": 12
+                }
+              },
+              "series": [
+                {
+                  "name": "产量",
+                  "type": "bar",
+                  "dataField": "production",
+                  "itemStyle": {
+                    "color": "#4299e1"
+                  }
+                }
+              ],
+              "grid": {
+                "left": "15%",
+                "right": "10%",
+                "top": "20%",
+                "bottom": "15%"
+              },
+              "$schema": "./schemas/panel-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/panel-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-1",
+      "type": "visualization",
+      "pluginId": "modal",
+      "version": "1.0.0",
+      "position": {
+        "zIndex": 1000
+      },
+      "config": {
+        "title": "Modal 1 - Information",
+        "modalId": "1",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "400px"
+        },
+        "openEventName": "button-1",
+        "closeEventName": "close-modal-1",
+        "children": [
+          {
+            "id": "modal-1-table",
+            "pluginId": "table",
+            "config": {
+              "title": "",
+              "columns": [
+                {
+                  "key": "name",
+                  "title": "Name",
+                  "sortable": true,
+                  "width": "30%"
+                },
+                {
+                  "key": "value",
+                  "title": "Value",
+                  "sortable": true,
+                  "width": "35%"
+                },
+                {
+                  "key": "status",
+                  "title": "Status",
+                  "sortable": false,
+                  "width": "35%"
+                }
+              ],
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10
+              },
+              "striped": true,
+              "compact": false,
+              "headerStyle": {
+                "color": "#ffffff",
+                "backgroundColor": "#1a202c"
+              },
+              "rowStyle": {
+                "color": "rgba(255, 255, 255, 0.7)"
+              },
+              "backgroundColor": "transparent",
+              "$schema": "./schemas/table-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-2",
+      "type": "visualization",
+      "pluginId": "modal",
+      "version": "1.0.0",
+      "position": {
+        "zIndex": 1000
+      },
+      "config": {
+        "title": "Modal 2 - Multi-View Display",
+        "modalId": "2",
+        "open": false,
+        "mode": "fixed",
+        "size": {
+          "width": "800px",
+          "height": "600px"
+        },
+        "openEventName": "button-2",
+        "closeEventName": "close-modal-2",
+        "children": [
+          {
+            "id": "modal-view-switcher",
+            "pluginId": "view-switcher",
+            "config": {
+              "views": [
+                {
+                  "id": "table-view",
+                  "label": "Table View",
+                  "icon": "📊",
+                  "plugins": [
+                    {
+                      "id": "table-view-plugin",
+                      "pluginId": "table",
+                      "config": {
+                        "title": "",
+                        "columns": [
+                          {
+                            "key": "id",
+                            "title": "ID",
+                            "sortable": true,
+                            "width": "15%"
+                          },
+                          {
+                            "key": "name",
+                            "title": "Name",
+                            "sortable": true,
+                            "width": "30%"
+                          },
+                          {
+                            "key": "value",
+                            "title": "Value",
+                            "sortable": true,
+                            "width": "25%"
+                          },
+                          {
+                            "key": "status",
+                            "title": "Status",
+                            "sortable": false,
+                            "width": "30%"
+                          }
+                        ],
+                        "data": [
+                          {
+                            "id": 1,
+                            "name": "Item 1",
+                            "value": 100,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 2,
+                            "name": "Item 2",
+                            "value": 200,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 3,
+                            "name": "Item 3",
+                            "value": 150,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 4,
+                            "name": "Item 4",
+                            "value": 300,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 5,
+                            "name": "Item 5",
+                            "value": 250,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 6,
+                            "name": "Item 6",
+                            "value": 180,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 7,
+                            "name": "Item 7",
+                            "value": 220,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 8,
+                            "name": "Item 8",
+                            "value": 120,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 9,
+                            "name": "Item 9",
+                            "value": 350,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 10,
+                            "name": "Item 10",
+                            "value": 275,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 11,
+                            "name": "Item 11",
+                            "value": 190,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 12,
+                            "name": "Item 12",
+                            "value": 210,
+                            "status": "Active"
+                          }
+                        ],
+                        "pagination": {
+                          "enabled": true,
+                          "pageSize": 10
+                        },
+                        "striped": true,
+                        "compact": false,
+                        "headerStyle": {
+                          "color": "#ffffff",
+                          "backgroundColor": "#1a202c"
+                        },
+                        "rowStyle": {
+                          "color": "rgba(255, 255, 255, 0.7)"
+                        },
+                        "backgroundColor": "transparent",
+                        "$schema": "./schemas/table-plugin-schema.json"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "chart-view",
+                  "label": "Chart View",
+                  "icon": "📈",
+                  "plugins": [
+                    {
+                      "id": "chart-view-plugin",
+                      "pluginId": "echarts",
+                      "config": {
+                        "title": "Sample Chart",
+                        "chartType": "line",
+                        "xAxis": {
+                          "type": "category",
+                          "data": [
+                            "Mon",
+                            "Tue",
+                            "Wed",
+                            "Thu",
+                            "Fri",
+                            "Sat",
+                            "Sun"
+                          ]
+                        },
+                        "yAxis": {
+                          "type": "value"
+                        },
+                        "series": [
+                          {
+                            "name": "Sales",
+                            "type": "line",
+                            "data": [
+                              120,
+                              132,
+                              101,
+                              134,
+                              90,
+                              230,
+                              210
+                            ],
+                            "smooth": true
+                          }
+                        ],
+                        "grid": {
+                          "left": "10%",
+                          "right": "10%",
+                          "top": "15%",
+                          "bottom": "15%"
+                        },
+                        "$schema": "./schemas/echarts-plugin-schema.json"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "defaultView": "table-view",
+              "buttonGroup": {
+                "position": "top",
+                "orientation": "horizontal",
+                "alignment": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "gap": "8px",
+                "wrap": false,
+                "buttonStyle": {
+                  "size": "medium",
+                  "type": "default",
+                  "activeColor": "#1890ff",
+                  "activeTextColor": "#ffffff"
+                }
+              },
+              "layout": {
+                "type": "flex",
+                "direction": "column",
+                "gap": 16
+              },
+              "animation": {
+                "type": "fade",
+                "duration": 300,
+                "easing": "ease-in-out"
+              },
+              "$schema": "./schemas/view-switcher-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-3",
+      "type": "visualization",
+      "pluginId": "modal",
+      "version": "1.0.0",
+      "position": {
+        "zIndex": 1000
+      },
+      "config": {
+        "title": "Modal 3 - Draggable",
+        "modalId": "3",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "650px",
+          "height": "450px"
+        },
+        "openEventName": "button-3",
+        "closeEventName": "close-modal-3",
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    }
+  ]
+}

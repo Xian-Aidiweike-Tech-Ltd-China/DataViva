@@ -1,0 +1,10 @@
+{
+  "type": "grid",
+  "grid": {
+    "columns": 12,
+    "rows": 24,
+    "gap": "8px",
+    "showGrid": false,
+    "gridColor": "rgba(255, 0, 0, 0.50)"
+  }
+}

@@ -27,6 +27,10 @@ export interface SplitDashboardManifest {
     navigation?: string;
     pages?: string | string[]; // Single file or array of page files
     globalLayout?: string;
+    globalBackground?: string;
+    header?: string;
+    layout?: string;
+    errorHandling?: string;
   };
 }
 
@@ -145,6 +149,30 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     fileKeys.push('globalLayout');
   }
 
+  // Load global background
+  if (manifest.files.globalBackground) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.globalBackground)));
+    fileKeys.push('globalBackground');
+  }
+
+  // Load header
+  if (manifest.files.header) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.header)));
+    fileKeys.push('header');
+  }
+
+  // Load layout
+  if (manifest.files.layout) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.layout)));
+    fileKeys.push('layout');
+  }
+
+  // Load error handling
+  if (manifest.files.errorHandling) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.errorHandling)));
+    fileKeys.push('errorHandling');
+  }
+
   // Wait for all files to load
   const loadedFiles = await Promise.all(loadPromises);
 
@@ -172,6 +200,14 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       dashboard.pages = Array.isArray(pagesData) ? pagesData : [pagesData];
     } else if (key === 'globalLayout') {
       dashboard.globalLayout = loadedFiles[fileIndex++];
+    } else if (key === 'globalBackground') {
+      dashboard.globalBackground = loadedFiles[fileIndex++];
+    } else if (key === 'header') {
+      dashboard.header = loadedFiles[fileIndex++];
+    } else if (key === 'layout') {
+      dashboard.layout = loadedFiles[fileIndex++];
+    } else if (key === 'errorHandling') {
+      dashboard.errorHandling = loadedFiles[fileIndex++];
     }
   }
 

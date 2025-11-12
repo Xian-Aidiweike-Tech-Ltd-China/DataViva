@@ -19,25 +19,30 @@ VITE_DASHBOARD_URL=/demo-dashboard.json
 - Split files (manifest): `/dashboard-split/manifest.json`
 - Custom dashboard: `/custom-dashboard.json`
 
-### 2. Hardcoded Default (Fallback)
+### 2. Required Configuration
 
-If no environment variable is set, the system defaults to:
-- **Default path**: `/demo-dashboard.json`
-- **Location**: `src/App.vue` line 42
+**⚠️ Dashboard URL is now required** - No hardcoded default exists. You must configure it via:
+- Environment variable: `VITE_DASHBOARD_URL` (recommended)
+- Or the application will show an error message with configuration instructions
 
 ## Configuration Location
 
 ### Code Location
 ```typescript
 // src/App.vue
-const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL || '/demo-dashboard.json';
+const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
+
+if (!dashboardUrl) {
+  throw new Error('Dashboard URL not configured. Please set VITE_DASHBOARD_URL environment variable.');
+}
+
 await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
 ```
 
 ### Environment Variable
 - **Variable name**: `VITE_DASHBOARD_URL`
-- **Default value**: `/demo-dashboard.json`
-- **File**: `.env` (create from `.env.example`)
+- **Required**: Yes (no default value)
+- **File**: `.env` (create in project root)
 
 ## How to Change the Dashboard
 
@@ -53,12 +58,15 @@ await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
    yarn dev
    ```
 
-### Method 2: Direct Code Edit
+### Method 2: Create .env File
 
-Edit `src/App.vue` line 42:
-```typescript
-const dashboardUrl = '/my-custom-dashboard.json';
+Create a `.env` file in the project root:
+```bash
+# .env
+VITE_DASHBOARD_URL=/demo-dashboard.json
 ```
+
+**Note**: Direct code editing is no longer recommended. Use environment variables for configuration.
 
 ### Method 3: URL Query Parameter (Future Enhancement)
 
@@ -92,11 +100,16 @@ VITE_DASHBOARD_URL=/dashboards/production-dashboard.json
 ## Current Implementation
 
 **File**: `src/App.vue`
-**Line**: 42
-**Current value**: `/demo-dashboard.json` (hardcoded, with env var fallback)
+**Lines**: 43-55
+**Configuration**: Required via `VITE_DASHBOARD_URL` environment variable (no hardcoded default)
 
 ```typescript
-const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL || '/demo-dashboard.json';
+const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
+
+if (!dashboardUrl) {
+  throw new Error('Dashboard URL not configured. Please set VITE_DASHBOARD_URL environment variable.');
+}
+
 await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
 ```
 

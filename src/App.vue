@@ -37,13 +37,28 @@ watch(() => dashboardStore.currentDashboard, (newDashboard) => {
 
 const loadDemoDashboard = async () => {
   try {
-    // Load dashboard from configured URL or default
+    // Load dashboard from configured URL
     // Supports both single-file and split-file modes (auto-detected)
-    // Can be configured via environment variable: VITE_DASHBOARD_URL
-    const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL || '/demo-dashboard.json';
+    // Must be configured via environment variable: VITE_DASHBOARD_URL
+    const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
+    
+    if (!dashboardUrl) {
+      throw new Error(
+        'Dashboard URL not configured. Please set VITE_DASHBOARD_URL environment variable.\n' +
+        'Examples:\n' +
+        '  - Single file: VITE_DASHBOARD_URL=/demo-dashboard.json\n' +
+        '  - Split files: VITE_DASHBOARD_URL=/demo-dashboard-split/\n' +
+        '  - Custom: VITE_DASHBOARD_URL=/path/to/dashboard.json'
+      );
+    }
+    
     await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
   } catch (err) {
-    console.error('❌ Failed to load demo dashboard:', err);
+    console.error('❌ Failed to load dashboard:', err);
+    if (err instanceof Error && err.message.includes('not configured')) {
+      // Show user-friendly error message
+      console.error('\n📝 Configuration Required:\n' + err.message);
+    }
   }
 };
 

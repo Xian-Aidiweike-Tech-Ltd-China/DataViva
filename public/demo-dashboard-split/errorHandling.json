@@ -1,0 +1,8 @@
+{
+  "onPluginError": "fallback",
+  "fallbackPlugins": {
+    "echarts": "table",
+    "gis": "panel"
+  },
+  "retryAttempts": 3
+}
