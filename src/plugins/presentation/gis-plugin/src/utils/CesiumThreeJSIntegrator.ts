@@ -15,6 +15,7 @@
  */
 
 import * as THREE from 'three';
+import { collectAnimationMixers, updateSimpleAnimation } from '../../utils/threejs/objects';
 import type * as Cesium from 'cesium';
 
 /**
@@ -119,6 +120,8 @@ export class CesiumThreeJSIntegrator {
   private defaultSceneId: string = '__default__'; // ID for the default/main scene
   private animationFrameId: number | null = null;
   private isInitialized: boolean = false;
+  private animationMixers: Set<THREE.AnimationMixer> = new Set(); // Track all animation mixers
+  private lastAnimationTime: number = 0; // Track time for delta calculation
 
   /**
    * Constructor
@@ -280,6 +283,7 @@ export class CesiumThreeJSIntegrator {
     }
     
     this.isInitialized = true;
+    this.lastAnimationTime = 0; // Reset animation time
     this.startRenderLoop();
   }
 
@@ -882,6 +886,12 @@ export class CesiumThreeJSIntegrator {
     targetScene.models.add(id);
     this.models.set(id, model);
 
+    // Collect and track animation mixers from this model
+    const mixers = collectAnimationMixers(model);
+    mixers.forEach(mixer => {
+      this.animationMixers.add(mixer);
+    });
+
     console.log(`[CesiumThreeJSIntegrator] Model ${id} added at position:`, position);
     
     // Log material information for debugging
@@ -914,6 +924,15 @@ export class CesiumThreeJSIntegrator {
     const config = this.modelConfigs.get(id);
     
     if (model) {
+      // Remove animation mixers associated with this model
+      const mixers = collectAnimationMixers(model);
+      mixers.forEach(mixer => {
+        // Stop all actions
+        mixer.stopAllAction();
+        // Remove from tracking
+        this.animationMixers.delete(mixer);
+      });
+      
       // Remove from the scene it belongs to
       const sceneId = config?.sceneId || this.defaultSceneId;
       const sceneData = this.scenes.get(sceneId);
@@ -1177,6 +1196,13 @@ export class CesiumThreeJSIntegrator {
       return;
     }
 
+    // Calculate delta time for animations
+    const currentTime = performance.now() / 1000; // Convert to seconds
+    const deltaTime = this.lastAnimationTime > 0 
+      ? currentTime - this.lastAnimationTime 
+      : 0.016; // Default to ~60fps on first frame
+    this.lastAnimationTime = currentTime;
+
     // Synchronize cameras
     this.syncCameras();
 
@@ -1185,7 +1211,23 @@ export class CesiumThreeJSIntegrator {
     // even when the camera rotates
     this.models.forEach((_model, id) => {
       this.updateModelMatrix(id);
+      
+      // Update simple animations (rotation, position, scale)
+      updateSimpleAnimation(_model, deltaTime);
+      
+      // Update children animations recursively
+      _model.traverse((child) => {
+        if (child !== _model) {
+          updateSimpleAnimation(child, deltaTime);
+        }
+      });
+      
       _model.updateMatrixWorld(true);
+    });
+
+    // Update keyframe animations (AnimationMixer)
+    this.animationMixers.forEach((mixer) => {
+      mixer.update(deltaTime);
     });
 
     // Update bounding boxes

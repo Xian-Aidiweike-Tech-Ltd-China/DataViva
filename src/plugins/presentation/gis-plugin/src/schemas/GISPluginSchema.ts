@@ -357,8 +357,11 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Renderer to use for geometric figures (auto = use Cesium by default, Three.js for complex shapes or fallback). Only applies to point, polyline, and polygon types."
         },
         position: {
-          $ref: "#/definitions/Coordinate",
-          description: "Position of the entity"
+          oneOf: [
+            { $ref: "#/definitions/Coordinate" },
+            { $ref: "#/definitions/SampledPosition" }
+          ],
+          description: "Position of the entity (static coordinate or time-varying sampled property)"
         },
         positions: {
           type: "array",
@@ -366,6 +369,10 @@ export const GIS_PLUGIN_SCHEMA = {
             $ref: "#/definitions/Coordinate"
           },
           description: "Array of positions for polylines and polygons"
+        },
+        sampledPosition: {
+          $ref: "#/definitions/SampledPosition",
+          description: "Time-varying position using sampled property (alternative to static position)"
         },
         modelUrl: {
           type: "string",
@@ -403,19 +410,39 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Format-specific settings for the 3D model"
         },
         scale: {
-          type: "number",
-          minimum: 0,
-          default: 1.0,
-          description: "Scale factor for the entity"
+          oneOf: [
+            {
+              type: "number",
+              minimum: 0,
+              default: 1.0,
+              description: "Static scale factor for the entity"
+            },
+            { $ref: "#/definitions/SampledScale" }
+          ],
+          description: "Scale of the entity (static number or time-varying sampled property)"
+        },
+        sampledScale: {
+          $ref: "#/definitions/SampledScale",
+          description: "Time-varying scale using sampled property (alternative to static scale)"
         },
         rotation: {
-          type: "object",
-          description: "Rotation angles in degrees",
-          properties: {
-            x: { type: "number", description: "Rotation around X-axis" },
-            y: { type: "number", description: "Rotation around Y-axis" },
-            z: { type: "number", description: "Rotation around Z-axis" }
-          }
+          oneOf: [
+            {
+              type: "object",
+              description: "Static rotation angles in degrees",
+              properties: {
+                x: { type: "number", description: "Rotation around X-axis" },
+                y: { type: "number", description: "Rotation around Y-axis" },
+                z: { type: "number", description: "Rotation around Z-axis" }
+              }
+            },
+            { $ref: "#/definitions/SampledRotation" }
+          ],
+          description: "Rotation of the entity (static angles or time-varying sampled property)"
+        },
+        sampledRotation: {
+          $ref: "#/definitions/SampledRotation",
+          description: "Time-varying rotation using sampled property (alternative to static rotation)"
         },
         properties: {
           type: "object",
@@ -487,6 +514,27 @@ export const GIS_PLUGIN_SCHEMA = {
             hoverable: { type: "boolean", default: true, description: "Entity shows hover effects" },
             selectable: { type: "boolean", default: true, description: "Entity can be selected" }
           }
+        },
+        // Animation properties
+        path: {
+          $ref: "#/definitions/PathAnimation",
+          description: "Path animation configuration for moving entities along a path"
+        },
+        velocity: {
+          $ref: "#/definitions/VelocityConfig",
+          description: "Velocity vector visualization and orientation configuration"
+        },
+        timeVaryingMaterial: {
+          $ref: "#/definitions/TimeVaryingMaterial",
+          description: "Time-varying material properties (color, opacity changes over time)"
+        },
+        availability: {
+          $ref: "#/definitions/EntityAvailability",
+          description: "Time-based visibility (when entity is visible)"
+        },
+        parentId: {
+          type: "string",
+          description: "ID of parent entity for hierarchy relationships"
         }
       },
       required: ["id", "type"]
@@ -545,6 +593,414 @@ export const GIS_PLUGIN_SCHEMA = {
           type: "boolean",
           default: true,
           description: "Request water mask"
+        }
+      }
+    },
+
+    // Animation definitions
+    SampledPosition: {
+      type: "object",
+      description: "Time-varying position using sampled property",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["sampled"],
+          default: "sampled",
+          description: "Property type (must be 'sampled')"
+        },
+        samples: {
+          type: "array",
+          description: "Array of time-position samples",
+          items: {
+            type: "object",
+            properties: {
+              time: {
+                type: "string",
+                format: "date-time",
+                description: "ISO 8601 time string (e.g., '2024-01-01T00:00:00Z')"
+              },
+              longitude: {
+                type: "number",
+                minimum: -180,
+                maximum: 180,
+                description: "Longitude in decimal degrees"
+              },
+              latitude: {
+                type: "number",
+                minimum: -90,
+                maximum: 90,
+                description: "Latitude in decimal degrees"
+              },
+              height: {
+                type: "number",
+                description: "Height in meters"
+              },
+              coordinateSystem: {
+                type: "string",
+                enum: ["WGS84", "GCJ02", "BD09"],
+                description: "Coordinate system for this sample"
+              }
+            },
+            required: ["time", "longitude", "latitude"]
+          },
+          minItems: 1
+        },
+        interpolationAlgorithm: {
+          type: "string",
+          enum: ["LINEAR", "LAGRANGE", "HERMITE"],
+          default: "LINEAR",
+          description: "Interpolation algorithm for between samples"
+        },
+        interpolationDegree: {
+          type: "number",
+          minimum: 1,
+          maximum: 5,
+          default: 1,
+          description: "Interpolation degree (1 = linear, higher = smoother)"
+        },
+        extrapolationType: {
+          type: "string",
+          enum: ["NONE", "HOLD", "EXTRAPOLATE"],
+          default: "HOLD",
+          description: "How to handle times outside the sample range"
+        }
+      },
+      required: ["type", "samples"]
+    },
+
+    SampledRotation: {
+      type: "object",
+      description: "Time-varying rotation using sampled property (quaternion)",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["sampled"],
+          default: "sampled",
+          description: "Property type (must be 'sampled')"
+        },
+        samples: {
+          type: "array",
+          description: "Array of time-rotation samples",
+          items: {
+            type: "object",
+            properties: {
+              time: {
+                type: "string",
+                format: "date-time",
+                description: "ISO 8601 time string"
+              },
+              x: {
+                type: "number",
+                description: "Quaternion X component"
+              },
+              y: {
+                type: "number",
+                description: "Quaternion Y component"
+              },
+              z: {
+                type: "number",
+                description: "Quaternion Z component"
+              },
+              w: {
+                type: "number",
+                description: "Quaternion W component"
+              },
+              // Alternative: Euler angles in degrees
+              heading: {
+                type: "number",
+                description: "Heading in degrees (alternative to quaternion)"
+              },
+              pitch: {
+                type: "number",
+                description: "Pitch in degrees (alternative to quaternion)"
+              },
+              roll: {
+                type: "number",
+                description: "Roll in degrees (alternative to quaternion)"
+              }
+            },
+            required: ["time"]
+          },
+          minItems: 1
+        },
+        interpolationAlgorithm: {
+          type: "string",
+          enum: ["LINEAR", "LAGRANGE", "HERMITE", "SPHERICAL_LINEAR"],
+          default: "SPHERICAL_LINEAR",
+          description: "Interpolation algorithm (SPHERICAL_LINEAR recommended for rotations)"
+        }
+      },
+      required: ["type", "samples"]
+    },
+
+    SampledScale: {
+      type: "object",
+      description: "Time-varying scale using sampled property",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["sampled"],
+          default: "sampled",
+          description: "Property type (must be 'sampled')"
+        },
+        samples: {
+          type: "array",
+          description: "Array of time-scale samples",
+          items: {
+            type: "object",
+            properties: {
+              time: {
+                type: "string",
+                format: "date-time",
+                description: "ISO 8601 time string"
+              },
+              x: {
+                type: "number",
+                minimum: 0,
+                description: "Scale X component (or uniform scale if y/z not provided)"
+              },
+              y: {
+                type: "number",
+                minimum: 0,
+                description: "Scale Y component (optional)"
+              },
+              z: {
+                type: "number",
+                minimum: 0,
+                description: "Scale Z component (optional)"
+              }
+            },
+            required: ["time", "x"]
+          },
+          minItems: 1
+        },
+        interpolationAlgorithm: {
+          type: "string",
+          enum: ["LINEAR", "LAGRANGE", "HERMITE"],
+          default: "LINEAR",
+          description: "Interpolation algorithm"
+        }
+      },
+      required: ["type", "samples"]
+    },
+
+    PathAnimation: {
+      type: "object",
+      description: "Path animation configuration for moving entities along a path",
+      properties: {
+        enabled: {
+          type: "boolean",
+          default: true,
+          description: "Enable path animation"
+        },
+        positions: {
+          type: "array",
+          description: "Array of positions along the path",
+          items: {
+            $ref: "#/definitions/Coordinate"
+          },
+          minItems: 2
+        },
+        times: {
+          type: "array",
+          description: "Array of ISO 8601 time strings corresponding to positions",
+          items: {
+            type: "string",
+            format: "date-time"
+          },
+          minItems: 2
+        },
+        showPath: {
+          type: "boolean",
+          default: true,
+          description: "Show the path trail"
+        },
+        pathStyle: {
+          type: "object",
+          description: "Path visualization style",
+          properties: {
+            width: {
+              type: "number",
+              minimum: 1,
+              default: 2,
+              description: "Path line width"
+            },
+            color: {
+              type: "string",
+              default: "#ffff00",
+              description: "Path color (CSS color)"
+            },
+            resolution: {
+              type: "number",
+              minimum: 1,
+              default: 120,
+              description: "Path resolution (number of points)"
+            },
+            leadTime: {
+              type: "number",
+              default: 0,
+              description: "Lead time in seconds (show path ahead of entity)"
+            },
+            trailTime: {
+              type: "number",
+              default: 0,
+              description: "Trail time in seconds (show path behind entity)"
+            }
+          }
+        },
+        velocityOrientation: {
+          type: "boolean",
+          default: false,
+          description: "Orient entity based on velocity direction"
+        }
+      },
+      required: ["positions", "times"]
+    },
+
+    VelocityConfig: {
+      type: "object",
+      description: "Velocity vector visualization and orientation configuration",
+      properties: {
+        show: {
+          type: "boolean",
+          default: false,
+          description: "Show velocity vector visualization"
+        },
+        style: {
+          type: "object",
+          description: "Velocity vector style",
+          properties: {
+            color: {
+              type: "string",
+              default: "#00ffff",
+              description: "Vector color (CSS color)"
+            },
+            length: {
+              type: "number",
+              minimum: 0,
+              default: 100,
+              description: "Vector length in meters"
+            },
+            width: {
+              type: "number",
+              minimum: 1,
+              default: 2,
+              description: "Vector line width"
+            }
+          }
+        },
+        useForOrientation: {
+          type: "boolean",
+          default: false,
+          description: "Use velocity direction for entity orientation"
+        },
+        referenceFrame: {
+          type: "string",
+          enum: ["FIXED", "INERTIAL"],
+          default: "FIXED",
+          description: "Reference frame for velocity calculation"
+        }
+      }
+    },
+
+    TimeVaryingMaterial: {
+      type: "object",
+      description: "Time-varying material properties",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["sampled", "interval"],
+          default: "sampled",
+          description: "Material variation type"
+        },
+        property: {
+          type: "string",
+          enum: ["color", "opacity", "emissive"],
+          default: "color",
+          description: "Material property to vary"
+        },
+        samples: {
+          type: "array",
+          description: "Array of time-value samples (for sampled type)",
+          items: {
+            type: "object",
+            properties: {
+              time: {
+                type: "string",
+                format: "date-time",
+                description: "ISO 8601 time string"
+              },
+              value: {
+                oneOf: [
+                  {
+                    type: "string",
+                    description: "Color value (CSS color) for color/emissive property"
+                  },
+                  {
+                    type: "number",
+                    minimum: 0,
+                    maximum: 1,
+                    description: "Opacity value (0-1) for opacity property"
+                  }
+                ]
+              }
+            },
+            required: ["time", "value"]
+          },
+          minItems: 1
+        },
+        intervals: {
+          type: "array",
+          description: "Array of time intervals with values (for interval type)",
+          items: {
+            type: "object",
+            properties: {
+              start: {
+                type: "string",
+                format: "date-time",
+                description: "Interval start time"
+              },
+              stop: {
+                type: "string",
+                format: "date-time",
+                description: "Interval stop time"
+              },
+              value: {
+                oneOf: [
+                  {
+                    type: "string",
+                    description: "Color value (CSS color)"
+                  },
+                  {
+                    type: "number",
+                    minimum: 0,
+                    maximum: 1,
+                    description: "Opacity value (0-1)"
+                  }
+                ]
+              }
+            },
+            required: ["start", "stop", "value"]
+          },
+          minItems: 1
+        }
+      },
+      required: ["type", "property"]
+    },
+
+    EntityAvailability: {
+      type: "object",
+      description: "Time-based visibility configuration",
+      properties: {
+        start: {
+          type: "string",
+          format: "date-time",
+          description: "Entity becomes visible at this time (ISO 8601)"
+        },
+        stop: {
+          type: "string",
+          format: "date-time",
+          description: "Entity becomes hidden at this time (ISO 8601)"
         }
       }
     },

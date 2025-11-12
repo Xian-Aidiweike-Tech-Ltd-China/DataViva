@@ -536,9 +536,9 @@ const initViewer = async () => {
             // Process threejsScenes from config if provided
             if (props.config?.options?.threejsScenes && Array.isArray(props.config.options.threejsScenes)) {
               try {
-                const { buildScenesFromJSON } = await import('../../utils/json-to-threejs-scene');
-                buildScenesFromJSON(threeJSIntegrator, props.config.options.threejsScenes);
-                console.log('[CesiumMap] Three.js scenes loaded from config:', props.config.options.threejsScenes.length);
+                const { buildScenesFromJSON } = await import('../../utils/threejs');
+                const sceneIds = await buildScenesFromJSON(threeJSIntegrator, props.config.options.threejsScenes);
+                console.log('[CesiumMap] Three.js scenes loaded from config:', sceneIds.length, 'scenes');
               } catch (error) {
                 console.error('[CesiumMap] Failed to load Three.js scenes from config:', error);
               }
@@ -794,9 +794,10 @@ const initViewer = async () => {
     // Add entities from config
     
     if (props.config?.options?.entities && Array.isArray(props.config.options.entities)) {
-      props.config.options.entities.forEach((entityConfig: any) => {
+      // Use for...of loop to handle async properly
+      for (const entityConfig of props.config.options.entities) {
         try {
-          const entity = createEntityFromConfig(entityConfig);
+          const entity = await createEntityFromConfig(entityConfig);
           if (entity) {
             // Apply entity clamping if configured
             if (props.config?.options?.entityClamping) {
@@ -832,7 +833,7 @@ const initViewer = async () => {
         } catch (error) {
           console.error('[CesiumMap] Failed to create entity:', entityConfig.id, error);
         }
-      });
+      }
     }
 
     // Create coordinate axes if enabled
@@ -932,7 +933,7 @@ const initViewer = async () => {
 };
 
 // Create entity from config
-const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
+const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity | null> => {
   
   if (!Cesium) return null;
 
@@ -963,9 +964,50 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     properties: entityConfig.properties || {}
   };
 
-  // For polygons and polylines, position is optional - they use positions array
-  // For points and models, position is required
-  if (entityConfig.position) {
+  // Get global coordinate system
+  const globalCoordSystem = typeof props.config?.options?.coordinateSystem === 'string' 
+    ? props.config.options.coordinateSystem 
+    : (props.config?.options?.coordinateSystem?.input || 'WGS84');
+
+  // Handle animation properties (sampled properties, path animations, etc.)
+  let sampledPositionProperty: Cesium.SampledProperty<Cesium.Cartesian3> | null = null;
+  let sampledRotationProperty: Cesium.SampledProperty<Cesium.Quaternion> | null = null;
+  let sampledScaleProperty: Cesium.SampledProperty<Cesium.Cartesian3> | null = null;
+
+  // Check for sampled position (time-varying position)
+  if (entityConfig.sampledPosition || (entityConfig.position && entityConfig.position.type === 'sampled')) {
+    try {
+      const { buildSampledPosition } = await import('../utils/CesiumAnimationUtils');
+      const sampledConfig = entityConfig.sampledPosition || entityConfig.position;
+      sampledPositionProperty = buildSampledPosition(sampledConfig, globalCoordSystem);
+      entityOptions.position = sampledPositionProperty;
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build sampled position:', error);
+    }
+  }
+  // Check for path animation
+  else if (entityConfig.path) {
+    try {
+      const { buildPathAnimation } = await import('../utils/CesiumAnimationUtils');
+      const pathResult = buildPathAnimation(entityConfig.path, globalCoordSystem);
+      sampledPositionProperty = pathResult.position;
+      entityOptions.position = pathResult.position;
+      
+      // Add path graphics if enabled
+      if (pathResult.path) {
+        entityOptions.path = pathResult.path;
+      }
+      
+      // Set orientation based on velocity if enabled
+      if (pathResult.velocityOrientation) {
+        entityOptions.orientation = pathResult.velocityOrientation;
+      }
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build path animation:', error);
+    }
+  }
+  // Static position (existing logic)
+  else if (entityConfig.position) {
     // Transform coordinate using global coordinateSystem if needed
     const transformed = transformCoordinate(entityConfig.position);
     const position = Cesium.Cartesian3.fromDegrees(
@@ -982,6 +1024,57 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
     const centerLat = transformedPositions.reduce((sum: number, p: any) => sum + (p.latitude || 0), 0) / transformedPositions.length;
     const centerHeight = transformedPositions[0]?.height || 0;
     entityOptions.position = Cesium.Cartesian3.fromDegrees(centerLng, centerLat, centerHeight);
+  }
+
+  // Handle sampled rotation
+  if (entityConfig.sampledRotation || (entityConfig.rotation && entityConfig.rotation.type === 'sampled')) {
+    try {
+      const { buildSampledRotation } = await import('../utils/CesiumAnimationUtils');
+      const sampledConfig = entityConfig.sampledRotation || entityConfig.rotation;
+      sampledRotationProperty = buildSampledRotation(sampledConfig);
+      entityOptions.orientation = sampledRotationProperty;
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build sampled rotation:', error);
+    }
+  }
+
+  // Handle sampled scale
+  if (entityConfig.sampledScale || (entityConfig.scale && typeof entityConfig.scale === 'object' && entityConfig.scale.type === 'sampled')) {
+    try {
+      const { buildSampledScale } = await import('../utils/CesiumAnimationUtils');
+      const sampledConfig = entityConfig.sampledScale || entityConfig.scale;
+      sampledScaleProperty = buildSampledScale(sampledConfig);
+      // Scale will be applied to model/entity after creation
+      entityOptions._sampledScale = sampledScaleProperty;
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build sampled scale:', error);
+    }
+  }
+
+  // Handle velocity configuration
+  if (entityConfig.velocity && sampledPositionProperty) {
+    try {
+      if (entityConfig.velocity.useForOrientation) {
+        entityOptions.orientation = CesiumTimeUtils.createVelocityOrientationProperty(sampledPositionProperty);
+      }
+      // Velocity vector visualization would be added as a separate entity or polyline
+      // This is handled separately if needed
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build velocity orientation:', error);
+    }
+  }
+
+  // Handle time-varying material
+  if (entityConfig.timeVaryingMaterial) {
+    try {
+      const { buildTimeVaryingMaterial } = await import('../utils/CesiumAnimationUtils');
+      const materialProperty = buildTimeVaryingMaterial(entityConfig.timeVaryingMaterial);
+      // Material will be applied in the entity type-specific code below
+      entityOptions._timeVaryingMaterial = materialProperty;
+      entityOptions._timeVaryingMaterialProperty = entityConfig.timeVaryingMaterial.property;
+    } catch (error) {
+      console.error('[CesiumMap] Failed to build time-varying material:', error);
+    }
   }
 
   switch (entityConfig.type) {
@@ -1052,10 +1145,16 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           ? entityConfig.polyline.clampToGround
           : isTerrainEnabled();
 
+        // Apply time-varying material if configured
+        let finalMaterial = material;
+        if (entityOptions._timeVaryingMaterial && entityOptions._timeVaryingMaterialProperty === 'color') {
+          finalMaterial = entityOptions._timeVaryingMaterial;
+        }
+
         entityOptions.polyline = {
           positions: positions,
           width: entityConfig.polyline?.width || 5,
-          material: material,
+          material: finalMaterial,
           clampToGround: defaultClampToGround,
           heightReference: entityConfig.polyline?.heightReference 
             ? Cesium.HeightReference[entityConfig.polyline.heightReference as keyof typeof Cesium.HeightReference]
@@ -1479,10 +1578,16 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
           : 0.7;
         polygonColor = polygonColor.withAlpha(opacity);
         
+        // Apply time-varying material if configured
+        let finalPolygonMaterial: Cesium.Color | Cesium.Property = polygonColor;
+        if (entityOptions._timeVaryingMaterial && entityOptions._timeVaryingMaterialProperty === 'color') {
+          finalPolygonMaterial = entityOptions._timeVaryingMaterial;
+        }
+        
         // Following Cesium Sandcastle patterns for polygon entity creation
         entityOptions.polygon = {
           hierarchy: hierarchy,
-          material: polygonColor,
+          material: finalPolygonMaterial,
           outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
           outlineColor: entityConfig.style?.outlineColor 
             ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
@@ -1510,7 +1615,7 @@ const createEntityFromConfig = (entityConfig: any): Cesium.Entity | null => {
             // Use Cesium's native model loading
             entityOptions.model = {
               uri: entityConfig.modelUrl,
-              scale: entityConfig.scale || 1.0,
+              scale: sampledScaleProperty || (typeof entityConfig.scale === 'number' ? entityConfig.scale : 1.0),
               minimumPixelSize: 64,
               maximumScale: 20000
             };
