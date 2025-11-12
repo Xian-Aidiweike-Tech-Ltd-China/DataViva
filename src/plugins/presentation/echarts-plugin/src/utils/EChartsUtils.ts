@@ -230,6 +230,31 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         }
       }
       
+      // Preserve legend configuration from config if available
+      // This ensures legends are shown even when adapters don't include them
+      if (config?.legend) {
+        chartOptions.legend = {
+          ...chartOptions.legend, // Keep any legend settings from adapter
+          ...config.legend, // Override with user's legend config (takes priority)
+          show: config.legend.show !== false // Ensure show is true unless explicitly false
+        };
+        console.log('[EChartsUtils] Preserved legend from config:', config.legend);
+      } else {
+        // If no config legend but there are multiple series, ensure legend is shown
+        const existingLegend = (existingOptions.legend as any);
+        if (chartOptions.series && chartOptions.series.length > 1) {
+          if (!chartOptions.legend) {
+            chartOptions.legend = {
+              show: true,
+              data: chartOptions.series.map((s: any) => s.name || s.data?.name || 'Series')
+            };
+            console.log('[EChartsUtils] Auto-created legend for multiple series');
+          } else if (chartOptions.legend && chartOptions.legend.show !== false) {
+            chartOptions.legend.show = true;
+          }
+        }
+      }
+      
       // Preserve series types from config if available
       if (config?.series && Array.isArray(config.series) && chartOptions.series) {
         chartOptions.series = chartOptions.series.map((adaptedSeries: any, index: number) => {
@@ -246,8 +271,9 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       }
       
       console.log('[EChartsUtils] Final chartOptions.grid:', chartOptions.grid);
+      console.log('[EChartsUtils] Final chartOptions.legend:', chartOptions.legend);
       // Use merge mode to preserve existing config
-      // Ensure grid is included in the options so containLabel is preserved
+      // Ensure grid and legend are included in the options so they are preserved
       chart.setOption(chartOptions, true);
     } else {
       console.warn(`[EChartsUtils] No adapter found for chart type: ${chartType}, falling back to legacy conversion`);

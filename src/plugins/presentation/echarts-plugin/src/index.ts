@@ -288,6 +288,24 @@ export default class EchartsPlugin extends BasePresentationPlugin {
               console.log('[EChartsPlugin] Preserved grid from config in render (adapter path):', mergedConfig.grid);
             }
             
+            // Preserve legend configuration from config if available
+            // This ensures legends are shown even when adapters don't include them
+            if (mergedConfig?.legend) {
+              chartOptions.legend = {
+                ...chartOptions.legend, // Keep any legend settings from adapter
+                ...mergedConfig.legend, // Override with user's legend config (takes priority)
+                show: mergedConfig.legend.show !== false // Ensure show is true unless explicitly false
+              };
+              console.log('[EChartsPlugin] Preserved legend from config in render (adapter path):', mergedConfig.legend);
+            } else if (mergedConfig?.series && mergedConfig.series.length > 1 && !chartOptions.legend) {
+              // Auto-create legend if multiple series but no legend config
+              chartOptions.legend = {
+                show: true,
+                data: mergedConfig.series.map((s: any) => s.name || 'Series')
+              };
+              console.log('[EChartsPlugin] Auto-created legend for multiple series');
+            }
+            
           } else {
             // Fallback: updateChartData will be called after setOption
             console.warn('[EChartsPlugin] No adapter found, will use updateChartData after setOption');
@@ -489,8 +507,27 @@ export default class EchartsPlugin extends BasePresentationPlugin {
           console.log('[EChartsPlugin] Preserved existing grid in update:', existingGrid);
         }
         
+        // Preserve legend configuration from config if available
+        const existingLegend = (existingOptions.legend as any);
+        if (currentConfig.legend) {
+          chartOptions.legend = {
+            ...existingLegend, // Preserve existing legend settings
+            ...chartOptions.legend, // Keep any legend from convertConfigToOptions
+            ...currentConfig.legend, // Override with user's legend config (takes priority)
+            show: currentConfig.legend.show !== false // Ensure show is true unless explicitly false
+          };
+          console.log('[EChartsPlugin] Preserved legend from config in update:', currentConfig.legend);
+        } else if (existingLegend && existingLegend.show !== false) {
+          // Preserve existing legend if config doesn't explicitly provide one
+          chartOptions.legend = {
+            ...existingLegend,
+            ...chartOptions.legend // Merge but existing takes priority
+          };
+          console.log('[EChartsPlugin] Preserved existing legend in update:', existingLegend);
+        }
+        
         // Use merge mode to preserve existing series types during updates
-        // Grid is included in chartOptions so it will be merged properly
+        // Grid and legend are included in chartOptions so they will be merged properly
         this.chart.setOption(chartOptions, true);
       }
 
