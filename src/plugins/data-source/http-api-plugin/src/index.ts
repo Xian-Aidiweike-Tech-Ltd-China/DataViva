@@ -414,6 +414,7 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async setConfig(config: any): Promise<void> {
+    const oldConfig = { ...this.currentConfig };
     this.currentConfig = { ...this.currentConfig, ...config };
     
     // Update endpoints if provided
@@ -424,12 +425,36 @@ export default class HttpApiPlugin extends BasePlugin {
       }
     }
     
-    // Restart polling if configuration changed
-    // When restarting (not initial setup), don't skip initial fetch - we want to fetch immediately
-    if (config.polling) {
+    // Check if polling interval has changed - if so, restart polling
+    const oldInterval = oldConfig.polling?.interval || oldConfig.pollingInterval;
+    const newInterval = this.currentConfig.polling?.interval || this.currentConfig.pollingInterval;
+    const pollingEnabled = this.currentConfig.polling?.enabled !== false; // Default to enabled if not explicitly disabled
+    
+    // Restart polling if:
+    // 1. Polling config is explicitly provided, OR
+    // 2. The interval has changed, OR
+    // 3. Polling was enabled but is now disabled (or vice versa)
+    const intervalChanged = oldInterval !== newInterval;
+    const pollingStateChanged = (oldConfig.polling?.enabled !== undefined) && 
+                                (oldConfig.polling?.enabled !== pollingEnabled);
+    
+    if (config.polling || intervalChanged || pollingStateChanged) {
+      // Stop existing polling
       this.stopAllPolling();
-      if (config.polling.enabled) {
+      
+      // Start polling with new config if enabled
+      if (pollingEnabled) {
+        // Ensure polling config is properly structured
+        if (!this.currentConfig.polling) {
+          this.currentConfig.polling = {
+            enabled: true,
+            interval: newInterval || 30000
+          };
+        }
+        console.log(`[${this.metadata.id}] Restarting polling with interval: ${this.currentConfig.polling.interval}ms`);
         await this.startPolling(false); // Don't skip - fetch immediately when restarting
+      } else {
+        console.log(`[${this.metadata.id}] Polling disabled`);
       }
     }
   }
@@ -497,6 +522,10 @@ export default class HttpApiPlugin extends BasePlugin {
     
     const config = this.getConfig();
     const intervalMs = config.polling?.interval || config.pollingInterval || 30000;
+    
+    // Debug logging
+    const dataSourceId = config.id || 'unknown';
+    console.log(`[${this.metadata.id}] Starting polling for ${dataSourceId} (endpoint: ${endpointKey}) with interval: ${intervalMs}ms`);
     
     // Fetch data immediately when polling starts - but only if not skipped
     // Skip initial fetch during initialization since fetchData() will be called immediately after
@@ -930,7 +959,23 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
-    await this.setConfig({ ...this.getConfig(), ...config });
+    const mergedConfig = { ...this.getConfig(), ...config };
+    
+    // If polling config is being updated, ensure it's properly structured
+    if (config?.polling || config?.pollingInterval) {
+      // Ensure polling config is properly structured
+      if (!mergedConfig.polling) {
+        mergedConfig.polling = {
+          enabled: true,
+          interval: config.pollingInterval || mergedConfig.pollingInterval || 30000
+        };
+      } else if (config.pollingInterval) {
+        // Update interval if pollingInterval is provided directly
+        mergedConfig.polling.interval = config.pollingInterval;
+      }
+    }
+    
+    await this.setConfig(mergedConfig);
   }
 
   async destroy(): Promise<void> {

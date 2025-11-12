@@ -159,8 +159,20 @@ const updatePluginData = async (data: any): Promise<void> => {
     return;
   }
   
+  // Ensure we always pass valid data - never pass undefined/null to prevent clearing
+  // If data is invalid, use current data from reactive state to preserve existing data
+  const dataToUpdate = (data !== undefined && data !== null) 
+    ? data 
+    : (dataSourceConfig.value ? dataSourceData.value : props.dataBinding);
+  
+  // Only update if we have valid data to prevent clearing
+  if (dataToUpdate === undefined || dataToUpdate === null) {
+    console.warn(`[PluginRenderer] Skipping update for ${props.pluginId}: no valid data available`);
+    return;
+  }
+  
   try {
-    await renderEngine.update(enginePluginId.value, data, props.config);
+    await renderEngine.update(enginePluginId.value, dataToUpdate, props.config);
   } catch (err) {
     console.error(`[PluginRenderer] Error updating plugin ${props.pluginId} with new data:`, err);
   }
@@ -346,12 +358,18 @@ const handleGridResize = (_data: any) => {
   });
 };
 
+// Debounce timer for data updates to prevent jerky updates from rapid refreshes
+let dataUpdateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingUpdateData: any = null; // Store the latest data during debounce
+const DATA_UPDATE_DEBOUNCE_MS = 200; // 200ms debounce for smoother updates (reduced from 300ms)
+
 /**
  * Handle data update events from data sources
  * 
  * Uses direct update approach - bypasses Vue reactivity for better performance.
  * Updates reactive state for UI (loading/error) but directly updates plugin.
  * Queues updates that arrive before plugin is initialized.
+ * Uses debouncing to prevent jerky updates from rapid data source refreshes.
  * 
  * @param event - Data update event from event bus
  */
@@ -359,25 +377,39 @@ const handleDataUpdate = (event: any) => {
   
   if (event.pluginId === dataSourceConfig.value?.id) {
     
-    // Update reactive state for UI (loading, error states)
+    // Store the latest data immediately (don't wait for debounce)
     const clonedData = event.data ? JSON.parse(JSON.stringify(event.data)) : event.data;
+    pendingUpdateData = clonedData;
+    
+    // Update reactive state immediately to prevent "No data available" flicker
     dataSourceData.value = clonedData;
     dataSourceLoading.value = false;
     dataSourceError.value = null;
     
-    // If plugin instance is ready, update immediately
-    if (pluginInstance) {
-      // DIRECT UPDATE - bypass Vue watch for better performance
-      updatePluginData(clonedData).catch(err => {
-        console.error(`[PluginRenderer] Error in direct data update:`, err);
-      });
-    } else {
-      // Queue the update for when plugin is initialized
-      pendingDataUpdates.push({
-        data: clonedData,
-        timestamp: Date.now()
-      });
+    // Clear any pending debounced plugin update
+    if (dataUpdateDebounceTimer) {
+      clearTimeout(dataUpdateDebounceTimer);
     }
+    
+    // Debounce only the plugin update (not the reactive state) to prevent jerky behavior
+    // This ensures data is always available in reactive state, but plugin updates are smoothed
+    dataUpdateDebounceTimer = setTimeout(() => {
+      // If plugin instance is ready, update with the latest pending data
+      if (pluginInstance && pendingUpdateData !== null) {
+        // DIRECT UPDATE - bypass Vue watch for better performance
+        updatePluginData(pendingUpdateData).catch(err => {
+          console.error(`[PluginRenderer] Error in direct data update:`, err);
+        });
+        pendingUpdateData = null; // Clear after update
+      } else if (!pluginInstance) {
+        // Queue the update for when plugin is initialized
+        pendingDataUpdates.push({
+          data: clonedData,
+          timestamp: Date.now()
+        });
+        pendingUpdateData = null; // Clear after queuing
+      }
+    }, DATA_UPDATE_DEBOUNCE_MS);
   } else {
     
   }
@@ -609,6 +641,12 @@ onUnmounted(() => {
     resizeTimeout = null;
   }
   
+  // Clear data update debounce timer
+  if (dataUpdateDebounceTimer) {
+    clearTimeout(dataUpdateDebounceTimer);
+    dataUpdateDebounceTimer = null;
+  }
+  
   // Note: Data source cleanup is handled via event bus unsubscription above
   // No additional cleanup needed for data source manager
   
@@ -635,6 +673,7 @@ onUnmounted(() => {
   overflow: hidden; /* Prevent content from overflowing */
   box-sizing: border-box; /* Include padding and border in sizing */
   flex: 1; /* Take all available space in flex container */
+  background: transparent; /* Ensure no background shows through under panel UI */
 }
 
 /* Ensure loading and error overlays are positioned above content */

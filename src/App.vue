@@ -9,10 +9,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 import DashboardViewer from './components/DashboardViewer.vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import { corePlatform } from '@/core/platform/CorePlatform';
+import { dashboardHotReloader } from '@/utils/dashboard-hot-reload';
 
 const dashboardStore = useDashboardStore();
 
@@ -35,7 +36,7 @@ watch(() => dashboardStore.currentDashboard, (newDashboard) => {
   }
 }, { immediate: true });
 
-const loadDemoDashboard = async () => {
+const loadDemoDashboard = async (enableHotReload: boolean = true) => {
   try {
     // Load dashboard from configured URL
     // Supports both single-file and split-file modes (auto-detected)
@@ -52,7 +53,43 @@ const loadDemoDashboard = async () => {
       );
     }
     
-    await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
+    // Detect mode for hot reload (auto-detect based on URL)
+    let mode: 'auto' | 'single' | 'split' = 'auto';
+    if (dashboardUrl.endsWith('/') || dashboardUrl.includes('manifest.json')) {
+      mode = 'split';
+    } else if (dashboardUrl.endsWith('.json')) {
+      mode = 'single';
+    }
+    
+    await dashboardStore.loadDashboardFromUrl(dashboardUrl, mode);
+    
+    // Start hot reload if enabled
+    console.log('[App] Hot reload check:', {
+      enableHotReload,
+      hasHotReloader: !!dashboardHotReloader,
+      isDev: import.meta.env.DEV,
+      dashboardUrl
+    });
+    
+    if (enableHotReload && dashboardHotReloader) {
+      console.log('[App] Starting hot reload watcher...');
+      dashboardHotReloader.startWatching(
+        dashboardUrl,
+        mode,
+        async (dashboard) => {
+          // Reload callback: update the dashboard store
+          // Skip localStorage during hot reload to prevent flicker
+          // Mark as hot reload so data sources can be properly cleaned up
+          dashboardStore.setDashboard(dashboard, true, true);
+          console.log('[App] Dashboard hot-reloaded');
+        }
+      );
+    } else {
+      console.warn('[App] Hot reload not started:', {
+        enableHotReload,
+        hasHotReloader: !!dashboardHotReloader
+      });
+    }
   } catch (err) {
     console.error('❌ Failed to load dashboard:', err);
     if (err instanceof Error && err.message.includes('not configured')) {
@@ -78,6 +115,13 @@ onMounted(async () => {
 
   await checkPlatformReady();
   await loadDemoDashboard();
+});
+
+onUnmounted(() => {
+  // Stop hot reload when component is unmounted
+  if (dashboardHotReloader) {
+    dashboardHotReloader.stopWatching();
+  }
 });
 </script>
 

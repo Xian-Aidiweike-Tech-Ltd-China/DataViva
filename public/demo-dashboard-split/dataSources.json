@@ -31,10 +31,7 @@
           }
         }
       },
-      "required": [
-        "time",
-        "flightCount"
-      ]
+      "required": ["time", "flightCount"]
     },
     "dataMapping": {
       "xField": "time",
@@ -43,10 +40,7 @@
     "validation": {
       "minDataPoints": 1,
       "maxDataPoints": 100,
-      "requiredFields": [
-        "time",
-        "flightCount"
-      ]
+      "requiredFields": ["time", "flightCount"]
     }
   },
   "runway-status-source": {
@@ -85,22 +79,14 @@
           }
         }
       },
-      "required": [
-        "online",
-        "offline",
-        "fault"
-      ]
+      "required": ["online", "offline", "fault"]
     },
     "dataMapping": {
       "nameField": "status",
       "valueField": "count"
     },
     "validation": {
-      "requiredFields": [
-        "online",
-        "offline",
-        "fault"
-      ]
+      "requiredFields": ["online", "offline", "fault"]
     }
   },
   "maintenance-data-source": {
@@ -136,10 +122,7 @@
           }
         }
       },
-      "required": [
-        "equipment",
-        "daysRemaining"
-      ]
+      "required": ["equipment", "daysRemaining"]
     },
     "dataMapping": {
       "xField": "equipment",
@@ -148,10 +131,7 @@
     "validation": {
       "minDataPoints": 1,
       "maxDataPoints": 50,
-      "requiredFields": [
-        "equipment",
-        "daysRemaining"
-      ]
+      "requiredFields": ["equipment", "daysRemaining"]
     }
   },
   "material-consumption-source": {
@@ -196,10 +176,7 @@
           }
         }
       },
-      "required": [
-        "dates",
-        "materials"
-      ]
+      "required": ["dates", "materials"]
     },
     "dataMapping": {
       "xField": "dates",
@@ -210,7 +187,7 @@
     "id": "environmental-metrics-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/environmental-metrics",
-    "refreshInterval": 10000,
+    "refreshInterval": 1000,
     "dataSchema": {
       "type": "array",
       "description": "Environmental metrics data as object array",
@@ -239,7 +216,7 @@
     "id": "alarm-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/alarm-data",
-    "refreshInterval": 10000,
+    "refreshInterval": 2000,
     "dataSchema": {
       "type": "array",
       "description": "Alarm data as object array",
@@ -304,10 +281,7 @@
           }
         }
       },
-      "required": [
-        "products",
-        "production"
-      ]
+      "required": ["products", "production"]
     },
     "dataMapping": {
       "xField": "products",
@@ -347,10 +321,7 @@
           }
         }
       },
-      "required": [
-        "times",
-        "temperatures"
-      ]
+      "required": ["times", "temperatures"]
     },
     "dataMapping": {
       "xField": "times",
@@ -380,10 +351,7 @@
       }
     },
     "dataMapping": {
-      "coordinateFields": [
-        "x",
-        "y"
-      ]
+      "coordinateFields": ["x", "y"]
     }
   },
   "safety-data-source": {
@@ -467,9 +435,7 @@
           "required": true
         }
       },
-      "required": [
-        "value"
-      ]
+      "required": ["value"]
     },
     "dataMapping": {
       "valueField": "value"

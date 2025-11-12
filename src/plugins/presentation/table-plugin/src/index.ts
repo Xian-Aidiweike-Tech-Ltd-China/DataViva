@@ -46,7 +46,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     },
     export: {
       ...DEFAULT_TABLE_CONFIG.export,
-      formats: ['csv', 'excel'] as const
+      formats: ['csv', 'excel'] as ('csv' | 'excel' | 'pdf' | 'json')[]
     }
   };
   private state: TablePluginState = {
@@ -140,8 +140,17 @@ export default class TablePlugin extends BasePresentationPlugin {
     const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
-    if (data) {
+    // Only update data if new data is provided - preserve existing data if data is undefined/null
+    // This prevents clearing data during debounced updates
+    if (data !== undefined && data !== null) {
       this.setData(data);
+    } else {
+      // If no data provided, keep existing data to prevent "No data available" flicker
+      // Only process if we have existing data
+      if (!this.getData() && !this.config.data) {
+        // No data at all, skip update to avoid clearing
+        return;
+      }
     }
 
     try {
@@ -150,18 +159,22 @@ export default class TablePlugin extends BasePresentationPlugin {
       // Process updated data synchronously
       this.processData();
       
-      // Re-render the table if container exists
-      if (this.container) {
-        const tableHTML = this.generateTableHTML();
-        this.container.innerHTML = tableHTML;
-        this.attachTableEventListeners(this.container);
-      }
-      
-      // Update Vue component if mounted
-      if (this.vueApp && this.vueApp._instance) {
-        this.vueApp._instance.data.tableData = this.state.data;
-        this.vueApp._instance.data.tableConfig = this.config;
-      }
+      // Use requestAnimationFrame for smoother updates
+      requestAnimationFrame(() => {
+        // Update Vue component if mounted (preferred method for smooth updates)
+        if (this.vueApp && this.vueApp._instance) {
+          // Update data reactively through Vue's reactivity system
+          if (this.vueApp._instance.data) {
+            this.vueApp._instance.data.tableData = this.state.data;
+            this.vueApp._instance.data.tableConfig = this.config;
+          }
+        } else if (this.container) {
+          // Fallback to HTML replacement only if Vue component is not available
+          const tableHTML = this.generateTableHTML();
+          this.container.innerHTML = tableHTML;
+          this.attachTableEventListeners(this.container);
+        }
+      });
       
     } catch (error) {
       console.error('Failed to update table:', error);
@@ -562,6 +575,17 @@ export default class TablePlugin extends BasePresentationPlugin {
   private processData(): void {
     let rawData = this.getData() || this.config.data;
     
+    // If no data available, preserve existing state.data to prevent clearing
+    if (!rawData) {
+      // Keep existing data if available, only clear if we explicitly have no data
+      if (this.state.data && this.state.data.length > 0) {
+        // Preserve existing data - don't process and clear it
+        return;
+      }
+      // No existing data either, proceed with empty state
+      rawData = [];
+    }
+    
     let data;
     
     // Check if this is the format from panel plugin's extractDataFromUnifiedDataSet: {data: [...], columns: [...]}
@@ -583,6 +607,11 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Ensure data is an array
     if (!Array.isArray(data)) {
+      // Only log warning if we're actually trying to replace existing data
+      if (this.state.data && this.state.data.length > 0) {
+        console.warn(`[TablePlugin] Data is not an array, preserving existing data. Received:`, data);
+        return; // Preserve existing data
+      }
       console.warn(`[TablePlugin] Data is not an array, converting:`, data);
       data = [];
     }

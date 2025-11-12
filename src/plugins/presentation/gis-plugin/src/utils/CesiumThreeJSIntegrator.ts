@@ -1007,7 +1007,7 @@ export class CesiumThreeJSIntegrator {
         sceneData.models.delete(id);
       } else {
         // Fallback: remove from main scene
-        this.threeScene.remove(model);
+      this.threeScene.remove(model);
       }
       // Dispose of geometry and materials
       model.traverse((child) => {
@@ -1036,7 +1036,7 @@ export class CesiumThreeJSIntegrator {
       if (sceneData) {
         sceneData.scene.remove(marker);
       } else {
-        this.threeScene.remove(marker);
+      this.threeScene.remove(marker);
       }
       marker.traverse((child) => {
         if (child instanceof THREE.Mesh) {
@@ -1064,7 +1064,7 @@ export class CesiumThreeJSIntegrator {
       if (sceneData) {
         sceneData.scene.remove(boxHelper);
       } else {
-        this.threeScene.remove(boxHelper);
+      this.threeScene.remove(boxHelper);
       }
       if (boxHelper.geometry) {
         boxHelper.geometry.dispose();

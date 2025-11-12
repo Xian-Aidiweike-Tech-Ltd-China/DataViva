@@ -49,11 +49,20 @@ export async function loadSingleFileDashboard(url: string): Promise<DashboardCon
  * Load a JSON file and return its content
  */
 async function loadJsonFile(url: string): Promise<any> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to load file ${url}: ${response.statusText}`);
+  console.log('[DashboardLoader] Fetching file:', url);
+  try {
+    const response = await fetch(url);
+    console.log('[DashboardLoader] Response for', url, ':', response.status, response.statusText);
+    if (!response.ok) {
+      throw new Error(`Failed to load file ${url}: ${response.statusText}`);
+    }
+    const data = await response.json();
+    console.log('[DashboardLoader] Successfully loaded', url, 'type:', typeof data, 'keys:', data ? Object.keys(data).slice(0, 5) : 'null');
+    return data;
+  } catch (error) {
+    console.error('[DashboardLoader] Error loading', url, ':', error);
+    throw error;
   }
-  return await response.json();
 }
 
 /**
@@ -67,14 +76,25 @@ async function loadJsonFiles(urls: string[]): Promise<any[]> {
  * Combine split dashboard files into a complete dashboard configuration
  */
 export async function loadSplitFileDashboard(manifestUrl: string): Promise<DashboardConfig> {
+  // Ensure manifestUrl points to manifest.json
+  let resolvedManifestUrl = manifestUrl;
+  if (manifestUrl.endsWith('/')) {
+    resolvedManifestUrl = manifestUrl + 'manifest.json';
+  } else if (!manifestUrl.endsWith('manifest.json')) {
+    resolvedManifestUrl = manifestUrl + '/manifest.json';
+  }
+  
+  console.log('[DashboardLoader] Loading split dashboard from manifest:', resolvedManifestUrl);
+  
   // Load manifest
-  const manifest: SplitDashboardManifest = await loadJsonFile(manifestUrl);
+  const manifest: SplitDashboardManifest = await loadJsonFile(resolvedManifestUrl);
   
   if (manifest.mode !== 'split') {
     throw new Error('Manifest file does not specify split mode');
   }
 
-  const baseUrl = manifestUrl.substring(0, manifestUrl.lastIndexOf('/') + 1);
+  const baseUrl = resolvedManifestUrl.substring(0, resolvedManifestUrl.lastIndexOf('/') + 1);
+  console.log('[DashboardLoader] Base URL for split files:', baseUrl);
   
   // Helper to resolve file paths relative to manifest
   const resolvePath = (file: string): string => {
@@ -135,9 +155,19 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     if (Array.isArray(manifest.files.pages)) {
       // Multiple page files
       const pageFiles = manifest.files.pages.map(resolvePath);
-      loadPromises.push(loadJsonFiles(pageFiles));
+      console.log('[DashboardLoader] Loading page files:', pageFiles);
+      loadPromises.push(
+        loadJsonFiles(pageFiles).then(pages => {
+          console.log('[DashboardLoader] Loaded page files, count:', pages.length);
+          pages.forEach((page, idx) => {
+            console.log(`[DashboardLoader] Page file ${idx}:`, typeof page, page?.id || 'no id');
+          });
+          return pages;
+        })
+      );
     } else {
       // Single pages file (array of pages)
+      console.log('[DashboardLoader] Loading single pages file:', resolvePath(manifest.files.pages));
       loadPromises.push(loadJsonFile(resolvePath(manifest.files.pages)));
     }
     fileKeys.push('pages');
@@ -197,7 +227,25 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       dashboard.navigation = loadedFiles[fileIndex++];
     } else if (key === 'pages') {
       const pagesData = loadedFiles[fileIndex++];
-      dashboard.pages = Array.isArray(pagesData) ? pagesData : [pagesData];
+      // When pages are loaded from individual files, pagesData is an array of page objects
+      // When pages are loaded from a single file, pagesData is either an array or a single object
+      if (Array.isArray(pagesData)) {
+        // Check if it's an array of page objects (from multiple files) or an array containing arrays
+        // If first element is an object with 'id', it's an array of page objects
+        if (pagesData.length > 0 && typeof pagesData[0] === 'object' && pagesData[0].id) {
+          dashboard.pages = pagesData;
+        } else {
+          // It might be an array of arrays, flatten it
+          dashboard.pages = pagesData.flat();
+        }
+      } else {
+        // Single page object
+        dashboard.pages = [pagesData];
+      }
+      console.log('[DashboardLoader] Loaded pages:', dashboard.pages.length, 'pages');
+      dashboard.pages.forEach((page, idx) => {
+        console.log(`[DashboardLoader] Page ${idx}:`, page.id, 'plugins:', page.plugins?.length);
+      });
     } else if (key === 'globalLayout') {
       dashboard.globalLayout = loadedFiles[fileIndex++];
     } else if (key === 'globalBackground') {

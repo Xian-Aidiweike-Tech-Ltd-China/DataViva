@@ -12,7 +12,7 @@
       "version": "1.0.0",
       "position": {
         "gridColumn": {
-          "start": 4,
+          "start": 5,
           "end": 9
         },
         "gridRow": {
@@ -49,11 +49,15 @@
               "preserveHeight": 4000
             },
             "buttonStyle": {
-              "backgroundColor": "#1890ff",
+              "backgroundColor": "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
               "textColor": "#ffffff",
-              "padding": "8px 16px",
-              "borderRadius": "4px",
-              "fontSize": "14px"
+              "padding": "10px 20px",
+              "borderRadius": "8px",
+              "fontSize": "14px",
+              "boxShadow": "0 4px 12px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+              "border": "1px solid rgba(255, 255, 255, 0.2)",
+              "transition": "all 0.3s ease",
+              "fontWeight": "600"
             }
           },
           {
@@ -76,17 +80,21 @@
               "duration": 2.5
             },
             "buttonStyle": {
-              "backgroundColor": "#722ed1",
+              "backgroundColor": "linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)",
               "textColor": "#ffffff",
-              "padding": "8px 16px",
-              "borderRadius": "4px",
-              "fontSize": "14px"
+              "padding": "10px 20px",
+              "borderRadius": "8px",
+              "fontSize": "14px",
+              "boxShadow": "0 4px 12px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+              "border": "1px solid rgba(255, 255, 255, 0.2)",
+              "transition": "all 0.3s ease",
+              "fontWeight": "600"
             }
           }
         ],
         "layout": {
           "direction": "row",
-          "gap": "8px"
+          "gap": "12px"
         },
         "alignment": {
           "horizontal": "center",
@@ -94,10 +102,12 @@
         },
         "enableActiveState": true,
         "containerStyle": {
-          "background": "rgba(0, 0, 0, 0.6)",
-          "backdropFilter": "blur(10px)",
-          "borderRadius": "8px",
-          "padding": "8px"
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%)",
+          "padding": "12px",
+          "borderRadius": "12px",
+          "backdropFilter": "blur(8px)",
+          "border": "1px solid rgba(255, 255, 255, 0.1)",
+          "boxShadow": "0 4px 16px rgba(0, 0, 0, 0.2)"
         }
       }
     },
@@ -112,8 +122,8 @@
           "end": 4
         },
         "gridRow": {
-          "start": 4,
-          "end": 11
+          "start": 3,
+          "end": 9
         },
         "zIndex": 10
       },
@@ -125,35 +135,44 @@
         "title": "跑道使用统计",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -167,15 +186,41 @@
                 "type": "category",
                 "dataField": "dates",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "series": [
@@ -185,10 +230,34 @@
                   "dataField": "materials[0].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#4299e1"
+                    "color": "#3b82f6",
+                    "borderWidth": 2,
+                    "borderColor": "#60a5fa"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(59, 130, 246, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(59, 130, 246, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(59, 130, 246, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -197,10 +266,34 @@
                   "dataField": "materials[1].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#48bb78"
+                    "color": "#10b981",
+                    "borderWidth": 2,
+                    "borderColor": "#34d399"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(16, 185, 129, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(16, 185, 129, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(16, 185, 129, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -209,10 +302,34 @@
                   "dataField": "materials[2].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#ed8936"
+                    "color": "#f59e0b",
+                    "borderWidth": 2,
+                    "borderColor": "#fbbf24"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(245, 158, 11, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(245, 158, 11, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(245, 158, 11, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 }
               ],
@@ -223,16 +340,21 @@
                   "物料3"
                 ],
                 "textStyle": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
                 },
-                "top": "5%"
+                "top": "5%",
+                "itemGap": 20,
+                "itemWidth": 14,
+                "itemHeight": 14
               },
               "grid": {
                 "left": "15%",
                 "right": "10%",
                 "top": "20%",
-                "bottom": "15%"
+                "bottom": "15%",
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -252,8 +374,8 @@
           "end": 4
         },
         "gridRow": {
-          "start": 11,
-          "end": 18
+          "start": 9,
+          "end": 17
         },
         "zIndex": 10
       },
@@ -265,35 +387,44 @@
         "title": "跑道状态监测",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -307,15 +438,41 @@
                 "type": "category",
                 "dataField": "dates",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "series": [
@@ -325,10 +482,34 @@
                   "dataField": "materials[0].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#4299e1"
+                    "color": "#3b82f6",
+                    "borderWidth": 2,
+                    "borderColor": "#60a5fa"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(59, 130, 246, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(59, 130, 246, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(59, 130, 246, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -337,10 +518,34 @@
                   "dataField": "materials[1].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#48bb78"
+                    "color": "#10b981",
+                    "borderWidth": 2,
+                    "borderColor": "#34d399"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(16, 185, 129, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(16, 185, 129, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(16, 185, 129, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -349,10 +554,34 @@
                   "dataField": "materials[2].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#ed8936"
+                    "color": "#f59e0b",
+                    "borderWidth": 2,
+                    "borderColor": "#fbbf24"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(245, 158, 11, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(245, 158, 11, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(245, 158, 11, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 }
               ],
@@ -363,16 +592,21 @@
                   "物料3"
                 ],
                 "textStyle": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
                 },
-                "top": "5%"
+                "top": "5%",
+                "itemGap": 20,
+                "itemWidth": 14,
+                "itemHeight": 14
               },
               "grid": {
                 "left": "15%",
                 "right": "10%",
                 "top": "20%",
-                "bottom": "15%"
+                "bottom": "15%",
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -392,7 +626,7 @@
           "end": 4
         },
         "gridRow": {
-          "start": 18,
+          "start": 17,
           "end": 25
         },
         "zIndex": 10
@@ -405,35 +639,44 @@
         "title": "跑道维护计划",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -447,15 +690,41 @@
                 "type": "category",
                 "dataField": "time",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "series": [
@@ -465,10 +734,34 @@
                   "dataField": "materials[0].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#4299e1"
+                    "color": "#3b82f6",
+                    "borderWidth": 2,
+                    "borderColor": "#60a5fa"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(59, 130, 246, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(59, 130, 246, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(59, 130, 246, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -477,10 +770,34 @@
                   "dataField": "materials[1].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#48bb78"
+                    "color": "#10b981",
+                    "borderWidth": 2,
+                    "borderColor": "#34d399"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(16, 185, 129, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(16, 185, 129, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(16, 185, 129, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -489,10 +806,34 @@
                   "dataField": "materials[2].data",
                   "smooth": true,
                   "itemStyle": {
-                    "color": "#ed8936"
+                    "color": "#f59e0b",
+                    "borderWidth": 2,
+                    "borderColor": "#fbbf24"
                   },
                   "lineStyle": {
-                    "width": 2
+                    "width": 3,
+                    "shadowBlur": 8,
+                    "shadowColor": "rgba(245, 158, 11, 0.5)"
+                  },
+                  "areaStyle": {
+                    "opacity": 0.2,
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "rgba(245, 158, 11, 0.4)"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "rgba(245, 158, 11, 0.05)"
+                        }
+                      ]
+                    }
                   }
                 }
               ],
@@ -503,16 +844,21 @@
                   "物料3"
                 ],
                 "textStyle": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
                 },
-                "top": "5%"
+                "top": "5%",
+                "itemGap": 20,
+                "itemWidth": 14,
+                "itemHeight": 14
               },
               "grid": {
                 "left": "15%",
                 "right": "10%",
                 "top": "20%",
-                "bottom": "15%"
+                "bottom": "15%",
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -532,8 +878,8 @@
           "end": 13
         },
         "gridRow": {
-          "start": 4,
-          "end": 11
+          "start": 3,
+          "end": 9
         },
         "zIndex": 10
       },
@@ -545,35 +891,44 @@
         "title": "跑道气象监测",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -603,17 +958,21 @@
               "compact": true,
               "headerStyle": {
                 "color": "#ffffff",
-                "backgroundColor": "#0a0a0a"
+                "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                "fontWeight": "700",
+                "letterSpacing": "0.8px",
+                "borderBottom": "2px solid rgba(59, 130, 246, 0.3)"
               },
               "rowStyle": {
-                "color": "rgba(255, 255, 255, 0.9)"
+                "color": "rgba(255, 255, 255, 0.95)",
+                "fontSize": "13px"
               },
               "backgroundColor": "transparent",
-              "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+              "hoverBackgroundColor": "rgba(59, 130, 246, 0.15)",
               "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
               "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
-              "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
-              "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)",
+              "scrollbarThumbColor": "rgba(59, 130, 246, 0.5)",
+              "scrollbarThumbHoverColor": "rgba(59, 130, 246, 0.7)",
               "$schema": "./schemas/panel-plugin-schema.json"
             }
           }
@@ -632,8 +991,8 @@
           "end": 13
         },
         "gridRow": {
-          "start": 11,
-          "end": 18
+          "start": 9,
+          "end": 17
         },
         "zIndex": 10
       },
@@ -645,35 +1004,44 @@
         "title": "跑道告警列表",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -715,17 +1083,21 @@
               "compact": true,
               "headerStyle": {
                 "color": "#ffffff",
-                "backgroundColor": "#0a0a0a"
+                "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                "fontWeight": "700",
+                "letterSpacing": "0.8px",
+                "borderBottom": "2px solid rgba(59, 130, 246, 0.3)"
               },
               "rowStyle": {
-                "color": "rgba(255, 255, 255, 0.9)"
+                "color": "rgba(255, 255, 255, 0.95)",
+                "fontSize": "13px"
               },
               "backgroundColor": "transparent",
-              "hoverBackgroundColor": "rgba(255, 255, 255, 0.1)",
+              "hoverBackgroundColor": "rgba(59, 130, 246, 0.15)",
               "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
               "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
-              "scrollbarThumbColor": "rgba(255, 255, 255, 0.3)",
-              "scrollbarThumbHoverColor": "rgba(255, 255, 255, 0.5)",
+              "scrollbarThumbColor": "rgba(59, 130, 246, 0.5)",
+              "scrollbarThumbHoverColor": "rgba(59, 130, 246, 0.7)",
               "$schema": "./schemas/panel-plugin-schema.json"
             }
           }
@@ -744,7 +1116,7 @@
           "end": 13
         },
         "gridRow": {
-          "start": 18,
+          "start": 17,
           "end": 25
         },
         "zIndex": 10
@@ -757,35 +1129,44 @@
         "title": "当日航班统计",
         "showHeader": true,
         "headerStyle": {
-          "padding": "20px 16px 0 24px",
-          "paddingBottom": "0",
-          "background": "transparent",
-          "borderBottom": "none",
-          "fontWeight": "600",
-          "fontSize": "14px",
+          "padding": "16px 20px 12px 24px",
+          "paddingBottom": "12px",
+          "background": "linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)",
+          "borderBottom": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "fontWeight": "700",
+          "fontSize": "16px",
           "color": "#ffffff",
           "textAlign": "left",
-          "borderRadius": "0"
+          "borderRadius": "0",
+          "letterSpacing": "0.8px",
+          "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+          "position": "relative",
+          "overflow": "hidden"
         },
         "cardStyle": {
-          "borderRadius": "8px",
-          "border": "none",
+          "borderRadius": "20px",
           "outline": "none",
-          "boxShadow": "0 4px 6px rgba(0, 0, 0, 0.1)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
           "padding": "0",
           "margin": "0",
           "width": "100%",
           "height": "100%",
           "overflow": "hidden",
-          "background": "rgba(0, 0, 0, 0)"
+          "position": "relative",
+          "transition": "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          "transform": "translateZ(0)",
+          "willChange": "transform, box-shadow"
         },
         "contentStyle": {
-          "padding": "16px",
-          "background": "rgba(0, 0, 0, 0)",
+          "padding": "24px 28px",
+          "background": "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 50%, transparent 100%)",
           "borderRadius": "0",
           "overflow": "auto",
           "flex": "1",
-          "color": "#0f1419"
+          "color": "rgba(255, 255, 255, 0.98)",
+          "position": "relative"
         },
         "children": [
           {
@@ -799,15 +1180,41 @@
                 "type": "category",
                 "dataField": "products",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
-                  "color": "rgba(255, 255, 255, 0.9)",
-                  "fontSize": 12
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
                 }
               },
               "series": [
@@ -816,7 +1223,35 @@
                   "type": "bar",
                   "dataField": "production",
                   "itemStyle": {
-                    "color": "#4299e1"
+                    "color": {
+                      "type": "linear",
+                      "x": 0,
+                      "y": 0,
+                      "x2": 0,
+                      "y2": 1,
+                      "colorStops": [
+                        {
+                          "offset": 0,
+                          "color": "#60a5fa"
+                        },
+                        {
+                          "offset": 1,
+                          "color": "#3b82f6"
+                        }
+                      ]
+                    },
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
+                  },
+                  "emphasis": {
+                    "itemStyle": {
+                      "shadowBlur": 10,
+                      "shadowColor": "rgba(59, 130, 246, 0.5)"
+                    }
                   }
                 }
               ],
@@ -824,7 +1259,8 @@
                 "left": "15%",
                 "right": "10%",
                 "top": "20%",
-                "bottom": "15%"
+                "bottom": "15%",
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }

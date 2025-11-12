@@ -412,9 +412,9 @@ export const GIS_PLUGIN_SCHEMA = {
         scale: {
           oneOf: [
             {
-              type: "number",
-              minimum: 0,
-              default: 1.0,
+          type: "number",
+          minimum: 0,
+          default: 1.0,
               description: "Static scale factor for the entity"
             },
             { $ref: "#/definitions/SampledScale" }
@@ -428,13 +428,13 @@ export const GIS_PLUGIN_SCHEMA = {
         rotation: {
           oneOf: [
             {
-              type: "object",
+          type: "object",
               description: "Static rotation angles in degrees",
-              properties: {
-                x: { type: "number", description: "Rotation around X-axis" },
-                y: { type: "number", description: "Rotation around Y-axis" },
-                z: { type: "number", description: "Rotation around Z-axis" }
-              }
+          properties: {
+            x: { type: "number", description: "Rotation around X-axis" },
+            y: { type: "number", description: "Rotation around Y-axis" },
+            z: { type: "number", description: "Rotation around Z-axis" }
+          }
             },
             { $ref: "#/definitions/SampledRotation" }
           ],

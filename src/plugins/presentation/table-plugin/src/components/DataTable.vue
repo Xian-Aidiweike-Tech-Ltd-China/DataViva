@@ -218,10 +218,25 @@ watch(() => props.config, (newConfig) => {
   }
 }, { deep: true });
 
-// Watch for data changes
-watch(() => props.data, () => {
-  // Reset pagination when data changes
-  currentPage.value = 1;
+// Watch for data changes - only reset pagination if data structure significantly changed
+watch(() => props.data, (newData, oldData) => {
+  // Only reset pagination if data structure significantly changed
+  // (e.g., length changed dramatically, not just minor updates)
+  const newLength = Array.isArray(newData) ? newData.length : 0;
+  const oldLength = Array.isArray(oldData) ? oldData.length : 0;
+  
+  // Only reset to page 1 if:
+  // 1. Data length changed significantly (more than 50% change), OR
+  // 2. User is already on page 1, OR
+  // 3. This is the first data load (oldLength is 0)
+  if (oldLength === 0 || currentPage.value === 1) {
+    // Always reset on first load or if already on page 1
+    currentPage.value = 1;
+  } else if (oldLength > 0 && Math.abs(newLength - oldLength) / oldLength > 0.5) {
+    // Only reset if data length changed significantly
+    currentPage.value = 1;
+  }
+  // Otherwise, keep current page to prevent jerky behavior
 }, { deep: true });
 </script>
 
@@ -234,18 +249,30 @@ watch(() => props.data, () => {
 
 .table-container :deep(.n-data-table) {
   width: 100%;
+  transition: opacity 0.2s ease-in-out;
 }
 
 .table-container :deep(.n-data-table .n-data-table-td) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: background-color 0.15s ease-in-out;
 }
 
 .table-container :deep(.n-data-table .n-data-table-th) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Smooth transitions for row updates */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr) {
+  transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+}
+
+/* Prevent layout shift during updates */
+.table-container :deep(.n-data-table-wrapper) {
+  min-height: 200px;
 }
 </style>
 

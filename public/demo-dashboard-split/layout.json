@@ -3,7 +3,7 @@
   "grid": {
     "columns": 12,
     "rows": 24,
-    "gap": "8px",
+    "gap": "12px",
     "showGrid": false,
     "gridColor": "rgba(255, 0, 0, 0.50)"
   }

@@ -144,10 +144,14 @@
           :style="getPageContainerStyle(page)"
         >
           <!-- Page plugins in their own grid -->
-          <div class="page-grid" :style="getPageGridStyle(page)">
+          <div 
+            class="page-grid" 
+            :style="getPageGridStyle(page)"
+            :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
+          >
             <div
               v-for="plugin in page.plugins"
-              :key="`${page.id}-${plugin.id}`"
+              :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
               class="grid-item"
               :style="getPluginStyle(plugin)"
             >
@@ -178,7 +182,22 @@ import { NButton, NTabs, NTabPane } from 'naive-ui';
 const dashboardStore = useDashboardStore();
 const currentPageId = ref<string>('');
 
+// Add a reactive key that changes when dashboard updates to force re-render
+const dashboardUpdateKey = ref(0);
+
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
+
+// Watch for dashboard changes and increment key to force re-render
+// Use flush: 'post' to ensure smooth updates
+watch(() => dashboardStore.currentDashboard, (newDashboard, oldDashboard) => {
+  if (newDashboard && newDashboard !== oldDashboard) {
+    // Use requestAnimationFrame to batch the key update for smoother rendering
+    requestAnimationFrame(() => {
+      dashboardUpdateKey.value++;
+      console.log('[DashboardViewer] Dashboard updated (key:', dashboardUpdateKey.value + '), pages:', newDashboard.pages?.length);
+    });
+  }
+}, { deep: true, flush: 'post' });
 const currentPage = computed<PageConfig | undefined>(() => {
   if (!dashboard.value) return undefined;
   return dashboard.value.pages.find(page => page.id === currentPageId.value) || 
@@ -1278,6 +1297,7 @@ onUnmounted(() => {
   min-height: 0;
   pointer-events: auto; /* Allow grid items to receive events */
   outline: none;
+  background: transparent; /* Ensure no background shows through under panels */
 }
 
 .grid-item .plugin-renderer {

@@ -851,19 +851,28 @@ export default class PanelPlugin extends BasePresentationPlugin {
                 if (event.pluginId === dataSourceConfig.id) {
                   console.log(`[${this.metadata.id}] 📥 Received data event for child plugin ${eventChildId}, data source ${dataSourceConfig.id}`);
                   
-                  // Transform raw event data to UnifiedDataSet format (same as DataSourceManager does)
-                  // The event contains raw data, we need to transform it to UnifiedDataSet
+                  // Check if event.data is already in UnifiedDataSet format
+                  // If it has the structure {data: [...], metadata: {...}}, use it directly
                   let unifiedData: UnifiedDataSet;
-                  try {
-                    unifiedData = DataTransformer.toUnifiedFormat(event.data, dataSourceConfig.type, {
-                      dataId: dataSourceConfig.id,
-                      dataName: dataSourceConfig.id,
-                      source: dataSourceConfig.endpoint || 'unknown',
-                      version: '1.0.0'
-                    });
-                  } catch (error) {
-                    console.error(`[${this.metadata.id}] Failed to transform event data for ${eventChildId}:`, error);
-                    return; // Skip update if transformation fails
+                  if (event.data && typeof event.data === 'object' && 'data' in event.data && Array.isArray(event.data.data)) {
+                    // Already in UnifiedDataSet format
+                    unifiedData = event.data;
+                    console.log(`[${this.metadata.id}] Event data already in UnifiedDataSet format for ${eventChildId}`);
+                  } else {
+                    // Transform raw event data to UnifiedDataSet format (same as DataSourceManager does)
+                    // The event contains raw data, we need to transform it to UnifiedDataSet
+                    try {
+                      unifiedData = DataTransformer.toUnifiedFormat(event.data, dataSourceConfig.type, {
+                        dataId: dataSourceConfig.id,
+                        dataName: dataSourceConfig.id,
+                        source: dataSourceConfig.endpoint || 'unknown',
+                        version: '1.0.0'
+                      });
+                      console.log(`[${this.metadata.id}] Transformed event data to UnifiedDataSet for ${eventChildId}`);
+                    } catch (error) {
+                      console.error(`[${this.metadata.id}] Failed to transform event data for ${eventChildId}:`, error);
+                      return; // Skip update if transformation fails
+                    }
                   }
                   
                   // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
@@ -872,6 +881,12 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     extractedData = unifiedData; // Pass full UnifiedDataSet for ECharts
                   } else {
                     extractedData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
+                    console.log(`[${this.metadata.id}] Extracted data for ${eventChildId} (plugin: ${eventPluginType}):`, {
+                      type: typeof extractedData,
+                      isArray: Array.isArray(extractedData),
+                      hasData: extractedData && typeof extractedData === 'object' && 'data' in extractedData,
+                      keys: extractedData && typeof extractedData === 'object' ? Object.keys(extractedData) : []
+                    });
                   }
                   
                   // Use RenderEngine to update the plugin with the composite plugin ID
@@ -1069,7 +1084,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
     
     for (const buttonGroupChild of buttonGroupChildren) {
       const buttons = buttonGroupChild.config?.buttons || [];
-      for (const button of buttons) {
+      for (const button of (buttons as any[])) {
         if (button.action === 'event' && button.eventName) {
           buttonEventNames.add(button.eventName);
         }
@@ -1135,24 +1150,50 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // For table plugins, extract data array and create columns
     if (childConfig.pluginId === 'table') {
       // Get the original data from the first data point's value
-      const originalData = unifiedData.data[0]?.value || {};
+      const originalData = unifiedData.data[0]?.value;
+      
+      console.log(`[${this.metadata.id}] Extracting table data for ${childConfig.id}:`, {
+        hasUnifiedData: !!unifiedData,
+        dataLength: unifiedData.data?.length,
+        originalDataType: typeof originalData,
+        isArray: Array.isArray(originalData),
+        originalDataKeys: originalData && typeof originalData === 'object' ? Object.keys(originalData) : []
+      });
 
-      // Check if this is already an array of objects (new format)
+      // Check if originalData is already an array of objects (correct format)
       if (Array.isArray(originalData)) {
-        
         // Data is already in the correct format for tables
         const dataArray = originalData;
         
-        // Create columns from the first object's keys
-        const columns = dataArray.length > 0 ? Object.keys(dataArray[0]).map(key => ({
-          key: key,
-          title: key,
-          type: typeof dataArray[0][key] === 'number' ? 'number' : 'string'
-        })) : [];
+        // Create columns from the first object's keys (or use existing columns from config)
+        let columns;
+        if (childConfig.config?.columns && Array.isArray(childConfig.config.columns) && childConfig.config.columns.length > 0) {
+          // Use columns from config if provided
+          columns = childConfig.config.columns;
+        } else if (dataArray.length > 0) {
+          // Auto-generate columns from data
+          columns = Object.keys(dataArray[0]).map(key => ({
+            key: key,
+            title: key,
+            type: typeof dataArray[0][key] === 'number' ? 'number' : 'string'
+          }));
+        } else {
+          columns = [];
+        }
 
+        console.log(`[${this.metadata.id}] Returning table data: ${dataArray.length} rows, ${columns.length} columns`);
         return {
           data: dataArray,
           columns: columns
+        };
+      }
+      
+      // If originalData is null/undefined, return empty structure
+      if (!originalData) {
+        console.warn(`[${this.metadata.id}] No originalData found for table ${childConfig.id}`);
+        return {
+          data: [],
+          columns: childConfig.config?.columns || []
         };
       }
 

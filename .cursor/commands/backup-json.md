@@ -1,3 +1,3 @@
 # backup-json
 
-Backup @dem-dashboard.json to @shcema-archive
+Backup @demo-dashboard.json and @demo-daschboard-split  to @schema-archive

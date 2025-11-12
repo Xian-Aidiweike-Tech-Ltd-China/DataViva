@@ -16,10 +16,37 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const dashboardTitle = computed(() => currentDashboard.value?.metadata.title || '');
   
   // Actions
-  function setDashboard(dashboard: DashboardConfig) {
-    currentDashboard.value = dashboard;
-    // Save to localStorage for persistence
-    localStorage.setItem('dashboard-config', JSON.stringify(dashboard));
+  function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false) {
+    // Create a new object reference to ensure Vue reactivity
+    const newDashboard = JSON.parse(JSON.stringify(dashboard));
+    
+    // If this is a hot reload, clean up old data source instances to prevent duplicate polling
+    if (isHotReload) {
+      // Import dynamically to avoid circular dependencies
+      import('@/core/data-sources/DataSourceManager').then(({ dataSourceManager }) => {
+        // Get all active instances and clean them up
+        const activeInstances = dataSourceManager.getActiveInstances();
+        console.log(`[DashboardStore] Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
+        
+        // Clean up all instances - they will be recreated as needed
+        activeInstances.forEach(instanceKey => {
+          const [type, id] = instanceKey.split('-');
+          dataSourceManager.cleanup({ type, id } as any).catch(err => {
+            console.warn(`[DashboardStore] Failed to cleanup data source ${instanceKey}:`, err);
+          });
+        });
+      });
+    }
+    
+    // Use requestAnimationFrame to batch the update and make it smoother
+    requestAnimationFrame(() => {
+      currentDashboard.value = newDashboard;
+      // Save to localStorage for persistence (skip during hot reload to avoid flicker)
+      if (!skipLocalStorage) {
+        localStorage.setItem('dashboard-config', JSON.stringify(newDashboard));
+      }
+      console.log('[DashboardStore] Dashboard updated, pages count:', newDashboard.pages?.length);
+    });
   }
   
   function clearDashboard() {

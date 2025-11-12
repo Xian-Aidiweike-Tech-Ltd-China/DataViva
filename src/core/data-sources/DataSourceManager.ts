@@ -77,15 +77,50 @@ export class DataSourceManager {
    * data source simultaneously by tracking in-flight creation promises.
    * 
    * @param config - Data source configuration
+   * @param forceNew - If true, create a new instance even if one exists (for hot reload)
    * @returns Promise resolving to the data source plugin instance
    * @throws Error if no plugin is registered for the data source type
    */
-  async getDataSourceInstance(config: DataSourceConfig): Promise<IDataSourcePlugin> {
+  async getDataSourceInstance(config: DataSourceConfig, forceNew: boolean = false): Promise<IDataSourcePlugin> {
     const instanceKey = `${config.type}-${config.id}`;
     
-    // Return cached instance if available
-    if (this.dataSourceInstances.has(instanceKey)) {
-      return this.dataSourceInstances.get(instanceKey)!;
+    // If forceNew is true (e.g., during hot reload), clean up old instance first
+    if (forceNew && this.dataSourceInstances.has(instanceKey)) {
+      const oldInstance = this.dataSourceInstances.get(instanceKey)!;
+      try {
+        await oldInstance.terminate();
+      } catch (error) {
+        console.warn(`[DataSourceManager] Error terminating old instance ${instanceKey}:`, error);
+      }
+      this.dataSourceInstances.delete(instanceKey);
+    }
+    
+    // Return cached instance if available (and not forcing new)
+    // But first check if the config has changed (e.g., refreshInterval)
+    if (!forceNew && this.dataSourceInstances.has(instanceKey)) {
+      const cachedInstance = this.dataSourceInstances.get(instanceKey)!;
+      
+      // Check if refreshInterval has changed - if so, update the instance config
+      const pluginConfig = this.convertToPluginConfig(config);
+      const currentConfig = cachedInstance.getConfig();
+      
+      // Compare refreshInterval/polling interval
+      const newInterval = pluginConfig.polling?.interval || pluginConfig.pollingInterval;
+      const currentInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
+      
+      if (newInterval !== currentInterval && newInterval !== undefined) {
+        console.log(`[DataSourceManager] Config change detected for ${config.id}: interval ${currentInterval} -> ${newInterval}, updating instance`);
+        // Update the instance config to restart polling with new interval
+        // HttpApiPlugin has an update method that calls setConfig which restarts polling
+        const instanceWithUpdate = cachedInstance as any;
+        if (typeof instanceWithUpdate.update === 'function') {
+          await instanceWithUpdate.update(undefined, pluginConfig);
+        } else if (typeof instanceWithUpdate.setConfig === 'function') {
+          await instanceWithUpdate.setConfig(pluginConfig);
+        }
+      }
+      
+      return cachedInstance;
     }
 
     // Check if instance creation is already in progress
@@ -114,7 +149,19 @@ export class DataSourceManager {
       const pluginConfig = this.convertToPluginConfig(config);
       
       // Initialize the plugin with the configuration
+      // Skip initial polling fetch if this is a hot reload (forceNew=true)
+      // The initial fetch will be triggered by fetchData() call
       await pluginInstance.initialize(null, pluginConfig);
+      
+      // If this is a hot reload, delay starting polling to prevent immediate flood of requests
+      if (forceNew && pluginInstance.startPolling) {
+        // Delay polling start by a small amount to stagger requests
+        setTimeout(() => {
+          if (pluginInstance.startPolling) {
+            pluginInstance.startPolling(true); // Skip initial fetch
+          }
+        }, 100);
+      }
       
       // Cache the instance
       this.dataSourceInstances.set(instanceKey, pluginInstance);
@@ -161,10 +208,10 @@ export class DataSourceManager {
     // Always enable polling if refreshInterval is set
     // refreshInterval defaults to 10000 if not specified (from schema)
     const refreshInterval = config.refreshInterval ?? 10000;
-    pluginConfig.polling = {
-      enabled: true,
+      pluginConfig.polling = {
+        enabled: true,
       interval: refreshInterval
-    };
+      };
     pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
     
     if (config.authentication) {
@@ -182,9 +229,9 @@ export class DataSourceManager {
     };
     
     if (cacheEnabled) {
-      pluginConfig.cacheTTL = cacheConfig.maxAge || cacheConfig.ttl || 300000;
-    } else {
-      pluginConfig.cacheTTL = 0; // Disable caching
+      pluginConfig.cacheTTL = cacheConfig.maxAge || 300000;
+      } else {
+        pluginConfig.cacheTTL = 0; // Disable caching
     }
     
     
