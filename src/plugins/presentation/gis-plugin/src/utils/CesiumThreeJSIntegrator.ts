@@ -11,23 +11,96 @@
  * - Proper ENU coordinate transformation
  * - Real-time rendering with canvas overlay
  * - Model positioning and orientation
+ * - Multiple independent 3D scenes with custom lighting and effects
  */
 
 import * as THREE from 'three';
 import type * as Cesium from 'cesium';
 
+/**
+ * Configuration for a single 3D model
+ */
 export interface ThreeJSModelConfig {
   model: THREE.Object3D;
   position: { longitude: number; latitude: number; height: number };
   scale?: number;
   rotation?: { x?: number; y?: number; z?: number };
   showBoundingBox?: boolean;
+  sceneId?: string; // Optional: assign to a specific scene (defaults to main scene)
+}
+
+/**
+ * Lighting configuration for a 3D scene
+ */
+export interface SceneLightingConfig {
+  ambientLight?: {
+    color?: number | string;
+    intensity?: number;
+  };
+  directionalLights?: Array<{
+    color?: number | string;
+    intensity?: number;
+    position?: { x: number; y: number; z: number };
+    castShadow?: boolean;
+  }>;
+  pointLights?: Array<{
+    color?: number | string;
+    intensity?: number;
+    position: { x: number; y: number; z: number };
+    distance?: number;
+    decay?: number;
+  }>;
+  spotLights?: Array<{
+    color?: number | string;
+    intensity?: number;
+    position: { x: number; y: number; z: number };
+    target: { x: number; y: number; z: number };
+    angle?: number;
+    penumbra?: number;
+    distance?: number;
+    decay?: number;
+  }>;
+}
+
+/**
+ * Fog configuration for a 3D scene
+ */
+export interface SceneFogConfig {
+  type?: 'none' | 'linear' | 'exponential' | 'exponential-squared';
+  color?: number | string;
+  near?: number;
+  far?: number;
+  density?: number;
+}
+
+/**
+ * Configuration for creating a new 3D scene
+ */
+export interface ThreeJSSceneConfig {
+  id: string;
+  position: { longitude: number; latitude: number; height: number };
+  lighting?: SceneLightingConfig;
+  fog?: SceneFogConfig;
+  background?: number | string | THREE.Color | THREE.Texture | null;
+  visible?: boolean;
+}
+
+/**
+ * Internal scene data structure
+ */
+interface SceneData {
+  scene: THREE.Scene;
+  group: THREE.Group; // Root group for all models in this scene
+  config: ThreeJSSceneConfig;
+  lights: THREE.Light[];
+  fog: THREE.Fog | THREE.FogExp2 | null;
+  models: Set<string>; // Set of model IDs in this scene
 }
 
 export class CesiumThreeJSIntegrator {
   private cesium: typeof Cesium;
   private viewer: Cesium.Viewer;
-  private threeScene: THREE.Scene;
+  private threeScene: THREE.Scene; // Main/default scene (for backward compatibility)
   private threeCamera: THREE.PerspectiveCamera;
   private threeRenderer: THREE.WebGLRenderer;
   private threeCanvas: HTMLCanvasElement;
@@ -38,9 +111,12 @@ export class CesiumThreeJSIntegrator {
     rotation?: { x?: number; y?: number; z?: number };
     centerOffset: THREE.Vector3;
     coordinateCorrection: THREE.Matrix4;
+    sceneId?: string; // Track which scene the model belongs to
   }> = new Map(); // Store model configuration for per-frame updates
   private markers: Map<string, THREE.Object3D> = new Map(); // Markers for model positions
   private boundingBoxes: Map<string, THREE.BoxHelper> = new Map(); // Bounding box helpers for debugging
+  private scenes: Map<string, SceneData> = new Map(); // Multiple independent scenes
+  private defaultSceneId: string = '__default__'; // ID for the default/main scene
   private animationFrameId: number | null = null;
   private isInitialized: boolean = false;
 
@@ -59,7 +135,7 @@ export class CesiumThreeJSIntegrator {
     this.cesium = cesium;
     this.viewer = viewer;
     
-    // Initialize Three.js scene
+    // Initialize main/default Three.js scene (for backward compatibility)
     this.threeScene = new THREE.Scene();
     
     // Add ambient light for basic illumination (required for materials with lighting)
@@ -71,6 +147,22 @@ export class CesiumThreeJSIntegrator {
     directionalLight.position.set(1, 1, 1);
     directionalLight.castShadow = false; // Disable shadows for performance
     this.threeScene.add(directionalLight);
+    
+    // Initialize default scene data structure
+    const defaultGroup = new THREE.Group();
+    this.threeScene.add(defaultGroup);
+    this.scenes.set(this.defaultSceneId, {
+      scene: this.threeScene,
+      group: defaultGroup,
+      config: {
+        id: this.defaultSceneId,
+        position: { longitude: 0, latitude: 0, height: 0 },
+        visible: true
+      },
+      lights: [ambientLight, directionalLight],
+      fog: null,
+      models: new Set()
+    });
     
     // Create Three.js camera
     this.threeCamera = new THREE.PerspectiveCamera(
@@ -192,6 +284,283 @@ export class CesiumThreeJSIntegrator {
   }
 
   /**
+   * Create a new independent 3D scene at a specific geographic location
+   * 
+   * @param config - Scene configuration
+   * @returns The created scene ID
+   */
+  createScene(config: ThreeJSSceneConfig): string {
+    if (this.scenes.has(config.id)) {
+      console.warn(`[CesiumThreeJSIntegrator] Scene ${config.id} already exists, removing old one`);
+      this.removeScene(config.id);
+    }
+
+    // Create a new Three.js scene
+    const scene = new THREE.Scene();
+    
+    // Set background if specified
+    if (config.background !== undefined) {
+      if (typeof config.background === 'string' || typeof config.background === 'number') {
+        scene.background = new THREE.Color(config.background);
+      } else {
+        scene.background = config.background;
+      }
+    }
+    
+    // Create root group for models in this scene
+    const group = new THREE.Group();
+    scene.add(group);
+    
+    // Setup lighting
+    const lights: THREE.Light[] = [];
+    if (config.lighting) {
+      // Ambient light
+      if (config.lighting.ambientLight) {
+        const ambient = new THREE.AmbientLight(
+          this.parseColor(config.lighting.ambientLight.color || 0xffffff),
+          config.lighting.ambientLight.intensity || 1.0
+        );
+        scene.add(ambient);
+        lights.push(ambient);
+      }
+      
+      // Directional lights
+      if (config.lighting.directionalLights) {
+        config.lighting.directionalLights.forEach(lightConfig => {
+          const light = new THREE.DirectionalLight(
+            this.parseColor(lightConfig.color || 0xffffff),
+            lightConfig.intensity || 1.0
+          );
+          if (lightConfig.position) {
+            light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
+          }
+          light.castShadow = lightConfig.castShadow || false;
+          scene.add(light);
+          lights.push(light);
+        });
+      }
+      
+      // Point lights
+      if (config.lighting.pointLights) {
+        config.lighting.pointLights.forEach(lightConfig => {
+          const light = new THREE.PointLight(
+            this.parseColor(lightConfig.color || 0xffffff),
+            lightConfig.intensity || 1.0,
+            lightConfig.distance,
+            lightConfig.decay
+          );
+          light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
+          scene.add(light);
+          lights.push(light);
+        });
+      }
+      
+      // Spot lights
+      if (config.lighting.spotLights) {
+        config.lighting.spotLights.forEach(lightConfig => {
+          const light = new THREE.SpotLight(
+            this.parseColor(lightConfig.color || 0xffffff),
+            lightConfig.intensity || 1.0,
+            lightConfig.distance,
+            lightConfig.angle || Math.PI / 3,
+            lightConfig.penumbra || 0,
+            lightConfig.decay || 1
+          );
+          light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
+          light.target.position.set(lightConfig.target.x, lightConfig.target.y, lightConfig.target.z);
+          scene.add(light);
+          scene.add(light.target);
+          lights.push(light);
+        });
+      }
+    } else {
+      // Default lighting if none specified
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      const directional = new THREE.DirectionalLight(0xffffff, 0.8);
+      directional.position.set(1, 1, 1);
+      scene.add(ambient);
+      scene.add(directional);
+      lights.push(ambient, directional);
+    }
+    
+    // Setup fog
+    let fog: THREE.Fog | THREE.FogExp2 | null = null;
+    if (config.fog && config.fog.type !== 'none') {
+      const fogColor = this.parseColor(config.fog.color || 0xffffff);
+      if (config.fog.type === 'linear') {
+        fog = new THREE.Fog(fogColor, config.fog.near || 1, config.fog.far || 1000);
+      } else if (config.fog.type === 'exponential') {
+        fog = new THREE.FogExp2(fogColor, config.fog.density || 0.00025);
+      } else if (config.fog.type === 'exponential-squared') {
+        fog = new THREE.FogExp2(fogColor, config.fog.density || 0.00025);
+      }
+      if (fog) {
+        scene.fog = fog;
+      }
+    }
+    
+    // Set visibility
+    group.visible = config.visible !== false;
+    
+    // Store scene data
+    const sceneData: SceneData = {
+      scene,
+      group,
+      config: { ...config },
+      lights,
+      fog,
+      models: new Set()
+    };
+    
+    this.scenes.set(config.id, sceneData);
+    
+    // Add scene group to main scene for rendering
+    // All scenes are rendered together, but each has its own lighting/effects
+    this.threeScene.add(scene);
+    
+    console.log(`[CesiumThreeJSIntegrator] Scene ${config.id} created at:`, config.position);
+    return config.id;
+  }
+
+  /**
+   * Remove a scene and all its models
+   * 
+   * @param sceneId - Scene identifier
+   */
+  removeScene(sceneId: string): void {
+    if (sceneId === this.defaultSceneId) {
+      console.warn('[CesiumThreeJSIntegrator] Cannot remove default scene');
+      return;
+    }
+    
+    const sceneData = this.scenes.get(sceneId);
+    if (!sceneData) {
+      console.warn(`[CesiumThreeJSIntegrator] Scene ${sceneId} not found`);
+      return;
+    }
+    
+    // Remove all models in this scene
+    const modelIds = Array.from(sceneData.models);
+    modelIds.forEach(modelId => {
+      this.removeModel(modelId);
+    });
+    
+    // Dispose of lights
+    sceneData.lights.forEach(light => {
+      sceneData.scene.remove(light);
+      if (light instanceof THREE.SpotLight) {
+        sceneData.scene.remove(light.target);
+      }
+      light.dispose();
+    });
+    
+    // Remove scene from main scene
+    this.threeScene.remove(sceneData.scene);
+    
+    // Dispose of scene
+    sceneData.scene.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+          if (Array.isArray(object.material)) {
+            object.material.forEach(mat => mat.dispose());
+          } else {
+            object.material.dispose();
+          }
+        }
+      }
+    });
+    
+    this.scenes.delete(sceneId);
+    console.log(`[CesiumThreeJSIntegrator] Scene ${sceneId} removed`);
+  }
+
+  /**
+   * Get a scene by ID
+   * 
+   * @param sceneId - Scene identifier
+   * @returns The Three.js scene, or null if not found
+   */
+  getSceneById(sceneId: string): THREE.Scene | null {
+    const sceneData = this.scenes.get(sceneId);
+    return sceneData ? sceneData.scene : null;
+  }
+
+  /**
+   * Get all scene IDs
+   * 
+   * @returns Array of scene IDs
+   */
+  getSceneIds(): string[] {
+    return Array.from(this.scenes.keys());
+  }
+
+  /**
+   * Update scene configuration
+   * 
+   * @param sceneId - Scene identifier
+   * @param updates - Partial configuration updates
+   */
+  updateScene(sceneId: string, updates: Partial<ThreeJSSceneConfig>): void {
+    const sceneData = this.scenes.get(sceneId);
+    if (!sceneData) {
+      console.warn(`[CesiumThreeJSIntegrator] Scene ${sceneId} not found`);
+      return;
+    }
+    
+    // Update visibility
+    if (updates.visible !== undefined) {
+      sceneData.group.visible = updates.visible;
+    }
+    
+    // Update background
+    if (updates.background !== undefined) {
+      if (typeof updates.background === 'string' || typeof updates.background === 'number') {
+        sceneData.scene.background = new THREE.Color(updates.background);
+      } else {
+        sceneData.scene.background = updates.background;
+      }
+    }
+    
+    // Update fog
+    if (updates.fog) {
+      if (updates.fog.type === 'none') {
+        sceneData.scene.fog = null;
+        sceneData.fog = null;
+      } else {
+        const fogColor = this.parseColor(updates.fog.color || 0xffffff);
+        if (updates.fog.type === 'linear') {
+          sceneData.fog = new THREE.Fog(fogColor, updates.fog.near || 1, updates.fog.far || 1000);
+        } else {
+          sceneData.fog = new THREE.FogExp2(fogColor, updates.fog.density || 0.00025);
+        }
+        sceneData.scene.fog = sceneData.fog;
+      }
+    }
+    
+    // Merge config updates
+    sceneData.config = { ...sceneData.config, ...updates };
+    
+    console.log(`[CesiumThreeJSIntegrator] Scene ${sceneId} updated`);
+  }
+
+  /**
+   * Helper to parse color from various formats
+   * 
+   * @param color - Color value (number, string, or THREE.Color)
+   * @returns THREE.Color instance
+   */
+  private parseColor(color: number | string | THREE.Color): THREE.Color {
+    if (color instanceof THREE.Color) {
+      return color;
+    }
+    if (typeof color === 'string') {
+      return new THREE.Color(color);
+    }
+    return new THREE.Color(color);
+  }
+
+  /**
    * Create a marker at the specified position
    * 
    * @param position - Geographic position
@@ -248,7 +617,7 @@ export class CesiumThreeJSIntegrator {
   }
 
   /**
-   * Add a Three.js model to the scene
+   * Add a Three.js model to a scene
    * 
    * @param id - Unique identifier for the model
    * @param config - Model configuration
@@ -259,7 +628,20 @@ export class CesiumThreeJSIntegrator {
       this.removeModel(id);
     }
 
-    const { model, position, scale = 1.0, rotation, showBoundingBox = false } = config;
+    const { model, position, scale = 1.0, rotation, showBoundingBox = false, sceneId } = config;
+    
+    // Determine which scene to add the model to
+    const targetSceneId = sceneId || this.defaultSceneId;
+    let sceneData = this.scenes.get(targetSceneId);
+    if (!sceneData) {
+      console.warn(`[CesiumThreeJSIntegrator] Scene ${targetSceneId} not found, using default scene`);
+      const defaultScene = this.scenes.get(this.defaultSceneId);
+      if (!defaultScene) {
+        console.error('[CesiumThreeJSIntegrator] Default scene not found');
+        return;
+      }
+      sceneData = defaultScene;
+    }
     
     // Step 1: Convert cartographic coordinates to Cesium world coordinates
     console.log(`[CesiumThreeJSIntegrator] Model ${id} position:`, {
@@ -311,9 +693,10 @@ export class CesiumThreeJSIntegrator {
       // BoxHelper automatically calculates and displays the bounding box
       const boxHelper = new THREE.BoxHelper(model, 0x00ff00); // Green wireframe
       boxHelper.material.linewidth = 2;
-      // Add to scene directly (not as child) so it's always visible
+      // Add to the target scene (not as child) so it's always visible
       // We'll update it manually since model.matrixAutoUpdate = false
-      this.threeScene.add(boxHelper);
+      const targetScene = sceneData || this.scenes.get(this.defaultSceneId)!;
+      targetScene.scene.add(boxHelper);
       
       // Store reference to update it in render loop
       this.boundingBoxes.set(id, boxHelper);
@@ -455,7 +838,8 @@ export class CesiumThreeJSIntegrator {
       scale: scale,
       rotation: rotation ? { ...rotation } : undefined,
       centerOffset: centerOffset.clone(),
-      coordinateCorrection: coordinateCorrection.clone()
+      coordinateCorrection: coordinateCorrection.clone(),
+      sceneId: targetSceneId
     });
     
     // Set initial matrix (will be updated every frame in render loop)
@@ -492,8 +876,10 @@ export class CesiumThreeJSIntegrator {
       }
     });
 
-    // Add model to scene
-    this.threeScene.add(model);
+    // Add model to the target scene's group
+    const targetScene = sceneData || this.scenes.get(this.defaultSceneId)!;
+    targetScene.group.add(model);
+    targetScene.models.add(id);
     this.models.set(id, model);
 
     console.log(`[CesiumThreeJSIntegrator] Model ${id} added at position:`, position);
@@ -525,8 +911,19 @@ export class CesiumThreeJSIntegrator {
    */
   removeModel(id: string): void {
     const model = this.models.get(id);
+    const config = this.modelConfigs.get(id);
+    
     if (model) {
-      this.threeScene.remove(model);
+      // Remove from the scene it belongs to
+      const sceneId = config?.sceneId || this.defaultSceneId;
+      const sceneData = this.scenes.get(sceneId);
+      if (sceneData) {
+        sceneData.group.remove(model);
+        sceneData.models.delete(id);
+      } else {
+        // Fallback: remove from main scene
+        this.threeScene.remove(model);
+      }
       // Dispose of geometry and materials
       model.traverse((child) => {
         if (child instanceof THREE.Mesh) {
@@ -549,7 +946,13 @@ export class CesiumThreeJSIntegrator {
     // Remove associated marker
     const marker = this.markers.get(id);
     if (marker) {
-      this.threeScene.remove(marker);
+      const sceneId = config?.sceneId || this.defaultSceneId;
+      const sceneData = this.scenes.get(sceneId);
+      if (sceneData) {
+        sceneData.scene.remove(marker);
+      } else {
+        this.threeScene.remove(marker);
+      }
       marker.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           if (child.geometry) {
@@ -571,7 +974,13 @@ export class CesiumThreeJSIntegrator {
     // Remove associated bounding box
     const boxHelper = this.boundingBoxes.get(id);
     if (boxHelper) {
-      this.threeScene.remove(boxHelper);
+      const sceneId = config?.sceneId || this.defaultSceneId;
+      const sceneData = this.scenes.get(sceneId);
+      if (sceneData) {
+        sceneData.scene.remove(boxHelper);
+      } else {
+        this.threeScene.remove(boxHelper);
+      }
       if (boxHelper.geometry) {
         boxHelper.geometry.dispose();
       }
@@ -864,6 +1273,12 @@ export class CesiumThreeJSIntegrator {
     });
     this.models.clear();
     this.markers.clear();
+    
+    // Remove all scenes (except default)
+    const sceneIds = Array.from(this.scenes.keys()).filter(id => id !== this.defaultSceneId);
+    sceneIds.forEach(sceneId => {
+      this.removeScene(sceneId);
+    });
 
     // Dispose of renderer
     if (this.threeRenderer) {

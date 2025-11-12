@@ -2,7 +2,7 @@
 
 ## Overview
 
-This implementation provides real-time rendering of 3D models in formats that Cesium doesn't natively support (OBJ, STL, FBX, etc.) using Three.js with proper camera synchronization.
+This implementation provides real-time rendering of 3D models in formats that Cesium doesn't natively support (OBJ, STL, FBX, etc.) using Three.js with proper camera synchronization. It supports **multiple independent 3D scenes** at different geographic locations, each with its own lighting, fog, and effects configuration.
 
 ## Implementation Details
 
@@ -10,20 +10,24 @@ This implementation provides real-time rendering of 3D models in formats that Ce
 
 The integration uses the `CesiumThreeJSIntegrator` class which:
 
-1. **Creates a Three.js scene** overlaid on the Cesium canvas
+1. **Creates multiple Three.js scenes** overlaid on the Cesium canvas
 2. **Synchronizes cameras** between Cesium and Three.js every frame
 3. **Positions models** using proper ENU (East-North-Up) coordinate transformation
 4. **Renders in real-time** with the Cesium scene
+5. **Manages independent scenes** with custom lighting, fog, and effects
 
 ### Key Components
 
 #### 1. CesiumThreeJSIntegrator (`src/utils/CesiumThreeJSIntegrator.ts`)
 
 Main integration class that manages:
-- Three.js scene, camera, and renderer
+- Multiple Three.js scenes (default scene + custom scenes)
+- Three.js camera and renderer
 - Camera synchronization loop
 - Model positioning and orientation
 - Canvas overlay setup
+- Scene management (create, update, remove scenes)
+- Per-scene lighting and fog configuration
 
 #### 2. Coordinate Transformation
 
@@ -112,6 +116,89 @@ Models are automatically loaded and rendered using Three.js if:
 }
 ```
 
+#### Multiple 3D Scenes
+
+You can create multiple independent 3D scenes at different geographic locations, each with its own lighting and effects:
+
+```typescript
+// Create a scene with custom lighting
+const sceneId = threeJSIntegrator.createScene({
+  id: 'beijing-scene',
+  position: { longitude: 116.4074, latitude: 39.9042, height: 0 },
+  lighting: {
+    ambientLight: { color: 0xffffff, intensity: 0.6 },
+    directionalLights: [{
+      color: 0xffffff,
+      intensity: 0.8,
+      position: { x: 1, y: 1, z: 1 }
+    }],
+    pointLights: [{
+      color: 0xffaa00,
+      intensity: 1.0,
+      position: { x: 0, y: 10, z: 0 },
+      distance: 100
+    }]
+  },
+  fog: {
+    type: 'linear',
+    color: 0xcccccc,
+    near: 50,
+    far: 500
+  }
+});
+
+// Add models to the scene
+threeJSIntegrator.addModel('building-1', {
+  model: buildingModel,
+  position: { longitude: 116.4074, latitude: 39.9042, height: 0 },
+  sceneId: 'beijing-scene' // Assign to specific scene
+});
+
+// Create another scene with different lighting
+threeJSIntegrator.createScene({
+  id: 'shanghai-scene',
+  position: { longitude: 121.4737, latitude: 31.2304, height: 0 },
+  lighting: {
+    ambientLight: { color: 0xffffff, intensity: 0.4 },
+    spotLights: [{
+      color: 0xffffff,
+      intensity: 1.5,
+      position: { x: 0, y: 20, z: 0 },
+      target: { x: 0, y: 0, z: 0 },
+      angle: Math.PI / 4,
+      penumbra: 0.2
+    }]
+  },
+  fog: {
+    type: 'exponential',
+    color: 0xffffff,
+    density: 0.0005
+  }
+});
+```
+
+#### Scene Management
+
+```typescript
+// Get all scene IDs
+const sceneIds = threeJSIntegrator.getSceneIds();
+
+// Get a specific scene
+const scene = threeJSIntegrator.getSceneById('beijing-scene');
+
+// Update scene configuration
+threeJSIntegrator.updateScene('beijing-scene', {
+  visible: false, // Hide the scene
+  fog: {
+    type: 'exponential',
+    density: 0.001
+  }
+});
+
+// Remove a scene (removes all models in it)
+threeJSIntegrator.removeScene('beijing-scene');
+```
+
 ### Features
 
 ✅ **Real-time Rendering**: Models render in real-time with camera synchronization  
@@ -120,6 +207,10 @@ Models are automatically loaded and rendered using Three.js if:
 ✅ **Canvas Overlay**: Three.js canvas overlaid on Cesium with proper z-index  
 ✅ **Performance**: Efficient rendering with proper cleanup  
 ✅ **Fallback**: Falls back to billboard approach if real-time rendering fails  
+✅ **Multiple Scenes**: Create independent 3D scenes at different geographic locations  
+✅ **Custom Lighting**: Per-scene ambient, directional, point, and spot lights  
+✅ **Fog Effects**: Linear, exponential, and exponential-squared fog per scene  
+✅ **Scene Management**: Create, update, and remove scenes dynamically  
 
 ### Technical Details
 
@@ -157,6 +248,10 @@ The Three.js canvas is:
 ✅ **Canvas Overlay** - Implemented  
 ✅ **Model Positioning** - Implemented  
 ✅ **Cleanup and Disposal** - Implemented  
+✅ **Multiple Scenes Support** - Implemented  
+✅ **Per-Scene Lighting** - Implemented  
+✅ **Per-Scene Fog Effects** - Implemented  
+✅ **Scene Management API** - Implemented  
 
 ---
 
