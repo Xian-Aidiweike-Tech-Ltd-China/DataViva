@@ -168,42 +168,62 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       }
     }
     
-    // Set container dimensions
+    // Set container dimensions - ensure it fills parent and works in flex layouts
     container.style.width = '100%';
     container.style.height = '100%';
-    
-    // Check if min-height/min-width are already set (e.g., by PanelPlugin for adaptive height)
-    // Only set defaults if not already set - this allows parent containers to control sizing
-    const computedStyle = window.getComputedStyle(container);
-    const hasMinHeight = container.style.minHeight || 
-                         (computedStyle.minHeight && computedStyle.minHeight !== 'auto' && computedStyle.minHeight !== '0px');
-    const hasMinWidth = container.style.minWidth || 
-                        (computedStyle.minWidth && computedStyle.minWidth !== 'auto' && computedStyle.minWidth !== '0px');
-    
-    // Only set default minimums if parent hasn't already set them
-    // This is especially important for panel children which set min-height: 0 for adaptive behavior
-    if (!hasMinHeight) {
-      container.style.minHeight = '200px'; // Default minimum for standalone charts
-    }
-    if (!hasMinWidth) {
-      container.style.minWidth = '200px'; // Default minimum for standalone charts
-    }
+    container.style.minHeight = '0'; // Critical: allow container to shrink in flex layouts
+    container.style.minWidth = '0'; // Critical: allow container to shrink in flex layouts
+    container.style.display = 'block'; // Use block instead of flex to avoid conflicts
+    container.style.boxSizing = 'border-box';
+    container.style.position = 'relative'; // Enable absolute positioning for canvas
+    container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
 
     try {
       const mergedConfig = this.getConfig();
       
-      // Calculate optimal dimensions
-      const dimensions = calculateOptimalDimensions(container);
-      
+      // Don't set explicit dimensions - let ECharts auto-size based on container
+      // This ensures charts properly fill their containers, especially in panels
       this.chart = this.echarts.init(
           container,
         mergedConfig?.theme || this.config.theme,
         {
-          renderer: mergedConfig?.renderer || this.config.renderer,
-          width: dimensions.width,
-          height: dimensions.height
+          renderer: mergedConfig?.renderer || this.config.renderer
+          // Removed explicit width/height to allow auto-sizing
         }
       );
+      
+      // Force initial resize after a delay to ensure container has proper dimensions
+      // This is critical for charts in panels where parent containers need time to calculate sizes
+      const performInitialResize = () => {
+        if (!this.chart || !container) return;
+        
+        const width = container.clientWidth || container.offsetWidth || container.getBoundingClientRect().width;
+        const height = container.clientHeight || container.offsetHeight || container.getBoundingClientRect().height;
+        
+        if (width > 0 && height > 0) {
+          this.chart.resize({ width, height });
+          // Call resize again without parameters to ensure ECharts recalculates everything
+          requestAnimationFrame(() => {
+            if (this.chart) {
+              this.chart.resize();
+            }
+          });
+        } else {
+          // Retry if dimensions are still invalid (up to 5 times = 500ms max)
+          const retryCount = (performInitialResize as any).retryCount || 0;
+          if (retryCount < 5) {
+            (performInitialResize as any).retryCount = retryCount + 1;
+            setTimeout(performInitialResize, 100);
+          }
+        }
+      };
+      
+      // Use multiple requestAnimationFrame calls and setTimeout to ensure DOM has proper dimensions
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(performInitialResize, 100);
+        });
+      });
 
       // Show loading animation after chart is initialized
       this.showLoadingAnimation();
@@ -257,6 +277,16 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
             chartOptions = { ...chartOptions, ...dataOptions };
+            
+            // Preserve grid configuration from config if available
+            // This is critical because adapters may create default grid settings that override user config
+            if (mergedConfig?.grid) {
+              chartOptions.grid = {
+                ...chartOptions.grid, // Keep any grid settings from adapter
+                ...mergedConfig.grid // Override with user's grid config (takes priority)
+              };
+              console.log('[EChartsPlugin] Preserved grid from config in render (adapter path):', mergedConfig.grid);
+            }
             
           } else {
             // Fallback: updateChartData will be called after setOption
@@ -338,8 +368,48 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // Clean chartOptions to remove any undefined values that might render as "undefined" text
       const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
       
+      // Log grid configuration to verify it's being applied
+      if (cleanOptions.grid) {
+        console.log('[EChartsPlugin] Setting chart with grid:', cleanOptions.grid);
+      } else {
+        console.warn('[EChartsPlugin] ⚠️ No grid configuration in cleanOptions!');
+        console.log('[EChartsPlugin] cleanOptions keys:', Object.keys(cleanOptions));
+      }
+      
       // Set chart options with data (if processed) - this will render the chart with data immediately
-      this.chart.setOption(cleanOptions);
+      // Use notMerge: false to ensure grid is properly set (not merged with existing)
+      this.chart.setOption(cleanOptions, false);
+      
+      // Resize chart after setting options to ensure proper layout
+      // Use multiple resize calls to ensure ECharts properly recalculates grid percentages
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (this.chart && container) {
+              const width = container.clientWidth || container.offsetWidth || container.getBoundingClientRect().width;
+              const height = container.clientHeight || container.offsetHeight || container.getBoundingClientRect().height;
+              if (width > 0 && height > 0) {
+                // First resize with explicit dimensions
+                this.chart.resize({ width, height });
+                // Then call resize again without parameters to force ECharts to recalculate grid
+                requestAnimationFrame(() => {
+                  if (this.chart) {
+                    this.chart.resize();
+                    // One more resize to ensure grid percentages are properly applied
+                    requestAnimationFrame(() => {
+                      if (this.chart) {
+                        this.chart.resize();
+                      }
+                    });
+                  }
+                });
+              } else {
+                this.chart.resize();
+              }
+            }
+          }, 100); // Increased delay to ensure all layout calculations are complete
+        });
+      });
       
       // If data was UnifiedDataSet but adapter wasn't used, use updateChartData as fallback
       if (initialData && isUnifiedDataSet) {
@@ -408,7 +478,20 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       } else {
         const currentConfig = this.getConfig();
         const chartOptions = convertConfigToOptions(currentConfig);
-        this.chart.setOption(chartOptions);
+        
+        // Get existing grid to preserve it if config doesn't have one
+        const existingOptions = this.chart.getOption();
+        const existingGrid = (existingOptions.grid as any) || {};
+        
+        // Preserve existing grid if config doesn't explicitly provide one
+        if (!currentConfig.grid && existingGrid && Object.keys(existingGrid).length > 0) {
+          chartOptions.grid = existingGrid;
+          console.log('[EChartsPlugin] Preserved existing grid in update:', existingGrid);
+        }
+        
+        // Use merge mode to preserve existing series types during updates
+        // Grid is included in chartOptions so it will be merged properly
+        this.chart.setOption(chartOptions, true);
       }
 
       // Use data parameter if provided, otherwise fall back to config.data
@@ -460,7 +543,15 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       // Only resize if we have valid dimensions
       if (width > 0 && height > 0) {
-                this.chart.resize({ width, height });
+        // First resize with explicit dimensions
+        this.chart.resize({ width, height });
+        // Then call resize again without parameters to ensure ECharts recalculates grid and layout
+        // This is important because grid percentages need to be recalculated based on the new size
+        requestAnimationFrame(() => {
+          if (this.chart) {
+            this.chart.resize();
+          }
+        });
       } else {
         console.warn(`[EChartsPlugin] Invalid container dimensions: ${width}x${height}, skipping resize`);
         // Try to resize without explicit dimensions - ECharts will use container size

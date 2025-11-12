@@ -1301,9 +1301,10 @@ onUnmounted(() => {
 }
 
 .grid-item .plugin-renderer {
-  flex: 1;
+  flex: 1 1 auto;
   height: 100%;
-  min-height: 200px;
+  min-height: 0;
+  width: 100%;
 }
 
 /* Allow events for interactive elements and plugins */

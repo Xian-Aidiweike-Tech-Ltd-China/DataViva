@@ -37,13 +37,17 @@ export function convertConfigToOptions(config: any): any {
     };
   }
   
-  // Add grid for better spacing
-  options.grid = {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
-    containLabel: true
-  };
+  // Add grid only if not explicitly provided in config
+  // This prevents default grid from overriding user's grid configuration
+  if (!config.grid) {
+    options.grid = {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      top: '10%', // Add default top to ensure proper spacing
+      containLabel: true // Default to true to ensure labels are contained within grid
+    };
+  }
   
   // Add axes
   if (config.xAxis) {
@@ -64,13 +68,20 @@ export function convertConfigToOptions(config: any): any {
     }];
   }
   
-  // Add any other options directly
+  // Add any other options directly (including grid if provided)
   Object.keys(config).forEach(key => {
     if (!['title', 'xAxis', 'yAxis', 'series', 'chartType', 'theme', 'renderer', 'responsive', 'events'].includes(key)) {
       options[key] = config[key];
     }
   });
   
+  // Explicitly ensure grid is set if provided in config
+  if (config.grid) {
+    options.grid = config.grid;
+    console.log('[EChartsUtils] Grid from config applied:', config.grid);
+  }
+  
+  console.log('[EChartsUtils] Final options.grid:', options.grid);
   return options;
 }
 
@@ -108,24 +119,33 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
   }
   
   if (data.series && Array.isArray(data.series)) {
-    // Update series data
-    data.series.forEach((seriesUpdate: any) => {
+    // Get existing series to preserve their types
+    const existingOptions = chart.getOption();
+    const existingSeries = (existingOptions.series as any[]) || [];
+    
+    // Update series data while preserving types
+    data.series.forEach((seriesUpdate: any, index: number) => {
+      const existingSeriesItem = existingSeries[index] || {};
       if (seriesUpdate.id !== undefined) {
         // Update by series index
+        const matchingSeries = existingSeries.find((s: any) => s.id === seriesUpdate.id);
         chart.setOption({
           series: [{
             id: seriesUpdate.id,
+            type: matchingSeries?.type || existingSeriesItem.type || config?.series?.[index]?.type || 'line', // Preserve type
             data: seriesUpdate.data
           }]
-        });
+        }, true); // Use merge mode
       } else if (seriesUpdate.name !== undefined) {
         // Update by series name
+        const matchingSeries = existingSeries.find((s: any) => s.name === seriesUpdate.name);
         chart.setOption({
           series: [{
             name: seriesUpdate.name,
+            type: matchingSeries?.type || existingSeriesItem.type || config?.series?.find((s: any) => s.name === seriesUpdate.name)?.type || 'line', // Preserve type
             data: seriesUpdate.data
           }]
-        });
+        }, true); // Use merge mode
       }
     });
   } else if (data.dataset) {
@@ -161,8 +181,10 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
   if (!chart) return;
   
   try {
-    // Get chart type from config or existing options or default to 'bar'
-    const chartType = config?.chartType || chart.getOption().series?.[0]?.type || 'bar';
+    // Get chart type from config series first, then chartType, then existing options, or default to 'bar'
+    const existingOptions = chart.getOption();
+    const existingSeries = (existingOptions.series as any[]) || [];
+    const chartType = config?.series?.[0]?.type || config?.chartType || existingSeries[0]?.type || 'bar';
     
     // Use data adapter to convert UnifiedDataSet to ECharts format
     const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
@@ -184,7 +206,49 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       };
       
       const chartOptions = adapter.adapt(unifiedData, chartType, adapterOptions);
-      chart.setOption(chartOptions);
+      
+      // Preserve grid configuration from config if available
+      // This is critical because adapters may create default grid settings that override user config
+      if (config?.grid) {
+        // Get existing grid to merge with, but config takes priority
+        const existingGrid = (existingOptions.grid as any) || {};
+        chartOptions.grid = {
+          ...existingGrid, // Preserve existing grid settings first
+          ...chartOptions.grid, // Keep any grid settings from adapter
+          ...config.grid // Override with user's grid config (takes priority)
+        };
+        console.log('[EChartsUtils] Preserved grid from config:', config.grid);
+      } else {
+        // If no config grid, preserve existing grid if it exists
+        const existingGrid = (existingOptions.grid as any);
+        if (existingGrid && Object.keys(existingGrid).length > 0) {
+          chartOptions.grid = {
+            ...existingGrid,
+            ...chartOptions.grid // Merge with adapter grid but existing takes priority
+          };
+          console.log('[EChartsUtils] Preserved existing grid:', existingGrid);
+        }
+      }
+      
+      // Preserve series types from config if available
+      if (config?.series && Array.isArray(config.series) && chartOptions.series) {
+        chartOptions.series = chartOptions.series.map((adaptedSeries: any, index: number) => {
+          const configSeries = config.series[index];
+          if (configSeries && configSeries.type) {
+            return {
+              ...adaptedSeries,
+              type: configSeries.type, // Preserve type from config
+              ...configSeries // Merge other config properties
+            };
+          }
+          return adaptedSeries;
+        });
+      }
+      
+      console.log('[EChartsUtils] Final chartOptions.grid:', chartOptions.grid);
+      // Use merge mode to preserve existing config
+      // Ensure grid is included in the options so containLabel is preserved
+      chart.setOption(chartOptions, true);
     } else {
       console.warn(`[EChartsUtils] No adapter found for chart type: ${chartType}, falling back to legacy conversion`);
       updateChartWithLegacyData(chart, unifiedData);

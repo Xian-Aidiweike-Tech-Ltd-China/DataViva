@@ -563,7 +563,7 @@ export class EChartsAdapter extends BaseDataAdapter {
   private getEmptyChartOptions(chartType: string): any {
     const baseOptions = {
       tooltip: { trigger: 'axis' },
-      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true }
+      grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true }
     };
 
     switch (chartType) {

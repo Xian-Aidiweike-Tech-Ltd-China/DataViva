@@ -186,6 +186,7 @@
                 "type": "category",
                 "dataField": "dates",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -206,6 +207,7 @@
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -334,6 +336,9 @@
                 }
               ],
               "legend": {
+                "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
                   "物料1",
                   "物料2",
@@ -341,19 +346,20 @@
                 ],
                 "textStyle": {
                   "color": "rgba(255, 255, 255, 0.95)",
-                  "fontSize": 13,
+                  "fontSize": 12,
                   "fontWeight": "500"
                 },
-                "top": "5%",
-                "itemGap": 20,
-                "itemWidth": 14,
-                "itemHeight": 14
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
               },
               "grid": {
-                "left": "15%",
-                "right": "10%",
-                "top": "20%",
-                "bottom": "15%",
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
                 "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
@@ -433,11 +439,12 @@
             "dataSource": "material-consumption-source-2",
             "config": {
               "title": "",
-              "chartType": "line",
+              "chartType": "bar",
               "xAxis": {
                 "type": "category",
                 "dataField": "dates",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -458,6 +465,7 @@
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -478,115 +486,57 @@
               "series": [
                 {
                   "name": "材料A",
-                  "type": "line",
+                  "type": "bar",
                   "dataField": "materials[0].data",
-                  "smooth": true,
                   "itemStyle": {
                     "color": "#3b82f6",
-                    "borderWidth": 2,
-                    "borderColor": "#60a5fa"
+                    "borderRadius": [4, 4, 0, 0]
                   },
-                  "lineStyle": {
-                    "width": 3,
-                    "shadowBlur": 8,
-                    "shadowColor": "rgba(59, 130, 246, 0.5)"
-                  },
-                  "areaStyle": {
-                    "opacity": 0.2,
-                    "color": {
-                      "type": "linear",
-                      "x": 0,
-                      "y": 0,
-                      "x2": 0,
-                      "y2": 1,
-                      "colorStops": [
-                        {
-                          "offset": 0,
-                          "color": "rgba(59, 130, 246, 0.4)"
-                        },
-                        {
-                          "offset": 1,
-                          "color": "rgba(59, 130, 246, 0.05)"
-                        }
-                      ]
+                  "emphasis": {
+                    "itemStyle": {
+                      "shadowBlur": 10,
+                      "shadowOffsetX": 0,
+                      "shadowColor": "rgba(59, 130, 246, 0.5)"
                     }
                   }
                 },
                 {
                   "name": "材料B",
-                  "type": "line",
+                  "type": "bar",
                   "dataField": "materials[1].data",
-                  "smooth": true,
                   "itemStyle": {
                     "color": "#10b981",
-                    "borderWidth": 2,
-                    "borderColor": "#34d399"
+                    "borderRadius": [4, 4, 0, 0]
                   },
-                  "lineStyle": {
-                    "width": 3,
-                    "shadowBlur": 8,
-                    "shadowColor": "rgba(16, 185, 129, 0.5)"
-                  },
-                  "areaStyle": {
-                    "opacity": 0.2,
-                    "color": {
-                      "type": "linear",
-                      "x": 0,
-                      "y": 0,
-                      "x2": 0,
-                      "y2": 1,
-                      "colorStops": [
-                        {
-                          "offset": 0,
-                          "color": "rgba(16, 185, 129, 0.4)"
-                        },
-                        {
-                          "offset": 1,
-                          "color": "rgba(16, 185, 129, 0.05)"
-                        }
-                      ]
+                  "emphasis": {
+                    "itemStyle": {
+                      "shadowBlur": 10,
+                      "shadowOffsetX": 0,
+                      "shadowColor": "rgba(16, 185, 129, 0.5)"
                     }
                   }
                 },
                 {
                   "name": "材料C",
-                  "type": "line",
+                  "type": "bar",
                   "dataField": "materials[2].data",
-                  "smooth": true,
                   "itemStyle": {
                     "color": "#f59e0b",
-                    "borderWidth": 2,
-                    "borderColor": "#fbbf24"
+                    "borderRadius": [4, 4, 0, 0]
                   },
-                  "lineStyle": {
-                    "width": 3,
-                    "shadowBlur": 8,
-                    "shadowColor": "rgba(245, 158, 11, 0.5)"
-                  },
-                  "areaStyle": {
-                    "opacity": 0.2,
-                    "color": {
-                      "type": "linear",
-                      "x": 0,
-                      "y": 0,
-                      "x2": 0,
-                      "y2": 1,
-                      "colorStops": [
-                        {
-                          "offset": 0,
-                          "color": "rgba(245, 158, 11, 0.4)"
-                        },
-                        {
-                          "offset": 1,
-                          "color": "rgba(245, 158, 11, 0.05)"
-                        }
-                      ]
+                  "emphasis": {
+                    "itemStyle": {
+                      "shadowBlur": 10,
+                      "shadowOffsetX": 0,
+                      "shadowColor": "rgba(245, 158, 11, 0.5)"
                     }
                   }
                 }
               ],
               "legend": {
                 "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
                   "材料A",
                   "材料B",
@@ -594,19 +544,20 @@
                 ],
                 "textStyle": {
                   "color": "rgba(255, 255, 255, 0.95)",
-                  "fontSize": 13,
+                  "fontSize": 12,
                   "fontWeight": "500"
                 },
-                "top": "5%",
-                "itemGap": 20,
-                "itemWidth": 14,
-                "itemHeight": 14
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
               },
               "grid": {
-                "left": "15%",
-                "right": "10%",
-                "top": "20%",
-                "bottom": "15%",
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
                 "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
@@ -689,8 +640,9 @@
               "chartType": "line",
               "xAxis": {
                 "type": "category",
-                "dataField": "time",
+                "dataField": "dates",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -711,6 +663,7 @@
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -730,9 +683,10 @@
               },
               "series": [
                 {
-                  "name": "物料1",
+                  "name": "资源X",
                   "type": "line",
                   "dataField": "materials[0].data",
+                  "stack": "total",
                   "smooth": true,
                   "itemStyle": {
                     "color": "#3b82f6",
@@ -740,12 +694,12 @@
                     "borderColor": "#60a5fa"
                   },
                   "lineStyle": {
-                    "width": 3,
+                    "width": 2,
                     "shadowBlur": 8,
                     "shadowColor": "rgba(59, 130, 246, 0.5)"
                   },
                   "areaStyle": {
-                    "opacity": 0.2,
+                    "opacity": 0.6,
                     "color": {
                       "type": "linear",
                       "x": 0,
@@ -755,20 +709,21 @@
                       "colorStops": [
                         {
                           "offset": 0,
-                          "color": "rgba(59, 130, 246, 0.4)"
+                          "color": "rgba(59, 130, 246, 0.8)"
                         },
                         {
                           "offset": 1,
-                          "color": "rgba(59, 130, 246, 0.05)"
+                          "color": "rgba(59, 130, 246, 0.2)"
                         }
                       ]
                     }
                   }
                 },
                 {
-                  "name": "物料2",
+                  "name": "资源Y",
                   "type": "line",
                   "dataField": "materials[1].data",
+                  "stack": "total",
                   "smooth": true,
                   "itemStyle": {
                     "color": "#10b981",
@@ -776,12 +731,12 @@
                     "borderColor": "#34d399"
                   },
                   "lineStyle": {
-                    "width": 3,
+                    "width": 2,
                     "shadowBlur": 8,
                     "shadowColor": "rgba(16, 185, 129, 0.5)"
                   },
                   "areaStyle": {
-                    "opacity": 0.2,
+                    "opacity": 0.6,
                     "color": {
                       "type": "linear",
                       "x": 0,
@@ -791,20 +746,21 @@
                       "colorStops": [
                         {
                           "offset": 0,
-                          "color": "rgba(16, 185, 129, 0.4)"
+                          "color": "rgba(16, 185, 129, 0.8)"
                         },
                         {
                           "offset": 1,
-                          "color": "rgba(16, 185, 129, 0.05)"
+                          "color": "rgba(16, 185, 129, 0.2)"
                         }
                       ]
                     }
                   }
                 },
                 {
-                  "name": "物料3",
+                  "name": "资源Z",
                   "type": "line",
                   "dataField": "materials[2].data",
+                  "stack": "total",
                   "smooth": true,
                   "itemStyle": {
                     "color": "#f59e0b",
@@ -812,12 +768,12 @@
                     "borderColor": "#fbbf24"
                   },
                   "lineStyle": {
-                    "width": 3,
+                    "width": 2,
                     "shadowBlur": 8,
                     "shadowColor": "rgba(245, 158, 11, 0.5)"
                   },
                   "areaStyle": {
-                    "opacity": 0.2,
+                    "opacity": 0.6,
                     "color": {
                       "type": "linear",
                       "x": 0,
@@ -827,11 +783,11 @@
                       "colorStops": [
                         {
                           "offset": 0,
-                          "color": "rgba(245, 158, 11, 0.4)"
+                          "color": "rgba(245, 158, 11, 0.8)"
                         },
                         {
                           "offset": 1,
-                          "color": "rgba(245, 158, 11, 0.05)"
+                          "color": "rgba(245, 158, 11, 0.2)"
                         }
                       ]
                     }
@@ -839,26 +795,30 @@
                 }
               ],
               "legend": {
+                "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
-                  "物料1",
-                  "物料2",
-                  "物料3"
+                  "资源X",
+                  "资源Y",
+                  "资源Z"
                 ],
                 "textStyle": {
                   "color": "rgba(255, 255, 255, 0.95)",
-                  "fontSize": 13,
+                  "fontSize": 12,
                   "fontWeight": "500"
                 },
-                "top": "5%",
-                "itemGap": 20,
-                "itemWidth": 14,
-                "itemHeight": 14
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
               },
               "grid": {
-                "left": "15%",
-                "right": "10%",
-                "top": "20%",
-                "bottom": "15%",
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
                 "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
@@ -1181,6 +1141,7 @@
                 "type": "category",
                 "dataField": "products",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -1201,6 +1162,7 @@
               "yAxis": {
                 "type": "value",
                 "axisLabel": {
+                  "show": true,
                   "color": "rgba(255, 255, 255, 0.95)",
                   "fontSize": 13,
                   "fontWeight": "500"
@@ -1257,10 +1219,11 @@
                 }
               ],
               "grid": {
-                "left": "15%",
-                "right": "10%",
-                "top": "20%",
-                "bottom": "15%",
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
                 "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"

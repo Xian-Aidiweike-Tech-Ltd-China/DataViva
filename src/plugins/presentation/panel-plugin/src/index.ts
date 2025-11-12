@@ -495,11 +495,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
         ...contentStyle,
         display: 'flex',
         flexDirection: 'column',
-        flex: '1 1 0%', // Use 0% basis for better flex distribution
+        flex: '1 1 auto', // Use auto basis for better flex distribution
         minHeight: '0', // Important for flex children to shrink properly
         overflow: 'hidden', // Changed from 'auto' to 'hidden' to prevent scrolling issues with flex
         position: 'relative', // Establish positioning context
-        boxSizing: 'border-box' // Ensure padding is included in height calculation
+        boxSizing: 'border-box', // Ensure padding is included in height calculation
+        height: '100%', // Explicitly set height to fill available space
+        width: '100%' // Explicitly set width to fill available space
       };
       
       contentDiv.style.cssText = this.generateStyleCSS(contentDivStyles);
@@ -754,19 +756,21 @@ export default class PanelPlugin extends BasePresentationPlugin {
           const flexDirection = layout.direction || 'column';
           if (flexDirection === 'column') {
             sizingStyles = `
-              flex: 1 1 0%;
+              flex: 1 1 auto;
               width: 100%;
               height: 100%;
               min-height: 0;
               max-height: 100%;
+              align-self: stretch;
             `;
           } else {
             sizingStyles = `
-              flex: 1 1 0%;
+              flex: 1 1 auto;
               height: 100%;
               width: 100%;
               min-width: 0;
               max-width: 100%;
+              align-self: stretch;
             `;
           }
           minHeightValue = '0';
