@@ -258,7 +258,9 @@ const getPageBackgroundStyle = (page: any) => {
 
 // Page container style (for inner shadows, etc.)
 const getPageContainerStyle = (page: any) => {
-  const style: any = {};
+  const style: any = {
+    boxShadow: 'none' // Explicitly disable shadow
+  };
   
   // Get inner shadow from page config or theme
   const pageInnerShadow = page?.innerShadow;
@@ -376,7 +378,9 @@ const generateInnerShadow = (innerShadow: any): string => {
 
 // Dashboard container style
 const getDashboardContainerStyle = () => {
-  const style: any = {};
+  const style: any = {
+    boxShadow: 'none' // Explicitly disable shadow
+  };
   
   // Get inner shadow from dashboard config or theme
   const dashboardInnerShadow = dashboard.value?.innerShadow;
