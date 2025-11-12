@@ -432,7 +432,10 @@ const getPageGridStyle = (page: any) => {
   const gridColor = pageGridConfig.gridColor || gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
   
   const gap = pageGridConfig.gap || gridConfig.gap || '8px';
-  const padding = pageGridConfig.padding || gridConfig.padding || '0';
+  // Use default padding of 16px if not specified (schema default)
+  const padding = pageGridConfig.padding !== undefined 
+    ? pageGridConfig.padding 
+    : (gridConfig.padding !== undefined ? gridConfig.padding : '16px');
   
   const style: any = {
     display: 'grid',

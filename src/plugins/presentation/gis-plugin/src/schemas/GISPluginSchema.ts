@@ -8,6 +8,13 @@ export const GIS_PLUGIN_SCHEMA = {
   description: "Configuration schema for GIS plugin with coordinate system support",
   type: "object",
   properties: {
+    // Cesium Ion access token
+    accessToken: {
+      type: "string",
+      default: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
+      description: "Cesium Ion access token for accessing Cesium Ion services (3D Tiles, terrain, imagery). Get your token from https://cesium.com/ion/"
+    },
+
     // Global configuration
     initialView: {
       type: "object",
@@ -1316,9 +1323,15 @@ function detectModelTypeFromUrl(url: string): string | null {
 }
 
 /**
+ * Default Cesium Ion access token (from schema default)
+ */
+export const DEFAULT_ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A";
+
+/**
  * Default configuration for GIS Plugin
  */
 export const DEFAULT_GIS_PLUGIN_CONFIG = {
+  accessToken: DEFAULT_ACCESS_TOKEN,
   initialView: {
     longitude: 108.94234,
     latitude: 34.26101,

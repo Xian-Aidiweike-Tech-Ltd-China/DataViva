@@ -146,6 +146,11 @@ export class DataSourceManager {
     // Store the data source ID so the plugin can emit events with it
     pluginConfig.id = config.id;
     
+    // Apply defaults from schema
+    // scope defaults to "global" if not specified
+    const scope = config.scope || 'global';
+    pluginConfig.scope = scope;
+    
     // Map dashboard config to plugin config
     if (config.endpoint) {
       pluginConfig.endpoints = {
@@ -154,32 +159,32 @@ export class DataSourceManager {
     }
     
     // Always enable polling if refreshInterval is set
-    if (config.refreshInterval) {
-      pluginConfig.polling = {
-        enabled: true,
-        interval: config.refreshInterval
-      };
-      pluginConfig.pollingInterval = config.refreshInterval; // Also set the direct property the plugin expects
-    } else {
-      // Enable polling with default interval if no refreshInterval specified
-      pluginConfig.polling = {
-        enabled: true,
-        interval: 30000 // 30 seconds default
-      };
-      pluginConfig.pollingInterval = 30000; // Also set the direct property the plugin expects
-    }
+    // refreshInterval defaults to 10000 if not specified (from schema)
+    const refreshInterval = config.refreshInterval ?? 10000;
+    pluginConfig.polling = {
+      enabled: true,
+      interval: refreshInterval
+    };
+    pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
     
     if (config.authentication) {
       pluginConfig.authentication = config.authentication;
     }
     
-    if (config.cache) {
-      pluginConfig.cache = config.cache;
-      if (config.cache.enabled !== false) {
-        pluginConfig.cacheTTL = config.cache.maxAge || 300000;
-      } else {
-        pluginConfig.cacheTTL = 0; // Disable caching
-      }
+    // Apply cache defaults from schema
+    // cache.enabled defaults to false if not specified
+    const cacheConfig = config.cache || { enabled: false };
+    const cacheEnabled = cacheConfig.enabled !== undefined ? cacheConfig.enabled : false;
+    
+    pluginConfig.cache = {
+      ...cacheConfig,
+      enabled: cacheEnabled
+    };
+    
+    if (cacheEnabled) {
+      pluginConfig.cacheTTL = cacheConfig.maxAge || cacheConfig.ttl || 300000;
+    } else {
+      pluginConfig.cacheTTL = 0; // Disable caching
     }
     
     

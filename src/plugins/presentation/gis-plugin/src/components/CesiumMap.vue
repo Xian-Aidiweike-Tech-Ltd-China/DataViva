@@ -61,6 +61,7 @@ import type {
 import { HybridGeometryRenderer } from '../features/geometry';
 import { HybridModelLoader } from '../features/models';
 import { CesiumThreeJSIntegrator } from '../utils';
+import { DEFAULT_ACCESS_TOKEN } from '../schemas/GISPluginSchema';
 
 const props = defineProps<{
   config: {
@@ -231,11 +232,11 @@ const initViewer = async () => {
   try {
     
     
-    // Set Cesium Ion access token if provided
-    if (props.config?.options?.accessToken) {
-      Cesium.Ion.defaultAccessToken = props.config.options.accessToken;
-    } else {
-      console.warn('[CesiumMap] No Cesium Ion access token provided');
+    // Set Cesium Ion access token (use provided or default from schema)
+    const accessToken = props.config?.options?.accessToken || DEFAULT_ACCESS_TOKEN;
+    Cesium.Ion.defaultAccessToken = accessToken;
+    if (!props.config?.options?.accessToken) {
+      console.log('[CesiumMap] Using default Cesium Ion access token from schema');
     }
 
     // Configure default options

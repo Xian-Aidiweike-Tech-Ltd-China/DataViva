@@ -306,7 +306,9 @@
               "default": "8px"
             },
             "padding": {
-              "type": "string"
+              "type": "string",
+              "default": "16px",
+              "description": "Padding around the grid layout"
             },
             "showGrid": {
               "type": "boolean",
@@ -432,6 +434,80 @@
         }
       },
       "additionalProperties": false
+    },
+    "dataSources": {
+      "type": "object",
+      "description": "Data source configurations",
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9-_]*$": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Data source identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["http", "websocket", "polling", "static", "database", "file", "mock", "hybrid"],
+              "default": "http",
+              "description": "Data source type"
+            },
+            "endpoint": {
+              "type": "string",
+              "format": "uri",
+              "description": "Data source endpoint URL"
+            },
+            "refreshInterval": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 10000,
+              "description": "Refresh interval in milliseconds"
+            },
+            "scope": {
+              "type": "string",
+              "enum": ["global", "page", "plugin"],
+              "default": "global",
+              "description": "Data source scope - determines visibility and lifecycle"
+            },
+            "cache": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether caching is enabled"
+                },
+                "strategy": {
+                  "type": "string",
+                  "enum": ["memory", "localStorage", "sessionStorage"],
+                  "description": "Cache strategy"
+                },
+                "ttl": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Time to live in milliseconds"
+                }
+              },
+              "additionalProperties": false
+            },
+            "dataSchema": {
+              "type": "object",
+              "description": "Data schema definition"
+            },
+            "dataMapping": {
+              "type": "object",
+              "description": "Data mapping configuration"
+            },
+            "validation": {
+              "type": "object",
+              "description": "Validation rules"
+            }
+          },
+          "required": ["id", "type", "endpoint"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   },
   "definitions": {
@@ -508,7 +584,11 @@
         "y": { "type": "number" },
         "w": { "type": "number", "minimum": 1 },
         "h": { "type": "number", "minimum": 1 },
-        "zIndex": { "type": "integer" },
+        "zIndex": { 
+          "type": "integer",
+          "default": 10,
+          "description": "Z-index for layering"
+        },
         "top": { "type": ["string", "number"] },
         "left": { "type": ["string", "number"] },
         "right": { "type": ["string", "number"] },
@@ -613,7 +693,9 @@
         },
         "version": {
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "default": "1.0.0",
+          "description": "Plugin version"
         },
         "position": {
           "$ref": "#/definitions/UnifiedPosition"
@@ -624,7 +706,20 @@
         },
         "styles": {
           "type": "object",
-          "description": "Plugin-specific styles"
+          "description": "Plugin-specific styles",
+          "properties": {
+            "position": {
+              "type": "string",
+              "default": "relative",
+              "description": "CSS position property"
+            },
+            "zIndex": {
+              "type": "integer",
+              "default": 10,
+              "description": "Z-index for layering"
+            }
+          },
+          "additionalProperties": true
         },
         "events": {
           "type": "object",

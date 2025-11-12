@@ -1,0 +1,1612 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Three.js Scene Configuration Schema for GIS Plugin",
+  "description": "Comprehensive schema for defining complex Three.js 3D scenes in JSON",
+  "type": "object",
+  "definitions": {
+    "Coordinate": {
+      "type": "object",
+      "required": ["longitude", "latitude"],
+      "properties": {
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Longitude in decimal degrees"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Latitude in decimal degrees"
+        },
+        "height": {
+          "type": "number",
+          "default": 0,
+          "description": "Height in meters above ground"
+        },
+        "coordinateSystem": {
+          "type": "string",
+          "enum": ["WGS84", "GCJ02", "BD09"],
+          "default": "WGS84",
+          "description": "Coordinate system"
+        }
+      }
+    },
+    "Color": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3}|rgb\\([^)]+\\)|rgba\\([^)]+\\))$",
+          "description": "Color as hex string or CSS color"
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215,
+          "description": "Color as integer (0xRRGGBB)"
+        }
+      ]
+    },
+    "Vector3": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number", "default": 0 },
+        "y": { "type": "number", "default": 0 },
+        "z": { "type": "number", "default": 0 }
+      },
+      "required": ["x", "y", "z"]
+    },
+    "Euler": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number", "default": 0, "description": "Rotation in radians" },
+        "y": { "type": "number", "default": 0, "description": "Rotation in radians" },
+        "z": { "type": "number", "default": 0, "description": "Rotation in radians" },
+        "order": {
+          "type": "string",
+          "enum": ["XYZ", "YXZ", "ZXY", "ZYX", "YZX", "XZY"],
+          "default": "XYZ"
+        }
+      }
+    },
+    "Texture": {
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "ImageTexture",
+          "properties": {
+            "type": { "const": "image", "default": "image" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "URL to texture image"
+            },
+            "repeat": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number", "default": 1 },
+                "y": { "type": "number", "default": 1 }
+              }
+            },
+            "offset": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number", "default": 0 },
+                "y": { "type": "number", "default": 0 }
+              }
+            },
+            "wrapS": {
+              "type": "string",
+              "enum": ["RepeatWrapping", "ClampToEdgeWrapping", "MirroredRepeatWrapping"],
+              "default": "RepeatWrapping"
+            },
+            "wrapT": {
+              "type": "string",
+              "enum": ["RepeatWrapping", "ClampToEdgeWrapping", "MirroredRepeatWrapping"],
+              "default": "RepeatWrapping"
+            },
+            "flipY": { "type": "boolean", "default": true },
+            "minFilter": {
+              "type": "string",
+              "enum": ["LinearFilter", "NearestFilter", "LinearMipmapLinearFilter", "NearestMipmapNearestFilter", "LinearMipmapNearestFilter", "NearestMipmapLinearFilter"],
+              "default": "LinearMipmapLinearFilter"
+            },
+            "magFilter": {
+              "type": "string",
+              "enum": ["LinearFilter", "NearestFilter"],
+              "default": "LinearFilter"
+            },
+            "anisotropy": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          "required": ["url"]
+        },
+        {
+          "type": "object",
+          "title": "VideoTexture",
+          "properties": {
+            "type": { "const": "video" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "URL to video file"
+            },
+            "autoplay": { "type": "boolean", "default": true },
+            "loop": { "type": "boolean", "default": true },
+            "muted": { "type": "boolean", "default": true },
+            "repeat": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number", "default": 1 },
+                "y": { "type": "number", "default": 1 }
+              }
+            },
+            "offset": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number", "default": 0 },
+                "y": { "type": "number", "default": 0 }
+              }
+            }
+          },
+          "required": ["type", "url"]
+        },
+        {
+          "type": "object",
+          "title": "CubeTexture",
+          "properties": {
+            "type": { "const": "cube" },
+            "urls": {
+              "type": "array",
+              "items": { "type": "string", "format": "uri" },
+              "minItems": 6,
+              "maxItems": 6,
+              "description": "Array of 6 image URLs for cube map faces: [px, nx, py, ny, pz, nz]"
+            }
+          },
+          "required": ["type", "urls"]
+        },
+        {
+          "type": "object",
+          "title": "HDRTexture",
+          "properties": {
+            "type": { "const": "hdr" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "URL to HDR image file"
+            },
+            "mapping": {
+              "type": "string",
+              "enum": ["EquirectangularReflectionMapping", "EquirectangularRefractionMapping", "CubeReflectionMapping", "CubeRefractionMapping"],
+              "default": "EquirectangularReflectionMapping"
+            }
+          },
+          "required": ["type", "url"]
+        },
+        {
+          "type": "object",
+          "title": "EXRTexture",
+          "properties": {
+            "type": { "const": "exr" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "URL to EXR image file"
+            }
+          },
+          "required": ["type", "url"]
+        },
+        {
+          "type": "object",
+          "title": "CanvasTexture",
+          "properties": {
+            "type": { "const": "canvas" },
+            "canvasId": {
+              "type": "string",
+              "description": "ID of canvas element to use as texture"
+            },
+            "repeat": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number", "default": 1 },
+                "y": { "type": "number", "default": 1 }
+              }
+            }
+          },
+          "required": ["type", "canvasId"]
+        },
+        {
+          "type": "object",
+          "title": "DataTexture",
+          "properties": {
+            "type": { "const": "data" },
+            "data": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+              "description": "Array of pixel data (RGBA values)"
+            },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["type", "data", "width", "height"]
+        }
+      ]
+    },
+    "Material": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["basic", "standard", "phong", "lambert", "physical", "toon", "normal", "points", "line", "lineBasic", "lineDashed", "sprite", "shadow", "meshDepth", "meshDistance", "meshNormal", "meshPhong", "meshPhysical", "meshStandard", "meshToon", "rawShader", "shader"],
+          "default": "standard",
+          "description": "Material type"
+        },
+        "color": { "$ref": "#/definitions/Color" },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "transparent": {
+          "type": "boolean",
+          "default": false
+        },
+        "side": {
+          "type": "string",
+          "enum": ["FrontSide", "BackSide", "DoubleSide"],
+          "default": "FrontSide"
+        },
+        "emissive": { "$ref": "#/definitions/Color" },
+        "emissiveIntensity": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5,
+          "description": "For PBR materials (standard, physical)"
+        },
+        "metalness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5,
+          "description": "For PBR materials (standard, physical)"
+        },
+        "shininess": {
+          "type": "number",
+          "minimum": 0,
+          "default": 30,
+          "description": "For Phong material"
+        },
+        "specular": { "$ref": "#/definitions/Color" },
+        "wireframe": {
+          "type": "boolean",
+          "default": false
+        },
+        "flatShading": {
+          "type": "boolean",
+          "default": false
+        },
+        "map": { "$ref": "#/definitions/Texture" },
+        "normalMap": { "$ref": "#/definitions/Texture" },
+        "bumpMap": { "$ref": "#/definitions/Texture" },
+        "roughnessMap": { "$ref": "#/definitions/Texture" },
+        "metalnessMap": { "$ref": "#/definitions/Texture" },
+        "aoMap": { "$ref": "#/definitions/Texture" },
+        "emissiveMap": { "$ref": "#/definitions/Texture" },
+        "alphaMap": { "$ref": "#/definitions/Texture" },
+        "envMap": { "$ref": "#/definitions/Texture" },
+        "lightMap": { "$ref": "#/definitions/Texture" },
+        "displacementMap": { "$ref": "#/definitions/Texture" },
+        "displacementScale": { "type": "number", "default": 1 },
+        "displacementBias": { "type": "number", "default": 0 },
+        "vertexColors": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use vertex colors"
+        },
+        "vertexTangents": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use vertex tangents"
+        },
+        "skinning": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable skinning"
+        },
+        "morphTargets": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable morph targets"
+        },
+        "morphNormals": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable morph normals"
+        },
+        "shader": {
+          "type": "object",
+          "description": "Custom shader configuration (for shader/rawShader materials)",
+          "properties": {
+            "vertexShader": {
+              "type": "string",
+              "description": "GLSL vertex shader code"
+            },
+            "fragmentShader": {
+              "type": "string",
+              "description": "GLSL fragment shader code"
+            },
+            "uniforms": {
+              "type": "object",
+              "description": "Shader uniforms",
+              "additionalProperties": {
+                "oneOf": [
+                  { "type": "number" },
+                  { "$ref": "#/definitions/Color" },
+                  { "$ref": "#/definitions/Vector3" },
+                  { "$ref": "#/definitions/Texture" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string" },
+                      "value": {}
+                    }
+                  }
+                ]
+              }
+            },
+            "defines": {
+              "type": "object",
+              "description": "Shader defines",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "Geometry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "BoxGeometry",
+          "properties": {
+            "type": { "const": "box" },
+            "width": { "type": "number", "default": 1 },
+            "height": { "type": "number", "default": 1 },
+            "depth": { "type": "number", "default": 1 },
+            "widthSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "heightSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "depthSegments": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "SphereGeometry",
+          "properties": {
+            "type": { "const": "sphere" },
+            "radius": { "type": "number", "default": 1 },
+            "widthSegments": { "type": "integer", "minimum": 3, "default": 32 },
+            "heightSegments": { "type": "integer", "minimum": 2, "default": 32 },
+            "phiStart": { "type": "number", "default": 0 },
+            "phiLength": { "type": "number", "default": 6.283185307179586 },
+            "thetaStart": { "type": "number", "default": 0 },
+            "thetaLength": { "type": "number", "default": 3.141592653589793 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "CylinderGeometry",
+          "properties": {
+            "type": { "const": "cylinder" },
+            "radiusTop": { "type": "number", "default": 1 },
+            "radiusBottom": { "type": "number", "default": 1 },
+            "height": { "type": "number", "default": 1 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 32 },
+            "heightSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "openEnded": { "type": "boolean", "default": false },
+            "thetaStart": { "type": "number", "default": 0 },
+            "thetaLength": { "type": "number", "default": 6.283185307179586 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "ConeGeometry",
+          "properties": {
+            "type": { "const": "cone" },
+            "radius": { "type": "number", "default": 1 },
+            "height": { "type": "number", "default": 1 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 32 },
+            "heightSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "openEnded": { "type": "boolean", "default": false },
+            "thetaStart": { "type": "number", "default": 0 },
+            "thetaLength": { "type": "number", "default": 6.283185307179586 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "PlaneGeometry",
+          "properties": {
+            "type": { "const": "plane" },
+            "width": { "type": "number", "default": 1 },
+            "height": { "type": "number", "default": 1 },
+            "widthSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "heightSegments": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "TorusGeometry",
+          "properties": {
+            "type": { "const": "torus" },
+            "radius": { "type": "number", "default": 1 },
+            "tube": { "type": "number", "default": 0.4 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 16 },
+            "tubularSegments": { "type": "integer", "minimum": 3, "default": 100 },
+            "arc": { "type": "number", "default": 6.283185307179586 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "TorusKnotGeometry",
+          "properties": {
+            "type": { "const": "torusKnot" },
+            "radius": { "type": "number", "default": 1 },
+            "tube": { "type": "number", "default": 0.4 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 16 },
+            "tubularSegments": { "type": "integer", "minimum": 3, "default": 100 },
+            "p": { "type": "integer", "default": 2 },
+            "q": { "type": "integer", "default": 3 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "RingGeometry",
+          "properties": {
+            "type": { "const": "ring" },
+            "innerRadius": { "type": "number", "default": 0.5 },
+            "outerRadius": { "type": "number", "default": 1 },
+            "thetaSegments": { "type": "integer", "minimum": 3, "default": 32 },
+            "phiSegments": { "type": "integer", "minimum": 1, "default": 1 },
+            "thetaStart": { "type": "number", "default": 0 },
+            "thetaLength": { "type": "number", "default": 6.283185307179586 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "OctahedronGeometry",
+          "properties": {
+            "type": { "const": "octahedron" },
+            "radius": { "type": "number", "default": 1 },
+            "detail": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "TetrahedronGeometry",
+          "properties": {
+            "type": { "const": "tetrahedron" },
+            "radius": { "type": "number", "default": 1 },
+            "detail": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "IcosahedronGeometry",
+          "properties": {
+            "type": { "const": "icosahedron" },
+            "radius": { "type": "number", "default": 1 },
+            "detail": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "DodecahedronGeometry",
+          "properties": {
+            "type": { "const": "dodecahedron" },
+            "radius": { "type": "number", "default": 1 },
+            "detail": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "TubeGeometry",
+          "properties": {
+            "type": { "const": "tube" },
+            "path": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 2,
+              "description": "Array of points defining the curve path"
+            },
+            "tubularSegments": { "type": "integer", "minimum": 1, "default": 64 },
+            "radius": { "type": "number", "default": 1 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 8 },
+            "closed": { "type": "boolean", "default": false }
+          },
+          "required": ["type", "path"]
+        },
+        {
+          "type": "object",
+          "title": "LatheGeometry",
+          "properties": {
+            "type": { "const": "lathe" },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" }
+                },
+                "required": ["x", "y"]
+              },
+              "minItems": 2
+            },
+            "segments": { "type": "integer", "minimum": 3, "default": 12 },
+            "phiStart": { "type": "number", "default": 0 },
+            "phiLength": { "type": "number", "default": 6.283185307179586 }
+          },
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "title": "ExtrudeGeometry",
+          "properties": {
+            "type": { "const": "extrude" },
+            "shape": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" }
+                },
+                "required": ["x", "y"]
+              },
+              "minItems": 3,
+              "description": "2D shape points"
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "depth": { "type": "number", "default": 1 },
+                "bevelEnabled": { "type": "boolean", "default": true },
+                "bevelThickness": { "type": "number", "default": 0.2 },
+                "bevelSize": { "type": "number", "default": 0.2 },
+                "bevelSegments": { "type": "integer", "default": 3 },
+                "curveSegments": { "type": "integer", "default": 12 }
+              }
+            }
+          },
+          "required": ["type", "shape"]
+        },
+        {
+          "type": "object",
+          "title": "CustomGeometry",
+          "properties": {
+            "type": { "const": "custom" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "URL to load geometry from (JSON, OBJ, etc.)"
+            },
+            "format": {
+              "type": "string",
+              "enum": ["json", "obj", "gltf", "glb"],
+              "description": "Geometry file format"
+            }
+          },
+          "required": ["type", "url"]
+        },
+        {
+          "type": "object",
+          "title": "BufferGeometry",
+          "properties": {
+            "type": { "const": "buffer" },
+            "attributes": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "object",
+                  "properties": {
+                    "array": {
+                      "type": "array",
+                      "items": { "type": "number" },
+                      "description": "Array of vertex positions (x, y, z, x, y, z, ...)"
+                    },
+                    "itemSize": { "type": "integer", "default": 3 }
+                  },
+                  "required": ["array"]
+                },
+                "normal": {
+                  "type": "object",
+                  "properties": {
+                    "array": {
+                      "type": "array",
+                      "items": { "type": "number" }
+                    },
+                    "itemSize": { "type": "integer", "default": 3 }
+                  },
+                  "required": ["array"]
+                },
+                "uv": {
+                  "type": "object",
+                  "properties": {
+                    "array": {
+                      "type": "array",
+                      "items": { "type": "number" }
+                    },
+                    "itemSize": { "type": "integer", "default": 2 }
+                  },
+                  "required": ["array"]
+                },
+                "color": {
+                  "type": "object",
+                  "properties": {
+                    "array": {
+                      "type": "array",
+                      "items": { "type": "number" }
+                    },
+                    "itemSize": { "type": "integer", "default": 3 }
+                  },
+                  "required": ["array"]
+                }
+              }
+            },
+            "index": {
+              "type": "array",
+              "items": { "type": "integer" },
+              "description": "Index array for faces"
+            }
+          },
+          "required": ["type", "attributes"]
+        },
+        {
+          "type": "object",
+          "title": "CurveGeometry",
+          "properties": {
+            "type": { "const": "curve" },
+            "curve": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["bezier", "catmullRom", "quadratic", "cubic", "spline", "line", "arc", "ellipse"],
+                  "description": "Curve type"
+                },
+                "points": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/Vector3" },
+                  "minItems": 2,
+                  "description": "Control points for the curve"
+                },
+                "closed": { "type": "boolean", "default": false },
+                "tension": { "type": "number", "default": 0.5, "description": "For CatmullRom curves" }
+              },
+              "required": ["type", "points"]
+            },
+            "tubularSegments": { "type": "integer", "minimum": 1, "default": 64 },
+            "radius": { "type": "number", "default": 1 },
+            "radialSegments": { "type": "integer", "minimum": 3, "default": 8 },
+            "closed": { "type": "boolean", "default": false }
+          },
+          "required": ["type", "curve"]
+        }
+      ]
+    },
+    "Curve": {
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "BezierCurve",
+          "properties": {
+            "type": { "const": "bezier" },
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "4 control points: [v0, v1, v2, v3]"
+            }
+          },
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "title": "CatmullRomCurve",
+          "properties": {
+            "type": { "const": "catmullRom" },
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 2
+            },
+            "closed": { "type": "boolean", "default": false },
+            "curveType": {
+              "type": "string",
+              "enum": ["centripetal", "chordal", "catmullrom"],
+              "default": "centripetal"
+            },
+            "tension": { "type": "number", "default": 0.5 }
+          },
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "title": "QuadraticBezierCurve",
+          "properties": {
+            "type": { "const": "quadratic" },
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "3 control points: [v0, v1, v2]"
+            }
+          },
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "title": "CubicBezierCurve",
+          "properties": {
+            "type": { "const": "cubic" },
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "4 control points: [v0, v1, v2, v3]"
+            }
+          },
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "title": "SplineCurve",
+          "properties": {
+            "type": { "const": "spline" },
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "minItems": 2
+            }
+          },
+          "required": ["type", "points"]
+        }
+      ]
+    },
+    "AnimationClip": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "duration": { "type": "number", "default": 1 },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "times": {
+                "type": "array",
+                "items": { "type": "number" },
+                "description": "Keyframe times"
+              },
+              "values": {
+                "type": "array",
+                "items": { "type": "number" },
+                "description": "Keyframe values"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["vector3", "quaternion", "number", "color", "boolean"],
+                "description": "Value type"
+              },
+              "interpolation": {
+                "type": "string",
+                "enum": ["InterpolateLinear", "InterpolateSmooth", "InterpolateDiscrete"],
+                "default": "InterpolateLinear"
+              }
+            },
+            "required": ["name", "times", "values", "type"]
+          }
+        },
+        "blendMode": {
+          "type": "string",
+          "enum": ["NormalBlendMode", "AdditiveBlendMode"],
+          "default": "NormalBlendMode"
+        }
+      },
+      "required": ["name", "tracks"]
+    },
+    "LOD": {
+      "type": "object",
+      "properties": {
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "object": { "$ref": "#/definitions/ThreeJSObject" },
+              "distance": { "type": "number", "minimum": 0 },
+              "hysteresis": { "type": "number", "default": 0 }
+            },
+            "required": ["object", "distance"]
+          },
+          "minItems": 1,
+          "description": "LOD levels with distance thresholds"
+        }
+      },
+      "required": ["levels"]
+    },
+    "ClippingPlane": {
+      "type": "object",
+      "properties": {
+        "normal": { "$ref": "#/definitions/Vector3" },
+        "constant": { "type": "number", "description": "Distance from origin" }
+      },
+      "required": ["normal", "constant"]
+    },
+    "LightProbe": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["lightProbe", "hemisphereLightProbe"],
+          "default": "lightProbe"
+        },
+        "sh": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Spherical harmonics coefficients (9 for lightProbe, 3 for hemisphere)"
+        },
+        "intensity": { "type": "number", "default": 1 }
+      },
+      "required": ["type"]
+    },
+    "ThreeJSObject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the object"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["mesh", "group", "line", "points", "sprite", "skinnedMesh", "instancedMesh"],
+          "default": "mesh",
+          "description": "Object type"
+        },
+        "geometry": { "$ref": "#/definitions/Geometry" },
+        "material": { "$ref": "#/definitions/Material" },
+        "position": { "$ref": "#/definitions/Vector3" },
+        "rotation": { "$ref": "#/definitions/Euler" },
+        "scale": {
+          "oneOf": [
+            { "$ref": "#/definitions/Vector3" },
+            { "type": "number" }
+          ]
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true
+        },
+        "castShadow": {
+          "type": "boolean",
+          "default": false
+        },
+        "receiveShadow": {
+          "type": "boolean",
+          "default": false
+        },
+        "frustumCulled": {
+          "type": "boolean",
+          "default": true
+        },
+        "renderOrder": {
+          "type": "integer",
+          "default": 0
+        },
+        "userData": {
+          "type": "object",
+          "description": "Custom user data"
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ThreeJSObject" },
+          "description": "Child objects (for groups)"
+        },
+        "animation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "title": "SimpleAnimation",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "type": {
+                  "type": "string",
+                  "enum": ["rotation", "position", "scale", "custom"],
+                  "default": "rotation"
+                },
+                "axis": {
+                  "type": "string",
+                  "enum": ["x", "y", "z"],
+                  "default": "y"
+                },
+                "speed": { "type": "number", "default": 1 },
+                "amplitude": { "type": "number", "default": 1 },
+                "frequency": { "type": "number", "default": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "title": "KeyframeAnimation",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "clips": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/AnimationClip" },
+                  "description": "Animation clips to play"
+                },
+                "loop": { "type": "boolean", "default": true },
+                "timeScale": { "type": "number", "default": 1 },
+                "weight": { "type": "number", "default": 1 }
+              },
+              "required": ["clips"]
+            }
+          ]
+        },
+        "lod": { "$ref": "#/definitions/LOD" },
+        "clippingPlanes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ClippingPlane" },
+          "description": "Clipping planes for this object"
+        },
+        "morphTargets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "influences": {
+                "type": "array",
+                "items": { "type": "number" }
+              }
+            }
+          },
+          "description": "Morph target influences"
+        },
+        "skeleton": {
+          "type": "object",
+          "properties": {
+            "bones": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "position": { "$ref": "#/definitions/Vector3" },
+                  "rotation": { "$ref": "#/definitions/Euler" },
+                  "scale": { "$ref": "#/definitions/Vector3" },
+                  "children": {
+                    "type": "array",
+                    "items": { "type": "object" }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Skeleton for skinned mesh"
+        }
+      },
+      "required": ["geometry"]
+    },
+    "Light": {
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "AmbientLight",
+          "properties": {
+            "type": { "const": "ambient" },
+            "color": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "DirectionalLight",
+          "properties": {
+            "type": { "const": "directional" },
+            "color": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 },
+            "position": { "$ref": "#/definitions/Vector3" },
+            "castShadow": { "type": "boolean", "default": false },
+            "shadow": {
+              "type": "object",
+              "properties": {
+                "mapSize": {
+                  "type": "object",
+                  "properties": {
+                    "width": { "type": "integer", "default": 2048 },
+                    "height": { "type": "integer", "default": 2048 }
+                  }
+                },
+                "camera": {
+                  "type": "object",
+                  "properties": {
+                    "left": { "type": "number", "default": -5 },
+                    "right": { "type": "number", "default": 5 },
+                    "top": { "type": "number", "default": 5 },
+                    "bottom": { "type": "number", "default": -5 },
+                    "near": { "type": "number", "default": 0.5 },
+                    "far": { "type": "number", "default": 50 }
+                  }
+                }
+              }
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "PointLight",
+          "properties": {
+            "type": { "const": "point" },
+            "color": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 },
+            "position": { "$ref": "#/definitions/Vector3" },
+            "distance": { "type": "number", "default": 0 },
+            "decay": { "type": "number", "default": 1 },
+            "castShadow": { "type": "boolean", "default": false }
+          },
+          "required": ["type", "position"]
+        },
+        {
+          "type": "object",
+          "title": "SpotLight",
+          "properties": {
+            "type": { "const": "spot" },
+            "color": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 },
+            "position": { "$ref": "#/definitions/Vector3" },
+            "target": { "$ref": "#/definitions/Vector3" },
+            "angle": { "type": "number", "default": 1.0471975511965976 },
+            "penumbra": { "type": "number", "default": 0 },
+            "distance": { "type": "number", "default": 0 },
+            "decay": { "type": "number", "default": 1 },
+            "castShadow": { "type": "boolean", "default": false }
+          },
+          "required": ["type", "position", "target"]
+        },
+        {
+          "type": "object",
+          "title": "HemisphereLight",
+          "properties": {
+            "type": { "const": "hemisphere" },
+            "skyColor": { "$ref": "#/definitions/Color" },
+            "groundColor": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 },
+            "position": { "$ref": "#/definitions/Vector3" }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "RectAreaLight",
+          "properties": {
+            "type": { "const": "rectArea" },
+            "color": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "minimum": 0, "default": 1 },
+            "width": { "type": "number", "default": 10 },
+            "height": { "type": "number", "default": 10 },
+            "position": { "$ref": "#/definitions/Vector3" }
+          },
+          "required": ["type", "position"]
+        },
+        {
+          "type": "object",
+          "title": "LightProbe",
+          "properties": {
+            "type": { "const": "lightProbe" },
+            "sh": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 9,
+              "maxItems": 9,
+              "description": "Spherical harmonics coefficients (9 values)"
+            },
+            "intensity": { "type": "number", "default": 1 }
+          },
+          "required": ["type", "sh"]
+        },
+        {
+          "type": "object",
+          "title": "HemisphereLightProbe",
+          "properties": {
+            "type": { "const": "hemisphereLightProbe" },
+            "skyColor": { "$ref": "#/definitions/Color" },
+            "groundColor": { "$ref": "#/definitions/Color" },
+            "intensity": { "type": "number", "default": 1 }
+          },
+          "required": ["type"]
+        }
+      ]
+    },
+    "Fog": {
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "LinearFog",
+          "properties": {
+            "type": { "const": "linear" },
+            "color": { "$ref": "#/definitions/Color" },
+            "near": { "type": "number", "default": 1 },
+            "far": { "type": "number", "default": 1000 }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "title": "ExponentialFog",
+          "properties": {
+            "type": { "const": "exponential" },
+            "color": { "$ref": "#/definitions/Color" },
+            "density": { "type": "number", "minimum": 0, "default": 0.00025 }
+          },
+          "required": ["type"]
+        }
+      ]
+    },
+    "ParticleSystem": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "count": { "type": "integer", "minimum": 1, "default": 100 },
+        "geometry": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["buffer", "instanced"],
+              "default": "buffer"
+            },
+            "positions": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Vector3" },
+              "description": "Initial particle positions"
+            }
+          }
+        },
+        "material": {
+          "type": "object",
+          "properties": {
+            "size": { "type": "number", "default": 1 },
+            "sizeAttenuation": { "type": "boolean", "default": true },
+            "color": { "$ref": "#/definitions/Color" },
+            "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+            "transparent": { "type": "boolean", "default": true },
+            "blending": {
+              "type": "string",
+              "enum": ["NormalBlending", "AdditiveBlending", "SubtractiveBlending", "MultiplyBlending", "CustomBlending"],
+              "default": "AdditiveBlending"
+            },
+            "map": { "$ref": "#/definitions/Texture" }
+          }
+        },
+        "behavior": {
+          "type": "object",
+          "properties": {
+            "velocity": { "$ref": "#/definitions/Vector3" },
+            "acceleration": { "$ref": "#/definitions/Vector3" },
+            "lifetime": { "type": "number", "default": 1 },
+            "sizeOverLifetime": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "time": { "type": "number" },
+                  "size": { "type": "number" }
+                }
+              }
+            },
+            "colorOverLifetime": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "time": { "type": "number" },
+                  "color": { "$ref": "#/definitions/Color" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "PostProcessing": {
+      "type": "object",
+      "properties": {
+        "bloom": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "strength": { "type": "number", "default": 1.5 },
+            "radius": { "type": "number", "default": 0.4 },
+            "threshold": { "type": "number", "default": 0.85 }
+          }
+        },
+        "ssao": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "radius": { "type": "number", "default": 0.5 },
+            "intensity": { "type": "number", "default": 1.0 }
+          }
+        },
+        "fxaa": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false }
+          }
+        },
+        "smaa": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false }
+          }
+        },
+        "taa": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "blendFactor": { "type": "number", "default": 0.95 }
+          }
+        },
+        "ssr": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "intensity": { "type": "number", "default": 1.0 },
+            "jitter": { "type": "number", "default": 0.0 },
+            "jitterRoughness": { "type": "number", "default": 0.0 },
+            "roughnessFadeOut": { "type": "number", "default": 1.0 },
+            "fresnel": { "type": "boolean", "default": false },
+            "infiniteThick": { "type": "boolean", "default": false }
+          }
+        },
+        "motionBlur": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "samples": { "type": "integer", "default": 8 },
+            "intensity": { "type": "number", "default": 1.0 }
+          }
+        },
+        "depthOfField": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "focus": { "type": "number", "default": 1.0 },
+            "focalLength": { "type": "number", "default": 0.02 },
+            "bokehScale": { "type": "number", "default": 2.0 },
+            "aperture": { "type": "number", "default": 0.025 }
+          }
+        },
+        "chromaticAberration": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "offset": { "type": "number", "default": 0.0005 }
+          }
+        },
+        "vignette": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "offset": { "type": "number", "default": 0.5 },
+            "darkness": { "type": "number", "default": 0.5 }
+          }
+        },
+        "colorCorrection": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "exposure": { "type": "number", "default": 1.0 },
+            "brightness": { "type": "number", "default": 0.0 },
+            "contrast": { "type": "number", "default": 1.0 },
+            "saturation": { "type": "number", "default": 1.0 },
+            "hue": { "type": "number", "default": 0.0 }
+          }
+        },
+        "lensFlare": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "flares": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "texture": { "$ref": "#/definitions/Texture" },
+                  "size": { "type": "number" },
+                  "distance": { "type": "number" },
+                  "color": { "$ref": "#/definitions/Color" }
+                }
+              }
+            }
+          }
+        },
+        "godRays": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "lightSource": { "$ref": "#/definitions/Vector3" },
+            "density": { "type": "number", "default": 0.96 },
+            "decay": { "type": "number", "default": 0.93 },
+            "weight": { "type": "number", "default": 0.4 },
+            "exposure": { "type": "number", "default": 0.6 },
+            "samples": { "type": "integer", "default": 60 }
+          }
+        },
+        "outline": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "edgeStrength": { "type": "number", "default": 3.0 },
+            "edgeGlow": { "type": "number", "default": 0.0 },
+            "edgeThickness": { "type": "number", "default": 1.0 },
+            "pulsePeriod": { "type": "number", "default": 0.0 },
+            "visibleEdgeColor": { "$ref": "#/definitions/Color" },
+            "hiddenEdgeColor": { "$ref": "#/definitions/Color" }
+          }
+        },
+        "selectiveBlur": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "radius": { "type": "number", "default": 4.0 },
+            "intensity": { "type": "number", "default": 1.0 }
+          }
+        },
+        "pixelation": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "granularity": { "type": "number", "default": 30.0 }
+          }
+        },
+        "glitch": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "amount": { "type": "number", "default": 0.0 },
+            "angle": { "type": "number", "default": 0.0 },
+            "seed": { "type": "number", "default": 0.0 },
+            "seedX": { "type": "number", "default": 0.0 },
+            "seedY": { "type": "number", "default": 0.0 },
+            "distortionX": { "type": "number", "default": 0.0 },
+            "distortionY": { "type": "number", "default": 0.0 },
+            "colored": { "type": "boolean", "default": true }
+          }
+        },
+        "noise": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "amount": { "type": "number", "default": 0.5 }
+          }
+        },
+        "sepia": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "amount": { "type": "number", "default": 1.0 }
+          }
+        },
+        "vintage": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "amount": { "type": "number", "default": 1.0 }
+          }
+        },
+        "dotScreen": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "angle": { "type": "number", "default": 1.57 },
+            "scale": { "type": "number", "default": 1.0 }
+          }
+        },
+        "rgbShift": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "amount": { "type": "number", "default": 0.005 },
+            "angle": { "type": "number", "default": 0.0 }
+          }
+        },
+        "halftone": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "shape": {
+              "type": "string",
+              "enum": ["dot", "ellipse", "line", "square"],
+              "default": "dot"
+            },
+            "radius": { "type": "number", "default": 4.0 },
+            "rotateR": { "type": "number", "default": 0.0 },
+            "rotateG": { "type": "number", "default": 0.785 },
+            "rotateB": { "type": "number", "default": 1.57 },
+            "scatter": { "type": "number", "default": 0.0 },
+            "blending": { "type": "number", "default": 1.0 },
+            "blendingMode": {
+              "type": "string",
+              "enum": ["linear", "multiply", "luminosity"],
+              "default": "linear"
+            },
+            "greyscale": { "type": "boolean", "default": false },
+            "disable": { "type": "boolean", "default": false }
+          }
+        },
+        "unrealBloom": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "strength": { "type": "number", "default": 1.5 },
+            "radius": { "type": "number", "default": 0.4 },
+            "threshold": { "type": "number", "default": 0.85 }
+          }
+        },
+        "adaptiveToneMapping": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "resolution": { "type": "integer", "default": 256 },
+            "luminanceSmoothing": { "type": "number", "default": 0.9 },
+            "middleGrey": { "type": "number", "default": 0.6 },
+            "maxLuminance": { "type": "number", "default": 16.0 },
+            "averageLuminance": { "type": "number", "default": 1.0 },
+            "adaptationRate": { "type": "number", "default": 2.0 }
+          }
+        }
+      }
+    },
+    "Audio": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "type": {
+          "type": "string",
+          "enum": ["positional", "listener"],
+          "default": "positional"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to audio file"
+        },
+        "position": { "$ref": "#/definitions/Vector3" },
+        "volume": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+        "loop": { "type": "boolean", "default": false },
+        "autoplay": { "type": "boolean", "default": false },
+        "refDistance": { "type": "number", "default": 1 },
+        "maxDistance": { "type": "number", "default": 10000 },
+        "rolloffFactor": { "type": "number", "default": 1 },
+        "distanceModel": {
+          "type": "string",
+          "enum": ["linear", "inverse", "exponential"],
+          "default": "inverse"
+        }
+      },
+      "required": ["type", "url"]
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique scene identifier"
+    },
+    "position": {
+      "$ref": "#/definitions/Coordinate",
+      "description": "Geographic position of the scene"
+    },
+    "lighting": {
+      "type": "object",
+      "properties": {
+        "lights": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Light" },
+          "description": "Array of lights in the scene"
+        }
+      }
+    },
+    "fog": { "$ref": "#/definitions/Fog" },
+    "background": {
+      "oneOf": [
+        { "$ref": "#/definitions/Color" },
+        { "$ref": "#/definitions/Texture" },
+        { "type": "null" }
+      ],
+      "description": "Scene background color or texture"
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "environmentMap": { "$ref": "#/definitions/Texture" },
+        "intensity": { "type": "number", "default": 1 }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ThreeJSObject" },
+      "description": "Array of 3D objects in the scene"
+    },
+    "particleSystems": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ParticleSystem" },
+      "description": "Array of particle systems"
+    },
+    "postProcessing": { "$ref": "#/definitions/PostProcessing" },
+    "audio": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Audio" },
+      "description": "Array of audio sources (positional audio)"
+    },
+    "curves": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Curve" },
+      "description": "Curves for path-based geometries"
+    },
+    "lightProbes": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/LightProbe" },
+      "description": "Light probes for environment lighting"
+    },
+    "clippingPlanes": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ClippingPlane" },
+      "description": "Global clipping planes for the scene"
+    },
+    "visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "renderOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "autoUpdate": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatically update scene matrices"
+    },
+    "overrideMaterial": {
+      "$ref": "#/definitions/Material",
+      "description": "Override material for all objects in scene"
+    }
+  },
+  "required": ["id", "position", "objects"]
+}
+

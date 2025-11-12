@@ -217,8 +217,14 @@ export default class GisPlugin extends BasePresentationPlugin {
     const { createApp, h } = await import('vue');
     const CesiumMap = await import('./components/CesiumMap.vue');
     
-    // Merge config with default config
-    const mergedConfig = { ...this.config, ...config };
+    // Merge config with default config (defaults first, then user config)
+    const { DEFAULT_GIS_PLUGIN_CONFIG, DEFAULT_ACCESS_TOKEN } = await import('./schemas/GISPluginSchema');
+    const mergedConfig = { ...DEFAULT_GIS_PLUGIN_CONFIG, ...this.config, ...config };
+    
+    // Ensure accessToken is set (use default if not provided or explicitly undefined)
+    if (!mergedConfig.accessToken) {
+      mergedConfig.accessToken = DEFAULT_ACCESS_TOKEN;
+    }
     
     // Prepare terrain provider
     let terrainProvider = undefined;
@@ -674,10 +680,15 @@ export default class GisPlugin extends BasePresentationPlugin {
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe2);
 
-    const unsubscribe3 = this.subscribeToBroadcasts('gis:view:switch', (payload: any) => {
-      this.handleViewSwitch(payload);
+    const unsubscribe3 = this.subscribeToBroadcasts('gis:camera:lookAt', (payload: any) => {
+      this.handleCameraLookAt(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe3);
+
+    const unsubscribe4 = this.subscribeToBroadcasts('gis:view:switch', (payload: any) => {
+      this.handleViewSwitch(payload);
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe4);
   }
 
   /**
@@ -778,6 +789,72 @@ export default class GisPlugin extends BasePresentationPlugin {
         pitch: orientation?.pitch,
         roll: orientation?.roll
       });
+    }
+  }
+
+  /**
+   * Handle camera lookAt event (positions camera to look at target point, matching initial view behavior)
+   */
+  private handleCameraLookAt(payload: any): void {
+    if (!this.viewer || !this.cesium) {
+      console.warn('[GisPlugin] Viewer or Cesium not available');
+      return;
+    }
+
+    const { target, orientation, preserveHeight } = payload;
+    
+    if (target) {
+      // Transform coordinates if coordinate system is configured
+      let longitude = target.longitude || target.lng;
+      let latitude = target.latitude || target.lat;
+      const height = target.height || target.altitude || 0;
+      
+      // Get coordinate system from config
+      const coordinateSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
+      // Transform coordinates if needed (from configured system to WGS84 for Cesium)
+      if (coordinateSystem && coordinateSystem !== 'WGS84') {
+        const transformed = CoordinateTransformer.transform(
+          { longitude, latitude },
+          coordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
+        console.log(`[GisPlugin] Transforming camera lookAt target from ${coordinateSystem} to WGS84:`, {
+          original: { longitude: target.longitude || target.lng, latitude: target.latitude || target.lat },
+          transformed: { longitude, latitude }
+        });
+      }
+      
+      // Use CesiumCameraUtils.setCameraToLookAtTarget to match initial view behavior
+      
+      const targetPoint = {
+        lng: longitude,
+        lat: latitude,
+        height: height
+      };
+      
+      const cameraOrientation = {
+        heading: orientation?.heading || 0,
+        pitch: orientation?.pitch || -45,
+        range: orientation?.range || 0, // Will use default calculation if 0
+        roll: orientation?.roll || 0
+      };
+      
+      // Use preserveHeight from payload or from initialView config
+      const heightToPreserve = preserveHeight !== undefined 
+        ? preserveHeight 
+        : (this.config.initialView?.height !== undefined ? this.config.initialView.height : undefined);
+      
+      CesiumCameraUtils.setCameraToLookAtTarget(
+        this.viewer,
+        targetPoint,
+        cameraOrientation,
+        heightToPreserve
+      );
     }
   }
 

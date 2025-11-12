@@ -22,7 +22,7 @@ export interface ViewportConfig {
  */
 export class CesiumMultiViewportUtils {
   private scene: Cesium.Scene;
-  private viewports: Map<string, Cesium.Viewport> = new Map();
+  private viewports: Map<string, Cesium.BoundingRectangle> = new Map();
 
   constructor(scene: Cesium.Scene) {
     this.scene = scene;
@@ -31,10 +31,10 @@ export class CesiumMultiViewportUtils {
   /**
    * Create a viewport
    */
-  createViewport(config: ViewportConfig): Cesium.Viewport {
+  createViewport(config: ViewportConfig): Cesium.BoundingRectangle {
     const { id, position, camera, show = true } = config;
 
-    const viewport = new Cesium.Viewport(
+    const viewport = new Cesium.BoundingRectangle(
       position.x,
       position.y,
       position.width,
@@ -96,14 +96,14 @@ export class CesiumMultiViewportUtils {
   /**
    * Get viewport by ID
    */
-  getViewport(id: string): Cesium.Viewport | undefined {
+  getViewport(id: string): Cesium.BoundingRectangle | undefined {
     return this.viewports.get(id);
   }
 
   /**
    * Get all viewports
    */
-  getAllViewports(): Map<string, Cesium.Viewport> {
+  getAllViewports(): Map<string, Cesium.BoundingRectangle> {
     return new Map(this.viewports);
   }
 
@@ -113,7 +113,7 @@ export class CesiumMultiViewportUtils {
   clearAll(): void {
     this.viewports.clear();
     // Reset to full screen viewport
-    this.scene.viewport = new Cesium.Viewport(0, 0, this.scene.canvas.width, this.scene.canvas.height);
+    this.scene.viewport = new Cesium.BoundingRectangle(0, 0, this.scene.canvas.width, this.scene.canvas.height);
   }
 
   /**

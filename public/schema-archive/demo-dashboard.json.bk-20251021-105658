@@ -1,0 +1,1097 @@
+{
+  "version": "1.0.0",
+  "metadata": {
+    "title": "Factory Production Dashboard",
+    "description": "Real-time monitoring of factory production metrics and performance indicators",
+    "createdAt": "2024-10-20T00:00:00.000Z",
+    "author": "Visualization Platform Team",
+    "tags": ["production", "manufacturing", "real-time"]
+  },
+  "navigation": {
+    "type": "tabs",
+    "position": "top",
+    "defaultPage": "overview",
+    "persistState": true,
+    "animation": {
+      "type": "slide",
+      "duration": 300
+    }
+  },
+  "pages": [
+    {
+      "id": "overview",
+      "title": "Production Overview",
+      "description": "Overall production metrics and KPIs",
+      "icon": "📊",
+      "order": 1,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": -75.59777,
+            "latitude": 40.03883,
+            "height": 100000
+          },
+          "terrain": {
+            "provider": "cesium-world-terrain"
+          },
+          "entities": [
+            {
+              "id": "factory-location",
+              "type": "point",
+              "position": { "longitude": -75.59777, "latitude": 40.03883 },
+              "label": "Factory Location",
+              "description": "Main Production Facility"
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
+      },
+      "plugins": [
+        {
+          "id": "production-chart-1",
+          "type": "chart",
+          "pluginId": "echarts",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Daily Production Output",
+            "chartType": "line",
+            "xAxis": {
+              "type": "category",
+              "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Units"
+            },
+            "series": [
+              {
+                "name": "Production",
+                "type": "line",
+                "data": [820, 932, 901, 934, 1290, 1330, 1320],
+                "smooth": true,
+                "itemStyle": {
+                  "color": "#4299e1"
+                }
+              },
+              {
+                "name": "Target",
+                "type": "line",
+                "data": [1000, 1000, 1000, 1000, 1000, 1000, 1000],
+                "lineStyle": {
+                  "type": "dashed",
+                  "color": "#48bb78"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "production-overview-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 6,
+            "w": 8,
+            "h": 6
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Production Overview",
+            "showHeader": true,
+            "children": [
+              {
+                "id": "overview-stats",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Production Statistics",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Efficiency", "Quality", "Output", "Downtime"]
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Percentage"
+                  },
+                  "series": [
+                    {
+                      "name": "Current",
+                      "type": "bar",
+                      "data": [94, 96, 98, 2],
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      }
+                    },
+                    {
+                      "name": "Target",
+                      "type": "bar",
+                      "data": [95, 98, 100, 1],
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-panel-1",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Today's Production",
+            "showHeader": true,
+            "background": {
+              "theme": "monitoring-pattern"
+            },
+            "children": [
+              {
+                "id": "production-gauge",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "gauge",
+                  "series": [
+                    {
+                      "name": "Production",
+                      "type": "gauge",
+                      "min": 0,
+                      "max": 2000,
+                      "splitNumber": 10,
+                      "radius": "80%",
+                      "axisLine": {
+                        "lineStyle": {
+                          "width": 10
+                        }
+                      },
+                      "axisTick": {
+                        "length": 15,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "splitLine": {
+                        "length": 20,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "axisLabel": {
+                        "color": "auto",
+                        "fontSize": 10
+                      },
+                      "title": {
+                        "fontSize": 12,
+                        "color": "#666"
+                      },
+                      "detail": {
+                        "fontSize": 16,
+                        "color": "#333",
+                        "formatter": "{value} units"
+                      },
+                      "data": [
+                        {
+                          "value": 1320,
+                          "name": "Production"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-panel-2",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 3,
+            "w": 4,
+            "h": 3
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Efficiency Rate",
+            "showHeader": true,
+            "background": {
+              "theme": "monitoring-pattern"
+            },
+            "children": [
+              {
+                "id": "efficiency-gauge",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "",
+                  "chartType": "gauge",
+                  "series": [
+                    {
+                      "name": "Efficiency",
+                      "type": "gauge",
+                      "min": 0,
+                      "max": 100,
+                      "splitNumber": 10,
+                      "radius": "80%",
+                      "axisLine": {
+                        "lineStyle": {
+                          "width": 10,
+                          "color": [
+                            [0.3, "#f56565"],
+                            [0.7, "#ed8936"],
+                            [1, "#48bb78"]
+                          ]
+                        }
+                      },
+                      "axisTick": {
+                        "length": 15,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "splitLine": {
+                        "length": 20,
+                        "lineStyle": {
+                          "color": "auto"
+                        }
+                      },
+                      "axisLabel": {
+                        "color": "auto",
+                        "fontSize": 10
+                      },
+                      "title": {
+                        "fontSize": 12,
+                        "color": "#666"
+                      },
+                      "detail": {
+                        "fontSize": 16,
+                        "color": "#333",
+                        "formatter": "{value}%"
+                      },
+                      "data": [
+                        {
+                          "value": 94.5,
+                          "name": "Efficiency"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "production-table-1",
+          "type": "table",
+          "pluginId": "table",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 6,
+            "w": 12,
+            "h": 6
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Production Lines Status",
+            "columns": [
+              {
+                "key": "line",
+                "title": "Production Line",
+                "sortable": true
+              },
+              {
+                "key": "status",
+                "title": "Status",
+                "sortable": true
+              },
+              {
+                "key": "output",
+                "title": "Output (units)",
+                "sortable": true
+              },
+              {
+                "key": "efficiency",
+                "title": "Efficiency",
+                "sortable": true
+              },
+              {
+                "key": "downtime",
+                "title": "Downtime (min)",
+                "sortable": true
+              }
+            ],
+            "data": [
+              {
+                "line": "Line A",
+                "status": "Running",
+                "output": 450,
+                "efficiency": "96%",
+                "downtime": 5
+              },
+              {
+                "line": "Line B",
+                "status": "Running",
+                "output": 420,
+                "efficiency": "92%",
+                "downtime": 12
+              },
+              {
+                "line": "Line C",
+                "status": "Maintenance",
+                "output": 0,
+                "efficiency": "0%",
+                "downtime": 180
+              },
+              {
+                "line": "Line D",
+                "status": "Running",
+                "output": 450,
+                "efficiency": "98%",
+                "downtime": 3
+              }
+            ],
+            "pagination": {
+              "enabled": true,
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "description": "Detailed production analytics and trends",
+      "icon": "📈",
+      "order": 2,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": -75.59777,
+            "latitude": 40.03883,
+            "height": 100000
+          },
+          "terrain": {
+            "provider": "cesium-world-terrain"
+          },
+          "entities": [
+            {
+              "id": "factory-location-analytics",
+              "type": "point",
+              "position": { "longitude": -75.59777, "latitude": 40.03883 },
+              "label": "Factory Location",
+              "description": "Main Production Facility"
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
+      },
+      "plugins": [
+        {
+          "id": "analytics-panel-1",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Production Analytics Panel",
+            "showHeader": true,
+            "children": [
+              {
+                "id": "production-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Production by Category",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Product A", "Product B", "Product C", "Product D", "Product E"]
+                  },
+                  "yAxis": {
+                    "type": "value"
+                  },
+                  "series": [
+                    {
+                      "name": "Q1",
+                      "type": "bar",
+                      "data": [320, 302, 301, 334, 390],
+                      "itemStyle": {
+                        "color": "#4299e1"
+                      }
+                    },
+                    {
+                      "name": "Q2",
+                      "type": "bar",
+                      "data": [220, 182, 191, 234, 290],
+                      "itemStyle": {
+                        "color": "#48bb78"
+                      }
+                    },
+                    {
+                      "name": "Q3",
+                      "type": "bar",
+                      "data": [150, 212, 201, 154, 190],
+                      "itemStyle": {
+                        "color": "#ed8936"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "analytics-multi-chart-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Quality & Performance Dashboard",
+            "showHeader": true,
+            "background": {
+              "theme": "monitoring-pattern"
+            },
+            "layout": {
+              "type": "grid",
+              "gridColumns": 2,
+              "gap": 20,
+              "justifyContent": "stretch",
+              "alignItems": "stretch"
+            },
+            "children": [
+              {
+                "id": "quality-pie-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 1,
+                  "h": 1
+                },
+                "config": {
+                  "title": "Quality Distribution",
+                  "chartType": "pie",
+                  "series": [
+                    {
+                      "name": "Quality",
+                      "type": "pie",
+                      "radius": "40%",
+                      "center": ["50%", "50%"],
+                      "data": [
+                        { "value": 1048, "name": "Passed", "itemStyle": { "color": "#48bb78" } },
+                        { "value": 735, "name": "Minor Issues", "itemStyle": { "color": "#ed8936" } },
+                        { "value": 580, "name": "Rework", "itemStyle": { "color": "#f56565" } },
+                        { "value": 484, "name": "Rejected", "itemStyle": { "color": "#e53e3e" } }
+                      ],
+                      "emphasis": {
+                        "itemStyle": {
+                          "shadowBlur": 10,
+                          "shadowOffsetX": 0,
+                          "shadowColor": "rgba(0, 0, 0, 0.5)"
+                        }
+                      },
+                      "label": {
+                        "show": false
+                      },
+                      "labelLine": {
+                        "show": false
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "performance-trend-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "x": 1,
+                  "y": 0,
+                  "w": 1,
+                  "h": 1
+                },
+                "config": {
+                  "title": "Performance Trend",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Week 1", "Week 2", "Week 3", "Week 4"],
+                    "axisLabel": {
+                      "fontSize": 10
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Efficiency %",
+                    "axisLabel": {
+                      "fontSize": 10
+                    }
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "10%",
+                    "top": "20%",
+                    "bottom": "15%"
+                  },
+                  "series": [
+                    {
+                      "name": "Line A",
+                      "type": "line",
+                      "data": [92, 94, 96, 94],
+                      "smooth": true,
+                      "itemStyle": { "color": "#4299e1" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Line B",
+                      "type": "line",
+                      "data": [88, 91, 89, 93],
+                      "smooth": true,
+                      "itemStyle": { "color": "#48bb78" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Line C",
+                      "type": "line",
+                      "data": [95, 93, 97, 96],
+                      "smooth": true,
+                      "itemStyle": { "color": "#ed8936" },
+                      "lineStyle": { "width": 2 }
+                    }
+                  ],
+                  "legend": {
+                    "data": ["Line A", "Line B", "Line C"],
+                    "top": "5%",
+                    "textStyle": {
+                      "fontSize": 10
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "monitoring",
+      "title": "Real-time Monitoring",
+      "description": "Live monitoring of production equipment",
+      "icon": "🔍",
+      "order": 3,
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gap": 8
+      },
+      "background": {
+        "type": "map",
+        "pluginId": "gis-plugin",
+        "version": "1.0.0",
+        "config": {
+          "title": "",
+          "showHeader": false,
+          "initialView": {
+            "longitude": -75.59777,
+            "latitude": 40.03883,
+            "height": 100000
+          },
+          "terrain": {
+            "provider": "cesium-world-terrain"
+          },
+          "entities": [
+            {
+              "id": "factory-location-monitoring",
+              "type": "point",
+              "position": { "longitude": -75.59777, "latitude": 40.03883 },
+              "label": "Factory Location",
+              "description": "Main Production Facility"
+            }
+          ],
+          "controls": {
+            "geocoder": false,
+            "homeButton": false,
+            "sceneModePicker": false,
+            "baseLayerPicker": false,
+            "navigationHelpButton": false,
+            "animation": false,
+            "timeline": false,
+            "fullscreenButton": false,
+            "vrButton": false
+          }
+        },
+        "styles": {
+          "position": "absolute",
+          "zIndex": 1,
+          "width": "100%",
+          "height": "100%",
+          "top": 0,
+          "left": 0
+        }
+      },
+      "plugins": [
+        {
+          "id": "monitoring-multi-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "Equipment Monitoring Suite",
+            "showHeader": true,
+            "background": {
+              "theme": "monitoring-pattern"
+            },
+            "layout": {
+              "type": "flex",
+              "direction": "row",
+              "gap": 24,
+              "justifyContent": "space-between",
+              "alignItems": "stretch"
+            },
+            "children": [
+              {
+                "id": "temperature-line-chart",
+                "pluginId": "echarts",
+                "position": {
+                  "w": 2
+                },
+                "config": {
+                  "title": "Temperature Trends",
+                  "chartType": "line",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "name": "Temp (°C)",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    },
+                    "nameTextStyle": {
+                      "color": "#e2e8f0"
+                    }
+                  },
+                  "grid": {
+                    "left": "8%",
+                    "right": "8%",
+                    "top": "15%",
+                    "bottom": "10%"
+                  },
+                  "legend": {
+                    "data": ["Machine 1", "Machine 2", "Machine 3", "Threshold"],
+                    "textStyle": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    },
+                    "top": "5%"
+                  },
+                  "series": [
+                    {
+                      "name": "Machine 1",
+                      "type": "line",
+                      "data": [65, 68, 72, 75, 73, 70, 67],
+                      "smooth": true,
+                      "itemStyle": { "color": "#4299e1" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Machine 2",
+                      "type": "line",
+                      "data": [62, 65, 70, 73, 71, 68, 65],
+                      "smooth": true,
+                      "itemStyle": { "color": "#48bb78" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Machine 3",
+                      "type": "line",
+                      "data": [70, 73, 78, 82, 80, 75, 72],
+                      "smooth": true,
+                      "itemStyle": { "color": "#ed8936" },
+                      "lineStyle": { "width": 2 }
+                    },
+                    {
+                      "name": "Threshold",
+                      "type": "line",
+                      "data": [80, 80, 80, 80, 80, 80, 80],
+                      "lineStyle": {
+                        "type": "dashed",
+                        "color": "#f56565",
+                        "width": 2
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "equipment-status-table",
+                "pluginId": "table",
+                "position": {
+                  "w": 1
+                },
+                "config": {
+                  "title": "Equipment Status",
+                  "columns": [
+                    {
+                      "key": "equipment",
+                      "title": "Equipment",
+                      "sortable": false
+                    },
+                    {
+                      "key": "status",
+                      "title": "Status",
+                      "sortable": false
+                    },
+                    {
+                      "key": "temperature",
+                      "title": "Temp (°C)",
+                      "sortable": true
+                    },
+                    {
+                      "key": "uptime",
+                      "title": "Uptime %",
+                      "sortable": true
+                    }
+                  ],
+                  "data": [
+                    {
+                      "equipment": "Machine 1",
+                      "status": "Running",
+                      "temperature": 67,
+                      "uptime": 98.5
+                    },
+                    {
+                      "equipment": "Machine 2",
+                      "status": "Running",
+                      "temperature": 65,
+                      "uptime": 97.2
+                    },
+                    {
+                      "equipment": "Machine 3",
+                      "status": "Warning",
+                      "temperature": 72,
+                      "uptime": 94.8
+                    },
+                    {
+                      "equipment": "Conveyor A",
+                      "status": "Running",
+                      "temperature": 45,
+                      "uptime": 99.9
+                    }
+                  ],
+                  "pagination": {
+                    "enabled": false
+                  },
+                  "striped": true,
+                  "compact": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "alerts-panel",
+          "type": "visualization",
+          "pluginId": "panel",
+          "version": "1.0.0",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 8
+          },
+          "styles": {
+            "position": "relative",
+            "zIndex": 10
+          },
+          "config": {
+            "title": "System Alerts",
+            "showHeader": true,
+            "background": {
+              "theme": "monitoring-pattern"
+            },
+            "children": [
+              {
+                "id": "alerts-bar-chart",
+                "pluginId": "echarts",
+                "config": {
+                  "title": "Alert Types (Last 24h)",
+                  "chartType": "bar",
+                  "xAxis": {
+                    "type": "category",
+                    "data": ["Critical", "Warning", "Info"],
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10,
+                      "rotate": 0
+                    }
+                  },
+                  "yAxis": {
+                    "type": "value",
+                    "axisLabel": {
+                      "color": "#e2e8f0",
+                      "fontSize": 10
+                    }
+                  },
+                  "grid": {
+                    "left": "15%",
+                    "right": "5%",
+                    "top": "20%",
+                    "bottom": "10%"
+                  },
+                  "series": [
+                    {
+                      "name": "Alerts",
+                      "type": "bar",
+                      "data": [3, 12, 8],
+                      "itemStyle": {
+                        "color": "#f56565"
+                      },
+                      "label": {
+                        "show": true,
+                        "position": "top",
+                        "color": "#e2e8f0",
+                        "fontSize": 12,
+                        "fontWeight": "bold"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "name": "factory-dark",
+    "variables": {
+      "primaryColor": "#4299e1",
+      "successColor": "#48bb78",
+      "warningColor": "#ed8936",
+      "errorColor": "#f56565",
+      "backgroundColor": "#0f1419",
+      "cardBackgroundColor": "#1a202c",
+      "headerBackgroundColor": "#0a0a0a",
+      "navigationBackgroundColor": "#1a1a1a",
+      "contentBackgroundColor": "#0f1419",
+      "panelBackground": {
+        "type": "solid",
+        "color": "#1a202c",
+        "opacity": 0.85
+      }
+    },
+    "backgrounds": {
+      "default": {
+        "type": "solid",
+        "color": "#0f1419",
+        "opacity": 1
+      },
+      "gradient-primary": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["#667eea", "#764ba2"],
+          "angle": 135
+        },
+        "opacity": 1
+      },
+      "monitoring-dark": {
+        "type": "solid",
+        "color": "#1a202c",
+        "opacity": 1
+      },
+      "monitoring-pattern": {
+        "type": "pattern",
+        "pattern": {
+          "type": "grid",
+          "color": "rgba(255,255,255,0.05)",
+          "size": 30
+        },
+        "opacity": 0.9
+      },
+      "alerts-panel": {
+        "type": "solid",
+        "color": "#2d3748",
+        "opacity": 0.9
+      },
+      "overview-subtle": {
+        "type": "image",
+        "image": {
+          "url": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJncmlkIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8cGF0aCBkPSJNIDYwIDAgTCAwIDAgMCA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIiBzdHJva2Utd2lkdGg9IjEiLz4KICAgIDwvcGF0dGVybj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPgo8L3N2Zz4K",
+          "position": "center",
+          "size": "cover",
+          "repeat": "no-repeat",
+          "opacity": 0.1
+        },
+        "opacity": 1
+      },
+      "kpi-gauge": {
+        "type": "gradient",
+        "gradient": {
+          "type": "radial",
+          "colors": ["#ffffff", "#f8fafc"],
+          "position": "center"
+        },
+        "opacity": 1
+      },
+      "success-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(72, 187, 120, 0.1)", "rgba(72, 187, 120, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      },
+      "warning-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(237, 137, 54, 0.1)", "rgba(237, 137, 54, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      },
+      "error-overlay": {
+        "type": "gradient",
+        "gradient": {
+          "type": "linear",
+          "colors": ["rgba(245, 101, 101, 0.1)", "rgba(245, 101, 101, 0.05)"],
+          "angle": 90
+        },
+        "opacity": 1
+      }
+    }
+  }
+}
