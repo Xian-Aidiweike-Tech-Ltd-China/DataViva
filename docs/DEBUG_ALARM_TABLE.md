@@ -88,3 +88,4 @@ Look for:
 - "No data available" when API has data
 - Console errors about failed requests
 
+
