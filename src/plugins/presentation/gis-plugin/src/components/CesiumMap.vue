@@ -522,7 +522,7 @@ const initViewer = async () => {
     // Use nextTick to ensure DOM is ready
     if (cesiumContainer.value && viewer.value) {
       // Wait for next tick to ensure Cesium has finished initializing
-      setTimeout(() => {
+      setTimeout(async () => {
         if (cesiumContainer.value && viewer.value) {
           try {
             threeJSIntegrator = new CesiumThreeJSIntegrator(
@@ -532,6 +532,17 @@ const initViewer = async () => {
             );
             threeJSIntegrator.initialize();
             console.log('[CesiumMap] Three.js integrator initialized');
+            
+            // Process threejsScenes from config if provided
+            if (props.config?.options?.threejsScenes && Array.isArray(props.config.options.threejsScenes)) {
+              try {
+                const { buildScenesFromJSON } = await import('../../utils/json-to-threejs-scene');
+                buildScenesFromJSON(threeJSIntegrator, props.config.options.threejsScenes);
+                console.log('[CesiumMap] Three.js scenes loaded from config:', props.config.options.threejsScenes.length);
+              } catch (error) {
+                console.error('[CesiumMap] Failed to load Three.js scenes from config:', error);
+              }
+            }
           } catch (error) {
             console.error('[CesiumMap] Failed to initialize Three.js integrator:', error);
           }
