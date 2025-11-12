@@ -1,0 +1,231 @@
+/**
+ * Dashboard Loader Utility
+ * 
+ * Supports two modes of loading dashboard configurations:
+ * 1. Single file mode: Load complete dashboard from one JSON file
+ * 2. Split file mode: Load dashboard from multiple JSON files and combine them
+ * 
+ * Split file structure:
+ *   dashboard.json (manifest with file references)
+ *   metadata.json
+ *   dataSources.json (or dataSources/*.json for individual sources)
+ *   theme.json
+ *   navigation.json
+ *   pages/page1.json, pages/page2.json, etc.
+ */
+
+import type { DashboardConfig } from '@/types/dashboard';
+
+export interface SplitDashboardManifest {
+  $schema?: string;
+  version: string;
+  mode: 'split';
+  files: {
+    metadata?: string;
+    dataSources?: string | string[]; // Single file or array of files
+    theme?: string;
+    navigation?: string;
+    pages?: string | string[]; // Single file or array of page files
+    globalLayout?: string;
+  };
+}
+
+/**
+ * Load dashboard from a single JSON file
+ */
+export async function loadSingleFileDashboard(url: string): Promise<DashboardConfig> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to load dashboard: ${response.statusText}`);
+  }
+  return await response.json();
+}
+
+/**
+ * Load a JSON file and return its content
+ */
+async function loadJsonFile(url: string): Promise<any> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to load file ${url}: ${response.statusText}`);
+  }
+  return await response.json();
+}
+
+/**
+ * Load multiple JSON files in parallel
+ */
+async function loadJsonFiles(urls: string[]): Promise<any[]> {
+  return Promise.all(urls.map(url => loadJsonFile(url)));
+}
+
+/**
+ * Combine split dashboard files into a complete dashboard configuration
+ */
+export async function loadSplitFileDashboard(manifestUrl: string): Promise<DashboardConfig> {
+  // Load manifest
+  const manifest: SplitDashboardManifest = await loadJsonFile(manifestUrl);
+  
+  if (manifest.mode !== 'split') {
+    throw new Error('Manifest file does not specify split mode');
+  }
+
+  const baseUrl = manifestUrl.substring(0, manifestUrl.lastIndexOf('/') + 1);
+  
+  // Helper to resolve file paths relative to manifest
+  const resolvePath = (file: string): string => {
+    if (file.startsWith('/') || file.startsWith('http://') || file.startsWith('https://')) {
+      return file;
+    }
+    return baseUrl + file;
+  };
+
+  // Load all files in parallel
+  const loadPromises: Promise<any>[] = [];
+  const fileKeys: string[] = [];
+
+  // Load metadata
+  if (manifest.files.metadata) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.metadata)));
+    fileKeys.push('metadata');
+  }
+
+  // Load data sources
+  if (manifest.files.dataSources) {
+    if (Array.isArray(manifest.files.dataSources)) {
+      // Multiple data source files
+      const dataSourceFiles = manifest.files.dataSources.map(resolvePath);
+      loadPromises.push(
+        loadJsonFiles(dataSourceFiles).then(files => {
+          // Combine all data source files into one object
+          const combined: Record<string, any> = {};
+          files.forEach(file => {
+            if (file && typeof file === 'object') {
+              Object.assign(combined, file);
+            }
+          });
+          return combined;
+        })
+      );
+    } else {
+      // Single data source file
+      loadPromises.push(loadJsonFile(resolvePath(manifest.files.dataSources)));
+    }
+    fileKeys.push('dataSources');
+  }
+
+  // Load theme
+  if (manifest.files.theme) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
+    fileKeys.push('theme');
+  }
+
+  // Load navigation
+  if (manifest.files.navigation) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.navigation)));
+    fileKeys.push('navigation');
+  }
+
+  // Load pages
+  if (manifest.files.pages) {
+    if (Array.isArray(manifest.files.pages)) {
+      // Multiple page files
+      const pageFiles = manifest.files.pages.map(resolvePath);
+      loadPromises.push(loadJsonFiles(pageFiles));
+    } else {
+      // Single pages file (array of pages)
+      loadPromises.push(loadJsonFile(resolvePath(manifest.files.pages)));
+    }
+    fileKeys.push('pages');
+  }
+
+  // Load global layout
+  if (manifest.files.globalLayout) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.globalLayout)));
+    fileKeys.push('globalLayout');
+  }
+
+  // Wait for all files to load
+  const loadedFiles = await Promise.all(loadPromises);
+
+  // Build the complete dashboard configuration
+  const dashboard: DashboardConfig = {
+    $schema: manifest.$schema,
+    version: manifest.version,
+    metadata: {},
+    pages: [],
+  };
+
+  // Map loaded files to dashboard properties
+  let fileIndex = 0;
+  for (const key of fileKeys) {
+    if (key === 'metadata') {
+      dashboard.metadata = loadedFiles[fileIndex++];
+    } else if (key === 'dataSources') {
+      dashboard.dataSources = loadedFiles[fileIndex++];
+    } else if (key === 'theme') {
+      dashboard.theme = loadedFiles[fileIndex++];
+    } else if (key === 'navigation') {
+      dashboard.navigation = loadedFiles[fileIndex++];
+    } else if (key === 'pages') {
+      const pagesData = loadedFiles[fileIndex++];
+      dashboard.pages = Array.isArray(pagesData) ? pagesData : [pagesData];
+    } else if (key === 'globalLayout') {
+      dashboard.globalLayout = loadedFiles[fileIndex++];
+    }
+  }
+
+  return dashboard;
+}
+
+/**
+ * Auto-detect and load dashboard (supports both single-file and split-file modes)
+ * 
+ * Detection logic:
+ * 1. If URL points to a file ending in .json, try loading it as a single file
+ * 2. If it's a directory or manifest.json, try loading as split files
+ * 3. If single file load fails, try loading as split files
+ */
+export async function loadDashboard(url: string): Promise<DashboardConfig> {
+  // Try single file first if it's a .json file
+  if (url.endsWith('.json') && !url.endsWith('/manifest.json')) {
+    try {
+      const config = await loadSingleFileDashboard(url);
+      // Check if it's actually a manifest file
+      if (config.mode === 'split') {
+        // It's a manifest, load as split files
+        return await loadSplitFileDashboard(url);
+      }
+      return config;
+    } catch (error) {
+      // If single file fails, try as split files
+      console.warn('Failed to load as single file, trying split mode:', error);
+    }
+  }
+
+  // Try split file mode
+  // If URL is a directory, look for manifest.json
+  const manifestUrl = url.endsWith('/') 
+    ? url + 'manifest.json' 
+    : url.endsWith('manifest.json')
+    ? url
+    : url + '/manifest.json';
+
+  try {
+    return await loadSplitFileDashboard(manifestUrl);
+  } catch (error) {
+    // If split mode fails and we haven't tried single file yet, try that
+    if (!url.endsWith('.json')) {
+      const singleFileUrl = url.endsWith('/') ? url + 'dashboard.json' : url + '/dashboard.json';
+      try {
+        return await loadSingleFileDashboard(singleFileUrl);
+      } catch (singleFileError) {
+        throw new Error(
+          `Failed to load dashboard in both modes. Single file error: ${singleFileError instanceof Error ? singleFileError.message : 'Unknown'}. Split file error: ${error instanceof Error ? error.message : 'Unknown'}`
+        );
+      }
+    }
+    throw error;
+  }
+}
+

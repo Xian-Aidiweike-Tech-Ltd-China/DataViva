@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
+import { loadDashboard, loadSingleFileDashboard, loadSplitFileDashboard } from '@/utils/dashboard-loader';
 
 export const useDashboardStore = defineStore('dashboard', () => {
   // Current dashboard state
@@ -26,17 +27,28 @@ export const useDashboardStore = defineStore('dashboard', () => {
     localStorage.removeItem('dashboard-config');
   }
   
-  async function loadDashboardFromUrl(url: string) {
+  /**
+   * Load dashboard from URL (supports both single-file and split-file modes)
+   * 
+   * @param url - URL to dashboard file or directory
+   * @param mode - 'auto' (detect automatically), 'single' (single file), or 'split' (split files)
+   */
+  async function loadDashboardFromUrl(url: string, mode: 'auto' | 'single' | 'split' = 'auto') {
     try {
       isLoading.value = true;
       error.value = null;
       
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Failed to load dashboard: ${response.statusText}`);
+      let data: DashboardConfig;
+      
+      if (mode === 'single') {
+        data = await loadSingleFileDashboard(url);
+      } else if (mode === 'split') {
+        data = await loadSplitFileDashboard(url);
+      } else {
+        // Auto-detect mode
+        data = await loadDashboard(url);
       }
       
-      const data = await response.json();
       setDashboard(data);
       return data;
     } catch (err) {

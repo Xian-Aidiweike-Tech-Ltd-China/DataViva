@@ -8,7 +8,21 @@
  * 
  * Usage:
  *   npm run validate-dashboard
- *   npx tsx tools/dashboard-validator.ts [dashboard-file]
+ *   npx tsx tools/dashboard-validator.ts [dashboard-file] [schema-path]
+ * 
+ * Environment Variables:
+ *   DASHBOARD_SCHEMA_PATH - Path to dashboard schema file (default: public/dashboard-schema.json)
+ *                           Can be absolute or relative to project root
+ * 
+ * Examples:
+ *   # Use default schema path
+ *   npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
+ * 
+ *   # Use custom schema path via argument
+ *   npx tsx tools/dashboard-validator.ts public/demo-dashboard.json public/custom-schema.json
+ * 
+ *   # Use custom schema path via environment variable
+ *   DASHBOARD_SCHEMA_PATH=public/custom-schema.json npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
  */
 
 import * as fs from 'fs';
@@ -27,18 +41,189 @@ interface ValidationResult {
 class DashboardValidator {
   private ajv: Ajv;
   private schema: any;
+  private schemaBasePath: string = '';
 
   constructor() {
-    this.ajv = new Ajv({ allErrors: true, verbose: true });
+    // Configure AJV to support external schema references
+    this.ajv = new Ajv({ 
+      allErrors: true, 
+      verbose: true
+    });
     addFormats(this.ajv);
     this.loadSchema();
   }
 
+
+  /**
+   * Recursively load all $ref references in a schema (synchronous version)
+   */
+  private loadSchemaReferencesSync(schema: any, baseDir: string): void {
+    if (typeof schema !== 'object' || schema === null) {
+      return;
+    }
+
+    // Check for $ref that points to external files
+    if (schema.$ref && typeof schema.$ref === 'string' && !schema.$ref.startsWith('#')) {
+      // External reference (not internal #/definitions reference)
+      const originalBasePath = this.schemaBasePath;
+      this.schemaBasePath = baseDir;
+      try {
+        const externalSchema = this.loadExternalSchemaSync(schema.$ref);
+        // Add the external schema to AJV so it can be referenced
+        const schemaId = schema.$ref;
+        this.ajv.addSchema(externalSchema, schemaId);
+      } catch (err) {
+        console.warn(`Warning: Could not load external schema ${schema.$ref}:`, err);
+      } finally {
+        this.schemaBasePath = originalBasePath;
+      }
+    }
+
+    // Recursively process all properties
+    for (const key in schema) {
+      if (Array.isArray(schema[key])) {
+        for (const item of schema[key]) {
+          this.loadSchemaReferencesSync(item, baseDir);
+        }
+      } else if (typeof schema[key] === 'object') {
+        this.loadSchemaReferencesSync(schema[key], baseDir);
+      }
+    }
+  }
+
+  /**
+   * Load external schema files referenced via $ref (synchronous version)
+   */
+  private loadExternalSchemaSync(uri: string): object {
+    try {
+      // Resolve relative paths
+      let schemaPath: string;
+      if (path.isAbsolute(uri)) {
+        schemaPath = uri;
+      } else if (uri.startsWith('http://') || uri.startsWith('https://')) {
+        // For HTTP/HTTPS URLs, you would need to fetch them
+        throw new Error(`HTTP/HTTPS schema URLs are not supported: ${uri}`);
+      } else {
+        // Relative to schema base path or current working directory
+        schemaPath = this.schemaBasePath 
+          ? path.resolve(this.schemaBasePath, uri)
+          : path.resolve(process.cwd(), uri);
+      }
+
+      if (!fs.existsSync(schemaPath)) {
+        throw new Error(`Schema file not found: ${schemaPath}`);
+      }
+
+      const schemaContent = fs.readFileSync(schemaPath, 'utf8');
+      const schema = JSON.parse(schemaContent);
+      
+      // Recursively load any external references in this schema
+      this.loadSchemaReferencesSync(schema, path.dirname(schemaPath));
+      
+      return schema;
+    } catch (error) {
+      throw new Error(`Failed to load external schema ${uri}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Load schema files from a manifest (similar to split dashboard files)
+   */
+  private loadSchemaFromManifest(manifestPath: string): any {
+    try {
+      const manifestContent = fs.readFileSync(manifestPath, 'utf8');
+      const manifest = JSON.parse(manifestContent);
+
+      if (manifest.mode !== 'split' || !manifest.files) {
+        throw new Error('Manifest must have mode: "split" and a "files" property');
+      }
+
+      const baseDir = path.dirname(manifestPath);
+      const combinedSchema: any = {
+        $schema: manifest.$schema || 'http://json-schema.org/draft-07/schema#',
+        title: manifest.title,
+        description: manifest.description,
+        type: 'object',
+        definitions: {},
+        properties: {},
+        required: manifest.required || []
+      };
+
+      // Load and merge schema files
+      if (manifest.files.definitions) {
+        const defsPath = path.resolve(baseDir, manifest.files.definitions);
+        const defsContent = fs.readFileSync(defsPath, 'utf8');
+        const defs = JSON.parse(defsContent);
+        Object.assign(combinedSchema.definitions, defs.definitions || defs);
+      }
+
+      if (manifest.files.properties) {
+        const propsPath = path.resolve(baseDir, manifest.files.properties);
+        const propsContent = fs.readFileSync(propsPath, 'utf8');
+        const props = JSON.parse(propsContent);
+        Object.assign(combinedSchema.properties, props.properties || props);
+      }
+
+      // Load additional schema parts if specified
+      if (manifest.files.additional) {
+        const additionalFiles = Array.isArray(manifest.files.additional) 
+          ? manifest.files.additional 
+          : [manifest.files.additional];
+        
+        for (const file of additionalFiles) {
+          const filePath = path.resolve(baseDir, file);
+          const fileContent = fs.readFileSync(filePath, 'utf8');
+          const fileSchema = JSON.parse(fileContent);
+          
+          // Merge definitions
+          if (fileSchema.definitions) {
+            Object.assign(combinedSchema.definitions, fileSchema.definitions);
+          }
+          
+          // Merge properties
+          if (fileSchema.properties) {
+            Object.assign(combinedSchema.properties, fileSchema.properties);
+          }
+        }
+      }
+
+      return combinedSchema;
+    } catch (error) {
+      throw new Error(`Failed to load schema from manifest: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   private loadSchema(): void {
     try {
-      const schemaPath = path.join(process.cwd(), 'public', 'dashboard-schema.json');
+      // Schema path can be configured via environment variable DASHBOARD_SCHEMA_PATH
+      // Default: public/dashboard-schema.json
+      const schemaPathEnv = process.env.DASHBOARD_SCHEMA_PATH;
+      const schemaPath = schemaPathEnv 
+        ? path.isAbsolute(schemaPathEnv) 
+          ? schemaPathEnv 
+          : path.join(process.cwd(), schemaPathEnv)
+        : path.join(process.cwd(), 'public', 'dashboard-schema.json');
+      
+      if (!fs.existsSync(schemaPath)) {
+        throw new Error(`Schema file not found: ${schemaPath}`);
+      }
+
+      // Check if it's a manifest file (for split schemas)
       const schemaContent = fs.readFileSync(schemaPath, 'utf8');
-      this.schema = JSON.parse(schemaContent);
+      const parsed = JSON.parse(schemaContent);
+      
+      if (parsed.mode === 'split' && parsed.files) {
+        // Load from manifest
+        this.schema = this.loadSchemaFromManifest(schemaPath);
+        this.schemaBasePath = path.dirname(schemaPath);
+      } else {
+        // Load single schema file
+        this.schema = parsed;
+        this.schemaBasePath = path.dirname(schemaPath);
+      }
+
+      // Pre-load all external references synchronously
+      this.loadSchemaReferencesSync(this.schema, this.schemaBasePath);
     } catch (error) {
       throw new Error(`Failed to load schema: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -288,6 +473,11 @@ class DashboardValidator {
 async function main() {
   const args = process.argv.slice(2);
   const dashboardPath = args[0] || 'public/demo-dashboard.json';
+  
+  // Schema path can be provided as second argument or via environment variable
+  if (args[1]) {
+    process.env.DASHBOARD_SCHEMA_PATH = args[1];
+  }
   
   if (!fs.existsSync(dashboardPath)) {
     console.error(`❌ Dashboard file not found: ${dashboardPath}`);

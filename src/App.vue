@@ -37,15 +37,11 @@ watch(() => dashboardStore.currentDashboard, (newDashboard) => {
 
 const loadDemoDashboard = async () => {
   try {
-    // Load the demo dashboard from public folder
-    const response = await fetch('/demo-dashboard.json');
-    if (!response.ok) {
-      throw new Error(`Failed to load dashboard: ${response.statusText}`);
-    }
-
-    const dashboardConfig = await response.json();
-    
-    dashboardStore.setDashboard(dashboardConfig);
+    // Load dashboard from configured URL or default
+    // Supports both single-file and split-file modes (auto-detected)
+    // Can be configured via environment variable: VITE_DASHBOARD_URL
+    const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL || '/demo-dashboard.json';
+    await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
   } catch (err) {
     console.error('❌ Failed to load demo dashboard:', err);
   }
