@@ -85,11 +85,13 @@ const dashboardUrl = urlParams.get('dashboard') || import.meta.env.VITE_DASHBOAR
 VITE_DASHBOARD_URL=/demo-dashboard.json
 ```
 
-### Load Split File Dashboard
+### Load Split File Dashboard (Current Default)
 ```bash
 # .env
-VITE_DASHBOARD_URL=/dashboard-split/
+VITE_DASHBOARD_URL=/demo-dashboard-split/
 ```
+
+**Note**: The split dashboard (`/demo-dashboard-split/`) is currently configured as the default in `.env`.
 
 ### Load Custom Dashboard
 ```bash
