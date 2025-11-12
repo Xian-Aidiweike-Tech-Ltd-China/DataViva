@@ -825,8 +825,8 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     
     html += `
-            </tbody>
-          </table>
+          </tbody>
+        </table>
         </div>
       </div>
     `;
@@ -836,21 +836,21 @@ export default class TablePlugin extends BasePresentationPlugin {
     const scrollbarThumbColor = (this.config as any).scrollbarThumbColor || 'rgba(255, 255, 255, 0.3)';
     const scrollbarThumbHoverColor = (this.config as any).scrollbarThumbHoverColor || 'rgba(255, 255, 255, 0.5)';
     
-    const scrollbarStyles = `
-      <style>
+      const scrollbarStyles = `
+        <style>
         /* Target the scrollable tbody wrapper div */
         .table-container > div::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-        }
+            width: 8px;
+            height: 8px;
+          }
         .table-container > div::-webkit-scrollbar-track {
           background: ${scrollbarTrackColor};
-          border-radius: 4px;
-        }
+            border-radius: 4px;
+          }
         .table-container > div::-webkit-scrollbar-thumb {
           background: ${scrollbarThumbColor};
-          border-radius: 4px;
-        }
+            border-radius: 4px;
+          }
         .table-container > div::-webkit-scrollbar-thumb:hover {
           background: ${scrollbarThumbHoverColor};
         }
@@ -858,10 +858,10 @@ export default class TablePlugin extends BasePresentationPlugin {
         .table-container > div {
           scrollbar-width: thin;
           scrollbar-color: ${scrollbarThumbColor} ${scrollbarTrackColor};
-        }
-      </style>
-    `;
-    html = scrollbarStyles + html;
+          }
+        </style>
+      `;
+      html = scrollbarStyles + html;
     
     return html;
   }
@@ -1032,16 +1032,16 @@ export default class TablePlugin extends BasePresentationPlugin {
     html += `
             </colgroup>
             <tbody style="${tbodyStylesEmpty}">
-              <tr>
-                <td colspan="${this.state.columns.length}" style="
-                  text-align: center;
-                  padding: 40px;
-                  color: #999;
-                  font-style: italic;
-                ">No data available</td>
-              </tr>
-            </tbody>
-          </table>
+            <tr>
+              <td colspan="${this.state.columns.length}" style="
+                text-align: center;
+                padding: 40px;
+                color: #999;
+                font-style: italic;
+              ">No data available</td>
+            </tr>
+          </tbody>
+        </table>
         </div>
       </div>
     `;
