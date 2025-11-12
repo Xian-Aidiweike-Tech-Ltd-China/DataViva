@@ -575,11 +575,22 @@ export default class TablePlugin extends BasePresentationPlugin {
   private processData(): void {
     let rawData = this.getData() || this.config.data;
     
+    // Debug logging
+    console.log(`[TablePlugin] processData called:`, {
+      hasRawData: !!rawData,
+      rawDataType: typeof rawData,
+      isRawDataArray: Array.isArray(rawData),
+      rawDataKeys: rawData && typeof rawData === 'object' ? Object.keys(rawData) : [],
+      hasStateData: !!this.state.data,
+      stateDataLength: this.state.data?.length || 0
+    });
+    
     // If no data available, preserve existing state.data to prevent clearing
     if (!rawData) {
       // Keep existing data if available, only clear if we explicitly have no data
       if (this.state.data && this.state.data.length > 0) {
         // Preserve existing data - don't process and clear it
+        console.log(`[TablePlugin] No rawData, preserving existing state.data (${this.state.data.length} rows)`);
         return;
       }
       // No existing data either, proceed with empty state
@@ -589,16 +600,19 @@ export default class TablePlugin extends BasePresentationPlugin {
     let data;
     
     // Check if this is the format from panel plugin's extractDataFromUnifiedDataSet: {data: [...], columns: [...]}
-    if (rawData && typeof rawData === 'object' && 'data' in rawData && 'columns' in rawData) {
+    if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && 'columns' in rawData) {
+      console.log(`[TablePlugin] Detected panel plugin format: {data: [...], columns: [...]}`);
       data = rawData.data;
       // Update columns if provided
       if (Array.isArray(rawData.columns) && rawData.columns.length > 0) {
+        console.log(`[TablePlugin] Updating columns from extracted data: ${rawData.columns.length} columns`);
         this.state.columns = this.processColumns(rawData.columns);
       }
     }
     // Extract data from unified format if needed
-    else if (rawData && typeof rawData === 'object' && 'data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
+    else if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
       // This is unified data format, extract the actual data
+      console.log(`[TablePlugin] Detected unified data format, extracting from data[0].value`);
       data = rawData.data[0].value as any[];
     }
     else {
@@ -607,13 +621,16 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Ensure data is an array
     if (!Array.isArray(data)) {
+      console.warn(`[TablePlugin] Data is not an array after extraction. Type: ${typeof data}, Value:`, data);
       // Only log warning if we're actually trying to replace existing data
       if (this.state.data && this.state.data.length > 0) {
         console.warn(`[TablePlugin] Data is not an array, preserving existing data. Received:`, data);
         return; // Preserve existing data
       }
-      console.warn(`[TablePlugin] Data is not an array, converting:`, data);
+      console.warn(`[TablePlugin] Data is not an array, converting to empty array. Received:`, data);
       data = [];
+    } else {
+      console.log(`[TablePlugin] Successfully extracted data array: ${data.length} rows`);
     }
     
     // Generate columns from data if no columns are provided

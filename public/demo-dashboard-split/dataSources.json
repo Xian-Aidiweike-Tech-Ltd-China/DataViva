@@ -138,7 +138,105 @@
     "id": "material-consumption-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption",
-    "refreshInterval": 10000,
+    "refreshInterval": 5000,
+    "dataSchema": {
+      "type": "object",
+      "properties": {
+        "dates": {
+          "type": "array",
+          "description": "Date labels for x-axis",
+          "required": true,
+          "items": {
+            "name": "date",
+            "type": "string"
+          }
+        },
+        "materials": {
+          "name": "materials",
+          "type": "array",
+          "description": "Material consumption data",
+          "required": true,
+          "items": {
+            "name": "material",
+            "type": "object",
+            "properties": {
+              "name": {
+                "name": "name",
+                "type": "string"
+              },
+              "data": {
+                "name": "data",
+                "type": "array",
+                "items": {
+                  "name": "value",
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": ["dates", "materials"]
+    },
+    "dataMapping": {
+      "xField": "dates",
+      "yField": "materials"
+    }
+  },
+  "material-consumption-source-2": {
+    "id": "material-consumption-source-2",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/material-consumption-2",
+    "refreshInterval": 4000,
+    "dataSchema": {
+      "type": "object",
+      "properties": {
+        "dates": {
+          "type": "array",
+          "description": "Date labels for x-axis",
+          "required": true,
+          "items": {
+            "name": "date",
+            "type": "string"
+          }
+        },
+        "materials": {
+          "name": "materials",
+          "type": "array",
+          "description": "Material consumption data",
+          "required": true,
+          "items": {
+            "name": "material",
+            "type": "object",
+            "properties": {
+              "name": {
+                "name": "name",
+                "type": "string"
+              },
+              "data": {
+                "name": "data",
+                "type": "array",
+                "items": {
+                  "name": "value",
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": ["dates", "materials"]
+    },
+    "dataMapping": {
+      "xField": "dates",
+      "yField": "materials"
+    }
+  },
+  "material-consumption-source-3": {
+    "id": "material-consumption-source-3",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/material-consumption-3",
+    "refreshInterval": 6000,
     "dataSchema": {
       "type": "object",
       "properties": {

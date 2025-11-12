@@ -29,8 +29,8 @@ export function convertConfigToOptions(config: any): any {
     trigger: 'axis'
   };
   
-  // Add legend if there are multiple series
-  if (config.series && config.series.length > 1) {
+  // Add legend if there are multiple series (only if not explicitly provided)
+  if (config.series && config.series.length > 1 && !config.legend) {
     options.legend = {
       data: config.series.map((s: any) => s.name),
       top: config.title ? 30 : 10

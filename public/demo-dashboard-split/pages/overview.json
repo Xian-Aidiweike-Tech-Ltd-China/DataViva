@@ -430,7 +430,7 @@
           {
             "id": "material-line-chart-panel2",
             "pluginId": "echarts",
-            "dataSource": "material-consumption-source",
+            "dataSource": "material-consumption-source-2",
             "config": {
               "title": "",
               "chartType": "line",
@@ -477,7 +477,7 @@
               },
               "series": [
                 {
-                  "name": "物料1",
+                  "name": "材料A",
                   "type": "line",
                   "dataField": "materials[0].data",
                   "smooth": true,
@@ -513,7 +513,7 @@
                   }
                 },
                 {
-                  "name": "物料2",
+                  "name": "材料B",
                   "type": "line",
                   "dataField": "materials[1].data",
                   "smooth": true,
@@ -549,7 +549,7 @@
                   }
                 },
                 {
-                  "name": "物料3",
+                  "name": "材料C",
                   "type": "line",
                   "dataField": "materials[2].data",
                   "smooth": true,
@@ -586,10 +586,11 @@
                 }
               ],
               "legend": {
+                "show": true,
                 "data": [
-                  "物料1",
-                  "物料2",
-                  "物料3"
+                  "材料A",
+                  "材料B",
+                  "材料C"
                 ],
                 "textStyle": {
                   "color": "rgba(255, 255, 255, 0.95)",
@@ -682,7 +683,7 @@
           {
             "id": "material-line-chart",
             "pluginId": "echarts",
-            "dataSource": "material-consumption-source",
+            "dataSource": "material-consumption-source-3",
             "config": {
               "title": "",
               "chartType": "line",

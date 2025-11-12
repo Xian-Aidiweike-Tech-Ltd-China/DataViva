@@ -425,36 +425,72 @@ export default class HttpApiPlugin extends BasePlugin {
       }
     }
     
+    // Normalize polling config: ensure pollingInterval is synced with polling.interval
+    if (config.pollingInterval !== undefined && !config.polling) {
+      // If pollingInterval is provided but polling object is not, create polling object
+      if (!this.currentConfig.polling) {
+        this.currentConfig.polling = {
+          enabled: true,
+          interval: config.pollingInterval
+        };
+      } else {
+        this.currentConfig.polling.interval = config.pollingInterval;
+      }
+    } else if (config.polling?.interval !== undefined) {
+      // If polling.interval is provided, sync pollingInterval
+      this.currentConfig.pollingInterval = config.polling.interval;
+    }
+    
     // Check if polling interval has changed - if so, restart polling
     const oldInterval = oldConfig.polling?.interval || oldConfig.pollingInterval;
     const newInterval = this.currentConfig.polling?.interval || this.currentConfig.pollingInterval;
     const pollingEnabled = this.currentConfig.polling?.enabled !== false; // Default to enabled if not explicitly disabled
     
     // Restart polling if:
-    // 1. Polling config is explicitly provided, OR
+    // 1. Polling config is explicitly provided (polling object or pollingInterval), OR
     // 2. The interval has changed, OR
     // 3. Polling was enabled but is now disabled (or vice versa)
-    const intervalChanged = oldInterval !== newInterval;
+    const hasPollingConfig = config.polling !== undefined || config.pollingInterval !== undefined;
+    const intervalChanged = oldInterval !== newInterval && newInterval !== undefined;
     const pollingStateChanged = (oldConfig.polling?.enabled !== undefined) && 
                                 (oldConfig.polling?.enabled !== pollingEnabled);
     
-    if (config.polling || intervalChanged || pollingStateChanged) {
-      // Stop existing polling
+    // Debug logging
+    const dataSourceId = this.currentConfig.id || 'unknown';
+    if (hasPollingConfig || intervalChanged || pollingStateChanged) {
+      console.log(`[${this.metadata.id}] Polling config change detected for ${dataSourceId}:`, {
+        hasPollingConfig,
+        intervalChanged: `${oldInterval} -> ${newInterval}`,
+        pollingStateChanged,
+        pollingEnabled,
+        newInterval
+      });
+    }
+    
+    if (hasPollingConfig || intervalChanged || pollingStateChanged) {
+      // Stop existing polling FIRST to prevent multiple intervals
       this.stopAllPolling();
       
+      // Small delay to ensure all intervals are cleared
+      await new Promise(resolve => setTimeout(resolve, 10));
+      
       // Start polling with new config if enabled
-      if (pollingEnabled) {
+      if (pollingEnabled && newInterval !== undefined && newInterval > 0) {
         // Ensure polling config is properly structured
         if (!this.currentConfig.polling) {
           this.currentConfig.polling = {
             enabled: true,
-            interval: newInterval || 30000
+            interval: newInterval
           };
+        } else {
+          this.currentConfig.polling.interval = newInterval;
         }
-        console.log(`[${this.metadata.id}] Restarting polling with interval: ${this.currentConfig.polling.interval}ms`);
+        this.currentConfig.pollingInterval = newInterval;
+        
+        console.log(`[${this.metadata.id}] ✅ Starting polling for ${dataSourceId} with interval: ${newInterval}ms`);
         await this.startPolling(false); // Don't skip - fetch immediately when restarting
       } else {
-        console.log(`[${this.metadata.id}] Polling disabled`);
+        console.log(`[${this.metadata.id}] ⏸️ Polling disabled for ${dataSourceId} (enabled: ${pollingEnabled}, interval: ${newInterval})`);
       }
     }
   }
@@ -516,16 +552,26 @@ export default class HttpApiPlugin extends BasePlugin {
 
   // Start polling for a specific endpoint
   private async startEndpointPolling(endpointKey: string, _endpointUrl: string, skipInitialFetch: boolean = false): Promise<void> {
+    // CRITICAL: Stop any existing polling for this endpoint FIRST to prevent duplicate intervals
     if (this.pollingIntervals.has(endpointKey)) {
+      console.warn(`[${this.metadata.id}] ⚠️ Stopping existing polling for endpoint ${endpointKey} before starting new one`);
       this.stopEndpointPolling(endpointKey);
+      // Small delay to ensure interval is fully cleared
+      await new Promise(resolve => setTimeout(resolve, 10));
     }
     
     const config = this.getConfig();
     const intervalMs = config.polling?.interval || config.pollingInterval || 30000;
     
+    // Validate interval
+    if (!intervalMs || intervalMs < 100) {
+      console.error(`[${this.metadata.id}] ❌ Invalid polling interval: ${intervalMs}ms (minimum: 100ms)`);
+      return;
+    }
+    
     // Debug logging
     const dataSourceId = config.id || 'unknown';
-    console.log(`[${this.metadata.id}] Starting polling for ${dataSourceId} (endpoint: ${endpointKey}) with interval: ${intervalMs}ms`);
+    console.log(`[${this.metadata.id}] 🚀 Starting polling for ${dataSourceId} (endpoint: ${endpointKey}) with interval: ${intervalMs}ms`);
     
     // Fetch data immediately when polling starts - but only if not skipped
     // Skip initial fetch during initialization since fetchData() will be called immediately after
@@ -534,16 +580,20 @@ export default class HttpApiPlugin extends BasePlugin {
       try {
         await this.fetchDataAndNotify(endpointKey, config);
       } catch (err) {
-      console.error(`[${this.metadata.id}] Initial fetch error for endpoint ${endpointKey}:`, err);
+        console.error(`[${this.metadata.id}] ❌ Initial fetch error for endpoint ${endpointKey}:`, err);
       }
     }
     
     // Then set up interval for subsequent fetches
-    const interval = setInterval(async () => {
+    // Use a named function to make debugging easier
+    const pollFunction = async () => {
       await this.fetchDataAndNotify(endpointKey, config);
-    }, intervalMs);
+    };
     
+    const interval = setInterval(pollFunction, intervalMs);
     this.pollingIntervals.set(endpointKey, interval);
+    
+    console.log(`[${this.metadata.id}] ✅ Polling timer started for ${dataSourceId} (endpoint: ${endpointKey}, interval: ${intervalMs}ms)`);
   }
   
   /**
@@ -595,15 +645,26 @@ export default class HttpApiPlugin extends BasePlugin {
     if (interval) {
       clearInterval(interval);
       this.pollingIntervals.delete(endpointKey);
+      const config = this.getConfig();
+      const dataSourceId = config.id || 'unknown';
+      console.log(`[${this.metadata.id}] ⏹️ Stopped polling for ${dataSourceId} (endpoint: ${endpointKey})`);
     }
   }
 
   // Stop all polling
   private stopAllPolling(): void {
-    for (const [, interval] of this.pollingIntervals.entries()) {
-      clearInterval(interval);
+    const count = this.pollingIntervals.size;
+    if (count > 0) {
+      const config = this.getConfig();
+      const dataSourceId = config.id || 'unknown';
+      console.log(`[${this.metadata.id}] ⏹️ Stopping all polling for ${dataSourceId} (${count} active timer(s))`);
+      
+      for (const [endpointKey, interval] of this.pollingIntervals.entries()) {
+        clearInterval(interval);
+        console.log(`[${this.metadata.id}]   - Cleared interval for endpoint: ${endpointKey}`);
+      }
+      this.pollingIntervals.clear();
     }
-    this.pollingIntervals.clear();
   }
 
   private buildUrl(baseUrl: string, query?: any): string {

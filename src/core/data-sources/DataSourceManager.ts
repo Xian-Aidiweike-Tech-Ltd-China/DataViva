@@ -208,11 +208,23 @@ export class DataSourceManager {
     // Always enable polling if refreshInterval is set
     // refreshInterval defaults to 10000 if not specified (from schema)
     const refreshInterval = config.refreshInterval ?? 10000;
+    
+    // Only enable polling if refreshInterval is > 0
+    if (refreshInterval > 0) {
       pluginConfig.polling = {
         enabled: true,
-      interval: refreshInterval
+        interval: refreshInterval
       };
-    pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
+      pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
+      console.log(`[DataSourceManager] ✅ Configured polling for ${config.id}: interval=${refreshInterval}ms`);
+    } else {
+      pluginConfig.polling = {
+        enabled: false,
+        interval: 0
+      };
+      pluginConfig.pollingInterval = 0;
+      console.log(`[DataSourceManager] ⏸️ Polling disabled for ${config.id} (refreshInterval: ${refreshInterval})`);
+    }
     
     if (config.authentication) {
       pluginConfig.authentication = config.authentication;
