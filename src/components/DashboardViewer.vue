@@ -564,7 +564,43 @@ const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
 
 // Header style computation
 const getHeaderStyle = (headerConfig: any) => {
-  const baseStyle = getUnifiedPositionStyle(headerConfig.position, 10);
+  // Use grid positioning instead of absolute
+  const baseStyle: any = {
+    'z-index': headerConfig.position?.zIndex || 20,
+    'pointer-events': 'auto' as const,
+  };
+  
+  // Apply grid positioning
+  const position = headerConfig.position;
+  if (position?.gridColumn || position?.gridRow) {
+    // Use CSS Grid positioning
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle['grid-column-start'] = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle['grid-column-end'] = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+      }
+    }
+    
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle['grid-row-start'] = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle['grid-row-end'] = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+      }
+    }
+  } else {
+    // Fallback: use getUnifiedPositionStyle for legacy positioning
+    Object.assign(baseStyle, getUnifiedPositionStyle(headerConfig.position, 20));
+  }
   
   // Get theme background if available
   const themeBackground = dashboard.value?.theme?.commonStyles?.header?.background;
@@ -574,17 +610,47 @@ const getHeaderStyle = (headerConfig: any) => {
   
   // Apply background from config or theme using multi-layer support
   if (mergedBackground) {
-    const bg = mergedBackground;
-    const bgStyles = generateMultiLayerBackground(bg);
-    Object.assign(baseStyle, bgStyles);
-    
-    // Apply blur if specified
-    if (bg.blur) {
-      baseStyle.backdropFilter = `blur(${bg.blur}px)`;
+    // If background is a string (CSS gradient/color), apply directly
+    if (typeof mergedBackground === 'string') {
+      baseStyle.background = mergedBackground;
+    } else {
+      // If it's an object, use multi-layer background generation
+      const bgStyles = generateMultiLayerBackground(mergedBackground);
+      Object.assign(baseStyle, bgStyles);
+      
+      // Apply blur if specified
+      if (mergedBackground.blur) {
+        baseStyle.backdropFilter = `blur(${mergedBackground.blur}px)`;
+      }
     }
   }
   
-  // Apply border from config
+  // Apply backdropFilter directly from config (takes priority over background.blur)
+  if (headerConfig.backdropFilter) {
+    baseStyle.backdropFilter = headerConfig.backdropFilter;
+  }
+  
+  // Apply borderBottom from config
+  if (headerConfig.borderBottom) {
+    baseStyle.borderBottom = headerConfig.borderBottom;
+  }
+  
+  // Apply borderImage from config
+  if (headerConfig.borderImage) {
+    baseStyle.borderImage = headerConfig.borderImage;
+  }
+  
+  // Apply boxShadow from config
+  if (headerConfig.boxShadow !== undefined) {
+    baseStyle.boxShadow = headerConfig.boxShadow;
+  }
+  
+  // Apply borderRadius from config
+  if (headerConfig.borderRadius !== undefined) {
+    baseStyle.borderRadius = headerConfig.borderRadius;
+  }
+  
+  // Apply border from config (legacy support)
   if (headerConfig.border) {
     baseStyle.border = `${headerConfig.border.width || '1px'} solid ${headerConfig.border.color || '#e2e8f0'}`;
     if (headerConfig.border.radius) {
@@ -680,72 +746,105 @@ const getDescriptionStyle = (headerConfig: any) => {
 
 // Navigation style computation
 const getNavigationStyle = (navigationConfig: any) => {
-  // Use only flexbox for navigation, no grid positioning
   const baseStyle: any = {
     'z-index': navigationConfig.position?.zIndex || 10,
     'pointer-events': 'auto',
-    position: 'absolute',
   };
   
-  // Apply position using normal CSS positioning
   const position = navigationConfig.position;
-  if (position) {
-    if (position.top !== undefined) {
-      baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
-    }
-    if (position.left !== undefined) {
-      baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
-    }
-    if (position.right !== undefined) {
-      baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
-    }
-    if (position.bottom !== undefined) {
-      baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
-    }
-    if (position.width !== undefined) {
-      baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
-    }
-    if (position.height !== undefined) {
-      baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
-    }
-  }
   
-  // Set flex direction based on position (vertical if narrow width, horizontal if wide)
-  if (position?.gridColumn && position?.gridRow) {
-    const colSpan = position.gridColumn.end - position.gridColumn.start;
-    const rowSpan = position.gridRow.end - position.gridRow.start;
+  // Handle grid-based positioning (preferred)
+  if (position?.gridColumn || position?.gridRow) {
+    // Use CSS Grid positioning
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle['grid-column-start'] = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle['grid-column-end'] = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+      }
+    }
     
-    // If column is narrow and row is tall, use vertical layout
-    if (colSpan < rowSpan) {
-      baseStyle.flexDirection = 'column';
-      baseStyle.alignItems = navigationConfig.alignment?.horizontal || 'center';
-      baseStyle.justifyContent = navigationConfig.alignment?.vertical || 'flex-start';
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle['grid-row-start'] = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle['grid-row-end'] = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+      }
+    }
+    
+    // Set flex direction based on grid dimensions
+    if (position.gridColumn && position.gridRow) {
+      const colSpan = (position.gridColumn.end || position.gridColumn.start + (position.gridColumn.span || 1)) - position.gridColumn.start;
+      const rowSpan = (position.gridRow.end || position.gridRow.start + (position.gridRow.span || 1)) - position.gridRow.start;
+      
+      // If column is narrow and row is tall, use vertical layout
+      if (colSpan < rowSpan) {
+        baseStyle.flexDirection = 'column';
+        baseStyle.alignItems = navigationConfig.alignment?.horizontal || 'center';
+        baseStyle.justifyContent = navigationConfig.alignment?.vertical || 'flex-start';
+      } else {
+        // Otherwise use horizontal layout (default)
+        baseStyle.flexDirection = 'row';
+        baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
+        baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
+      }
     } else {
-      // Otherwise use horizontal layout (default)
-      baseStyle.flexDirection = 'row';
+      // Default to horizontal layout if only one dimension is specified
+      baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
       baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
       baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
     }
+  } else if (position?.x !== undefined || position?.y !== undefined) {
+    // Handle x,y,w,h positioning - use grid positioning
+    if (position.w !== undefined) {
+      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
+    }
+    if (position.h !== undefined) {
+      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
+    }
+    if (position.x !== undefined) {
+      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
+    }
+    if (position.y !== undefined) {
+      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
+    }
     
-    // Calculate absolute positioning from grid values
-    // Assuming 12-column grid with equal spacing
-    const totalColumns = 12;
-    const columnWidth = 100 / totalColumns;
-    
-    // Calculate left position based on grid column
-    baseStyle.left = `${(position.gridColumn.start - 1) * columnWidth}%`;
-    baseStyle.width = `${colSpan * columnWidth}%`;
-    
-    // Calculate top position based on grid row
-    // This will need to be adjusted based on your row height calculations
-    // For now, using a simple percentage approach
-    const totalRows = 26; // Based on your grid configuration
-    const rowHeight = 100 / totalRows;
-    
-    baseStyle.top = `${(position.gridRow.start - 1) * rowHeight}%`;
-    baseStyle.height = `${rowSpan * rowHeight}%`;
-    
+    // Default to horizontal layout
+    baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
+    baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
+    baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
   } else {
+    // Fallback to pixel-based absolute positioning
+    baseStyle.position = 'absolute' as const;
+    if (position) {
+      if (position.top !== undefined) {
+        baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
+      }
+      if (position.left !== undefined) {
+        baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
+      }
+      if (position.right !== undefined) {
+        baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
+      }
+      if (position.bottom !== undefined) {
+        baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
+      }
+      if (position.width !== undefined) {
+        baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
+      }
+      if (position.height !== undefined) {
+        baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
+      }
+    }
+    
     // Default to horizontal layout if no grid positioning
     baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
     baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';

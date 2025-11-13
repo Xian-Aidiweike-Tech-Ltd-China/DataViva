@@ -402,15 +402,24 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async terminate(): Promise<void> {
-    // Clear cache, event listeners, and polling intervals
+    const config = this.getConfig();
+    const dataSourceId = config?.id || 'unknown';
+    console.log(`[${this.metadata.id}] 🛑 Terminating ${dataSourceId}...`);
+    
+    // STEP 1: Stop all polling timers FIRST (before any other cleanup)
+    // This is critical to prevent timers from continuing after termination
+    this.stopAllPolling();
+    
+    // STEP 2: Clear other resources
     this.cache.clear();
     this.eventCallbacks.clear();
     this.inFlightRequests.clear();
-    this.stopAllPolling();
     
-    // Also call destroy to ensure complete cleanup
+    // STEP 3: Also call destroy to ensure complete cleanup
     // This is important for hot reload scenarios where instances are recreated
     await this.destroy();
+    
+    console.log(`[${this.metadata.id}] ✅ Terminated ${dataSourceId} (all timers cleared)`);
   }
 
   getConfig(): any {
@@ -663,21 +672,31 @@ export default class HttpApiPlugin extends BasePlugin {
       const dataSourceId = config.id || 'unknown';
       console.log(`[${this.metadata.id}] ⏹️ Stopping all polling for ${dataSourceId} (${count} active timer(s))`);
       
-      // Clear all intervals and remove from map
+      // STEP 1: Clear all intervals FIRST
       for (const [endpointKey, interval] of this.pollingIntervals.entries()) {
         if (interval) {
           clearInterval(interval);
           console.log(`[${this.metadata.id}]   - Cleared interval for endpoint: ${endpointKey}`);
         }
       }
-      // Clear the map to ensure no references remain
+      
+      // STEP 2: Clear the map to ensure no references remain
       this.pollingIntervals.clear();
       
-      // Double-check: verify all intervals are cleared
+      // STEP 3: Double-check: verify all intervals are cleared
       if (this.pollingIntervals.size > 0) {
         console.warn(`[${this.metadata.id}] ⚠️ Warning: ${this.pollingIntervals.size} intervals still in map after clear`);
-        this.pollingIntervals.clear(); // Force clear again
+        // Force clear all remaining intervals
+        for (const [endpointKey, interval] of this.pollingIntervals.entries()) {
+          if (interval) {
+            clearInterval(interval);
+            console.log(`[${this.metadata.id}]   - Force cleared remaining interval for endpoint: ${endpointKey}`);
+          }
+        }
+        this.pollingIntervals.clear(); // Force clear map again
       }
+      
+      console.log(`[${this.metadata.id}] ✅ All polling timers cleared for ${dataSourceId}`);
     }
   }
 

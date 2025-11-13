@@ -26,11 +26,18 @@ export const useDashboardStore = defineStore('dashboard', () => {
       const cleanupPromise = import('@/core/data-sources/DataSourceManager').then(async ({ dataSourceManager }) => {
         // Get all active instances and clean them up
         const activeInstances = dataSourceManager.getActiveInstances();
-        console.log(`[DashboardStore] Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
+        console.log(`[DashboardStore] 🔄 Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
         
+        if (activeInstances.length === 0) {
+          console.log(`[DashboardStore] ✅ No active instances to clean up`);
+          return;
+        }
+        
+        // STEP 1: Stop all polling timers FIRST
         // Clean up all instances synchronously - wait for all to complete
         const cleanupPromises = activeInstances.map(instanceKey => {
           const [type, id] = instanceKey.split('-');
+          console.log(`[DashboardStore] 🛑 Stopping timers for ${instanceKey}...`);
           return dataSourceManager.cleanup({ type, id } as any).catch(err => {
             console.warn(`[DashboardStore] Failed to cleanup data source ${instanceKey}:`, err);
           });
@@ -38,11 +45,20 @@ export const useDashboardStore = defineStore('dashboard', () => {
         
         // Wait for all cleanup operations to complete
         await Promise.all(cleanupPromises);
-        console.log(`[DashboardStore] ✅ All data source instances cleaned up`);
+        console.log(`[DashboardStore] ✅ All data source instances cleaned up (timers stopped)`);
         
-        // Small delay to ensure all intervals are fully cleared from memory
+        // STEP 2: Wait to ensure all intervals/timeouts are fully cleared from memory
         // This prevents race conditions where new instances might be created before old timers are cleared
-        await new Promise(resolve => setTimeout(resolve, 50));
+        // Use a longer delay to ensure JavaScript event loop has processed all clearInterval/clearTimeout calls
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        // STEP 3: Verify cleanup (optional but helpful for debugging)
+        const remainingInstances = dataSourceManager.getActiveInstances();
+        if (remainingInstances.length > 0) {
+          console.warn(`[DashboardStore] ⚠️ Warning: ${remainingInstances.length} instances still active after cleanup:`, remainingInstances);
+        } else {
+          console.log(`[DashboardStore] ✅ Verified: All instances cleared, ready for restart`);
+        }
       });
       
       // Wait for cleanup to complete before updating dashboard
