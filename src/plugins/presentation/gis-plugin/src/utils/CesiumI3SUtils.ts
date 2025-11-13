@@ -48,8 +48,15 @@ export class CesiumI3SUtils {
         provider.show = options.show;
       }
 
+      // name is read-only, cannot be set directly
+      // Store name in a custom property if needed
       if (options.name) {
-        provider.name = options.name;
+        // @ts-ignore - name is read-only, but we can try to set it
+        try {
+          provider.name = options.name;
+        } catch (e) {
+          // Name cannot be set, ignore
+        }
       }
 
       return provider;

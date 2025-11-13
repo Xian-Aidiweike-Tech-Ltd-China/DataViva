@@ -462,7 +462,7 @@ export default class GisPlugin extends BasePresentationPlugin {
     }
   }
 
-  setTheme(theme: string | object): void {
+  setTheme(_theme: string | object): void {
     // Theme handling can be implemented here
   }
 

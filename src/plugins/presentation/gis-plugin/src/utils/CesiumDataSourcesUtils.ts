@@ -215,18 +215,19 @@ export class CesiumDataSourcesUtils {
 
     this.styleGeoJSONEntities(dataSource, (entity) => {
       if (entity.point) {
-        entity.point.color = pointColor;
-        entity.point.pixelSize = pointSize;
+        // Wrap in ConstantProperty for type compatibility
+        entity.point.color = new Cesium.ConstantProperty(pointColor) as any;
+        entity.point.pixelSize = new Cesium.ConstantProperty(pointSize) as any;
       }
       if (entity.polyline) {
-        entity.polyline.material = polylineColor;
-        entity.polyline.width = polylineWidth;
+        entity.polyline.material = new Cesium.ColorMaterialProperty(polylineColor) as any;
+        entity.polyline.width = new Cesium.ConstantProperty(polylineWidth) as any;
       }
       if (entity.polygon) {
-        entity.polygon.material = polygonColor;
-        entity.polygon.outline = true;
-        entity.polygon.outlineColor = polygonOutlineColor;
-        entity.polygon.outlineWidth = polygonOutlineWidth;
+        entity.polygon.material = new Cesium.ColorMaterialProperty(polygonColor) as any;
+        entity.polygon.outline = new Cesium.ConstantProperty(true) as any;
+        entity.polygon.outlineColor = new Cesium.ConstantProperty(polygonOutlineColor) as any;
+        entity.polygon.outlineWidth = new Cesium.ConstantProperty(polygonOutlineWidth) as any;
       }
     });
   }
@@ -285,14 +286,16 @@ export class CesiumDataSourcesUtils {
       switch (geometry.type) {
         case 'Point':
           if (geometry.coordinates && geometry.coordinates.length >= 2) {
-            entity.position = Cesium.Cartesian3.fromDegrees(
+            // Wrap position in ConstantProperty
+            const position = Cesium.Cartesian3.fromDegrees(
               geometry.coordinates[0],
               geometry.coordinates[1],
               geometry.coordinates[2] || 0
             );
+            entity.position = new Cesium.ConstantPositionProperty(position) as any;
             entity.point = {
-              pixelSize: 10,
-              color: Cesium.Color.YELLOW,
+              pixelSize: new Cesium.ConstantProperty(10) as any,
+              color: new Cesium.ConstantProperty(Cesium.Color.YELLOW) as any,
             };
           }
           break;
@@ -303,9 +306,9 @@ export class CesiumDataSourcesUtils {
               Cesium.Cartesian3.fromDegrees(coord[0], coord[1], coord[2] || 0)
             );
             entity.polyline = {
-              positions,
-              width: 2,
-              material: Cesium.Color.CYAN,
+              positions: new Cesium.ConstantProperty(positions) as any,
+              width: new Cesium.ConstantProperty(2) as any,
+              material: new Cesium.ColorMaterialProperty(Cesium.Color.CYAN) as any,
             };
           }
           break;
@@ -316,10 +319,10 @@ export class CesiumDataSourcesUtils {
               Cesium.Cartesian3.fromDegrees(coord[0], coord[1], coord[2] || 0)
             );
             entity.polygon = {
-              hierarchy: positions,
-              material: Cesium.Color.BLUE.withAlpha(0.5),
-              outline: true,
-              outlineColor: Cesium.Color.BLUE,
+              hierarchy: new Cesium.ConstantProperty(positions) as any,
+              material: new Cesium.ColorMaterialProperty(Cesium.Color.BLUE.withAlpha(0.5)) as any,
+              outline: new Cesium.ConstantProperty(true) as any,
+              outlineColor: new Cesium.ConstantProperty(Cesium.Color.BLUE) as any,
             };
           }
           break;

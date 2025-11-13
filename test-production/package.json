@@ -1,0 +1,7 @@
+{
+  "name": "test-production",
+  "version": "1.0.0",
+  "scripts": {
+    "install:from-archive": "tsx ../tools/install-from-archive.ts"
+  }
+}

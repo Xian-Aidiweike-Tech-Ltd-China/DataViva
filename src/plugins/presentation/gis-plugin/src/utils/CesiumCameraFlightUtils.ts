@@ -23,7 +23,7 @@ export interface FlightPathConfig {
     pitchAdjustHeight?: number;
     flyOverLongitude?: number;
     maximumHeight?: number;
-    easingFunction?: Cesium.EasingFunction;
+    easingFunction?: any;
   };
 }
 
@@ -47,7 +47,7 @@ export class CesiumCameraFlightUtils {
     if (waypoints.length === 1) {
       // Single waypoint - simple flyTo
       const waypoint = waypoints[0];
-      return viewer.camera.flyTo({
+      viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(
           waypoint.position.longitude,
           waypoint.position.latitude,
@@ -72,6 +72,7 @@ export class CesiumCameraFlightUtils {
         maximumHeight: options.maximumHeight,
         easingFunction: waypoint.easingFunction || options.easingFunction,
       });
+      return Promise.resolve();
     }
 
     // Multiple waypoints - chain flights
@@ -99,7 +100,7 @@ export class CesiumCameraFlightUtils {
       const waypoint = waypoints[currentIndex];
       currentIndex++;
 
-      return viewer.camera.flyTo({
+      viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(
           waypoint.position.longitude,
           waypoint.position.latitude,
@@ -122,7 +123,12 @@ export class CesiumCameraFlightUtils {
         flyOverLongitude: options.flyOverLongitude,
         maximumHeight: options.maximumHeight,
         easingFunction: waypoint.easingFunction || options.easingFunction,
-      }).then(() => flyToNext());
+      });
+      // flyTo doesn't return a Promise, use setTimeout to chain
+      setTimeout(() => {
+        flyToNext();
+      }, (waypoint.duration || options.duration || 2.0) * 1000);
+      return Promise.resolve();
     };
 
     return flyToNext();

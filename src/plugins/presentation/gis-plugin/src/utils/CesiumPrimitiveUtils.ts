@@ -29,9 +29,7 @@ export class CesiumPrimitiveUtils {
       appearance,
       modelMatrix,
       attributes,
-      indices,
       primitiveType = Cesium.PrimitiveType.TRIANGLES,
-      boundingSphere,
     } = config;
 
     if (!geometry && !attributes) {
@@ -57,8 +55,8 @@ export class CesiumPrimitiveUtils {
         : undefined,
       appearance: appearance || new Cesium.PerInstanceColorAppearance(),
       modelMatrix,
-      boundingSphere,
-      primitiveType,
+      // primitiveType is not a direct property of Primitive constructor
+      // It's determined by the geometry type
     });
 
     return primitive;

@@ -12,6 +12,8 @@ import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type {
   ViewSwitcherPluginConfig,
+  ViewSwitcherButtonGroupConfig,
+  ViewSwitcherLayoutConfig,
   ViewConfig,
   ChildPluginConfig
 } from './types';
@@ -122,10 +124,10 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       throw new Error(`Invalid configuration: ${validation.errors?.join(', ')}`);
     }
 
-    this.setConfig({ ...DEFAULT_VIEW_SWITCHER_CONFIG, ...config });
+    this.currentConfig = { ...DEFAULT_VIEW_SWITCHER_CONFIG, ...config };
     
     // Set default active view
-    const currentConfig = this.getConfig();
+    const currentConfig = this.currentConfig;
     if (currentConfig.defaultView) {
       this.activeViewId = currentConfig.defaultView;
     } else if (currentConfig.views && currentConfig.views.length > 0) {
@@ -148,14 +150,14 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       flexDirection: 'column',
       overflow: 'hidden'
     });
-    this.container = container;
+    // Container is managed by base class containerManager
     
     // Merge config with data source defaults (simplified approach)
     const mergedConfig = this.mergeConfig(config);
-    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    this.currentConfig = { ...(this.currentConfig || {}), ...mergedConfig };
 
     // Validate configuration
-    const validation = validateViewSwitcherConfig(this.getConfig());
+    const validation = validateViewSwitcherConfig(this.currentConfig);
     if (!validation.isValid) {
       throw new Error(`Invalid configuration: ${validation.errors?.join(', ')}`);
     }
@@ -164,7 +166,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     container.innerHTML = '';
 
     try {
-      const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
+      const currentConfig = (this.currentConfig || {}) as ViewSwitcherPluginConfig;
       
       // Apply container styles from config
       if (currentConfig.containerStyle) {
@@ -181,7 +183,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       const contentWrapper = document.createElement('div');
       contentWrapper.className = 'view-switcher-content-wrapper';
       
-      const buttonGroupConfig = currentConfig.buttonGroup || DEFAULT_VIEW_SWITCHER_CONFIG.buttonGroup;
+      const buttonGroupConfig = (currentConfig.buttonGroup || DEFAULT_VIEW_SWITCHER_CONFIG.buttonGroup) as ViewSwitcherButtonGroupConfig;
       const buttonPosition = buttonGroupConfig.position || 'top';
       
       // Determine flex direction based on button group position
@@ -240,37 +242,39 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     buttonGroupContainer.className = 'view-switcher-button-group';
     
     // Apply container styles
-    const containerStyle = this.getButtonGroupContainerStyle(buttonGroupConfig);
+    const typedButtonGroupConfig = buttonGroupConfig as ViewSwitcherButtonGroupConfig;
+    const containerStyle = this.getButtonGroupContainerStyle(typedButtonGroupConfig);
     buttonGroupContainer.style.cssText = containerStyle + `; position: relative; z-index: 10; pointer-events: auto;`;
     
     // Position button group based on configuration
-    const position = buttonGroupConfig.position || 'top';
-    if (position === 'absolute' && buttonGroupConfig.absolute) {
+    const typedConfig = buttonGroupConfig as ViewSwitcherButtonGroupConfig;
+    const position = typedConfig.position || 'top';
+    if (position === 'absolute' && typedConfig.absolute) {
       // Absolute positioning - positioned relative to wrapper
       parentContainer.appendChild(buttonGroupContainer);
       buttonGroupContainer.style.position = 'absolute';
-      if (buttonGroupConfig.absolute.top !== undefined) {
-        buttonGroupContainer.style.top = typeof buttonGroupConfig.absolute.top === 'number' 
-          ? `${buttonGroupConfig.absolute.top}px` 
-          : buttonGroupConfig.absolute.top;
+      if (typedConfig.absolute.top !== undefined) {
+        buttonGroupContainer.style.top = typeof typedConfig.absolute.top === 'number' 
+          ? `${typedConfig.absolute.top}px` 
+          : typedConfig.absolute.top;
       }
-      if (buttonGroupConfig.absolute.left !== undefined) {
-        buttonGroupContainer.style.left = typeof buttonGroupConfig.absolute.left === 'number'
-          ? `${buttonGroupConfig.absolute.left}px`
-          : buttonGroupConfig.absolute.left;
+      if (typedConfig.absolute.left !== undefined) {
+        buttonGroupContainer.style.left = typeof typedConfig.absolute.left === 'number'
+          ? `${typedConfig.absolute.left}px`
+          : typedConfig.absolute.left;
       }
-      if (buttonGroupConfig.absolute.right !== undefined) {
-        buttonGroupContainer.style.right = typeof buttonGroupConfig.absolute.right === 'number'
-          ? `${buttonGroupConfig.absolute.right}px`
-          : buttonGroupConfig.absolute.right;
+      if (typedConfig.absolute.right !== undefined) {
+        buttonGroupContainer.style.right = typeof typedConfig.absolute.right === 'number'
+          ? `${typedConfig.absolute.right}px`
+          : typedConfig.absolute.right;
       }
-      if (buttonGroupConfig.absolute.bottom !== undefined) {
-        buttonGroupContainer.style.bottom = typeof buttonGroupConfig.absolute.bottom === 'number'
-          ? `${buttonGroupConfig.absolute.bottom}px`
-          : buttonGroupConfig.absolute.bottom;
+      if (typedConfig.absolute.bottom !== undefined) {
+        buttonGroupContainer.style.bottom = typeof typedConfig.absolute.bottom === 'number'
+          ? `${typedConfig.absolute.bottom}px`
+          : typedConfig.absolute.bottom;
       }
-      if (buttonGroupConfig.absolute.zIndex !== undefined) {
-        buttonGroupContainer.style.zIndex = String(buttonGroupConfig.absolute.zIndex);
+      if (typedConfig.absolute.zIndex !== undefined) {
+        buttonGroupContainer.style.zIndex = String(typedConfig.absolute.zIndex);
       }
       } else {
         // Relative positioning (top, bottom, left, right) - use flex layout
@@ -335,7 +339,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       },
       render() {
         return h('div', {
-          style: self.getButtonGroupContainerStyle(buttonGroupConfig)
+          style: self.getButtonGroupContainerStyle(buttonGroupConfig as ViewSwitcherButtonGroupConfig)
         }, [
           views.map(view => {
             const hoverState = hoverStates.get(view.id);
@@ -368,12 +372,12 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
               onMouseup: (e: Event) => {
                 e.stopPropagation();
               },
-              style: self.getButtonStyleString(view, buttonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
+              style: self.getButtonStyleString(view, buttonGroupConfig as ViewSwitcherButtonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
               class: 'view-switcher-button'
             }, [
               view.icon ? h('span', { 
                 class: 'view-switcher-icon', 
-                style: self.getIconStyle(buttonGroupConfig)
+                style: self.getIconStyle(buttonGroupConfig as ViewSwitcherButtonGroupConfig)
               }, view.icon) : null,
               view.label
             ]);
@@ -634,7 +638,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   private async renderAllViews(): Promise<void> {
     const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
     const views = currentConfig.views || [];
-    const layout = currentConfig.layout || DEFAULT_VIEW_SWITCHER_CONFIG.layout;
+    const layout = (currentConfig.layout || DEFAULT_VIEW_SWITCHER_CONFIG.layout) as ViewSwitcherLayoutConfig;
     const animation = currentConfig.animation || DEFAULT_VIEW_SWITCHER_CONFIG.animation;
 
     if (!this.viewContainer) {
@@ -700,12 +704,17 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     childConfigs: ChildPluginConfig[]
   ): Promise<void> {
     const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
-    const layout = currentConfig.layout || DEFAULT_VIEW_SWITCHER_CONFIG.layout;
+    const layout = (currentConfig.layout || DEFAULT_VIEW_SWITCHER_CONFIG.layout) as ViewSwitcherLayoutConfig;
 
     // Import RenderEngine
     const { renderEngine } = await import('@/core/render-engine');
 
     for (const childConfig of childConfigs) {
+      // Declare variables that need to be accessible in catch block
+      let compositePluginId = '';
+      let finalConfig: any = null;
+      let childData: any = null;
+      
       try {
         // Create container for child plugin
         const childContainer = document.createElement('div');
@@ -795,10 +804,9 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         // Create composite plugin ID (similar to panel-plugin format)
         // Format: pluginType-view-switcher-viewId-uniqueId
         // This matches the pattern that render engine expects for composite IDs
-        const compositePluginId = `${pluginType}-view-switcher-${viewId}-${uniqueInstanceId}`;
+        compositePluginId = `${pluginType}-view-switcher-${viewId}-${uniqueInstanceId}`;
 
         // Handle data source if configured
-        let childData: any = undefined;
         let dataSourceConfig = childConfig.dataSource || null;
 
         if (childConfig.dataSource) {
@@ -845,7 +853,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         }
 
         // Build final config
-        const finalConfig = {
+        finalConfig = {
           ...childConfig.config,
           dataSource: dataSourceConfig
         };
@@ -893,8 +901,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
           childContainer,
           dataToPass !== undefined ? dataToPass : undefined,
           {
-            config: finalConfig,
-            theme: this.theme
+          config: finalConfig
           }
         );
 
@@ -973,7 +980,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     // Re-render button group Vue app to update active states
     if (this.buttonGroupContainer && this.buttonGroupVueApp) {
       // Just recreate the Vue app with updated active state
-      const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
+      const currentConfig = (this.currentConfig || {}) as ViewSwitcherPluginConfig;
       const buttonGroupConfig = currentConfig.buttonGroup || DEFAULT_VIEW_SWITCHER_CONFIG.buttonGroup;
       const views = (currentConfig.views || []).filter(v => v.visible !== false);
       
@@ -1001,7 +1008,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         },
         render() {
           return h('div', {
-            style: self.getButtonGroupContainerStyle(buttonGroupConfig)
+            style: self.getButtonGroupContainerStyle(buttonGroupConfig as ViewSwitcherButtonGroupConfig)
           }, [
             views.map(view => {
               const hoverState = hoverStates.get(view.id);
@@ -1034,12 +1041,12 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
                 onMouseup: (e: Event) => {
                   e.stopPropagation();
                 },
-                style: self.getButtonStyleString(view, buttonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
+                style: self.getButtonStyleString(view, buttonGroupConfig as ViewSwitcherButtonGroupConfig, isActive, isHovered) + '; cursor: pointer; pointer-events: auto; position: relative; z-index: 1; user-select: none;',
                 class: 'view-switcher-button'
               }, [
                 view.icon ? h('span', { 
                   class: 'view-switcher-icon', 
-                  style: self.getIconStyle(buttonGroupConfig)
+                  style: self.getIconStyle(buttonGroupConfig as ViewSwitcherButtonGroupConfig)
                 }, view.icon) : null,
                 view.label
               ]);
@@ -1204,17 +1211,21 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Update the plugin with new data or configuration
    */
   async update(data: any, config?: ViewSwitcherPluginConfig): Promise<void> {
-    if (!this.container) return;
+    const container = this.getContainer();
+    if (!container) return;
 
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     if (!this.shouldPreserveConfig(config)) {
       // Merge config with data source defaults (simplified approach)
       const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      this.currentConfig = { ...(this.currentConfig || {}), ...mergedConfig };
 
       // Re-render if configuration changed significantly
-      if (config.views || config.buttonGroup || config.layout) {
-        await this.render(this.container, data, config);
+      if (config && (config.views || config.buttonGroup || config.layout)) {
+        const container = this.getContainer();
+        if (container) {
+          await this.render(container, data, config);
+        }
       }
     } else {
       // Update child plugins if data changed (no config update)
@@ -1229,7 +1240,8 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Handle plugin resize
    */
   resize(): void {
-    if (!this.container) return;
+    const container = this.getContainer();
+    if (!container) return;
 
     try {
       // Resize all visible child plugins
@@ -1257,7 +1269,8 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    */
   setTheme(theme: string | object): void {
     try {
-      this.theme = theme;
+      // Theme handling can be implemented here
+      // this.theme = theme;
       
       // Update child plugins with new theme
       this.childPlugins.forEach(child => {
@@ -1301,8 +1314,9 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       this.viewContainer = null;
       this.activeViewId = null;
 
-      if (this.container) {
-        this.container.innerHTML = '';
+      const container = this.getContainer();
+      if (container) {
+        container.innerHTML = '';
       }
 
     } catch (error) {
@@ -1314,7 +1328,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Get the plugin's default configuration
    */
   getDefaultConfig(): ViewSwitcherPluginConfig {
-    return DEFAULT_VIEW_SWITCHER_CONFIG;
+    return DEFAULT_VIEW_SWITCHER_CONFIG as ViewSwitcherPluginConfig;
   }
 
   /**

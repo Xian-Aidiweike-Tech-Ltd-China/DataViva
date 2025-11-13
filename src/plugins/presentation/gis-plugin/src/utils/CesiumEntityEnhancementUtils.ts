@@ -29,25 +29,31 @@ export class CesiumEntityEnhancementUtils {
     const { type, offset = 0 } = config;
 
     if (entity.polyline) {
-      entity.polyline.clampToGround = type === 'terrain' || type === 'both';
-      if (entity.polyline.clampToGround && offset !== 0) {
-        entity.polyline.height = offset;
+      // Wrap in ConstantProperty for type compatibility
+      entity.polyline.clampToGround = new Cesium.ConstantProperty(type === 'terrain' || type === 'both') as any;
+      if ((type === 'terrain' || type === 'both') && offset !== 0) {
+        // @ts-ignore - height property may not exist on PolylineGraphics
+      entity.polyline.height = new Cesium.ConstantProperty(offset) as any;
       }
     }
 
     if (entity.polygon) {
-      entity.polygon.heightReference = type === 'terrain' || type === 'both'
+      // heightReference needs to be Property type
+      const heightRef = type === 'terrain' || type === 'both'
         ? Cesium.HeightReference.CLAMP_TO_GROUND
         : Cesium.HeightReference.NONE;
+      entity.polygon.heightReference = new Cesium.ConstantProperty(heightRef) as any;
       if (offset !== 0) {
-        entity.polygon.height = offset;
+        entity.polygon.height = new Cesium.ConstantProperty(offset) as any;
       }
     }
 
     if (entity.point) {
-      entity.point.heightReference = type === 'terrain' || type === 'both'
-        ? Cesium.HeightReference.CLAMP_TO_GROUND
-        : Cesium.HeightReference.NONE;
+      entity.point.heightReference = new Cesium.ConstantProperty(
+        type === 'terrain' || type === 'both'
+          ? Cesium.HeightReference.CLAMP_TO_GROUND
+          : Cesium.HeightReference.NONE
+      ) as any;
       if (offset !== 0 && entity.position) {
         // Update position height
         const cartographic = Cesium.Cartographic.fromCartesian(entity.position.getValue(Cesium.JulianDate.now()));
@@ -57,21 +63,27 @@ export class CesiumEntityEnhancementUtils {
     }
 
     if (entity.label) {
-      entity.label.heightReference = type === 'terrain' || type === 'both'
-        ? Cesium.HeightReference.CLAMP_TO_GROUND
-        : Cesium.HeightReference.NONE;
+      entity.label.heightReference = new Cesium.ConstantProperty(
+        type === 'terrain' || type === 'both'
+          ? Cesium.HeightReference.CLAMP_TO_GROUND
+          : Cesium.HeightReference.NONE
+      ) as any;
     }
 
     if (entity.billboard) {
-      entity.billboard.heightReference = type === 'terrain' || type === 'both'
-        ? Cesium.HeightReference.CLAMP_TO_GROUND
-        : Cesium.HeightReference.NONE;
+      entity.billboard.heightReference = new Cesium.ConstantProperty(
+        type === 'terrain' || type === 'both'
+          ? Cesium.HeightReference.CLAMP_TO_GROUND
+          : Cesium.HeightReference.NONE
+      ) as any;
     }
 
     if (entity.model) {
-      entity.model.heightReference = type === 'terrain' || type === 'both'
-        ? Cesium.HeightReference.CLAMP_TO_GROUND
-        : Cesium.HeightReference.NONE;
+      entity.model.heightReference = new Cesium.ConstantProperty(
+        type === 'terrain' || type === 'both'
+          ? Cesium.HeightReference.CLAMP_TO_GROUND
+          : Cesium.HeightReference.NONE
+      ) as any;
     }
   }
 
@@ -91,16 +103,17 @@ export class CesiumEntityEnhancementUtils {
 
     // For 3D Tiles clamping, we need to use classification
     if (entity.polyline) {
-      entity.polyline.classificationType = Cesium.ClassificationType.CESIUM_3D_TILE;
+      entity.polyline.classificationType = new Cesium.ConstantProperty(Cesium.ClassificationType.CESIUM_3D_TILE) as any;
       if (offset !== 0) {
-        entity.polyline.height = offset;
+        // @ts-ignore - height property may not exist on PolylineGraphics
+        entity.polyline.height = new Cesium.ConstantProperty(offset) as any;
       }
     }
 
     if (entity.polygon) {
-      entity.polygon.classificationType = Cesium.ClassificationType.CESIUM_3D_TILE;
+      entity.polygon.classificationType = new Cesium.ConstantProperty(Cesium.ClassificationType.CESIUM_3D_TILE) as any;
       if (offset !== 0) {
-        entity.polygon.height = offset;
+        entity.polygon.height = new Cesium.ConstantProperty(offset) as any;
       }
     }
   }

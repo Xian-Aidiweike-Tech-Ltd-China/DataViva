@@ -1,0 +1,12 @@
+{
+  "id": "gis-plugin",
+  "name": "Gis Plugin Plugin",
+  "version": "1.0.0",
+  "type": "map",
+  "category": "visualization",
+  "entry": "./src/index",
+  "description": "Gis Plugin Plugin plugin for visualization platform",
+  "author": "Visualization Platform Team",
+  "capabilities": ["render","update","resize","interactive","3d"],
+  "platformVersion": "1.0.0"
+}

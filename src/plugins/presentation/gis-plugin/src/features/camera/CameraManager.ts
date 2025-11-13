@@ -172,11 +172,12 @@ export class CameraManager {
       // Use setCameraToLookAtTarget for immediate positioning, or flyTo for animation
       if (options?.duration && options.duration > 0) {
         // Calculate camera position from target and range
-        const targetCartesian = this.cesium.Cartesian3.fromDegrees(
-          target.longitude,
-          target.latitude,
-          target.height
-        );
+        // targetCartesian is calculated but not used directly - camera positioning is handled by flyTo
+        // const targetCartesian = this.cesium.Cartesian3.fromDegrees(
+        //   target.longitude,
+        //   target.latitude,
+        //   target.height
+        // );
         
         // For flyTo, we need to calculate the camera destination
         // This is a simplified approach - for more accurate results, use CesiumCameraUtils

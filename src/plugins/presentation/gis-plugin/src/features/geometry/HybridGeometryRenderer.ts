@@ -57,7 +57,6 @@ export class HybridGeometryRenderer {
 
     // Check if shape type is in useThreeJSFor list
     const useThreeJSFor = geometryRenderer.useThreeJSFor || [];
-    const complexShapes = ['circle', 'ellipse', 'bezier', 'spline', 'arc', 'rectangle', 'custom'];
     
     if (useThreeJSFor.includes(shapeType)) return true;
 
@@ -78,7 +77,7 @@ export class HybridGeometryRenderer {
    * Create a circle geometry using Three.js
    */
   createCircleGeometry(
-    center: { longitude: number; latitude: number; height: number },
+    _center: { longitude: number; latitude: number; height: number },
     radius: number,
     segments: number = 64
   ): THREE.ShapeGeometry {
@@ -91,13 +90,14 @@ export class HybridGeometryRenderer {
    * Create an ellipse geometry using Three.js
    */
   createEllipseGeometry(
-    center: { longitude: number; latitude: number; height: number },
+    _center: { longitude: number; latitude: number; height: number },
     radiusX: number,
     radiusY: number,
     segments: number = 64
   ): THREE.ShapeGeometry {
     const shape = new THREE.Shape();
-    shape.absellipse(0, 0, radiusX, radiusY, 0, Math.PI * 2, false);
+    // absellipse expects 8 arguments: (aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation)
+    shape.absellipse(0, 0, radiusX, radiusY, 0, Math.PI * 2, false, 0);
     return new THREE.ShapeGeometry(shape, segments);
   }
 

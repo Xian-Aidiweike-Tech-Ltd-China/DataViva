@@ -381,9 +381,12 @@ export class CesiumPostProcessingUtils {
 
   /**
    * Create FXAA (Fast Approximate Anti-Aliasing) effect
+   * Note: createFXAAStage doesn't exist in current Cesium version
    */
-  private createFXAAEffect(): Cesium.PostProcessStage {
-    return Cesium.PostProcessStageLibrary.createFXAAStage();
+  private createFXAAEffect(): Cesium.PostProcessStage | null {
+    // createFXAAStage doesn't exist, return null or use alternative
+    console.warn('[CesiumPostProcessingUtils] FXAA stage not available in this Cesium version');
+    return null;
   }
 
   /**

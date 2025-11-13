@@ -6,7 +6,7 @@
  */
 
 import type { DashboardConfig } from '@/types/dashboard';
-import { loadDashboard, loadSingleFileDashboard, loadSplitFileDashboard } from './dashboard-loader';
+import { loadDashboard } from './dashboard-loader';
 
 export interface DashboardHotReloadConfig {
   enabled: boolean;
@@ -154,7 +154,7 @@ export class DashboardHotReloader {
           const dsFiles = Array.isArray(manifest.files.dataSources)
             ? manifest.files.dataSources
             : [manifest.files.dataSources];
-          filesToWatch.push(...dsFiles.map(f => this.resolvePath(f, baseUrl)));
+          filesToWatch.push(...dsFiles.map((f: string) => this.resolvePath(f, baseUrl)));
         }
         if (manifest.files.theme) {
           filesToWatch.push(this.resolvePath(manifest.files.theme, baseUrl));
@@ -166,7 +166,7 @@ export class DashboardHotReloader {
           const pageFiles = Array.isArray(manifest.files.pages)
             ? manifest.files.pages
             : [manifest.files.pages];
-          filesToWatch.push(...pageFiles.map(f => this.resolvePath(f, baseUrl)));
+          filesToWatch.push(...pageFiles.map((f: string) => this.resolvePath(f, baseUrl)));
         }
         if (manifest.files.globalBackground) {
           filesToWatch.push(this.resolvePath(manifest.files.globalBackground, baseUrl));
@@ -423,9 +423,10 @@ export class DashboardHotReloader {
     // Calculate delay: debounce time + cooldown if needed
     const timeSinceLastReload = Date.now() - this.lastReloadTime;
     const cooldownDelay = Math.max(0, this.minReloadInterval - timeSinceLastReload);
-    const totalDelay = this.config.debounceMs + cooldownDelay;
+    const debounceMs = this.config?.debounceMs || 500;
+    const totalDelay = debounceMs + cooldownDelay;
 
-    console.log(`[DashboardHotReload] Scheduling reload in ${totalDelay}ms (debounce: ${this.config.debounceMs}ms, cooldown: ${cooldownDelay}ms)`);
+    console.log(`[DashboardHotReload] Scheduling reload in ${totalDelay}ms (debounce: ${debounceMs}ms, cooldown: ${cooldownDelay}ms)`);
 
     this.reloadTimeout = window.setTimeout(async () => {
       await this.reloadDashboard(dashboardUrl, mode);

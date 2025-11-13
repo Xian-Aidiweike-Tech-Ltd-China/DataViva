@@ -11,7 +11,6 @@
  *   npx ts-node tools/plugin-validator.ts
  */
 
-import * as fs from 'fs';
 import * as path from 'path';
 import * as ts from 'typescript';
 import { glob } from 'glob';
@@ -38,7 +37,6 @@ interface PluginInfo {
 
 class PluginValidator {
   private program: ts.Program;
-  private checker: ts.TypeChecker;
   private results: ValidationResult[] = [];
 
   constructor() {
@@ -56,7 +54,6 @@ class PluginValidator {
     );
 
     this.program = ts.createProgram(config.fileNames, config.options);
-    this.checker = this.program.getTypeChecker();
   }
 
   async validateAllPlugins(): Promise<ValidationResult[]> {
@@ -302,19 +299,19 @@ class PluginValidator {
 
   private checkMethodExistence(sourceFile: ts.SourceFile, methodNames: string[]): boolean {
     let hasAllMethods = true;
+    let extendsBaseClass = false;
 
     const visit = (node: ts.Node) => {
       if (ts.isClassDeclaration(node)) {
-        // Check if class extends BasePlugin or BaseVisualizationPlugin
+        // Check if class extends BasePlugin or BasePresentationPlugin
         const extendsClause = node.heritageClauses?.find(clause => clause.token === ts.SyntaxKind.ExtendsKeyword);
         if (extendsClause) {
           const baseClassName = extendsClause.types[0]?.expression;
           if (baseClassName && ts.isIdentifier(baseClassName)) {
             const baseClass = baseClassName.text;
-            if (baseClass === 'BasePlugin' || baseClass === 'BaseVisualizationPlugin') {
+            if (baseClass === 'BasePlugin' || baseClass === 'BasePresentationPlugin') {
               // If extending base classes, assume methods are inherited
-              hasAllMethods = true;
-              return;
+              extendsBaseClass = true;
             }
           }
         }
@@ -326,8 +323,11 @@ class PluginValidator {
 
         for (const methodName of methodNames) {
           if (!classMethods.includes(methodName)) {
-            hasAllMethods = false;
-            break;
+            // If extending base class, methods are inherited, so this is OK
+            if (!extendsBaseClass) {
+              hasAllMethods = false;
+              break;
+            }
           }
         }
       }
@@ -335,7 +335,8 @@ class PluginValidator {
     };
 
     visit(sourceFile);
-    return hasAllMethods;
+    // If extending base class, assume all required methods are inherited
+    return extendsBaseClass || hasAllMethods;
   }
 
   private validateMethodSignatures(pluginInfo: PluginInfo, result: ValidationResult): void {
@@ -381,8 +382,8 @@ class PluginValidator {
 
     // Check for appropriate base class import based on plugin category
     if (pluginInfo.metadata.category === 'visualization') {
-      if (!sourceText.includes('BaseVisualizationPlugin')) {
-        result.warnings.push(`Missing import: BaseVisualizationPlugin`);
+      if (!sourceText.includes('BasePresentationPlugin')) {
+        result.warnings.push(`Missing import: BasePresentationPlugin`);
       }
     } else if (pluginInfo.metadata.category === 'data-source') {
       if (!sourceText.includes('BasePlugin')) {
@@ -457,4 +458,5 @@ if (require.main === module) {
   main();
 }
 
-export { PluginValidator, ValidationResult };
+export { PluginValidator };
+export type { ValidationResult };

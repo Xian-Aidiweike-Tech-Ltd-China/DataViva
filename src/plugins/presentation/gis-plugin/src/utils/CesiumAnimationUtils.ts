@@ -4,7 +4,7 @@
 
 import * as Cesium from 'cesium';
 import { CesiumTimeUtils } from './CesiumTimeUtils';
-import { CoordinateTransformer } from '../features/coordinates/CoordinateManager';
+import { CoordinateTransformer } from '../../utils/CoordinateTransformer';
 
 /**
  * Build a sampled position property from JSON configuration
@@ -12,7 +12,7 @@ import { CoordinateTransformer } from '../features/coordinates/CoordinateManager
 export function buildSampledPosition(
   config: any,
   globalCoordinateSystem: string = 'WGS84'
-): Cesium.SampledProperty<Cesium.Cartesian3> {
+): any {
   const property = CesiumTimeUtils.createSampledProperty('position');
 
   if (!config.samples || !Array.isArray(config.samples)) {
@@ -57,7 +57,7 @@ export function buildSampledPosition(
 /**
  * Build a sampled rotation property from JSON configuration
  */
-export function buildSampledRotation(config: any): Cesium.SampledProperty<Cesium.Quaternion> {
+export function buildSampledRotation(config: any): any {
   const property = CesiumTimeUtils.createSampledProperty('rotation');
 
   if (!config.samples || !Array.isArray(config.samples)) {
@@ -90,13 +90,13 @@ export function buildSampledRotation(config: any): Cesium.SampledProperty<Cesium
   // Set interpolation options (spherical linear for rotations)
   if (config.interpolationAlgorithm) {
     property.setInterpolationOptions({
-      interpolationAlgorithm: Cesium.InterpolationAlgorithm[config.interpolationAlgorithm as keyof typeof Cesium.InterpolationAlgorithm] || Cesium.InterpolationAlgorithm.SPHERICAL_LINEAR,
+      interpolationAlgorithm: (Cesium.InterpolationAlgorithm as any)[config.interpolationAlgorithm as keyof typeof Cesium.InterpolationAlgorithm] || (Cesium.InterpolationAlgorithm as any).LINEAR || (Cesium.InterpolationAlgorithm as any).HERMITE,
       interpolationDegree: 1
     });
   } else {
     // Default to spherical linear for rotations
     property.setInterpolationOptions({
-      interpolationAlgorithm: Cesium.InterpolationAlgorithm.SPHERICAL_LINEAR,
+      interpolationAlgorithm: (Cesium.InterpolationAlgorithm as any).LINEAR || (Cesium.InterpolationAlgorithm as any).HERMITE,
       interpolationDegree: 1
     });
   }
@@ -107,7 +107,7 @@ export function buildSampledRotation(config: any): Cesium.SampledProperty<Cesium
 /**
  * Build a sampled scale property from JSON configuration
  */
-export function buildSampledScale(config: any): Cesium.SampledProperty<Cesium.Cartesian3> {
+export function buildSampledScale(config: any): any {
   const property = CesiumTimeUtils.createSampledProperty('scale');
 
   if (!config.samples || !Array.isArray(config.samples)) {
@@ -142,9 +142,9 @@ export function buildPathAnimation(
   config: any,
   globalCoordinateSystem: string = 'WGS84'
 ): {
-  position: Cesium.SampledProperty<Cesium.Cartesian3>;
+  position: any;
   path?: Cesium.PathGraphics;
-  velocityOrientation?: Cesium.VelocityOrientationProperty;
+  velocityOrientation?: any;
 } {
   if (!config.positions || !Array.isArray(config.positions) || config.positions.length < 2) {
     throw new Error('PathAnimation requires at least 2 positions');
@@ -271,8 +271,8 @@ export function buildTimeVaryingMaterial(config: any): Cesium.Property {
  * Note: This creates a velocity vector property from an existing position property
  */
 export function buildVelocityVector(
-  positionProperty: Cesium.SampledProperty<Cesium.Cartesian3>
-): Cesium.VelocityVectorProperty {
+  positionProperty: any
+): any {
   return new Cesium.VelocityVectorProperty(positionProperty, true);
 }
 

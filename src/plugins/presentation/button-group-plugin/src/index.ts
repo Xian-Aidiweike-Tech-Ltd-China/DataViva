@@ -22,7 +22,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   protected container: HTMLElement | undefined = undefined;
   private vueApp: any = null;
   private activeButtonId: string = '';
-  private isInitialized: boolean = false;
+  // isInitialized is a method in base class, don't declare as property
   private containerDiv: HTMLElement | null = null;
   private reactiveState: { config: ButtonGroupConfig; activeButtonId: string } | null = null;
 
@@ -41,7 +41,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       throw new Error(`Invalid button group configuration: ${validation.errors?.join(', ')}`);
     }
     
-    this.isInitialized = true;
+    this.markInitialized();
   }
 
   async render(container: HTMLElement, _data: any, config?: any): Promise<void> {

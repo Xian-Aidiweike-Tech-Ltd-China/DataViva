@@ -11,12 +11,12 @@ export interface ParticleSystemConfig {
   options?: {
     image?: string;
     imageSize?: Cesium.Cartesian2;
+    imageSizeX?: number;
+    imageSizeY?: number;
     minimumParticleLife?: number;
     maximumParticleLife?: number;
     minimumSpeed?: number;
     maximumSpeed?: number;
-    imageSizeX?: number;
-    imageSizeY?: number;
     emissionRate?: number;
     bursts?: Array<{
       time: number;
@@ -27,12 +27,7 @@ export interface ParticleSystemConfig {
     emitter?: any;
     modelMatrix?: Cesium.Matrix4;
     emitterModelMatrix?: Cesium.Matrix4;
-    emissionRate?: number;
     gravity?: number;
-    minimumParticleLife?: number;
-    maximumParticleLife?: number;
-    minimumSpeed?: number;
-    maximumSpeed?: number;
     startScale?: number;
     endScale?: number;
     minimumWidth?: number;
@@ -42,7 +37,6 @@ export interface ParticleSystemConfig {
     life?: number;
     particleLife?: number;
     speed?: number;
-    imageSize?: Cesium.Cartesian2;
     rate?: number;
     emitterRadius?: number;
     emitterHeight?: number;

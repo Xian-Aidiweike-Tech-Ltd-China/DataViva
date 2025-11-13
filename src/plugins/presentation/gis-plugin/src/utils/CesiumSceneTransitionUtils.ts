@@ -23,10 +23,17 @@ export class CesiumSceneTransitionUtils {
     scene: Cesium.Scene,
     config: SceneTransitionConfig
   ): Promise<void> {
-    const { mode, duration = 2.0, complete, cancel } = config;
+    const { mode, duration = 2.0, complete } = config;
 
-    return new Promise((resolve, reject) => {
-      scene.morphTo(mode, duration);
+    return new Promise((resolve) => {
+      // morphTo doesn't exist, use specific morph methods
+      if (mode === Cesium.SceneMode.SCENE2D) {
+        scene.morphTo2D(duration);
+      } else if (mode === Cesium.SceneMode.SCENE3D) {
+        scene.morphTo3D(duration);
+      } else if (mode === Cesium.SceneMode.COLUMBUS_VIEW) {
+        scene.morphToColumbusView(duration);
+      }
 
       const checkComplete = () => {
         if (scene.mode === mode) {
@@ -95,8 +102,8 @@ export class CesiumSceneTransitionUtils {
     const morphDuration = duration || 2.0;
     
     return new Promise((resolve) => {
-      // Start morph
-      scene.morphTo(Cesium.SceneMode.SCENE2D, morphDuration);
+      // Start morph - use morphTo2D instead of morphTo
+      scene.morphTo2D(morphDuration);
 
       // Animate camera
       camera.flyTo({

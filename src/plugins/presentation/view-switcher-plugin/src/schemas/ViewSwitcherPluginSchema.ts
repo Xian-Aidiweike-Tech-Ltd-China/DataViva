@@ -2,6 +2,8 @@
  * View Switcher Plugin Configuration Schema
  */
 
+import type { ViewSwitcherPluginConfig } from '../types';
+
 export const VIEW_SWITCHER_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
@@ -303,7 +305,7 @@ export const VIEW_SWITCHER_PLUGIN_SCHEMA = {
   required: ['views']
 };
 
-export const DEFAULT_VIEW_SWITCHER_CONFIG = {
+export const DEFAULT_VIEW_SWITCHER_CONFIG: ViewSwitcherPluginConfig = {
   views: [],
   defaultView: undefined,
   buttonGroup: {

@@ -282,7 +282,7 @@ export interface PluginInstanceConfig {
   onEvent?: Record<string, string>; // Map of event names to handler event names
 }
 
-export type PluginType = 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'static' | 'visualization';
+export type PluginType = 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'static' | 'visualization' | 'container' | 'data-source';
 
 export interface PluginPosition {
   // Grid-based positioning (preferred)

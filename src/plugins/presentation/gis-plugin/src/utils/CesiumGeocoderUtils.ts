@@ -28,8 +28,10 @@ export class CesiumGeocoderUtils {
       placeholder?: string;
       scene?: Cesium.Scene;
     }
-  ): Cesium.CustomGeocoder {
-    return new Cesium.CustomGeocoder({
+  ): any {
+    // CustomGeocoder type doesn't exist in current Cesium version
+    // Using any type and creating a geocoder service object
+    return {
       scene: options?.scene,
       geocode: async (input: string): Promise<Cesium.GeocoderResult[]> => {
         try {
@@ -45,7 +47,7 @@ export class CesiumGeocoderUtils {
         }
       },
       placeholder: options?.placeholder || 'Search for a place',
-    });
+    };
   }
 
   /**
@@ -58,10 +60,12 @@ export class CesiumGeocoderUtils {
       scene?: Cesium.Scene;
       transformResponse?: (response: any) => GeocoderResult[];
     }
-  ): Cesium.CustomGeocoder {
+  ): any {
     const transformResponse = options?.transformResponse || this.defaultTransformResponse;
 
-    return new Cesium.CustomGeocoder({
+    // CustomGeocoder type doesn't exist in current Cesium version
+    // Using any type and creating a geocoder service object
+    return {
       scene: options?.scene,
       geocode: async (input: string): Promise<Cesium.GeocoderResult[]> => {
         try {
@@ -80,7 +84,7 @@ export class CesiumGeocoderUtils {
         }
       },
       placeholder: options?.placeholder || 'Search for a place',
-    });
+    };
   }
 
   /**
@@ -159,7 +163,7 @@ export class CesiumGeocoderUtils {
       placeholder?: string;
       scene?: Cesium.Scene;
     }
-  ): Cesium.CustomGeocoder {
+  ): any {
     const url = `https://api.mapbox.com/geocoding/v5/mapbox.places`;
 
     return this.createUrlGeocoder(url, {
@@ -199,7 +203,7 @@ export class CesiumGeocoderUtils {
       placeholder?: string;
       scene?: Cesium.Scene;
     }
-  ): Cesium.CustomGeocoder {
+  ): any {
     const url = `https://maps.googleapis.com/maps/api/geocode/json`;
 
     return this.createUrlGeocoder(url, {
@@ -240,7 +244,7 @@ export class CesiumGeocoderUtils {
       placeholder?: string;
       scene?: Cesium.Scene;
     }
-  ): Cesium.CustomGeocoder {
+  ): any {
     const geocodeUrl = apiKey ? `${url}?api_key=${apiKey}` : url;
 
     return this.createUrlGeocoder(geocodeUrl, {

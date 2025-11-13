@@ -910,10 +910,14 @@ export class CesiumThreeJSIntegrator {
           const action = mixer.clipAction(clip);
           
           // Configure action
+          // setLoop now requires 2 parameters: mode and repetitions
           if (animationConfig.loop !== undefined) {
-            action.setLoop(animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce);
+            action.setLoop(
+              animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce,
+              Infinity // repetitions
+            );
           } else {
-            action.setLoop(THREE.LoopRepeat); // Default to looping
+            action.setLoop(THREE.LoopRepeat, Infinity); // Default to looping
           }
           
           if (animationConfig.timeScale !== undefined) {

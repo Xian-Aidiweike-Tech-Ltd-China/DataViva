@@ -1,0 +1,30 @@
+{
+  "name": "panel-plugin",
+  "version": "1.0.0",
+  "description": "A customizable panel component for the visualization platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest",
+    "pack": "npm run build && node scripts/pack.js"
+  },
+  "keywords": [
+    "visualization",
+    "panel",
+    "ui",
+    "component",
+    "plugin"
+  ],
+  "author": "Visualization Platform Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "vue": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.0.0",
+    "vue": "^3.3.0"
+  }
+}

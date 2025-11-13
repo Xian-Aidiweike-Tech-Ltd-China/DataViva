@@ -153,7 +153,8 @@ export class CesiumHTMLOverlayUtils {
     }
 
     // Project to screen coordinates
-    const result = Cesium.SceneTransforms.wgs84ToWindowCoordinates(this.scene, position, windowPosition);
+    // wgs84ToWindowCoordinates was renamed to worldToWindowCoordinates
+    const result = Cesium.SceneTransforms.worldToWindowCoordinates(this.scene, position, windowPosition);
     
     if (!result) {
       overlay.style.display = 'none';

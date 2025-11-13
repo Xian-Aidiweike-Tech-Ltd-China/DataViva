@@ -18,8 +18,7 @@ export default class CardPlugin extends BasePresentationPlugin {
   };
 
   private app: any = null;
-  private container: HTMLElement | null = null;
-  private currentConfig: CardConfig = this.defaultConfig();
+  // container and currentConfig are defined in base class
   private reactiveState: { config: CardConfig; data: any } | null = null;
 
   defaultConfig(): CardConfig {
@@ -30,14 +29,14 @@ export default class CardPlugin extends BasePresentationPlugin {
     };
   }
 
-  async initialize(config?: CardConfig): Promise<void> {
+  async initialize(_context?: any, config?: CardConfig): Promise<void> {
     this.currentConfig = { ...this.defaultConfig(), ...config };
   }
 
   async render(container: HTMLElement, data: any, config?: CardConfig): Promise<void> {
     // Setup container (handles styling automatically)
     this.setupContainer(container);
-    this.container = container;
+    // Container is managed by base class containerManager
     
     // CRITICAL: During hot reload, preserve existing reactive state config if it exists
     // This ensures styles persist even when render() is called again
@@ -125,7 +124,9 @@ export default class CardPlugin extends BasePresentationPlugin {
           if (key !== 'cardStyle' && key !== 'titleStyle' && key !== 'subtitleStyle' && 
               key !== 'valueStyle' && key !== 'iconStyle' && key !== 'descriptionStyle') {
             // Update non-style properties
-            (this.reactiveState.config as any)[key] = mergedConfig[key as keyof CardConfig];
+            if (this.reactiveState) {
+              (this.reactiveState.config as any)[key] = mergedConfig[key as keyof CardConfig];
+            }
           }
         });
         
@@ -232,7 +233,8 @@ export default class CardPlugin extends BasePresentationPlugin {
   async update(data: any, config?: CardConfig): Promise<void> {
     // CRITICAL: update() should NEVER call render() - it should only update existing mounted component
     // If component is not mounted, update() should be a no-op (render() should have been called first)
-    if (!this.app || !this.reactiveState || !this.container) {
+    const container = this.getContainer();
+    if (!this.app || !this.reactiveState || !container) {
       console.warn(`[${this.metadata.id}] update() called but component is not mounted. This should not happen.`);
       return;
     }
@@ -322,7 +324,9 @@ export default class CardPlugin extends BasePresentationPlugin {
             key !== 'valueStyle' && key !== 'iconStyle' && key !== 'descriptionStyle') {
           // Only update if the property exists in mergedConfig (don't overwrite with undefined)
           if (mergedConfig[key as keyof CardConfig] !== undefined) {
-            (this.reactiveState.config as any)[key] = mergedConfig[key as keyof CardConfig];
+            if (this.reactiveState) {
+              (this.reactiveState.config as any)[key] = mergedConfig[key as keyof CardConfig];
+            }
           }
         }
       });
@@ -360,7 +364,9 @@ export default class CardPlugin extends BasePresentationPlugin {
           Object.keys(mergedConfig.titleStyle).forEach(key => {
             const value = mergedConfig.titleStyle![key as keyof typeof mergedConfig.titleStyle];
             if (value !== undefined && value !== null) {
-              (this.reactiveState.config.titleStyle as any)[key] = value;
+              if (this.reactiveState?.config?.titleStyle) {
+                (this.reactiveState.config.titleStyle as any)[key] = value;
+              }
             }
           });
         }
@@ -386,7 +392,9 @@ export default class CardPlugin extends BasePresentationPlugin {
           Object.keys(mergedConfig.valueStyle).forEach(key => {
             const value = mergedConfig.valueStyle![key as keyof typeof mergedConfig.valueStyle];
             if (value !== undefined && value !== null) {
+              if (this.reactiveState?.config?.valueStyle) {
               (this.reactiveState.config.valueStyle as any)[key] = value;
+            }
             }
           });
         }
@@ -399,7 +407,9 @@ export default class CardPlugin extends BasePresentationPlugin {
           Object.keys(mergedConfig.iconStyle).forEach(key => {
             const value = mergedConfig.iconStyle![key as keyof typeof mergedConfig.iconStyle];
             if (value !== undefined && value !== null) {
+              if (this.reactiveState?.config?.iconStyle) {
               (this.reactiveState.config.iconStyle as any)[key] = value;
+            }
             }
           });
         }
@@ -412,7 +422,9 @@ export default class CardPlugin extends BasePresentationPlugin {
           Object.keys(mergedConfig.descriptionStyle).forEach(key => {
             const value = mergedConfig.descriptionStyle![key as keyof typeof mergedConfig.descriptionStyle];
             if (value !== undefined && value !== null) {
+              if (this.reactiveState?.config?.descriptionStyle) {
               (this.reactiveState.config.descriptionStyle as any)[key] = value;
+            }
             }
           });
         }
@@ -444,9 +456,9 @@ export default class CardPlugin extends BasePresentationPlugin {
       this.app = null; 
     }
     this.reactiveState = null;
-    if (this.container) { 
-      this.container.innerHTML = ''; 
-      this.container = null; 
+    const container = this.getContainer();
+    if (container) { 
+      container.innerHTML = ''; 
     }
   }
 

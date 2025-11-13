@@ -423,7 +423,7 @@ export class HybridModelLoader {
    * - { object: THREE.Object3D } - Some legacy loaders
    * - { children: THREE.Object3D[] } - Wrapped in Group
    */
-  private loadWithLoader(loader: any, url: string, format?: string): Promise<{ model: THREE.Object3D; animations?: THREE.AnimationClip[] }> {
+  private loadWithLoader(loader: any, url: string, _format?: string): Promise<{ model: THREE.Object3D; animations?: THREE.AnimationClip[] }> {
     return new Promise((resolve, reject) => {
       loader.load(
         url,
@@ -441,7 +441,7 @@ export class HybridModelLoader {
           
           // Extract animations first (before processing model)
           let animations: THREE.AnimationClip[] | undefined;
-          if (result?.animations && Array.isArray(result.animations) && result.animations.length > 0) {
+          if (result && 'animations' in result && Array.isArray(result.animations) && result.animations.length > 0) {
             animations = result.animations;
             console.log(`[HybridModelLoader] Extracted ${animations.length} animation(s) from: ${url}`);
           }

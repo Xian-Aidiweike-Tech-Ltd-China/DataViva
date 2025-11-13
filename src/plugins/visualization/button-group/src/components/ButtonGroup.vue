@@ -1,0 +1,197 @@
+<template>
+  <div
+    :class="['button-group-container', `layout-${config.layout?.type || 'horizontal'}`]"
+    :style="containerStyleComputed"
+  >
+    <n-button
+      v-for="button in visibleButtons"
+      :key="button.id"
+      :disabled="button.disabled"
+      :size="button.buttonStyle?.size || 'medium'"
+      :type="button.buttonStyle?.type || 'default'"
+      :dashed="button.buttonStyle?.variant === 'dashed'"
+      :text="button.buttonStyle?.variant === 'text'"
+      :round="button.buttonStyle?.shape === 'round'"
+      :circle="button.buttonStyle?.shape === 'circle'"
+      :hong="isActive(button.id)"
+      :style="getButtonStyle(button)"
+      @click="handleButtonClick(button)"
+      class="button-group-button"
+    >
+      <template v-if="button.icon">
+        <span :style="getIconStyle(button)">{{ button.icon }}</span>
+      </template>
+      {{ button.label }}
+    </n-button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { NButton } from 'naive-ui';
+import type { ButtonGroupConfig, ButtonConfig } from '../types';
+
+interface Props {
+  config: ButtonGroupConfig;
+  activeButtonId?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  activeButtonId: ''
+});
+
+const emit = defineEmits<{
+  (event: 'button-click', button: ButtonConfig): void;
+  (event: 'custom-event', eventName: string, data: any): void;
+}>();
+
+const localActiveButtonId = ref<string>(props.activeButtonId || props.config.activeButtonId || '');
+
+// Filter visible buttons
+const visibleButtons = computed(() => {
+  return props.config.buttons.filter(button => button.visible !== false);
+});
+
+// Container style computation
+const containerStyleComputed = computed(() => {
+  const style: any = {
+    display: 'flex',
+    flexDirection: props.config.layout?.direction || 'row',
+    gap: props.config.layout?.gap || '8px',
+    flexWrap: props.config.layout?.wrap ? 'wrap' : 'nowrap',
+    justifyContent: props.config.alignment?.horizontal || 'flex-start',
+    alignItems: props.config.alignment?.vertical || 'center',
+    ...props.config.containerStyle
+  };
+  
+  return style;
+});
+
+// Check if button is active
+function isActive(buttonId: string): boolean {
+  if (!props.config.enableActiveState) return false;
+  return localActiveButtonId.value === buttonId;
+}
+
+// Get button style
+function getButtonStyle(button: ButtonConfig): any {
+  if (!button.buttonStyle) return {};
+  
+  const style: any = {};
+  
+  // Apply custom colors
+  if (button.buttonStyle.color && !isActive(button.id)) {
+    style.backgroundColor = button.buttonStyle.color;
+  }
+  if (button.buttonStyle.activeColor && isActive(button.id)) {
+    style.backgroundColor = button.buttonStyle.activeColor;
+  }
+  
+  if (button.buttonStyle.textColor && !isActive(button.id)) {
+    style.color = button.buttonStyle.textColor;
+  }
+  if (button.buttonStyle.activeTextColor && isActive(button.id)) {
+    style.color = button.buttonStyle.activeTextColor;
+  }
+  
+  if (button.buttonStyle.borderColor && !isActive(button.id)) {
+    style.borderColor = button.buttonStyle.borderColor;
+  }
+  if (button.buttonStyle.activeBorderColor && isActive(button.id)) {
+    style.borderColor = button.buttonStyle.activeBorderColor;
+  }
+  
+  // Apply other styles
+  if (button.buttonStyle.padding) style.padding = button.buttonStyle.padding;
+  if (button.buttonStyle.fontSize) style.fontSize = button.buttonStyle.fontSize;
+  if (button.buttonStyle.fontWeight) style.fontWeight = button.buttonStyle.fontWeight;
+  if (button.buttonStyle.borderRadius) style.borderRadius = button.buttonStyle.borderRadius;
+  
+  // Box shadow
+  if (isActive(button.id) && button.buttonStyle.activeBoxShadow) {
+    style.boxShadow = button.buttonStyle.activeBoxShadow;
+  } else if (!isActive(button.id) && button.buttonStyle.boxShadow) {
+    style.boxShadow = button.buttonStyle.boxShadow;
+  }
+  
+  return style;
+}
+
+// Get icon style
+function getIconStyle(button: ButtonConfig): any {
+  if (!button.buttonStyle?.iconColor) return {};
+  return {
+    marginRight: '4px',
+    fontSize: button.buttonStyle.iconSize || '16px',
+    color: button.buttonStyle.iconColor
+  };
+}
+
+// Handle button click
+function handleButtonClick(button: ButtonConfig) {
+  if (button.disabled) return;
+  
+  // Update active state if enabled
+  if (props.config.enableActiveState) {
+    localActiveButtonId.value = button.id;
+  }
+  
+  // Emit button-click event
+  emit('button-click', button);
+  
+  // Handle different action types
+  switch (button.action) {
+    case 'event':
+      if (button.eventName) {
+        emit('custom-event', button.eventName, {
+          buttonId: button.id,
+          label: button.label,
+          timestamp: Date.now()
+        });
+      }
+      break;
+      
+    case 'navigate':
+      if (button.target) {
+        emit('custom-event', 'navigate', {
+          target: button.target,
+          buttonId: button.id
+        });
+      }
+      break;
+      
+    case 'custom':
+      if (button.customHandler) {
+        emit('custom-event', button.customHandler, {
+          buttonId: button.id,
+          label: button.label
+        });
+      }
+      break;
+      
+    case 'callback':
+      // Callback will be handled by parent
+      emit('custom-event', 'callback', {
+        buttonId: button.id,
+        label: button.label
+      });
+      break;
+  }
+}
+</script>
+
+<style scoped>
+.button-group-container {
+  width: 100%;
+  height: 100%;
+}
+
+.button-group-button {
+  transition: all 0.3s ease;
+}
+
+.button-group-button:hover {
+  transform: translateY(-1px);
+}
+</style>
+

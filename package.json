@@ -14,6 +14,12 @@
     "validate-dashboard": "tsx tools/dashboard-validator.ts",
     "switch-dashboard": "node scripts/switch-dashboard.js",
     "create-plugin": "tsx tools/create-plugin.ts",
+    "build:plugin": "tsx tools/build-plugin.ts",
+    "build:plugins": "tsx tools/build-plugin.ts --all",
+    "build:plugins:archive": "tsx tools/build-plugin.ts --all --archive",
+    "build:plugins:zip": "tsx tools/build-plugin.ts --all --zip",
+    "install:plugin": "tsx tools/install-plugin.ts",
+    "install:from-archive": "tsx tools/install-from-archive.ts",
     "build:validate": "npm run validate-plugins && npm run validate-dashboard && npm run build",
     "server": "NODE_ENV=development tsx server/index.ts",
     "server:dev": "NODE_ENV=development nodemon --watch 'server/**/*.ts' --exec 'tsx' server/index.ts",
@@ -78,7 +84,8 @@
     "typescript": "^5.0.0",
     "vite": "^4.4.0",
     "vite-plugin-cesium": "^1.2.0",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "vue-tsc": "^3.1.3"
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

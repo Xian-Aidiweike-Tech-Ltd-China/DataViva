@@ -1,0 +1,302 @@
+import * as Cesium from 'cesium';
+
+/**
+ * Enhanced Entity utilities
+ * Supports clamping, availability, hierarchy, and advanced features
+ */
+
+export interface EntityClampingConfig {
+  type: 'terrain' | '3dtiles' | 'both' | 'none';
+  offset?: number;
+}
+
+export interface EntityAvailabilityConfig {
+  start?: Cesium.JulianDate | string | Date;
+  stop?: Cesium.JulianDate | string | Date;
+}
+
+/**
+ * Enhanced Entity utility class
+ */
+export class CesiumEntityEnhancementUtils {
+  /**
+   * Clamp entity to terrain
+   */
+  static clampEntityToTerrain(
+    entity: Cesium.Entity,
+    config: EntityClampingConfig = { type: 'terrain', offset: 0 }
+  ): void {
+    const { type, offset = 0 } = config;
+
+    if (entity.polyline) {
+      // Wrap in ConstantProperty for type compatibility
+      entity.polyline.clampToGround = new Cesium.ConstantProperty(type === 'terrain' || type === 'both') as any;
+      if ((type === 'terrain' || type === 'both') && offset !== 0) {
+        entity.polyline.height = new Cesium.ConstantProperty(offset) as any;
+      }
+    }
+
+    if (entity.polygon) {
+      // heightReference needs to be Property type
+      const heightRef = type === 'terrain' || type === 'both'
+        ? Cesium.HeightReference.CLAMP_TO_GROUND
+        : Cesium.HeightReference.NONE;
+      entity.polygon.heightReference = new Cesium.ConstantProperty(heightRef) as any;
+      if (offset !== 0) {
+        entity.polygon.height = new Cesium.ConstantProperty(offset) as any;
+      }
+    }
+
+    if (entity.point) {
+      entity.point.heightReference = type === 'terrain' || type === 'both'
+        ? Cesium.HeightReference.CLAMP_TO_GROUND
+        : Cesium.HeightReference.NONE;
+      if (offset !== 0 && entity.position) {
+        // Update position height
+        const cartographic = Cesium.Cartographic.fromCartesian(entity.position.getValue(Cesium.JulianDate.now()));
+        cartographic.height = offset;
+        entity.position = Cesium.Cartographic.toCartesian(cartographic);
+      }
+    }
+
+    if (entity.label) {
+      entity.label.heightReference = type === 'terrain' || type === 'both'
+        ? Cesium.HeightReference.CLAMP_TO_GROUND
+        : Cesium.HeightReference.NONE;
+    }
+
+    if (entity.billboard) {
+      entity.billboard.heightReference = type === 'terrain' || type === 'both'
+        ? Cesium.HeightReference.CLAMP_TO_GROUND
+        : Cesium.HeightReference.NONE;
+    }
+
+    if (entity.model) {
+      entity.model.heightReference = type === 'terrain' || type === 'both'
+        ? Cesium.HeightReference.CLAMP_TO_GROUND
+        : Cesium.HeightReference.NONE;
+    }
+  }
+
+  /**
+   * Clamp entity to 3D Tiles
+   */
+  static clampEntityTo3DTiles(
+    entity: Cesium.Entity,
+    tilesets: Cesium.Cesium3DTileset[],
+    config: EntityClampingConfig = { type: '3dtiles', offset: 0 }
+  ): void {
+    const { type, offset = 0 } = config;
+
+    if (type !== '3dtiles' && type !== 'both') {
+      return;
+    }
+
+    // For 3D Tiles clamping, we need to use classification
+    if (entity.polyline) {
+      entity.polyline.classificationType = Cesium.ClassificationType.CESIUM_3D_TILE;
+      if (offset !== 0) {
+        entity.polyline.height = offset;
+      }
+    }
+
+    if (entity.polygon) {
+      entity.polygon.classificationType = Cesium.ClassificationType.CESIUM_3D_TILE;
+      if (offset !== 0) {
+        entity.polygon.height = offset;
+      }
+    }
+  }
+
+  /**
+   * Set entity availability (time-based visibility)
+   */
+  static setEntityAvailability(
+    entity: Cesium.Entity,
+    config: EntityAvailabilityConfig
+  ): void {
+    if (!config.start && !config.stop) {
+      entity.availability = undefined;
+      return;
+    }
+
+    const { start, stop } = config;
+    const startDate = start
+      ? start instanceof Cesium.JulianDate
+        ? start
+        : typeof start === 'string'
+        ? Cesium.JulianDate.fromIso8601(start)
+        : Cesium.JulianDate.fromDate(start)
+      : undefined;
+
+    const stopDate = stop
+      ? stop instanceof Cesium.JulianDate
+        ? stop
+        : typeof stop === 'string'
+        ? Cesium.JulianDate.fromIso8601(stop)
+        : Cesium.JulianDate.fromDate(stop)
+      : undefined;
+
+    if (startDate && stopDate) {
+      entity.availability = new Cesium.TimeInterval({
+        start: startDate,
+        stop: stopDate,
+      });
+    } else if (startDate) {
+      entity.availability = new Cesium.TimeInterval({
+        start: startDate,
+        stop: Cesium.JulianDate.addDays(startDate, 1, new Cesium.JulianDate()),
+      });
+    } else if (stopDate) {
+      entity.availability = new Cesium.TimeInterval({
+        start: Cesium.JulianDate.addDays(stopDate, -1, new Cesium.JulianDate()),
+        stop: stopDate,
+      });
+    }
+  }
+
+  /**
+   * Create entity hierarchy (parent-child relationships)
+   */
+  static setEntityParent(
+    child: Cesium.Entity,
+    parent: Cesium.Entity
+  ): void {
+    // Cesium doesn't have built-in parent-child, but we can use properties
+    child.parent = parent;
+    
+    // Update child position relative to parent
+    if (parent.position && child.position) {
+      const parentPosition = parent.position.getValue(Cesium.JulianDate.now());
+      const childPosition = child.position.getValue(Cesium.JulianDate.now());
+      
+      // Store relative position
+      (child as any).__relativePosition = Cesium.Cartesian3.subtract(
+        childPosition,
+        parentPosition,
+        new Cesium.Cartesian3()
+      );
+    }
+  }
+
+  /**
+   * Update child entity positions relative to parent
+   */
+  static updateEntityHierarchy(
+    parent: Cesium.Entity,
+    children: Cesium.Entity[]
+  ): void {
+    if (!parent.position) return;
+
+    const parentPosition = parent.position.getValue(Cesium.JulianDate.now());
+    const currentTime = Cesium.JulianDate.now();
+
+    children.forEach((child) => {
+      if (child.parent === parent && (child as any).__relativePosition) {
+        const relativePosition = (child as any).__relativePosition as Cesium.Cartesian3;
+        const newPosition = Cesium.Cartesian3.add(
+          parentPosition,
+          relativePosition,
+          new Cesium.Cartesian3()
+        );
+
+        if (child.position instanceof Cesium.ConstantProperty) {
+          child.position = new Cesium.ConstantProperty(newPosition);
+        } else if (child.position) {
+          // Update existing position property
+          child.position.setValue(currentTime, newPosition);
+        }
+      }
+    });
+  }
+
+  /**
+   * Get all child entities
+   */
+  static getChildEntities(
+    parent: Cesium.Entity,
+    entities: Cesium.EntityCollection
+  ): Cesium.Entity[] {
+    return Array.from(entities.values).filter(
+      (entity) => (entity as any).parent === parent
+    );
+  }
+
+  /**
+   * Remove parent-child relationship
+   */
+  static removeEntityParent(child: Cesium.Entity): void {
+    child.parent = undefined;
+    delete (child as any).__relativePosition;
+  }
+
+  /**
+   * Create entity with velocity vector
+   */
+  static createEntityWithVelocity(
+    positionProperty: Cesium.PositionProperty,
+    options?: {
+      show?: boolean;
+      length?: number;
+      color?: Cesium.Color;
+    }
+  ): Cesium.Entity {
+    const {
+      show = true,
+      length = 1000.0,
+      color = Cesium.Color.YELLOW,
+    } = options || {};
+
+    const velocityVectorProperty = new Cesium.VelocityVectorProperty(
+      positionProperty,
+      true
+    );
+
+    return new Cesium.Entity({
+      polyline: {
+        positions: [
+          positionProperty,
+          velocityVectorProperty,
+        ] as any,
+        width: 2,
+        material: color,
+        show,
+      },
+    });
+  }
+
+  /**
+   * Create entity with orientation from velocity
+   */
+  static createEntityWithVelocityOrientation(
+    positionProperty: Cesium.PositionProperty,
+    options?: {
+      modelUrl?: string;
+      scale?: number;
+    }
+  ): Cesium.Entity {
+    const {
+      modelUrl,
+      scale = 1.0,
+    } = options || {};
+
+    const velocityOrientationProperty = new Cesium.VelocityOrientationProperty(
+      positionProperty
+    );
+
+    const entity = new Cesium.Entity({
+      position: positionProperty,
+      orientation: velocityOrientationProperty,
+    });
+
+    if (modelUrl) {
+      entity.model = {
+        uri: modelUrl,
+        scale,
+      };
+    }
+
+    return entity;
+  }
+}
+

@@ -668,7 +668,12 @@ export default class TablePlugin extends BasePresentationPlugin {
     return this.state.filteredData.length;
   }
 
-  get isLoading(): boolean {
+  get tableIsLoading(): boolean {
+    return this.state.isLoading;
+  }
+  
+  // Override base class isLoading to use state
+  protected isLoading(): boolean {
     return this.state.isLoading;
   }
 

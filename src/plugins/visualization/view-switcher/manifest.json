@@ -1,0 +1,19 @@
+{
+  "id": "view-switcher",
+  "name": "View Switcher Plugin",
+  "version": "1.0.0",
+  "description": "Container plugin for switching between multiple views with configurable button group and layout",
+  "author": "Visualization Platform Team",
+  "type": "visualization",
+  "category": "container",
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "layout",
+    "child-management",
+    "interactive"
+  ],
+  "entry": "src/index.ts"
+}
+

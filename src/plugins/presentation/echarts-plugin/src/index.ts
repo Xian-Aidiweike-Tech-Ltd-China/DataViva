@@ -72,14 +72,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   /** Window resize handler */
   private resizeHandler: (() => void) | null = null;
   
-  /** Initialization state */
-  private isInitialized: boolean = false;
-  
-  /** Rendering state */
-  private isRendered: boolean = false;
-  
-  /** Loading state */
-  private isLoading: boolean = false;
+  // isInitialized, isRendered, and isLoading are methods in base class, don't declare as properties
 
   constructor() {
     super();
@@ -91,7 +84,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   private showLoadingAnimation(): void {
     if (!this.chart) return;
     
-    this.isLoading = true;
+    this.markLoading();
     this.chart.showLoading({
       text: 'Loading Chart...',
       color: '#4299e1',
@@ -105,7 +98,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
    * Hide loading animation
    */
   private hideLoadingAnimation(): void {
-    this.isLoading = false;
+    this.markNotLoading();
     if (this.chart) {
       this.chart.hideLoading();
     }
@@ -130,7 +123,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       throw new Error('ECharts dependency not available');
     }
     
-    this.isInitialized = true;
+    this.markInitialized();
   }
 
   /**
@@ -470,7 +463,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // Hide loading animation when chart rendering is finished
       this.chart.on('finished', () => {
         this.hideLoadingAnimation();
-        this.isRendered = true;
+        this.markRendered();
       });
       
       // Hide loading animation immediately after data processing
@@ -479,7 +472,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         // Small delay to ensure chart has time to render the data
         setTimeout(() => {
           this.hideLoadingAnimation();
-          this.isRendered = true;
+          this.markRendered();
         }, 100);
       }
       
@@ -487,7 +480,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       setTimeout(() => {
         if (this.isLoading) {
           this.hideLoadingAnimation();
-          this.isRendered = true;
+          this.markRendered();
         }
       }, 1000);
     } catch (error) {
@@ -655,8 +648,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     }
 
     this.container = undefined;
-    this.isRendered = false;
-    this.isInitialized = false;
+    // Lifecycle state is managed by base class
     
   }
 
@@ -765,11 +757,11 @@ export default class EchartsPlugin extends BasePresentationPlugin {
 
   // Getters for plugin state
   get isChartInitialized(): boolean {
-    return this.isInitialized;
+    return this.isInitialized();
   }
 
   get isChartRendered(): boolean {
-    return this.isRendered;
+    return this.isRendered();
   }
 
   get chartInstance(): echarts.ECharts | null {

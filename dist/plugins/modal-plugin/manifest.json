@@ -1,0 +1,14 @@
+{
+  "id": "modal",
+  "name": "Modal Plugin",
+  "version": "1.0.0",
+  "category": "visualization",
+  "type": "control",
+  "main": "./src/index.ts",
+  "description": "Highly customizable modal with fixed and draggable modes",
+  "author": "Visualization Platform Team",
+  "tags": ["modal", "dialog", "overlay"],
+  "entry": "./plugin-list.ts"
+}
+
+

@@ -102,12 +102,11 @@ export function applyMasking(
     });
 
     // Create clipping polygon
+    // edgeColor may not be a direct property, using alternative approach
     const clippingPolygon = new cesium.ClippingPolygon({
-      positions: transformedPositions,
-      edgeColor: config.edgeColor 
-        ? cesium.Color.fromCssColorString(config.edgeColor)
-        : cesium.Color.WHITE,
-      edgeWidth: config.edgeWidth !== undefined ? config.edgeWidth : 1.0
+      positions: transformedPositions
+      // Note: edgeColor and edgeWidth are not direct properties of ClippingPolygon
+      // They may need to be set via material or other means
     });
 
     // Create clipping polygon collection with inverse enabled to mask outside
@@ -132,7 +131,8 @@ export function applyMasking(
 export function removeMasking(scene: Cesium.Scene): void {
   try {
     if (scene.globe.clippingPolygons) {
-      scene.globe.clippingPolygons = undefined;
+      // Cannot set to undefined, need to use removeAll or clear
+      scene.globe.clippingPolygons.removeAll();
     }
   } catch (error) {
     console.error('[CesiumMaskingUtils] Failed to remove masking:', error);

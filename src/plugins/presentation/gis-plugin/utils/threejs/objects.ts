@@ -150,10 +150,17 @@ function setupKeyframeAnimation(
       const isAdditive = clipData.blendMode === 'AdditiveBlendMode' || clipData.additive === true;
       
       // Configure action
+      // setLoop now requires 2 parameters: mode and repetitions
       if (clipData.loop !== undefined) {
-        action.setLoop(clipData.loop ? THREE.LoopRepeat : THREE.LoopOnce);
+        action.setLoop(
+          clipData.loop ? THREE.LoopRepeat : THREE.LoopOnce,
+          Infinity // repetitions
+        );
       } else if (animationConfig.loop !== undefined) {
-        action.setLoop(animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce);
+        action.setLoop(
+          animationConfig.loop ? THREE.LoopRepeat : THREE.LoopOnce,
+          Infinity // repetitions
+        );
       }
       
       if (clipData.timeScale !== undefined) {

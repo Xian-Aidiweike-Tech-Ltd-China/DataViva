@@ -161,7 +161,7 @@ const viewer = ref<Cesium.Viewer | null>(null);
  */
 const getCoordinateSystem = (coordinate: any): string => {
   // Always use global coordinateSystem from config
-  const globalCoordSystem = props.config?.options?.coordinateSystem;
+  const globalCoordSystem = (props.config?.options as any)?.coordinateSystem;
   if (typeof globalCoordSystem === 'string') {
     return globalCoordSystem;
   } else if (globalCoordSystem?.input) {
@@ -369,7 +369,6 @@ const initViewer = async () => {
               },
               label: {
                 text: 'Initial View',
-        show: false,
                 show: false
               }
             });
@@ -534,10 +533,10 @@ const initViewer = async () => {
             console.log('[CesiumMap] Three.js integrator initialized');
             
             // Process threejsScenes from config if provided
-            if (props.config?.options?.threejsScenes && Array.isArray(props.config.options.threejsScenes)) {
+            if ((props.config?.options as any)?.threejsScenes && Array.isArray((props.config.options as any).threejsScenes)) {
               try {
                 const { buildScenesFromJSON } = await import('../../utils/threejs');
-                const sceneIds = await buildScenesFromJSON(threeJSIntegrator, props.config.options.threejsScenes);
+                const sceneIds = await buildScenesFromJSON(threeJSIntegrator, (props.config.options as any).threejsScenes);
                 console.log('[CesiumMap] Three.js scenes loaded from config:', sceneIds.length, 'scenes');
               } catch (error) {
                 console.error('[CesiumMap] Failed to load Three.js scenes from config:', error);
@@ -553,9 +552,9 @@ const initViewer = async () => {
     // Apply masking if configured
     if (props.config?.options?.masking?.enabled) {
       // Get global coordinateSystem
-      const globalCoordSystem = typeof props.config?.options?.coordinateSystem === 'string' 
-        ? props.config.options.coordinateSystem
-        : (props.config?.options?.coordinateSystem?.input || 'WGS84');
+      const globalCoordSystem = typeof (props.config?.options as any)?.coordinateSystem === 'string' 
+        ? (props.config.options as any).coordinateSystem
+        : ((props.config?.options as any)?.coordinateSystem?.input || 'WGS84');
       // CoordinateTransformer is a static utility, pass the class itself
       applyMasking(Cesium, viewer.value.scene, props.config.options.masking, CoordinateTransformer, globalCoordSystem);
     }
@@ -965,14 +964,14 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
   };
 
   // Get global coordinate system
-  const globalCoordSystem = typeof props.config?.options?.coordinateSystem === 'string' 
-    ? props.config.options.coordinateSystem 
-    : (props.config?.options?.coordinateSystem?.input || 'WGS84');
+  const globalCoordSystem = typeof (props.config?.options as any)?.coordinateSystem === 'string' 
+    ? (props.config.options as any).coordinateSystem 
+    : ((props.config?.options as any)?.coordinateSystem?.input || 'WGS84');
 
   // Handle animation properties (sampled properties, path animations, etc.)
-  let sampledPositionProperty: Cesium.SampledProperty<Cesium.Cartesian3> | null = null;
-  let sampledRotationProperty: Cesium.SampledProperty<Cesium.Quaternion> | null = null;
-  let sampledScaleProperty: Cesium.SampledProperty<Cesium.Cartesian3> | null = null;
+  let sampledPositionProperty: any = null;
+  let sampledRotationProperty: any = null;
+  let sampledScaleProperty: any = null;
 
   // Check for sampled position (time-varying position)
   if (entityConfig.sampledPosition || (entityConfig.position && entityConfig.position.type === 'sampled')) {
@@ -1637,20 +1636,23 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
               scale: entityConfig.scale || 1.0,
               // position: entityConfig.position, // Geographic position not applicable to Three.js local space
               rotation: entityConfig.rotation,
-              ...props.config?.options?.modelLoader?.threejsOptions
+              ...(props.config?.options as any)?.modelLoader?.threejsOptions
             }).then((modelResult) => {
               console.log('[CesiumMap] Model load result:', modelResult);
               if (modelResult.success && modelResult.model) {
                 // Check if we should use real-time Three.js rendering or billboard
-                const useRealTimeRendering = props.config?.options?.modelLoader?.useRealTimeRendering !== false;
+                const useRealTimeRendering = (props.config?.options as any)?.modelLoader?.useRealTimeRendering !== false;
                 
                 if (useRealTimeRendering && threeJSIntegrator) {
                   // Use real-time Three.js rendering with camera synchronization
                   try {
                     // Transform coordinate using global coordinateSystem if needed
-                    const transformedPosition = transformCoordinate(
-                      entityConfig.position || { longitude: 0, latitude: 0, height: 0 }
-                    );
+                    const position = entityConfig.position || { longitude: 0, latitude: 0, height: 0 };
+                    const transformedPosition = transformCoordinate({
+                      longitude: position.longitude,
+                      latitude: position.latitude,
+                      height: position.height ?? 0
+                    });
                     
                     // Get animation configuration from entity config or model type settings
                     const animationConfig = entityConfig.modelTypeSettings?.animation || {};
@@ -1840,8 +1842,9 @@ const setupCameraLookAtMark = async () => {
 
     const lookAtPoint = CesiumCameraUtils.getCameraLookAtPoint(viewer.value);
     if (lookAtPoint) {
-      cameraLookAtMark.position = lookAtPoint;
-      cameraLookAtMark.show = true;
+      // position needs to be PositionProperty, wrap in ConstantPositionProperty
+      cameraLookAtMark.position = new Cesium.ConstantPositionProperty(lookAtPoint) as any;
+      cameraLookAtMark.show = new Cesium.ConstantProperty(true) as any;
     } else {
       cameraLookAtMark.show = false;
     }

@@ -208,9 +208,16 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
 
   // Build the complete dashboard configuration
   const dashboard: DashboardConfig = {
-    $schema: manifest.$schema,
     version: manifest.version,
-    metadata: {},
+    metadata: {
+      title: (manifest as any).title || '',
+      createdAt: new Date().toISOString()
+    },
+    navigation: {
+      type: 'tabs',
+      position: 'top',
+      defaultPage: ''
+    },
     pages: [],
   };
 
@@ -247,15 +254,15 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
         console.log(`[DashboardLoader] Page ${idx}:`, page.id, 'plugins:', page.plugins?.length);
       });
     } else if (key === 'globalLayout') {
-      dashboard.globalLayout = loadedFiles[fileIndex++];
+      (dashboard as any).globalLayout = loadedFiles[fileIndex++];
     } else if (key === 'globalBackground') {
       dashboard.globalBackground = loadedFiles[fileIndex++];
     } else if (key === 'header') {
       dashboard.header = loadedFiles[fileIndex++];
     } else if (key === 'layout') {
-      dashboard.layout = loadedFiles[fileIndex++];
+      (dashboard as any).layout = loadedFiles[fileIndex++];
     } else if (key === 'errorHandling') {
-      dashboard.errorHandling = loadedFiles[fileIndex++];
+      (dashboard as any).errorHandling = loadedFiles[fileIndex++];
     }
   }
 
@@ -276,7 +283,7 @@ export async function loadDashboard(url: string): Promise<DashboardConfig> {
     try {
       const config = await loadSingleFileDashboard(url);
       // Check if it's actually a manifest file
-      if (config.mode === 'split') {
+      if ((config as any).mode === 'split') {
         // It's a manifest, load as split files
         return await loadSplitFileDashboard(url);
       }

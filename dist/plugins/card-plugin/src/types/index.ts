@@ -1,0 +1,132 @@
+/**
+ * Card Plugin Types
+ */
+
+export interface CardConfig {
+  // Content
+  title?: string;
+  subtitle?: string;
+  value?: string | number;
+  description?: string;
+  icon?: string;
+  
+  // Layout
+  layout?: 'vertical' | 'horizontal' | 'centered' | 'custom';
+  alignment?: {
+    horizontal?: 'left' | 'center' | 'right';
+    vertical?: 'top' | 'center' | 'bottom';
+  };
+  
+  // Element-specific alignments (overrides general alignment)
+  iconAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  titleAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  valueAlignment?: 'left' | 'center' | 'right' | 'top' | 'top-left' | 'top-center' | 'top-right' | 
+                   'bottom' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  
+  // Element-specific widths
+  iconWidth?: string;
+  titleWidth?: string;
+  valueWidth?: string;
+  descriptionWidth?: string;
+  
+  // Styling
+  cardStyle?: {
+    backgroundColor?: string;
+    borderRadius?: string;
+    border?: string;
+    boxShadow?: string;
+    padding?: string;
+    margin?: string;
+    width?: string;
+    height?: string;
+  };
+  
+  titleStyle?: Record<string, any>;
+  titleWrapperStyle?: Record<string, any>; // For background, border, etc. on title+subtitle wrapper
+  subtitleStyle?: Record<string, any>;
+  valueStyle?: Record<string, any>;
+  descriptionStyle?: Record<string, any>;
+  iconStyle?: Record<string, any>;
+  
+  // Interactions
+  clickable?: boolean;
+  hoverEffect?: boolean;
+  onClick?: string;
+  onHover?: string;
+  
+  // Data binding (legacy - use dataFormat instead)
+  dataBinding?: {
+    titleField?: string;
+    subtitleField?: string;
+    valueField?: string;
+    descriptionField?: string;
+    iconField?: string;
+  };
+  
+  // Data format configuration (same as echarts plugin)
+  dataFormat?: {
+    nameField?: string;
+    valueField?: string;
+    subtitleField?: string;
+    descriptionField?: string;
+    iconField?: string;
+  };
+  
+  // Data mapping with transformations (same as echarts plugin)
+  dataMapping?: Array<{
+    sourceField: string;
+    targetField: string;
+    transformation?: {
+      type: 'direct' | 'format' | 'custom';
+      config?: any;
+    };
+  }>;
+  
+  // Custom tooltip configuration
+  tooltip?: {
+    enabled?: boolean;
+    // Which elements to show tooltip on
+    target?: 'value' | 'title' | 'subtitle' | 'description' | 'icon' | 'all';
+    // Tooltip content
+    content?: string; // Static content
+    contentField?: string; // Field name from data to use as content
+    // Tooltip positioning
+    position?: 'top' | 'bottom' | 'left' | 'right' | 'auto';
+    // Tooltip trigger
+    trigger?: 'hover' | 'click' | 'focus' | 'always';
+    // Display options
+    showDelay?: number; // milliseconds
+    hideDelay?: number; // milliseconds
+    // Styling
+    style?: {
+      backgroundColor?: string;
+      color?: string;
+      fontSize?: string;
+      fontWeight?: string | number;
+      padding?: string;
+      borderRadius?: string;
+      border?: string;
+      boxShadow?: string;
+      maxWidth?: string;
+      maxHeight?: string;
+      zIndex?: number;
+    };
+    // Animation
+    animation?: {
+      enabled?: boolean;
+      type?: 'fade' | 'slide' | 'scale' | 'none';
+      duration?: number; // milliseconds
+    };
+    // Arrow
+    arrow?: {
+      enabled?: boolean;
+      size?: number; // pixels
+      color?: string;
+    };
+  };
+}
+
+export default CardConfig;
+
