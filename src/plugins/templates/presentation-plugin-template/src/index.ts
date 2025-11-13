@@ -73,18 +73,26 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
   /**
    * Render the plugin in the provided container
    * Called when the plugin needs to be displayed
+   * 
+   * NOTE: Container setup, config merging, and data extraction are handled automatically!
+   * Just focus on your rendering logic.
    */
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    if (!container) {
-      throw new Error('Container element is required');
+    // Setup container (handles styling automatically)
+    this.setupContainer(container);
+    
+    // Merge config with data source defaults (handled automatically)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    
+    // Extract data from UnifiedDataSet format (handled automatically)
+    const extractedData = this.extractData(data);
+    if (extractedData) {
+      this.setData(extractedData);
     }
 
-    this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
-    
-    if (data) {
-      this.setData(data);
-    }
+    // Mark as loading
+    this.markLoading();
 
     // Clear container
     container.innerHTML = '';
@@ -111,8 +119,11 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
       
       container.appendChild(contentDiv);
       
+      // Mark as rendered
+      this.markRendered();
+      
     } catch (error) {
-      console.error(`[${this.metadata.id}] Failed to render plugin:`, error);
+      this.handleError(error as Error);
       throw error;
     }
   }
@@ -120,22 +131,32 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
   /**
    * Update the plugin with new data or configuration
    * Called when data or configuration changes
+   * 
+   * NOTE: Config preservation (for data-only updates) is handled automatically!
+   * Just focus on your update logic.
    */
   async update(data: any, config?: any): Promise<void> {
-    if (!this.container) return;
+    if (!this.getContainer()) return;
 
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if provided (preserves styles during data-only updates)
+    if (!this.shouldPreserveConfig(config)) {
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    }
     
+    // Extract and set data
     if (data) {
-      this.setData(data);
+      const extractedData = this.extractData(data);
+      this.setData(extractedData);
     }
 
     try {
       // Add your update logic here
       // e.g., update charts, refresh data, etc.
+      // NOTE: No need to handle config merging or data extraction - it's done above!
       
     } catch (error) {
-      console.error(`[${this.metadata.id}] Failed to update plugin:`, error);
+      this.handleError(error as Error);
       throw error;
     }
   }
@@ -143,16 +164,21 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
   /**
    * Handle plugin resize
    * Called when the container size changes
+   * 
+   * NOTE: Resize observation is handled automatically via observeResize()!
+   * Override this method only if you need custom resize handling.
    */
   resize(): void {
-    if (!this.container) return;
+    const container = this.getContainer();
+    if (!container) return;
 
     try {
       // Add your resize logic here
       // e.g., resize charts, adjust layouts, etc.
+      // NOTE: Container resize observation is handled automatically by the base class
       
     } catch (error) {
-      console.error(`[${this.metadata.id}] Failed to resize plugin:`, error);
+      this.handleError(error as Error);
     }
   }
 
@@ -173,20 +199,20 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
   /**
    * Destroy the plugin and clean up resources
    * Called when the plugin is removed
+   * 
+   * NOTE: Container and lifecycle cleanup is handled automatically!
+   * Override only to add custom cleanup, and call super.destroy() first.
    */
   async destroy(): Promise<void> {
     try {
-      // Add your cleanup logic here
+      // Add your custom cleanup logic here
       // e.g., remove event listeners, dispose of charts, etc.
       
-      if (this.container) {
-        this.container.innerHTML = '';
-      }
-      
-      // this.isInitialized = false;
+      // Call parent destroy to cleanup container and lifecycle managers
+      await super.destroy();
       
     } catch (error) {
-      console.error(`[${this.metadata.id}] Failed to destroy plugin:`, error);
+      this.handleError(error as Error);
     }
   }
 

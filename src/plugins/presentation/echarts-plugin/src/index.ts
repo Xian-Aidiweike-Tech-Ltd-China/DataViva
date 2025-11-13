@@ -568,10 +568,12 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // Use data parameter if provided, otherwise fall back to config.data
       const chartData = data || (mergedConfigWithDefaults?.data);
       if (chartData) {
+        // CRITICAL: For data updates, only update the series data, not the entire chart
+        // This ensures smooth animation instead of full re-render
+        const currentConfig = this.getConfig();
         
         // Check if this is UnifiedDataSet format
         if (chartData.data && Array.isArray(chartData.data) && chartData.schema && chartData.metadata) {
-          const currentConfig = this.getConfig();
           updateChartData(this.chart, chartData, currentConfig);
         } else {
           // Extract data from unified format if needed
@@ -581,14 +583,13 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             extractedData = chartData.data[0].value;
           }
           
-          const currentConfig = this.getConfig();
           updateChartData(this.chart, extractedData, currentConfig);
         }
-      } else {
       }
 
-      // Only check resize config if config was provided
-      if (!mergedConfigWithDefaults || mergedConfigWithDefaults?.resize !== false) {
+      // CRITICAL: Do NOT call resize() on data updates - it can cause re-render
+      // Only resize if config was explicitly provided (layout changes)
+      if (mergedConfigWithDefaults && mergedConfigWithDefaults?.resize !== false) {
         this.chart.resize();
       }
 

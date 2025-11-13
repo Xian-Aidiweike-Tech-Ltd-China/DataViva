@@ -295,21 +295,53 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       console.log('[EChartsUtils] Final chartOptions.grid:', chartOptions.grid);
       console.log('[EChartsUtils] Final chartOptions.legend:', chartOptions.legend);
       
+      // Check if chart already has series (update) or not (initial render)
+      const hasExistingSeries = existingSeries && existingSeries.length > 0;
+      
+      // CRITICAL: For smooth animation during updates, only update series and xAxis data
+      // For initial render, set full options to ensure chart is properly initialized
+      let updateOption: any;
+      
+      if (hasExistingSeries) {
+        // UPDATE MODE: Only update series data to enable smooth animation
+        updateOption = {
+          series: chartOptions.series
+        };
+        
+        // Also update xAxis data if it changed (for category axes)
+        if (chartOptions.xAxis) {
+          const existingXAxis = (existingOptions.xAxis as any) || {};
+          
+          // Only update xAxis if it's a category axis and data changed
+          if (chartOptions.xAxis.type === 'category' && chartOptions.xAxis.data) {
+            updateOption.xAxis = {
+              data: chartOptions.xAxis.data
+            };
+          } else if (chartOptions.xAxis.type && chartOptions.xAxis.type !== existingXAxis.type) {
+            // Type changed, need to update
+            updateOption.xAxis = chartOptions.xAxis;
+          }
+        }
+      } else {
+        // INITIAL RENDER MODE: Set full options to initialize the chart
+        updateOption = chartOptions;
+      }
+      
       // CRITICAL: Enable smooth animation for data updates by default
       // ECharts supports animationDuration and animationEasing as top-level options
       // Only override if animation is explicitly disabled in config
       if (config?.animation !== false) {
         // Set global animation configuration using top-level properties
-        const animationDuration = config?.animation?.duration ?? config?.animationDuration ?? 750;
+        const animationDuration = config?.animation?.duration ?? config?.animationDuration ?? (hasExistingSeries ? 750 : 1000);
         const animationEasing = config?.animation?.easing ?? config?.animationEasing ?? 'cubicOut';
         
         // Use ECharts top-level animation properties
-        chartOptions.animationDuration = animationDuration;
-        chartOptions.animationEasing = animationEasing;
+        updateOption.animationDuration = animationDuration;
+        updateOption.animationEasing = animationEasing;
         
         // Also support nested animation object format for compatibility
         if (config?.animation && typeof config.animation === 'object') {
-          chartOptions.animation = {
+          updateOption.animation = {
             duration: animationDuration,
             easing: animationEasing,
             delay: config.animation.delay ?? 0
@@ -317,13 +349,13 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         }
       } else {
         // Explicitly disable animation if config says so
-        chartOptions.animationDuration = 0;
-        chartOptions.animation = false;
+        updateOption.animationDuration = 0;
+        updateOption.animation = false;
       }
       
-      // Use merge mode to preserve existing config and enable smooth transitions
-      // Ensure grid and legend are included in the options so they are preserved
-      chart.setOption(chartOptions, true);
+      // CRITICAL: Use merge mode for updates (smooth animation), replace mode for initial render
+      // notMerge: false means merge (for updates), true means replace (for initial render)
+      chart.setOption(updateOption, !hasExistingSeries);
     } else {
       console.warn(`[EChartsUtils] No adapter found for chart type: ${chartType}, falling back to legacy conversion`);
       updateChartWithLegacyData(chart, unifiedData);

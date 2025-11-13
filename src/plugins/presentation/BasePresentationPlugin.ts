@@ -1,4 +1,8 @@
 import { BasePlugin } from '../base/BasePlugin';
+import { ConfigManager } from './helpers/ConfigManager';
+import { ContainerManager } from './helpers/ContainerManager';
+import { LifecycleManager } from './helpers/LifecycleManager';
+import { DataExtractor } from './helpers/DataExtractor';
 // import type { PluginMetadata } from '@/types/plugin';
 
 /**
@@ -9,6 +13,10 @@ import { BasePlugin } from '../base/BasePlugin';
  * - Resize handling
  * - Data transformation
  * - Event handling
+ * - Config management (with data source defaults)
+ * - Container management
+ * - Lifecycle state tracking
+ * - Data extraction from UnifiedDataSet
  * 
  * Presentation plugins can render data in various formats:
  * - Visual (charts, maps, tables)
@@ -25,7 +33,12 @@ import { BasePlugin } from '../base/BasePlugin';
  * ```typescript
  * class MyPresentationPlugin extends BasePresentationPlugin {
  *   async render(container, data) {
- *     // Render implementation
+ *     // Just focus on your rendering logic
+ *     // Container setup, config merging, data extraction are handled automatically
+ *     this.setupContainer(container);
+ *     const extractedData = this.extractData(data);
+ *     const mergedConfig = this.mergeConfig(config);
+ *     // ... your rendering logic
  *   }
  *   
  *   setTheme(theme) {
@@ -39,6 +52,11 @@ import { BasePlugin } from '../base/BasePlugin';
  * ```
  */
 export abstract class BasePresentationPlugin extends BasePlugin {
+  /** Container manager - handles container setup and resize observation */
+  protected containerManager: ContainerManager = new ContainerManager();
+  
+  /** Lifecycle manager - tracks initialization, rendering, and loading states */
+  protected lifecycleManager: LifecycleManager = new LifecycleManager();
   /**
    * Set the theme for the visualization
    * 
@@ -66,6 +84,168 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   transformData(data: any): any {
     // Default implementation - can be overridden by specific plugins
     return data;
+  }
+
+  /**
+   * Setup container with default styles and optional custom styles
+   * 
+   * This is automatically called by the framework, but can be called manually
+   * if needed for custom container setup.
+   * 
+   * @param container - Container element
+   * @param customStyles - Optional custom styles to apply
+   * @protected
+   */
+  protected setupContainer(container: HTMLElement, customStyles?: Record<string, string>): void {
+    this.containerManager.setup(container, customStyles);
+  }
+
+  /**
+   * Merge config with data source defaults
+   * 
+   * Handles merging plugin config with data source defaults automatically.
+   * 
+   * @param config - Plugin configuration
+   * @returns Merged configuration
+   * @protected
+   */
+  protected mergeConfig(config?: any): any {
+    return ConfigManager.mergeWithDataSourceDefaults(config || {});
+  }
+
+  /**
+   * Merge config with style preservation
+   * 
+   * Ensures style objects are deeply merged, not replaced.
+   * 
+   * @param baseConfig - Base configuration
+   * @param newConfig - New configuration
+   * @param styleKeys - Keys that should be treated as style objects
+   * @returns Merged configuration with preserved styles
+   * @protected
+   */
+  protected mergeConfigWithStyles(
+    baseConfig: any,
+    newConfig: any,
+    styleKeys: string[] = ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle']
+  ): any {
+    return ConfigManager.mergeConfigWithStylePreservation(baseConfig, newConfig, styleKeys);
+  }
+
+  /**
+   * Extract data from UnifiedDataSet format
+   * 
+   * Handles data extraction automatically, so plugins don't need to worry
+   * about UnifiedDataSet format.
+   * 
+   * @param data - Raw data (may be UnifiedDataSet or plain data)
+   * @returns Extracted data
+   * @protected
+   */
+  protected extractData(data: any): any {
+    return DataExtractor.extract(data);
+  }
+
+  /**
+   * Check if config update should preserve existing config
+   * 
+   * Returns true if config is empty/undefined (data-only update).
+   * 
+   * @param config - Configuration to check
+   * @returns True if config should be preserved
+   * @protected
+   */
+  protected shouldPreserveConfig(config?: any): boolean {
+    return ConfigManager.shouldPreserveConfig(config);
+  }
+
+  /**
+   * Setup resize observer for container
+   * 
+   * Automatically handles resize observation with debouncing.
+   * 
+   * @param callback - Callback function called on resize
+   * @param debounceMs - Debounce delay in milliseconds
+   * @protected
+   */
+  protected observeResize(callback: (width: number, height: number) => void, debounceMs: number = 150): void {
+    this.containerManager.observeResize(callback, debounceMs);
+  }
+
+  /**
+   * Get container element
+   * 
+   * @returns Container element or null
+   * @protected
+   */
+  protected getContainer(): HTMLElement | null {
+    return this.containerManager.getContainer();
+  }
+
+  /**
+   * Mark plugin as initialized
+   * 
+   * @protected
+   */
+  protected markInitialized(): void {
+    this.lifecycleManager.markInitialized();
+  }
+
+  /**
+   * Mark plugin as rendered
+   * 
+   * @protected
+   */
+  protected markRendered(): void {
+    this.lifecycleManager.markRendered();
+  }
+
+  /**
+   * Mark plugin as loading
+   * 
+   * @protected
+   */
+  protected markLoading(): void {
+    this.lifecycleManager.markLoading();
+  }
+
+  /**
+   * Mark plugin as not loading
+   * 
+   * @protected
+   */
+  protected markNotLoading(): void {
+    this.lifecycleManager.markNotLoading();
+  }
+
+  /**
+   * Check if plugin is initialized
+   * 
+   * @returns True if initialized
+   * @protected
+   */
+  protected isInitialized(): boolean {
+    return this.lifecycleManager.getInitialized();
+  }
+
+  /**
+   * Check if plugin is rendered
+   * 
+   * @returns True if rendered
+   * @protected
+   */
+  protected isRendered(): boolean {
+    return this.lifecycleManager.getRendered();
+  }
+
+  /**
+   * Check if plugin is loading
+   * 
+   * @returns True if loading
+   * @protected
+   */
+  protected isLoading(): boolean {
+    return this.lifecycleManager.getLoading();
   }
   
   /**
@@ -122,4 +302,18 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * @protected
    */
   protected eventHandlers?: Map<string, ((data: any) => void)[]>;
+
+  /**
+   * Destroy the plugin and cleanup resources
+   * 
+   * Base implementation cleans up container and lifecycle managers.
+   * Override to add custom cleanup, but call super.destroy() first.
+   */
+  async destroy(): Promise<void> {
+    // Cleanup container manager
+    this.containerManager.destroy();
+    
+    // Reset lifecycle state
+    this.lifecycleManager.reset();
+  }
 }
