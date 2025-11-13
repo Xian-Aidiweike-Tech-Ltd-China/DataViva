@@ -49,7 +49,7 @@
               "preserveHeight": 4000
             },
             "buttonStyle": {
-              "backgroundColor": "rgba(59, 130, 246, 0.15)",
+              "backgroundColor": "rgba(59, 130, 246, 0.6)",
               "textColor": "rgba(255, 255, 255, 0.95)",
               "borderColor": "rgba(59, 130, 246, 0.3)",
               "padding": "10px 20px",
@@ -59,10 +59,10 @@
               "letterSpacing": "0.5px",
               "border": "1px solid rgba(59, 130, 246, 0.3)",
               "transition": "all 0.3s ease",
-              "activeColor": "rgba(59, 130, 246, 0.25)",
+              "activeColor": "rgba(59, 130, 246, 0.8)",
               "activeTextColor": "rgba(255, 255, 255, 1)",
               "activeBorderColor": "rgba(59, 130, 246, 0.5)",
-              "hoverColor": "rgba(59, 130, 246, 0.2)",
+              "hoverColor": "rgba(59, 130, 246, 0.7)",
               "hoverTextColor": "rgba(255, 255, 255, 1)"
             }
           },
@@ -86,7 +86,7 @@
               "duration": 2.5
             },
             "buttonStyle": {
-              "backgroundColor": "rgba(139, 92, 246, 0.15)",
+              "backgroundColor": "rgba(139, 92, 246, 0.6)",
               "textColor": "rgba(255, 255, 255, 0.95)",
               "borderColor": "rgba(139, 92, 246, 0.3)",
               "padding": "10px 20px",
@@ -96,10 +96,10 @@
               "letterSpacing": "0.5px",
               "border": "1px solid rgba(139, 92, 246, 0.3)",
               "transition": "all 0.3s ease",
-              "activeColor": "rgba(139, 92, 246, 0.25)",
+              "activeColor": "rgba(139, 92, 246, 0.8)",
               "activeTextColor": "rgba(255, 255, 255, 1)",
               "activeBorderColor": "rgba(139, 92, 246, 0.5)",
-              "hoverColor": "rgba(139, 92, 246, 0.2)",
+              "hoverColor": "rgba(139, 92, 246, 0.7)",
               "hoverTextColor": "rgba(255, 255, 255, 1)"
             }
           }

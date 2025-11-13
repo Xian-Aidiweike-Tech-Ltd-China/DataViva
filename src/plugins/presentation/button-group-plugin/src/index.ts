@@ -1,4 +1,4 @@
-import { createApp, h } from 'vue';
+import { createApp, h, Fragment } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
@@ -120,25 +120,22 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     this.container.appendChild(containerDiv);
     this.containerDiv = containerDiv;
 
-    // Create Vue app
+    // Create Vue app - render buttons directly without extra wrapper div
+    // The containerDiv already has the containerStyle, so we don't need another wrapper
     this.vueApp = createApp({
       render: () => {
-        return h('div', {
-          style: this.getContainerStyle()
-        }, [
-          visibleButtons.map(button => 
-            h('button', {
-              key: button.id,
-              disabled: button.disabled,
-              onClick: () => this.handleButtonClick(button),
-              style: this.getButtonStyleString(button, this.isActive(button.id)),
-              class: 'navigation-button'
-            }, [
-              button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
-              button.label
-            ])
-          )
-        ]);
+        return h(Fragment, {}, visibleButtons.map(button => 
+          h('button', {
+            key: button.id,
+            disabled: button.disabled,
+            onClick: () => this.handleButtonClick(button),
+            style: this.getButtonStyleString(button, this.isActive(button.id)),
+            class: 'navigation-button'
+          }, [
+            button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
+            button.label
+          ])
+        ));
       }
     });
 
