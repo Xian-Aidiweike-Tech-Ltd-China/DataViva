@@ -5,7 +5,7 @@ import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-
 
 export default class StaticDataPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
-    id: 'static-data-plugin',
+    id: 'static-data',
     name: 'Static Data Plugin',
     version: '1.0.0',
     type: 'control' as PluginType,

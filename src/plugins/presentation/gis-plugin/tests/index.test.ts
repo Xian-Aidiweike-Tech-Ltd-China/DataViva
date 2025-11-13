@@ -59,7 +59,7 @@ describe('GisPlugin', () => {
   });
 
   test('should initialize with correct metadata', () => {
-    expect(plugin.id).toBe('gis-plugin');
+    expect(plugin.id).toBe('gis');
     expect(plugin.name).toBe('GIS Plugin');
     expect(plugin.category).toBe('visualization');
   });

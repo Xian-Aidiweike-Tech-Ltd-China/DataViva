@@ -267,7 +267,7 @@ function generateStandaloneManifest(
   const pluginListContent = fs.readFileSync(pluginListPath, 'utf-8');
   
   // Try to extract plugin metadata (simplified - in production, you'd use a proper parser)
-  const manifest = {
+  const manifest: any = {
     id: pluginId,
     name: pluginId,
     version: '1.0.0',
@@ -282,6 +282,11 @@ function generateStandaloneManifest(
   if (fs.existsSync(existingManifestPath)) {
     const existingManifest = JSON.parse(fs.readFileSync(existingManifestPath, 'utf-8'));
     Object.assign(manifest, existingManifest);
+  }
+
+  // Ensure directoryName is set (use pluginId parameter which is the directory name)
+  if (!manifest.directoryName) {
+    manifest.directoryName = pluginId;
   }
 
   const manifestPath = path.join(outputDir, 'manifest.json');

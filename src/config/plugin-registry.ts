@@ -1,14 +1,15 @@
 /**
  * Plugin Registry Configuration
  * 
- * This file defines the main plugin registry that combines all plugin categories.
- * Plugins are organized by category in separate files for better maintainability.
+ * This file defines the main plugin registry using auto-discovery from plugin-list.ts files.
+ * All plugins are automatically discovered from src/plugins/index.ts which imports
+ * plugin-list.ts files from each plugin directory.
+ * 
+ * Plugins are registered via their plugin-list.ts files - no manual configuration needed.
  */
 
 import type { PluginConfig, PluginRegistry } from './types';
 import { pluginLists } from '@/plugins/index';
-import { dataSourcePlugins } from './plugins/data-source';
-import { utilityPlugins } from './plugins/utility';
 
 export const pluginRegistry: PluginRegistry = {
   plugins: [
@@ -21,9 +22,7 @@ export const pluginRegistry: PluginRegistry = {
       description: list.description,
       capabilities: list.capabilities,
       configSchema: list.configSchema
-    })) as PluginConfig[],
-    ...dataSourcePlugins,
-    ...utilityPlugins
+    })) as PluginConfig[]
   ],
 
   getPlugin(pluginId: string): PluginConfig | null {

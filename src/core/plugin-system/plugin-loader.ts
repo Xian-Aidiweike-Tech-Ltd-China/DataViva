@@ -58,8 +58,18 @@ class PluginLoaderImpl implements PluginLoader {
     }
 
     try {
+      // Map plugin IDs to directory names (handle plugins without -plugin suffix)
+      // Directory names still use -plugin suffix, but plugin IDs don't
+      const directoryName = pluginId.endsWith('-plugin') ? pluginId : `${pluginId}-plugin`;
+      
       // Try to load from common plugin paths
+      // First try with directory name (with -plugin suffix)
       const possiblePaths = [
+        `@/plugins/presentation/${directoryName}/src/index`,
+        `@/plugins/data-source/${directoryName}/src/index`,
+        `@/plugins/utility/${directoryName}/src/index`,
+        `@/plugins/${directoryName}/src/index`,
+        // Also try without -plugin suffix (for plugins that match directory names)
         `@/plugins/presentation/${pluginId}/src/index`,
         `@/plugins/data-source/${pluginId}/src/index`,
         `@/plugins/utility/${pluginId}/src/index`,

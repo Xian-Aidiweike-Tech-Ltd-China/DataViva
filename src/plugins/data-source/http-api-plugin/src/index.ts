@@ -31,7 +31,7 @@ import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-
 export default class HttpApiPlugin extends BasePlugin {
   /** Plugin metadata describing capabilities and configuration */
   readonly metadata: PluginMetadata = {
-    id: 'http-api-plugin',
+    id: 'http-api',
     name: 'HTTP API Plugin',
     version: '1.0.0',
     type: 'control' as PluginType,

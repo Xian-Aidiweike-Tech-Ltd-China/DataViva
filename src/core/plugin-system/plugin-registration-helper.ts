@@ -15,7 +15,7 @@ const staticPluginImports = {
   'echarts': EchartsPlugin,
   'table': TablePlugin,
   'panel': PanelPlugin,
-  'gis-plugin': GisPlugin,
+  'gis': GisPlugin,
   'your-new-plugin': YourNewPlugin,  // Add this line
 };
 */

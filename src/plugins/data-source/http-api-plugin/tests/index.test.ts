@@ -21,7 +21,7 @@ describe('HttpApiPlugin', () => {
   });
 
   test('should initialize with correct metadata', () => {
-    expect(plugin.id).toBe('http-api-plugin');
+    expect(plugin.id).toBe('http-api');
     expect(plugin.name).toBe('HTTP API Plugin');
     expect(plugin.category).toBe('data-source');
   });

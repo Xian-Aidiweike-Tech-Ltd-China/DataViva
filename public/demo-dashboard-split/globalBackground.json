@@ -1,6 +1,6 @@
 {
   "type": "map",
-  "pluginId": "gis-plugin",
+  "pluginId": "gis",
   "version": "1.0.0",
   "config": {
     "title": "Global Factory Map",

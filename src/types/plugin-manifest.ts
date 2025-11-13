@@ -20,6 +20,7 @@ export interface PluginManifest {
   author: string;
 
   // Optional fields
+  directoryName?: string; // Directory name for installation (defaults to package.json name or inferred from path)
   icon?: string;
   homepage?: string;
   repository?: string;

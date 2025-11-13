@@ -29,7 +29,7 @@ import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
-    id: 'gis-plugin',
+    id: 'gis',
     name: 'GIS Plugin',
     version: '1.0.0',
     type: 'map' as PluginType,

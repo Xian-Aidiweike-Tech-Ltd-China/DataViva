@@ -660,7 +660,7 @@ project-root/
 ### For Third-P Different Developers
 
 1. **Create Plugins**: Use templates in `src/plugins/templates/`
-2. **Register Plugins**: Add to `src/config/plugins/visualization.ts`
+2. **Register Plugins**: Plugins are auto-discovered via `plugin-list.ts` files and registered in `src/plugins/index.ts`
 3. **Extend Themes**: Add to theme system
 4. **Custom Data Sources**: Implement data source plugin
 5. **Build Dashboards**: Use JSON configuration

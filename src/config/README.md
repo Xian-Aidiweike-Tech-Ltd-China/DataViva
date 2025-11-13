@@ -1,13 +1,14 @@
 # Plugin Registration System
 
-This system allows you to register plugins using organized TypeScript configuration files instead of modifying the core PluginRenderer component.
+This system uses **auto-discovery** to register plugins automatically from `plugin-list.ts` files. No manual configuration needed!
 
 ## How It Works
 
-1. **Plugin Registry**: All plugins are defined in organized files under `/src/config/plugins/`
-2. **Dynamic Loading**: PluginRenderer dynamically loads plugins based on the registry
-3. **No Core Modifications**: Adding new plugins doesn't require changing core files
-4. **Category Organization**: Plugins are organized by category (visualization, data-source, utility)
+1. **Auto-Discovery**: All plugins are automatically discovered from `src/plugins/index.ts`
+2. **Plugin List Files**: Each plugin has a `plugin-list.ts` file that exports its configuration
+3. **Automatic Registration**: Plugins are registered when their `plugin-list.ts` is imported in `src/plugins/index.ts`
+4. **Dynamic Loading**: PluginRenderer dynamically loads plugins based on the registry
+5. **No Core Modifications**: Adding new plugins only requires adding them to `src/plugins/index.ts` (done automatically by install scripts)
 
 ## Adding a New Plugin
 
@@ -17,76 +18,71 @@ Create your plugin following the existing structure:
 
 ```
 src/plugins/
-├── visualization/
+├── presentation/          # or data-source/, utility/
 │   └── your-new-plugin/
 │       ├── src/
 │       │   └── index.ts
+│       ├── plugin-list.ts  # Required: Plugin configuration
+│       ├── manifest.json   # Optional: Plugin manifest
 │       ├── package.json
 │       └── tests/
 ```
 
-### Step 2: Add to Registry
+### Step 2: Create plugin-list.ts
 
-Add your plugin to the appropriate category file:
+Each plugin must have a `plugin-list.ts` file that exports the plugin configuration:
 
-**For Visualization Plugins** (`src/config/plugins/visualization.ts`):
 ```typescript
-{
-  id: 'your-new-plugin',
+import YourNewPlugin from './src/index';
+import type { PluginListConfig } from '@/types/plugin-list';
+
+export const pluginList: PluginListConfig = {
+  id: 'your-new-plugin',  // Plugin ID (used in dashboard JSON)
   name: 'Your New Plugin',
-  category: 'visualization',
-  importPath: '@/plugins/visualization/your-new-plugin/src/index',
-  type: 'chart', // or 'table', 'map', 'container'
+  category: 'visualization',  // or 'data-source', 'utility'
+  type: 'chart',  // or 'table', 'map', 'container', 'data-source', 'utility'
   description: 'Description of your plugin',
   capabilities: ['render', 'update', 'resize'],
+  importPath: './src/index',
+  icon: '📊',
+  tags: ['chart', 'visualization'],
+  author: 'Your Name',
+  version: '1.0.0',
   configSchema: {
     type: 'object',
     properties: {
       // Your plugin's configuration schema
     }
   }
-}
+};
+
+export const pluginClass = YourNewPlugin;
+
+export default { pluginList, pluginClass };
 ```
 
-**For Data Source Plugins** (`src/config/plugins/data-source.ts`):
+### Step 3: Register in src/plugins/index.ts
+
+The install script automatically adds your plugin to `src/plugins/index.ts`. If installing manually:
+
 ```typescript
-{
-  id: 'your-data-plugin',
-  name: 'Your Data Plugin',
-  category: 'data-source',
-  importPath: '@/plugins/data-source/your-data-plugin/src/index',
-  type: 'data-source',
-  description: 'Description of your data plugin',
-  capabilities: ['fetch-data', 'transform-data'],
-  configSchema: {
-    type: 'object',
-    properties: {
-      // Your plugin's configuration schema
-    }
-  }
-}
+// Add import
+import yourNewPluginList from './presentation/your-new-plugin/plugin-list';
+
+// Add to pluginLists array
+export const pluginLists = [
+  // ... existing plugins
+  yourNewPluginList.pluginList,
+];
+
+// Add to pluginClasses object
+export const pluginClasses = {
+  // ... existing plugins
+  'your-new-plugin': yourNewPluginList.pluginClass,
+};
 ```
 
-**For Utility Plugins** (`src/config/plugins/utility.ts`):
-```typescript
-{
-  id: 'your-utility-plugin',
-  name: 'Your Utility Plugin',
-  category: 'utility',
-  importPath: '@/plugins/utility/your-utility-plugin/src/index',
-  type: 'utility',
-  description: 'Description of your utility plugin',
-  capabilities: ['transform', 'validate'],
-  configSchema: {
-    type: 'object',
-    properties: {
-      // Your plugin's configuration schema
-    }
-  }
-}
-```
-
-### Step 3: Use in Dashboard JSON
+### Step 4: Use in Dashboard JSON
 
 Use your plugin in the dashboard configuration:
 
@@ -106,22 +102,24 @@ Use your plugin in the dashboard configuration:
 
 ## Plugin Configuration Schema
 
-### Required Properties
+### Required Properties in plugin-list.ts
 
-- `id`: Unique plugin identifier
+- `id`: Unique plugin identifier (used in dashboard JSON `pluginId` field)
 - `name`: Human-readable plugin name
 - `category`: Plugin category (`visualization`, `data-source`, `utility`)
-- `importPath`: Path to the plugin's main file
 - `type`: Plugin type (`chart`, `table`, `map`, `container`, `data-source`, `utility`)
 - `description`: Plugin description
 - `capabilities`: Array of plugin capabilities
-- `configSchema`: JSON schema for plugin configuration
+- `importPath`: Path to the plugin's main file (relative to plugin directory)
+- `pluginClass`: The plugin class export
 
 ### Optional Properties
 
-- `dependencies`: Array of required dependencies
-- `version`: Plugin version
+- `icon`: Icon emoji or URL
+- `tags`: Array of tags for categorization
 - `author`: Plugin author
+- `version`: Plugin version
+- `configSchema`: JSON schema for plugin configuration
 
 ## Registry Methods
 
@@ -142,10 +140,10 @@ const pluginIds = pluginRegistry.getPluginIds();
 // Check if a plugin exists
 const exists = pluginRegistry.hasPlugin('echarts');
 
-// Add a new plugin
+// Add a new plugin dynamically (runtime)
 pluginRegistry.addPlugin(newPluginConfig);
 
-// Remove a plugin
+// Remove a plugin dynamically (runtime)
 pluginRegistry.removePlugin('plugin-id');
 ```
 
@@ -153,50 +151,50 @@ pluginRegistry.removePlugin('plugin-id');
 
 ### Visualization Plugins
 - Charts, tables, maps, containers
-- Must implement `IVisualizationPlugin` interface
+- Must extend `BasePresentationPlugin`
 - Capabilities: `render`, `update`, `resize`, `interactive`, `export`
+- Location: `src/plugins/presentation/`
 
 ### Data Source Plugins
 - Data loading and processing
-- Must implement `IDataSourcePlugin` interface
-- Capabilities: `load`, `parse`, `validate`, `transform`
+- Must extend `BasePlugin` and implement `IDataSourcePlugin`
+- Capabilities: `fetch`, `poll`, `transform`, `cache`
+- Location: `src/plugins/data-source/`
 
 ### Utility Plugins
 - Helper functions and utilities
-- Must implement `IPlugin` interface
+- Must extend `BasePlugin`
 - Capabilities: `transform`, `validate`, `normalize`
-
-## Example: Complete Plugin Registration
-
-See `/src/config/plugin-examples.ts` for complete examples of how to register different types of plugins.
+- Location: `src/plugins/utility/`
 
 ## Benefits
 
-1. **No Core Modifications**: Add plugins without touching core files
-2. **Type Safety**: Full TypeScript support
-3. **Dynamic Loading**: Plugins are loaded on-demand
-4. **Easy Management**: Centralized plugin configuration
-5. **Validation**: Automatic configuration validation
-6. **Extensibility**: Easy to add new plugin categories
+1. **Auto-Discovery**: Plugins are automatically discovered from `plugin-list.ts` files
+2. **No Manual Config**: No need to manually edit config files
+3. **Type Safety**: Full TypeScript support
+4. **Dynamic Loading**: Plugins are loaded on-demand
+5. **Easy Installation**: Install scripts automatically register plugins
+6. **Extensibility**: Easy to add new plugins without modifying core files
 
-## Migration from Old System
+## Installation
 
-If you have existing plugins registered in PluginRenderer, you can migrate them by:
+When you install a plugin using the install scripts, it automatically:
+1. Copies plugin files to the production system
+2. Registers the plugin in `src/plugins/index.ts`
+3. Updates import statements and plugin lists
 
-1. Moving the plugin configuration to the registry file
-2. Removing the hardcoded import logic from PluginRenderer
-3. The system will automatically use the registry-based loading
+No manual configuration needed!
 
 ## Troubleshooting
 
 ### Plugin Not Found Error
-- Check that the plugin ID in your JSON matches the registry
-- Verify the `importPath` is correct
+- Check that the plugin ID in your JSON matches the `id` in `plugin-list.ts`
+- Verify the plugin is registered in `src/plugins/index.ts`
 - Ensure the plugin file exists and exports a default class
 
 ### Import Errors
-- Check that the plugin implements the required interface
-- Verify the plugin's `initialize` method is properly implemented
+- Check that the plugin extends the correct base class
+- Verify the plugin's `plugin-list.ts` file is correct
 - Check browser console for detailed error messages
 
 ### Configuration Errors

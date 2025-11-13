@@ -6,7 +6,7 @@ import StaticDataPlugin from './src/index';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'static-data-plugin',
+  id: 'static-data',
   name: 'Static Data Plugin',
   category: 'data-source',
   type: 'data-source',

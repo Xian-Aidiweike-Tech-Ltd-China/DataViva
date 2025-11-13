@@ -6,7 +6,7 @@ import HttpApiPlugin from './src/index';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'http-api-plugin',
+  id: 'http-api',
   name: 'HTTP API Plugin',
   category: 'data-source',
   type: 'data-source',

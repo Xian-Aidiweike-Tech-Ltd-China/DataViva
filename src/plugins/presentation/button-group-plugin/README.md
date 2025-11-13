@@ -302,5 +302,5 @@ this.subscribeToBroadcasts('my-custom-event', (payload, message) => {
 
 ## Plugin Registration
 
-The plugin is registered in `src/config/plugins/visualization.ts` and can be used immediately in any dashboard configuration.
+The plugin is auto-discovered via its `plugin-list.ts` file and registered in `src/plugins/index.ts`. It can be used immediately in any dashboard configuration.
 

@@ -55,7 +55,7 @@ interface ServerTableOptions {
   autoLoad?: boolean;
 }
 
-const DEFAULT_PLUGIN_ID = 'http-api-plugin';
+const DEFAULT_PLUGIN_ID = 'http-api';
 
 /**
  * Vue composable for server-side table with pagination, sorting, and filtering

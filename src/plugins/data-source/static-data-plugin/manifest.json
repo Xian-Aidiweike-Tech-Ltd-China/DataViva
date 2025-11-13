@@ -1,5 +1,5 @@
 {
-  "id": "static-data-plugin",
+  "id": "static-data",
   "name": "Static Data Plugin Plugin",
   "version": "1.0.0",
   "type": "data-source",
@@ -8,5 +8,6 @@
   "description": "Static Data Plugin Plugin plugin for visualization platform",
   "author": "Visualization Platform Team",
   "capabilities": ["render","update","resize","fetch","poll"],
-  "platformVersion": "1.0.0"
+  "platformVersion": "1.0.0",
+  "directoryName": "static-data-plugin"
 }

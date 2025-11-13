@@ -8,7 +8,7 @@ describe('StaticDataPlugin', () => {
   });
 
   test('should initialize with correct metadata', () => {
-    expect(plugin.id).toBe('static-data-plugin');
+    expect(plugin.id).toBe('static-data');
     expect(plugin.name).toBe('Static Data Plugin');
     expect(plugin.category).toBe('data-source');
   });

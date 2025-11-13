@@ -6,7 +6,7 @@ import GisPlugin from './src/index';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'gis-plugin',
+  id: 'gis',
   name: 'GIS Plugin',
   category: 'visualization',
   type: 'map',

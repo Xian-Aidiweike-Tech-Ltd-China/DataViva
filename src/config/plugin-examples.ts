@@ -1,8 +1,13 @@
 /**
- * Example: How to Add a New Plugin to the Registry
+ * Example: How to Add a New Plugin to the Registry (Runtime Registration)
  * 
- * This file demonstrates how to add a new plugin to the system
- * without modifying the core PluginRenderer component.
+ * This file demonstrates how to add a new plugin to the system at runtime.
+ * 
+ * NOTE: The preferred method is to use auto-discovery via plugin-list.ts files.
+ * This example shows runtime registration for plugins that cannot use the standard
+ * plugin-list.ts registration system.
+ * 
+ * For normal plugins, create a plugin-list.ts file and register in src/plugins/index.ts.
  */
 
 import { pluginRegistry } from '@/config/plugin-registry';

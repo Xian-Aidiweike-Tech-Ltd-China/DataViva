@@ -65,6 +65,41 @@ function getPluginId(pluginPath: string): string {
 }
 
 /**
+ * Get directory name for plugin installation
+ * Priority: manifest.json directoryName > package.json name > path basename
+ */
+function getDirectoryName(pluginPath: string): string {
+  // Try manifest.json first
+  const manifestPath = path.join(pluginPath, 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+      if (manifest.directoryName) {
+        return manifest.directoryName;
+      }
+    } catch (err) {
+      // Continue to next option
+    }
+  }
+
+  // Try package.json name
+  const packageJsonPath = path.join(pluginPath, 'package.json');
+  if (fs.existsSync(packageJsonPath)) {
+    try {
+      const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
+      if (packageJson.name) {
+        return packageJson.name;
+      }
+    } catch (err) {
+      // Continue to next option
+    }
+  }
+
+  // Fall back to path basename
+  return path.basename(pluginPath);
+}
+
+/**
  * Copy directory recursively
  */
 function copyDirectory(src: string, dest: string): void {
@@ -94,7 +129,7 @@ function copyDirectory(src: string, dest: string): void {
 /**
  * Register plugin in index.ts
  */
-function registerPlugin(productionPath: string, pluginId: string, category: string): void {
+function registerPlugin(productionPath: string, pluginId: string, category: string, directoryName: string): void {
   const indexPath = path.join(productionPath, 'src', 'plugins', 'index.ts');
   
   if (!fs.existsSync(indexPath)) {
@@ -105,25 +140,26 @@ function registerPlugin(productionPath: string, pluginId: string, category: stri
 
   let content = fs.readFileSync(indexPath, 'utf-8');
 
-  // Check if already registered
-  const importPattern = new RegExp(`import.*${pluginId}.*from`, 'i');
+  // Check if already registered (check by plugin ID, not directory name)
+  const importPattern = new RegExp(`import.*${pluginId.replace(/-/g, '')}.*from`, 'i');
   if (importPattern.test(content)) {
     console.log(`ℹ️  Plugin already registered in index.ts`);
     return;
   }
 
   // Determine import path based on category
+  // Use directoryName for import path (has -plugin suffix), but pluginId for variable names
   let importPath: string;
   let importName: string;
   
   if (category === 'presentation') {
-    importPath = `./presentation/${pluginId}/plugin-list`;
+    importPath = `./presentation/${directoryName}/plugin-list`;
     importName = `${pluginId.replace(/-/g, '')}PluginList`;
   } else if (category === 'data-source') {
-    importPath = `./data-source/${pluginId}/plugin-list`;
+    importPath = `./data-source/${directoryName}/plugin-list`;
     importName = `${pluginId.replace(/-/g, '')}PluginList`;
   } else {
-    importPath = `./${category}/${pluginId}/plugin-list`;
+    importPath = `./${category}/${directoryName}/plugin-list`;
     importName = `${pluginId.replace(/-/g, '')}PluginList`;
   }
 
@@ -219,15 +255,18 @@ function installPlugin(pluginId: string, productionPath: string): void {
   // Get plugin category
   const category = getPluginCategory(builtPluginPath);
   const actualPluginId = getPluginId(builtPluginPath);
+  // Get directory name from manifest.json, package.json, or path
+  // Directory names still use -plugin suffix, but plugin IDs don't
+  const directoryName = getDirectoryName(builtPluginPath);
 
-  // Determine destination
+  // Determine destination - use directory name to match source structure
   let destPath: string;
   if (category === 'presentation') {
-    destPath = path.join(productionPluginsPath, 'presentation', actualPluginId);
+    destPath = path.join(productionPluginsPath, 'presentation', directoryName);
   } else if (category === 'data-source') {
-    destPath = path.join(productionPluginsPath, 'data-source', actualPluginId);
+    destPath = path.join(productionPluginsPath, 'data-source', directoryName);
   } else {
-    destPath = path.join(productionPluginsPath, category, actualPluginId);
+    destPath = path.join(productionPluginsPath, category, directoryName);
   }
 
   // Create destination directory
@@ -242,7 +281,7 @@ function installPlugin(pluginId: string, productionPath: string): void {
 
   // Register plugin
   console.log(`📝 Registering plugin...`);
-  registerPlugin(productionPath, actualPluginId, category);
+  registerPlugin(productionPath, actualPluginId, category, directoryName);
 
   // Check if auto-rebuild is requested
   const autoRebuild = process.argv.includes('--rebuild') || process.argv.includes('--auto-rebuild');

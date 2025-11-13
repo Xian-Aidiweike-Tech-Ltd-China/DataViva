@@ -44,11 +44,11 @@ export const pluginClasses = {
   'echarts': echartsPluginList.pluginClass,
   'table': tablePluginList.pluginClass,
   'panel': panelPluginList.pluginClass,
-  'gis-plugin': gisPluginList.pluginClass,
+  'gis': gisPluginList.pluginClass,
   'modal': modalPluginList.pluginClass,
   'view-switcher': viewSwitcherPluginList.pluginClass,
-  'http-api-plugin': httpApiPluginList.pluginClass,
-  'static-data-plugin': staticDataPluginList.pluginClass,
+  'http-api': httpApiPluginList.pluginClass,
+  'static-data': staticDataPluginList.pluginClass,
 };
 
 export default { pluginLists, pluginClasses };

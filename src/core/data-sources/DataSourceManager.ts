@@ -38,8 +38,8 @@ export class DataSourceManager {
   private instanceCreationPromises: Map<string, Promise<IDataSourcePlugin>> = new Map();
   private fetchDataPromises: Map<string, Promise<UnifiedDataSet>> = new Map();
   private typeMappings: DataSourceTypeMapping = {
-    'http': 'http-api-plugin',
-    'static': 'static-data-plugin',
+    'http': 'http-api',
+    'static': 'static-data',
     'websocket': 'websocket-plugin', // Future implementation
     'database': 'database-plugin', // Future implementation
     'kafka': 'kafka-plugin', // Future implementation
