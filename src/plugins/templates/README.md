@@ -27,7 +27,7 @@ The platform uses a plugin-based architecture that allows third-party developers
 All plugins must extend one of the base classes:
 
 - `BasePlugin`: For data source and utility plugins
-- `BaseVisualizationPlugin`: For visualization plugins (extends BasePlugin)
+- `BasePresentationPlugin`: For presentation/visualization plugins (extends BasePlugin)
 
 ### Required Methods
 
@@ -51,7 +51,7 @@ setTheme(theme: string | object): void
 
 ### Visualization Plugins
 
-Visualization plugins render visual components in the dashboard. They extend `BaseVisualizationPlugin` and must implement all required methods.
+Visualization plugins render visual components in the dashboard. They extend `BasePresentationPlugin` and must implement all required methods.
 
 **Supported Types:**
 - `chart`: Charts and graphs
@@ -494,7 +494,7 @@ const emit = defineEmits<{
 
 ```typescript
 // Example GIS plugin structure
-export default class MyGisPlugin extends BaseVisualizationPlugin {
+export default class MyGisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-gis-plugin',
     name: 'My GIS Plugin',
@@ -718,7 +718,7 @@ Use browser dev tools to inspect:
 ### Simple Chart Plugin
 
 ```typescript
-export default class SimpleChartPlugin extends BaseVisualizationPlugin {
+export default class SimpleChartPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-chart',
     name: 'Simple Chart',
