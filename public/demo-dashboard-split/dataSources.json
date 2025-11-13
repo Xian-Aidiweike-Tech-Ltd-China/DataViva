@@ -138,7 +138,7 @@
     "id": "material-consumption-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption",
-    "refreshInterval": 5000,
+    "refreshInterval": 1000,
     "dataSchema": {
       "type": "object",
       "properties": {

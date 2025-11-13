@@ -149,19 +149,9 @@ export class DataSourceManager {
       const pluginConfig = this.convertToPluginConfig(config);
       
       // Initialize the plugin with the configuration
-      // Skip initial polling fetch if this is a hot reload (forceNew=true)
-      // The initial fetch will be triggered by fetchData() call
+      // Note: Polling is started automatically in initialize() if enabled
+      // Old timers are already cleared by the cleanup process before new instances are created
       await pluginInstance.initialize(null, pluginConfig);
-      
-      // If this is a hot reload, delay starting polling to prevent immediate flood of requests
-      if (forceNew && pluginInstance.startPolling) {
-        // Delay polling start by a small amount to stagger requests
-        setTimeout(() => {
-          if (pluginInstance.startPolling) {
-            pluginInstance.startPolling(true); // Skip initial fetch
-          }
-        }, 100);
-      }
       
       // Cache the instance
       this.dataSourceInstances.set(instanceKey, pluginInstance);

@@ -131,16 +131,40 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
       //   config: this.getConfig()
       // });
       
-      // Example 3: Using Vue component (uncomment and modify)
-      // const { createApp, h } = await import('vue');
-      // const MyComponent = await import('./components/MyComponent.vue');
-      // const app = createApp({
-      //   render: () => h(MyComponent.default, {
-      //     config: this.getConfig(),
-      //     data: extractedData
-      //   })
+      // Example 3: Using Vue 3 Single File Component (SFC) - RECOMMENDED for complex UI
+      // Step 1: Create your Vue SFC in src/components/MyComponent.vue:
+      //   <template>
+      //     <div class="my-plugin">
+      //       <h3>{{ config.title }}</h3>
+      //       <div>{{ JSON.stringify(data) }}</div>
+      //     </div>
+      //   </template>
+      //   <script setup lang="ts">
+      //   import { computed } from 'vue';
+      //   const props = defineProps<{ config: any; data: any }>();
+      //   </script>
+      //   <style scoped>
+      //   .my-plugin { padding: 20px; }
+      //   </style>
+      // 
+      // Step 2: Import and use it here:
+      // import { createApp, reactive } from 'vue';
+      // import MyComponent from './components/MyComponent.vue';
+      // 
+      // // Create reactive state for Vue reactivity
+      // this.reactiveState = reactive({
+      //   config: this.getConfig(),
+      //   data: extractedData
       // });
-      // app.mount(container);
+      // 
+      // // Create and mount Vue app with your SFC
+      // this.vueApp = createApp(MyComponent, {
+      //   config: this.reactiveState.config,
+      //   data: this.reactiveState.data
+      // });
+      // this.vueApp.mount(container);
+      // 
+      // Note: In update(), just update this.reactiveState - Vue SFC handles rendering automatically!
       
       // ============================================
       // 🎯 YOUR PLUGIN LOGIC ENDS HERE
