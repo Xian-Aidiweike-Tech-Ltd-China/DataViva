@@ -902,11 +902,25 @@
           "color": "rgba(255, 255, 255, 0.98)",
           "position": "relative"
         },
+        "layout": {
+          "type": "grid",
+          "gridColumns": 2,
+          "gridRows": 2,
+          "gap": 16
+        },
         "children": [
           {
-            "id": "env-metric-card",
+            "id": "env-metric-card-1",
             "pluginId": "card",
             "dataSource": "environmental-metrics-source",
+            "gridColumn": {
+              "start": 1,
+              "end": 2
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 2
+            },
             "config": {
               "dataFormat": {
                 "nameField": "temperature.title",
@@ -921,27 +935,181 @@
               },
               "cardStyle": {
                 "backgroundColor": "transparent",
-                "borderRadius": "0",
+                "borderRadius": "12px",
                 "padding": "20px",
-                "border": "none",
-                "height": "100%"
+                "border": "2px solid rgba(59, 130, 246, 0.6)",
+                "height": "100%",
+                "boxShadow": "0 4px 12px rgba(59, 130, 246, 0.2)"
               },
               "titleStyle": {
-                "color": "rgba(255, 255, 255, 0.8)",
+                "color": "rgba(255, 255, 255, 0.9)",
                 "fontSize": "14px",
                 "fontWeight": "500"
               },
               "valueStyle": {
-                "color": "rgba(255, 255, 255, 0.95)",
-                "fontSize": "24px",
+                "color": "rgba(59, 130, 246, 1)",
+                "fontSize": "28px",
                 "fontWeight": "700"
               },
               "subtitleStyle": {
-                "color": "rgba(255, 255, 255, 0.6)",
+                "color": "rgba(255, 255, 255, 0.7)",
                 "fontSize": "12px"
               },
               "iconStyle": {
-                "fontSize": "32px"
+                "fontSize": "36px"
+              }
+            }
+          },
+          {
+            "id": "env-metric-card-2",
+            "pluginId": "card",
+            "dataSource": "environmental-metrics-source",
+            "gridColumn": {
+              "start": 2,
+              "end": 3
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 2
+            },
+            "config": {
+              "dataFormat": {
+                "nameField": "noise.title",
+                "valueField": "noise.value",
+                "subtitleField": "noise.subtitle",
+                "iconField": "noise.icon"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "transparent",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(16, 185, 129, 0.6)",
+                "height": "100%",
+                "boxShadow": "0 4px 12px rgba(16, 185, 129, 0.2)"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(16, 185, 129, 1)",
+                "fontSize": "28px",
+                "fontWeight": "700"
+              },
+              "subtitleStyle": {
+                "color": "rgba(255, 255, 255, 0.7)",
+                "fontSize": "12px"
+              },
+              "iconStyle": {
+                "fontSize": "36px"
+              }
+            }
+          },
+          {
+            "id": "env-metric-card-3",
+            "pluginId": "card",
+            "dataSource": "environmental-metrics-source",
+            "gridColumn": {
+              "start": 1,
+              "end": 2
+            },
+            "gridRow": {
+              "start": 2,
+              "end": 3
+            },
+            "config": {
+              "dataFormat": {
+                "nameField": "dust.title",
+                "valueField": "dust.value",
+                "subtitleField": "dust.subtitle",
+                "iconField": "dust.icon"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "transparent",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(245, 158, 11, 0.6)",
+                "height": "100%",
+                "boxShadow": "0 4px 12px rgba(245, 158, 11, 0.2)"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "28px",
+                "fontWeight": "700"
+              },
+              "subtitleStyle": {
+                "color": "rgba(255, 255, 255, 0.7)",
+                "fontSize": "12px"
+              },
+              "iconStyle": {
+                "fontSize": "36px"
+              }
+            }
+          },
+          {
+            "id": "env-metric-card-4",
+            "pluginId": "card",
+            "dataSource": "environmental-metrics-source",
+            "gridColumn": {
+              "start": 2,
+              "end": 3
+            },
+            "gridRow": {
+              "start": 2,
+              "end": 3
+            },
+            "config": {
+              "dataFormat": {
+                "nameField": "airQuality.title",
+                "valueField": "airQuality.value",
+                "subtitleField": "airQuality.subtitle",
+                "iconField": "airQuality.icon"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "transparent",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(139, 92, 246, 0.6)",
+                "height": "100%",
+                "boxShadow": "0 4px 12px rgba(139, 92, 246, 0.2)"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "28px",
+                "fontWeight": "700"
+              },
+              "subtitleStyle": {
+                "color": "rgba(255, 255, 255, 0.7)",
+                "fontSize": "12px"
+              },
+              "iconStyle": {
+                "fontSize": "36px"
               }
             }
           }

@@ -197,13 +197,25 @@ export interface HeaderConfig {
   background?: {
     color?: string;
     blur?: number;
-  };
+  } | string;
   border?: {
     width?: string | number;
     color?: string;
     radius?: number;
   };
   padding?: string | number;
+  // Grid configuration for children layout
+  gridColumns?: number;
+  gridRows?: number;
+  gap?: string | number;
+  // Children elements (plugins) that can be positioned in grid or absolute way
+  children?: PluginInstanceConfig[];
+  // Additional styling properties
+  backdropFilter?: string;
+  borderBottom?: string;
+  borderImage?: string;
+  boxShadow?: string;
+  borderRadius?: string;
 }
 
 export interface PageNavigationConfig {

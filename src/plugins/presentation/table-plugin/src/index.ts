@@ -1,7 +1,7 @@
+import { createApp, reactive, h, computed, watchEffect } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
-// import { createApp } from 'vue';
 
 // Import plugin modules
 import { TABLE_PLUGIN_SCHEMA, validateTableConfig, DEFAULT_TABLE_CONFIG } from './schemas';
@@ -16,7 +16,6 @@ import {
   mergeColumnConfigs
 } from './utils';
 import type { TablePluginConfig, TablePluginState } from './types';
-// import { DataTable } from './components';
 
 export default class TablePlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
@@ -65,6 +64,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     isLoading: false
   };
   private vueApp: any = null;
+  private reactiveState: { state: TablePluginState; config: TablePluginConfig } | null = null;
 
   constructor() {
     super();
@@ -115,18 +115,23 @@ export default class TablePlugin extends BasePresentationPlugin {
       container.style.flexDirection = 'column';
       container.style.boxSizing = 'border-box';
 
-      // Always show loading animation initially
-      this.showLoadingAnimation();
+      // Set loading state (don't set innerHTML directly - Vue will handle rendering)
+      this.state.isLoading = true;
 
       // Process data asynchronously
       await this.processDataAsync();
 
-      // Create a simple HTML table for testing
-      const tableHTML = this.generateTableHTML();
-      container.innerHTML = tableHTML;
-      
-      // Add event listeners
-      this.attachTableEventListeners(container);
+      // Ensure loading is false after processing
+      this.state.isLoading = false;
+
+      // Create reactive state for Vue (with correct loading state)
+      this.reactiveState = reactive({
+        state: { ...this.state },
+        config: { ...this.config }
+      });
+
+      // Create Vue app with reactive state
+      this.createVueApp();
       
       this.state.isRendered = true;
     } catch (error) {
@@ -136,6 +141,13 @@ export default class TablePlugin extends BasePresentationPlugin {
   }
 
   async update(data: any, config?: any): Promise<void> {
+    // CRITICAL: update() should NEVER call render() or replace innerHTML
+    // It should only update existing mounted component's reactive state
+    if (!this.vueApp || !this.reactiveState || !this.container) {
+      console.warn(`[${this.metadata.id}] update() called but component is not mounted. This should not happen.`);
+      return;
+    }
+
     // Merge config with data source defaults
     const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
@@ -159,22 +171,25 @@ export default class TablePlugin extends BasePresentationPlugin {
       // Process updated data synchronously
       this.processData();
       
-      // Use requestAnimationFrame for smoother updates
-      requestAnimationFrame(() => {
-        // Update Vue component if mounted (preferred method for smooth updates)
-        if (this.vueApp && this.vueApp._instance) {
-          // Update data reactively through Vue's reactivity system
-          if (this.vueApp._instance.data) {
-            this.vueApp._instance.data.tableData = this.state.data;
-            this.vueApp._instance.data.tableConfig = this.config;
-          }
-        } else if (this.container) {
-          // Fallback to HTML replacement only if Vue component is not available
-          const tableHTML = this.generateTableHTML();
-          this.container.innerHTML = tableHTML;
-          this.attachTableEventListeners(this.container);
-        }
-      });
+      // Update reactive state - Vue will reactively update the component
+      // This is the ONLY way to update - no innerHTML replacement
+      // Replace arrays/objects entirely to ensure reactivity
+      this.reactiveState.state.data = [...this.state.data];
+      this.reactiveState.state.columns = [...this.state.columns];
+      this.reactiveState.state.filteredData = [...this.state.filteredData];
+      this.reactiveState.state.sortedData = [...this.state.sortedData];
+      this.reactiveState.state.paginatedData = [...this.state.paginatedData];
+      this.reactiveState.state.selectedRows = [...this.state.selectedRows];
+      this.reactiveState.state.sortOrder = [...this.state.sortOrder];
+      this.reactiveState.state.filters = { ...this.state.filters };
+      this.reactiveState.state.currentPage = this.state.currentPage;
+      this.reactiveState.state.pageSize = this.state.pageSize;
+      this.reactiveState.state.isLoading = this.state.isLoading;
+      this.reactiveState.state.isInitialized = this.state.isInitialized;
+      this.reactiveState.state.isRendered = this.state.isRendered;
+      
+      // Update config
+      this.reactiveState.config = { ...this.config };
       
     } catch (error) {
       console.error('Failed to update table:', error);
@@ -191,6 +206,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       this.vueApp.unmount();
       this.vueApp = null;
     }
+    this.reactiveState = null;
 
     this.container = undefined;
     this.state.isRendered = false;
@@ -309,72 +325,10 @@ export default class TablePlugin extends BasePresentationPlugin {
 
   // Private methods
   private showLoadingAnimation(): void {
+    // Loading state is now handled by Vue reactive state
+    // This method is kept for backward compatibility but doesn't set innerHTML
     if (!this.container) return;
-    
     this.state.isLoading = true;
-    
-    const loadingHTML = `
-      <div class="table-loading-container" style="
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: 100%;
-        min-height: 200px;
-        background-color: #fafafa;
-        border-radius: 4px;
-        position: relative;
-        overflow: hidden;
-      ">
-        <div class="loading-background" style="
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-          animation: shimmer 2s infinite;
-        "></div>
-        <div class="loading-spinner" style="
-          width: 48px;
-          height: 48px;
-          border: 4px solid #f3f3f3;
-          border-top: 4px solid #3498db;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin-bottom: 20px;
-          position: relative;
-          z-index: 1;
-        "></div>
-        <div class="loading-text" style="
-          color: #666;
-          font-size: 14px;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-weight: 500;
-          position: relative;
-          z-index: 1;
-        ">Processing table data...</div>
-        <div class="loading-dots" style="
-          color: #999;
-          font-size: 12px;
-          margin-top: 8px;
-          position: relative;
-          z-index: 1;
-        ">Please wait</div>
-        <style>
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-          @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-          }
-        </style>
-      </div>
-    `;
-    
-    this.container.innerHTML = loadingHTML;
   }
 
   private async processDataAsync(): Promise<void> {
@@ -1125,6 +1079,72 @@ export default class TablePlugin extends BasePresentationPlugin {
     html = scrollbarStyles + html;
     
     return html;
+  }
+
+  // Create Vue app with reactive state
+  private createVueApp(): void {
+    if (!this.container || !this.reactiveState) return;
+
+    // Destroy existing app if any
+    if (this.vueApp) {
+      this.vueApp.unmount();
+      this.vueApp = null;
+    }
+
+    // Create a div container for the table
+    const tableContainer = document.createElement('div');
+    tableContainer.style.width = '100%';
+    tableContainer.style.height = '100%';
+    this.container.appendChild(tableContainer);
+
+    // Store reference to plugin instance for access in Vue component
+    const pluginInstance = this;
+    const reactiveState = this.reactiveState;
+
+    // Create Vue app that renders table based on reactive state
+    // Use watchEffect to reactively update the HTML when state changes
+    this.vueApp = createApp({
+      setup: () => {
+        // Watch for changes in reactive state and update the DOM
+        // Access reactiveState properties directly so Vue tracks them
+        watchEffect(() => {
+          // Access reactive state to trigger reactivity tracking
+          const state = reactiveState.state;
+          const config = reactiveState.config;
+          
+          // Access key properties to ensure reactivity tracking
+          const _data = state.data;
+          const _columns = state.columns;
+          const _isLoading = state.isLoading;
+          const _config = config;
+          
+          // Temporarily swap state/config to use reactive values for HTML generation
+          const originalState = pluginInstance.state;
+          const originalConfig = pluginInstance.config;
+          
+          pluginInstance.state = state;
+          pluginInstance.config = config;
+          
+          const html = pluginInstance.generateTableHTML();
+          
+          // Restore original references
+          pluginInstance.state = originalState;
+          pluginInstance.config = originalConfig;
+          
+          // Update DOM
+          if (tableContainer && html) {
+            tableContainer.innerHTML = html;
+            // Re-attach event listeners after HTML is updated
+            pluginInstance.attachTableEventListeners(tableContainer);
+          }
+        });
+
+        return () => h('div', { style: 'width: 100%; height: 100%;' });
+      }
+    });
+
+    // Mount the app
+    this.vueApp.mount(tableContainer);
   }
 
   // Attach event listeners

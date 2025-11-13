@@ -1,4 +1,4 @@
-import { createApp, h, Fragment } from 'vue';
+import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
@@ -24,6 +24,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   private activeButtonId: string = '';
   private isInitialized: boolean = false;
   private containerDiv: HTMLElement | null = null;
+  private reactiveState: { config: ButtonGroupConfig; activeButtonId: string } | null = null;
 
   constructor() {
     super();
@@ -72,15 +73,25 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
+    // CRITICAL: update() should NEVER call render() or destroy/create Vue app
+    // It should only update existing mounted component's reactive state
+    if (!this.vueApp || !this.reactiveState || !this.container || !this.containerDiv) {
+      console.warn(`[${this.metadata.id}] update() called but component is not mounted. This should not happen.`);
+      return;
+    }
+    
     this.setConfig({ ...this.getConfig(), ...config });
     
     if (config) {
+      // Merge config
       this.config = { ...this.config, ...config };
       
-      // Re-render with new config
-      if (this.container) {
-        this.destroyVueApp();
-        this.createVueApp();
+      // Update reactive state - Vue will reactively update the component
+      Object.assign(this.reactiveState.config, this.config);
+      
+      // Update container style if layout/alignment changed
+      if (config.layout || config.alignment || config.containerStyle) {
+        this.containerDiv.style.cssText = this.getContainerStyle();
       }
     }
   }
@@ -106,8 +117,11 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     // Destroy existing app if any
     this.destroyVueApp();
 
-    // Get visible buttons
-    const visibleButtons = this.config.buttons.filter(btn => btn.visible !== false);
+    // Create reactive state for Vue reactivity
+    this.reactiveState = reactive({
+      config: { ...this.config },
+      activeButtonId: this.activeButtonId
+    });
 
     // Create container div
     // Remove previous container div if present
@@ -122,14 +136,18 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
 
     // Create Vue app - render buttons directly without extra wrapper div
     // The containerDiv already has the containerStyle, so we don't need another wrapper
+    // Use reactive state so updates don't require remounting
     this.vueApp = createApp({
       render: () => {
+        // Get visible buttons from reactive config
+        const visibleButtons = this.reactiveState!.config.buttons.filter(btn => btn.visible !== false);
+        
         return h(Fragment, {}, visibleButtons.map(button => 
           h('button', {
             key: button.id,
             disabled: button.disabled,
             onClick: () => this.handleButtonClick(button),
-            style: this.getButtonStyleString(button, this.isActive(button.id)),
+            style: this.getButtonStyleString(button, this.reactiveState!.activeButtonId === button.id),
             class: 'navigation-button'
           }, [
             button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
@@ -148,6 +166,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       this.vueApp.unmount();
       this.vueApp = null;
     }
+    this.reactiveState = null;
     if (this.container && this.containerDiv && this.container.contains(this.containerDiv)) {
       this.container.removeChild(this.containerDiv);
     }
@@ -179,26 +198,28 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   private getContainerStyle(): string {
-    const flexDirection = this.config.layout?.direction || 'row';
+    // Use reactive state if available, otherwise fall back to config
+    const config = this.reactiveState?.config || this.config;
+    const flexDirection = config.layout?.direction || 'row';
     const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
     
     // For column layout: justifyContent controls vertical alignment, alignItems controls horizontal alignment
     // For row layout: justifyContent controls horizontal alignment, alignItems controls vertical alignment
-    const horizontalAlign = this.mapAlignmentValue(this.config.alignment?.horizontal, 'flex-start');
-    const verticalAlign = this.mapAlignmentValue(this.config.alignment?.vertical, 'center');
+    const horizontalAlign = this.mapAlignmentValue(config.alignment?.horizontal, 'flex-start');
+    const verticalAlign = this.mapAlignmentValue(config.alignment?.vertical, 'center');
     
     const style: any = {
       display: 'flex',
       flexDirection: flexDirection,
-      gap: this.config.layout?.gap || '8px',
-      flexWrap: this.config.layout?.wrap ? 'wrap' : 'nowrap',
+      gap: config.layout?.gap || '8px',
+      flexWrap: config.layout?.wrap ? 'wrap' : 'nowrap',
       // Map alignment correctly based on layout direction
       justifyContent: isColumn ? verticalAlign : horizontalAlign,
       alignItems: isColumn ? horizontalAlign : verticalAlign,
       width: '100%',
       height: '100%',
       boxSizing: 'border-box',
-      ...this.config.containerStyle
+      ...config.containerStyle
     };
 
     return Object.entries(style)
@@ -264,12 +285,10 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   private handleButtonClick(button: ButtonConfig): void {
     if (button.disabled) return;
     
-    // Update active state if enabled
-    if (this.config.enableActiveState) {
+    // Update active state if enabled - use reactive state to update without remounting
+    if (this.config.enableActiveState && this.reactiveState) {
       this.activeButtonId = button.id;
-      // Re-render to reflect active state
-      this.destroyVueApp();
-      this.createVueApp();
+      this.reactiveState.activeButtonId = button.id;
     }
     
     // Emit interaction event

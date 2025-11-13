@@ -902,6 +902,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
                   );
                   if (childInstance) {
                     console.log(`[${this.metadata.id}] ✅ Updating child plugin ${eventChildId} with event data`);
+                    // Pass the full child config to ensure styles and other properties persist
+                    // The plugin's update method will merge this with its current config
                     await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
                   } else {
                     console.warn(`[${this.metadata.id}] Child instance not found for update: ${eventChildId} (instanceId: ${eventInstanceId})`);

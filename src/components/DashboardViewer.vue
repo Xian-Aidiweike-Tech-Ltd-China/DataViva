@@ -51,7 +51,12 @@
           class="dashboard-header-layout"
           :style="getHeaderStyle(dashboard.header)"
         >
-          <div class="header-content" :style="getHeaderContentStyle(dashboard.header)">
+          <!-- Header content (title/description) - only shown if no children or explicitly enabled -->
+          <div 
+            v-if="(!dashboard.header.children || dashboard.header.children.length === 0) || dashboard.header.showTitle !== false"
+            class="header-content" 
+            :style="getHeaderContentStyle(dashboard.header)"
+          >
             <h2 
               v-if="dashboard.header.showTitle !== false" 
               :style="getTitleStyle(dashboard.header)"
@@ -65,6 +70,27 @@
               {{ dashboard.metadata.description }}
             </p>
           </div>
+          
+          <!-- Header children (plugins/elements) -->
+          <template v-if="dashboard.header.children && dashboard.header.children.length > 0">
+            <div
+              v-for="child in dashboard.header.children"
+              :key="child.id"
+              class="header-child"
+              :style="getHeaderChildStyle(child)"
+            >
+              <plugin-renderer
+                v-if="child.pluginId"
+                :plugin-id="child.pluginId"
+                :config="child.config"
+                :data-binding="child.dataBinding"
+                :theme="dashboard.theme"
+                :allow-pointer-events="true"
+                :key="`header-${child.id}`"
+                @plugin-event="handlePluginEvent"
+              />
+            </div>
+          </template>
         </div>
         
         <!-- Global navigation - visible on all pages -->
@@ -568,9 +594,29 @@ const getHeaderStyle = (headerConfig: any) => {
   const baseStyle: any = {
     'z-index': headerConfig.position?.zIndex || 20,
     'pointer-events': 'auto' as const,
+    position: 'relative' as const, // Enable absolute positioning for children
   };
   
-  // Apply grid positioning
+  // If header has children, make it a grid container
+  // Otherwise, keep it as flex for title/description layout
+  if (headerConfig.children && headerConfig.children.length > 0) {
+    // Use CSS Grid for children layout
+    const gridColumns = headerConfig.gridColumns || 12;
+    const gridRows = headerConfig.gridRows || 1;
+    const gap = headerConfig.gap || '8px';
+    
+    baseStyle.display = 'grid';
+    baseStyle.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
+    baseStyle.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
+    baseStyle.gap = gap;
+  } else {
+    // Default to flex for title/description layout
+    baseStyle.display = 'flex';
+    baseStyle.flexDirection = 'column';
+    baseStyle.justifyContent = 'center';
+  }
+  
+  // Apply grid positioning for header itself
   const position = headerConfig.position;
   if (position?.gridColumn || position?.gridRow) {
     // Use CSS Grid positioning
@@ -742,6 +788,98 @@ const getDescriptionStyle = (headerConfig: any) => {
   }
   
   return style;
+};
+
+// Header child style computation (supports both grid and absolute positioning)
+const getHeaderChildStyle = (child: any) => {
+  const baseStyle: any = {
+    'z-index': child.position?.zIndex || 10,
+    'pointer-events': 'auto' as const,
+  };
+  
+  const position = child.position;
+  
+  // Handle grid-based positioning (preferred)
+  if (position?.gridColumn || position?.gridRow) {
+    // Use CSS Grid positioning
+    if (position.gridColumn) {
+      if (position.gridColumn.start) {
+        baseStyle['grid-column-start'] = position.gridColumn.start;
+      }
+      if (position.gridColumn.end) {
+        baseStyle['grid-column-end'] = position.gridColumn.end;
+      }
+      if (position.gridColumn.span) {
+        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+      }
+    }
+    
+    if (position.gridRow) {
+      if (position.gridRow.start) {
+        baseStyle['grid-row-start'] = position.gridRow.start;
+      }
+      if (position.gridRow.end) {
+        baseStyle['grid-row-end'] = position.gridRow.end;
+      }
+      if (position.gridRow.span) {
+        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+      }
+    }
+  } else if (position?.x !== undefined || position?.y !== undefined) {
+    // Handle x,y,w,h positioning - use grid positioning
+    if (position.w !== undefined) {
+      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
+    }
+    if (position.h !== undefined) {
+      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
+    }
+    if (position.x !== undefined) {
+      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
+    }
+    if (position.y !== undefined) {
+      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
+    }
+  } else {
+    // Fallback to pixel-based absolute positioning
+    baseStyle.position = 'absolute' as const;
+    if (position?.top !== undefined) {
+      baseStyle.top = typeof position.top === 'number' 
+        ? `${position.top}px` 
+        : position.top;
+    }
+    if (position?.left !== undefined) {
+      baseStyle.left = typeof position.left === 'number' 
+        ? `${position.left}px` 
+        : position.left;
+    }
+    if (position?.right !== undefined) {
+      baseStyle.right = typeof position.right === 'number' 
+        ? `${position.right}px` 
+        : position.right;
+    }
+    if (position?.bottom !== undefined) {
+      baseStyle.bottom = typeof position.bottom === 'number' 
+        ? `${position.bottom}px` 
+        : position.bottom;
+    }
+    if (position?.width !== undefined) {
+      baseStyle.width = typeof position.width === 'number' 
+        ? `${position.width}px` 
+        : position.width;
+    }
+    if (position?.height !== undefined) {
+      baseStyle.height = typeof position.height === 'number' 
+        ? `${position.height}px` 
+        : position.height;
+    }
+  }
+  
+  // Apply custom styles if provided
+  if (child.styles) {
+    Object.assign(baseStyle, child.styles);
+  }
+  
+  return baseStyle;
 };
 
 // Navigation style computation
@@ -1323,7 +1461,16 @@ onUnmounted(() => {
   justify-content: center;
   min-height: 60px;
   box-sizing: border-box;
-  position: relative; /* Needed for absolute positioning of content */
+  position: relative; /* Needed for absolute positioning of children */
+  overflow: visible; /* Allow children to overflow if needed */
+}
+
+/* Header children */
+.dashboard-header-layout .header-child {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
 }
 
 .dashboard-header-layout * {
