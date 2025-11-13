@@ -242,78 +242,90 @@ private currentData?: any;
 - Use `this.currentData` to store the current data
 - Use boolean flags to track plugin state
 
-### 4. Method Implementation
+### 4. Method Implementation (Simplified Approach)
 
-Implement all required methods with proper error handling:
+**Use the helper methods provided by BasePresentationPlugin** - they handle all the boilerplate automatically:
 
 ```typescript
 async initialize(config?: any): Promise<void> {
-  try {
-    this.config = { ...this.getDefaultConfig(), ...config };
-    this.isInitialized = true;
-    console.log(`[${this.metadata.id}] Plugin initialized`);
-  } catch (error) {
-    console.error(`[${this.metadata.id}] Initialization failed:`, error);
-    throw error;
-  }
+  this.setConfig(config || {});
+  // Add your initialization logic here
+  // e.g., load external libraries, set up event listeners, etc.
 }
 
 async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  // Setup container (handles styling automatically)
+  this.setupContainer(container);
+  
+  // Merge config with data source defaults (handled automatically)
+  const mergedConfig = this.mergeConfig(config);
+  this.setConfig({ ...this.getConfig(), ...mergedConfig });
+  
+  // Extract data from UnifiedDataSet format (handled automatically)
+  const extractedData = this.extractData(data);
+  if (extractedData) {
+    this.setData(extractedData);
+  }
+
+  this.markLoading();
+  container.innerHTML = '';
+
   try {
-    if (!container) {
-      throw new Error('Container element is required');
-    }
-    
-    this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
-    this.setData(data);
-    
-    // Clear container
-    container.innerHTML = '';
-    
-    // Render your plugin UI here
+    // Add your rendering logic here
     // For Vue components, use createApp and mount
     // For HTML, use container.innerHTML
     
-    this.isRendered = true;
-    console.log(`[${this.metadata.id}] Plugin rendered`);
+    this.markRendered();
   } catch (error) {
-    console.error(`[${this.metadata.id}] Render failed:`, error);
+    this.handleError(error as Error);
     throw error;
   }
 }
 
 async update(data: any, config?: any): Promise<void> {
+  if (!this.getContainer()) return;
+
+  // Only update config if provided (preserves styles during data-only updates)
+  if (!this.shouldPreserveConfig(config)) {
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+  }
+  
+  if (data) {
+    const extractedData = this.extractData(data);
+    this.setData(extractedData);
+  }
+
   try {
-    if (config) {
-      this.setConfig({ ...this.getConfig(), ...config });
-    }
-    if (data) {
-      this.setData(data);
-    }
-    
-    // Update your plugin UI here
-    console.log(`[${this.metadata.id}] Plugin updated`);
+    // Add your update logic here
+    // NOTE: No need to handle config merging or data extraction - it's done above!
   } catch (error) {
-    console.error(`[${this.metadata.id}] Update failed:`, error);
+    this.handleError(error as Error);
     throw error;
   }
 }
 
 async destroy(): Promise<void> {
   try {
-    if (this.container) {
-      this.container.innerHTML = '';
-    }
-    this.isRendered = false;
-    this.isInitialized = false;
-    console.log(`[${this.metadata.id}] Plugin destroyed`);
+    // Add your custom cleanup logic here
+    // e.g., remove event listeners, dispose of charts, etc.
+    
+    // Call parent destroy to cleanup container and lifecycle managers
+    await super.destroy();
   } catch (error) {
-    console.error(`[${this.metadata.id}] Destroy failed:`, error);
-    throw error;
+    this.handleError(error as Error);
   }
 }
 ```
+
+**What's Simplified**:
+- ✅ **Container setup**: `setupContainer()` handles all default styling (width, height, display, position, etc.)
+- ✅ **Config merging**: `mergeConfig()` automatically merges with data source defaults
+- ✅ **Data extraction**: `extractData()` automatically handles UnifiedDataSet format conversion
+- ✅ **Style preservation**: `shouldPreserveConfig()` ensures styles persist during data-only updates
+- ✅ **Lifecycle tracking**: `markLoading()`, `markRendered()` track plugin state automatically
+- ✅ **Error handling**: `handleError()` provides consistent error handling
+- ✅ **Container cleanup**: `super.destroy()` handles container and lifecycle cleanup automatically
 
 ### 5. Error Handling
 

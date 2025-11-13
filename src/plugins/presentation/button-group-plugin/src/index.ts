@@ -49,25 +49,27 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
     
+    // Setup container with custom styles (simplified approach)
+    this.setupContainer(container, {
+      minHeight: '50px',
+      minWidth: '200px'
+    });
     this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
     
     // Update config if provided
     if (config) {
-      this.config = { ...this.config, ...config };
+      this.config = { ...this.config, ...mergedConfig };
     }
 
     try {
-      // Set container dimensions
-      container.style.width = '100%';
-      container.style.height = '100%';
-      container.style.minHeight = '50px';
-      container.style.minWidth = '200px';
-
       // Create Vue app for rendering
       this.createVueApp();
     } catch (error) {
-      console.error(`[ButtonGroupPlugin] Failed to render button group:`, error);
+      this.handleError(error as Error);
       throw error;
     }
   }
@@ -80,12 +82,14 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       return;
     }
     
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
-    if (config && Object.keys(config).length > 0) {
-      this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
       
       // Merge config
-      this.config = { ...this.config, ...config };
+      this.config = { ...this.config, ...mergedConfig };
       
       // Update reactive state - Vue will reactively update the component
       // Deep merge to preserve existing styling properties

@@ -150,10 +150,17 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
     
+    // Setup container with custom styles (simplified approach)
+    this.setupContainer(container, {
+      display: 'block', // Use block instead of flex to avoid conflicts
+      minHeight: '0', // Critical: allow container to shrink in flex layouts
+      minWidth: '0' // Critical: allow container to shrink in flex layouts
+    });
+    container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
     this.container = container;
     
-    // Merge config with data source defaults
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfigWithDefaults = this.mergeConfig(config);
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     // Store data for later retrieval - but we'll use the data parameter directly during render
@@ -167,16 +174,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         this.currentData = data as any;
       }
     }
-    
-    // Set container dimensions - ensure it fills parent and works in flex layouts
-    container.style.width = '100%';
-    container.style.height = '100%';
-    container.style.minHeight = '0'; // Critical: allow container to shrink in flex layouts
-    container.style.minWidth = '0'; // Critical: allow container to shrink in flex layouts
-    container.style.display = 'block'; // Use block instead of flex to avoid conflicts
-    container.style.boxSizing = 'border-box';
-    container.style.position = 'relative'; // Enable absolute positioning for canvas
-    container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
 
     try {
       const mergedConfig = this.getConfig();
@@ -503,11 +500,11 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     let mergedConfigWithDefaults: any = null;
-    if (config && Object.keys(config).length > 0) {
-      // Merge config with data source defaults only if config is provided
-      mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config);
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      mergedConfigWithDefaults = this.mergeConfig(config);
       this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     }
     
@@ -697,57 +694,12 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     });
   }
 
-  /**
-   * Merge plugin config with data source defaults
-   * Data source dataMapping acts as defaults that can be overridden by plugin config
-   */
+  // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
+  // This method is kept for backward compatibility but delegates to the base class
+  // Developers should use this.mergeConfig() instead
   private mergeWithDataSourceDefaults(pluginConfig: any): any {
-    const merged = { ...pluginConfig };
-    
-    // Check if config has dataSource information
-    const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
-    
-    if (dataSourceConfig && typeof dataSourceConfig === 'object') {
-      const dataSourceMapping = dataSourceConfig.dataMapping;
-      
-      // Merge dataFormat from data source as defaults
-      if (dataSourceMapping && !merged.dataFormat) {
-        merged.dataFormat = {
-          xField: dataSourceMapping.xField,
-          yField: dataSourceMapping.yField,
-          nameField: dataSourceMapping.nameField,
-          valueField: dataSourceMapping.valueField,
-        };
-      }
-      
-      // If plugin config has partial dataFormat, merge with data source defaults
-      // Plugin config takes priority, but data source fills in missing fields
-      if (dataSourceMapping && merged.dataFormat) {
-        merged.dataFormat = {
-          ...merged.dataFormat,
-          xField: merged.dataFormat.xField || dataSourceMapping.xField,
-          yField: merged.dataFormat.yField || dataSourceMapping.yField,
-          nameField: merged.dataFormat.nameField || dataSourceMapping.nameField,
-          valueField: merged.dataFormat.valueField || dataSourceMapping.valueField,
-        };
-      }
-      
-      // Also preserve other fields from data source mapping
-      if (dataSourceMapping) {
-        Object.keys(dataSourceMapping).forEach(key => {
-          if (key !== 'xField' && key !== 'yField' && key !== 'nameField' && key !== 'valueField') {
-            if (!merged.dataFormat) {
-              merged.dataFormat = {};
-            }
-            if (!(key in merged.dataFormat)) {
-              merged.dataFormat[key] = dataSourceMapping[key];
-            }
-          }
-        });
-      }
-    }
-    
-    return merged;
+    // Delegate to base class helper
+    return this.mergeConfig(pluginConfig);
   }
 
   /**

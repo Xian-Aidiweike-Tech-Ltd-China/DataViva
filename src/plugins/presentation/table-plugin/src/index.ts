@@ -95,10 +95,17 @@ export default class TablePlugin extends BasePresentationPlugin {
       throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
     }
     
+    // Setup container with custom styles (simplified approach)
+    this.setupContainer(container, {
+      minHeight: '0', // Use 0 to allow flex shrinking in panels
+      minWidth: '200px',
+      display: 'flex',
+      flexDirection: 'column'
+    });
     this.container = container;
     
-    // Merge config with data source defaults
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfigWithDefaults = this.mergeConfig(config);
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     if (data) {
@@ -106,14 +113,6 @@ export default class TablePlugin extends BasePresentationPlugin {
     }
 
     try {
-      // Set container dimensions
-      container.style.width = '100%';
-      container.style.height = '100%';
-      container.style.minHeight = '0'; // Use 0 to allow flex shrinking in panels
-      container.style.minWidth = '200px';
-      container.style.display = 'flex';
-      container.style.flexDirection = 'column';
-      container.style.boxSizing = 'border-box';
 
       // Set loading state (don't set innerHTML directly - Vue will handle rendering)
       this.state.isLoading = true;
@@ -148,10 +147,10 @@ export default class TablePlugin extends BasePresentationPlugin {
       return;
     }
 
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
-    if (config && Object.keys(config).length > 0) {
-      // Merge config with data source defaults only if config is provided
-      const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config);
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfigWithDefaults = this.mergeConfig(config);
       this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     }
     
@@ -1163,31 +1162,11 @@ export default class TablePlugin extends BasePresentationPlugin {
     // Add basic event handling if needed
   }
 
-  /**
-   * Merge plugin config with data source defaults
-   * Data source dataMapping acts as defaults that can be overridden by plugin config
-   */
+  // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
+  // This method is kept for backward compatibility but delegates to the base class
+  // Developers should use this.mergeConfig() instead
   private mergeWithDataSourceDefaults(pluginConfig: any): any {
-    const merged = { ...pluginConfig };
-    
-    // Check if config has dataSource information
-    const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
-    
-    if (dataSourceConfig && typeof dataSourceConfig === 'object') {
-      const dataSourceMapping = dataSourceConfig.dataMapping;
-      
-      // For table plugin, use nameField and valueField for column configuration
-      if (dataSourceMapping && !merged.columns) {
-        // Create columns from data source mapping if available
-        if (dataSourceMapping.nameField && dataSourceMapping.valueField) {
-          merged.columns = [
-            { key: dataSourceMapping.nameField, title: dataSourceMapping.nameField, sortable: true },
-            { key: dataSourceMapping.valueField, title: dataSourceMapping.valueField, sortable: true }
-          ];
-        }
-      }
-    }
-    
-    return merged;
+    // Delegate to base class helper
+    return this.mergeConfig(pluginConfig);
   }
 }

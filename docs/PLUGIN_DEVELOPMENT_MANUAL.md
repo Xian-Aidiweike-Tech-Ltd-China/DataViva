@@ -323,11 +323,11 @@ protected deepEqual(obj1: any, obj2: any): boolean
 protected generateId(): string
 ```
 
-### BaseVisualizationPlugin
+### BasePresentationPlugin
 
-**Location**: `src/plugins/visualization/BaseVisualizationPlugin.ts`
+**Location**: `src/plugins/presentation/BasePresentationPlugin.ts`
 
-**Extends BasePlugin for visualization plugins**.
+**Extends BasePlugin for presentation/visualization plugins**.
 
 #### Additional Methods
 
@@ -336,34 +336,119 @@ abstract resize(): void
 abstract setTheme(theme: string | object): void
 ```
 
-#### Usage Example
+#### Simplified Helper Methods (NEW!)
+
+**Container Management**:
+```typescript
+protected setupContainer(container: HTMLElement, customStyles?: Record<string, string>): void
+protected getContainer(): HTMLElement | null
+protected observeResize(callback: (width: number, height: number) => void, debounceMs?: number): void
+```
+
+**Configuration Management**:
+```typescript
+protected mergeConfig(config?: any): any  // Merges with data source defaults automatically
+protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys?: string[]): any
+protected shouldPreserveConfig(config?: any): boolean  // Checks if config should be preserved
+```
+
+**Data Extraction**:
+```typescript
+protected extractData(data: any): any  // Extracts from UnifiedDataSet format automatically
+```
+
+**Lifecycle Management**:
+```typescript
+protected markInitialized(): void
+protected markRendered(): void
+protected markLoading(): void
+protected markNotLoading(): void
+protected isInitialized(): boolean
+protected isRendered(): boolean
+protected isLoading(): boolean
+```
+
+#### Usage Example (Simplified Approach)
 
 ```typescript
-export default class MyChartPlugin extends BaseVisualizationPlugin {
+export default class MyChartPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = { /* ... */ };
 
   async initialize(config?: any): Promise<void> {
-    // Initialize chart library
+    this.setConfig(config || {});
+    // Add your initialization logic here
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    // Render chart
+    // Setup container (handles styling automatically)
+    this.setupContainer(container);
+    
+    // Merge config with data source defaults (handled automatically)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    
+    // Extract data from UnifiedDataSet format (handled automatically)
+    const extractedData = this.extractData(data);
+    if (extractedData) {
+      this.setData(extractedData);
+    }
+
+    this.markLoading();
+    container.innerHTML = '';
+
+    try {
+      // Add your rendering logic here
+      // e.g., create DOM elements, initialize charts, etc.
+      
+      this.markRendered();
+    } catch (error) {
+      this.handleError(error as Error);
+      throw error;
+    }
   }
 
   async update(data: any, config?: any): Promise<void> {
-    // Update chart data
+    if (!this.getContainer()) return;
+
+    // Only update config if provided (preserves styles during data-only updates)
+    if (!this.shouldPreserveConfig(config)) {
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    }
+    
+    // Extract and set data
+    if (data) {
+      const extractedData = this.extractData(data);
+      this.setData(extractedData);
+    }
+
+    try {
+      // Add your update logic here
+      // NOTE: No need to handle config merging or data extraction - it's done above!
+    } catch (error) {
+      this.handleError(error as Error);
+      throw error;
+    }
   }
 
   resize(): void {
-    // Handle resize
+    const container = this.getContainer();
+    if (!container) return;
+    // Add your resize logic here
+    // NOTE: Container resize observation is handled automatically by observeResize()
   }
 
   setTheme(theme: string | object): void {
-    // Apply theme
+    // Add your theme logic here
   }
 
   async destroy(): Promise<void> {
-    // Cleanup
+    try {
+      // Add your custom cleanup logic here
+      await super.destroy(); // Call parent destroy to cleanup container and lifecycle managers
+    } catch (error) {
+      this.handleError(error as Error);
+    }
   }
 }
 ```
@@ -442,38 +527,49 @@ async initialize(context?: any, config?: any): Promise<void> {
 
 **Purpose**: Render plugin in container with data.
 
-**Example**:
+**Example (Simplified Approach)**:
 ```typescript
 async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-  // Validate container
-  if (!container) {
-    throw new Error('Container is required');
+  // Setup container (handles styling automatically)
+  this.setupContainer(container);
+  
+  // Merge config with data source defaults (handled automatically)
+  const mergedConfig = this.mergeConfig(config);
+  this.setConfig({ ...this.getConfig(), ...mergedConfig });
+  
+  // Extract data from UnifiedDataSet format (handled automatically)
+  const extractedData = this.extractData(data);
+  if (extractedData) {
+    this.setData(extractedData);
   }
 
-  // Store container reference
-  this.container = container;
-
-  // Merge configuration
-  this.setConfig({ ...this.getConfig(), ...config });
-
-  // Store data
-  if (data) {
-    this.setData(data);
-  }
-
-  // Clear container
+  this.markLoading();
   container.innerHTML = '';
 
-  // Render visualization
-  const chart = this.chartLibrary.createChart(container, {
-    data: this.getData(),
-    config: this.getConfig()
-  });
+  try {
+    // Render visualization
+    const chart = this.chartLibrary.createChart(container, {
+      data: this.getData(),
+      config: this.getConfig()
+    });
 
-  // Store chart instance
-  this.chart = chart;
+    // Store chart instance
+    this.chart = chart;
+    
+    this.markRendered();
+  } catch (error) {
+    this.handleError(error as Error);
+    throw error;
+  }
 }
 ```
+
+**Key Simplifications**:
+- ✅ **Container setup**: `setupContainer()` handles all default styling automatically
+- ✅ **Config merging**: `mergeConfig()` merges with data source defaults automatically
+- ✅ **Data extraction**: `extractData()` handles UnifiedDataSet format automatically
+- ✅ **Lifecycle tracking**: `markLoading()`, `markRendered()` track plugin state automatically
+- ✅ **Error handling**: `handleError()` provides consistent error handling
 
 #### 5. Updates
 
@@ -481,21 +577,23 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
 
 **Purpose**: Update visualization with new data or configuration.
 
-**Example**:
+**Example (Simplified Approach)**:
 ```typescript
 async update(data: any, config?: any): Promise<void> {
-  if (!this.container || !this.chart) {
+  if (!this.getContainer() || !this.chart) {
     return;
   }
 
-  // Update configuration
-  if (config) {
-    this.setConfig({ ...this.getConfig(), ...config });
+  // Only update config if provided (preserves styles during data-only updates)
+  if (!this.shouldPreserveConfig(config)) {
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
   }
-
-  // Update data
+  
+  // Extract and set data
   if (data) {
-    this.setData(data);
+    const extractedData = this.extractData(data);
+    this.setData(extractedData);
   }
 
   // Update chart
@@ -506,36 +604,45 @@ async update(data: any, config?: any): Promise<void> {
 }
 ```
 
+**Key Simplifications**:
+- ✅ **Config preservation**: `shouldPreserveConfig()` automatically detects data-only updates
+- ✅ **Style preservation**: Styles are automatically preserved during data-only refreshes
+- ✅ **Data extraction**: `extractData()` handles UnifiedDataSet format automatically
+
 #### 6. Destruction
 
 **When**: `destroy()` is called (plugin is removed).
 
 **Purpose**: Clean up resources, remove event listeners, dispose objects.
 
-**Example**:
+**Example (Simplified Approach)**:
 ```typescript
 async destroy(): Promise<void> {
-  // Dispose chart
-  if (this.chart) {
-    this.chart.dispose();
-    this.chart = null;
-  }
+  try {
+    // Add your custom cleanup logic here
+    if (this.chart) {
+      this.chart.dispose();
+      this.chart = null;
+    }
 
-  // Remove event listeners
-  if (this.resizeHandler) {
-    window.removeEventListener('resize', this.resizeHandler);
-    this.resizeHandler = null;
-  }
+    // Remove event listeners
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
 
-  // Clear container
-  if (this.container) {
-    this.container.innerHTML = '';
+    // Call parent destroy to cleanup container and lifecycle managers
+    await super.destroy();
+  } catch (error) {
+    this.handleError(error as Error);
   }
-
-  // Reset state
-  this.isInitialized = false;
 }
 ```
+
+**Key Simplifications**:
+- ✅ **Container cleanup**: `super.destroy()` handles container cleanup automatically
+- ✅ **Lifecycle reset**: Lifecycle state is automatically reset
+- ✅ **Error handling**: `handleError()` provides consistent error handling
 
 ---
 

@@ -209,9 +209,8 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Show loading animation initially
     this.showLoadingAnimation();
     
-    // Set container dimensions
-    container.style.width = '100%';
-    container.style.height = '100%';
+    // Setup container (simplified approach)
+    this.setupContainer(container);
     
     // Create a Vue app with CesiumMap component
     const { createApp, h } = await import('vue');
@@ -402,9 +401,11 @@ export default class GisPlugin extends BasePresentationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.viewer || !this.cesium) return;
     
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
-    if (config && Object.keys(config).length > 0) {
-      this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
     }
     
     if (data) {

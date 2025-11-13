@@ -142,8 +142,17 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       throw new Error('Container element is required');
     }
 
+    // Setup container with custom styles (simplified approach)
+    this.setupContainer(container, {
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden'
+    });
     this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
 
     // Validate configuration
     const validation = validateViewSwitcherConfig(this.getConfig());
@@ -157,7 +166,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     try {
       const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
       
-      // Apply container styles
+      // Apply container styles from config
       if (currentConfig.containerStyle) {
         const style = currentConfig.containerStyle;
         if (style.backgroundColor) container.style.backgroundColor = style.backgroundColor;
@@ -167,17 +176,6 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         if (style.margin) container.style.margin = style.margin;
         if (style.boxShadow) container.style.boxShadow = style.boxShadow;
       }
-
-      // Set container layout
-      container.style.cssText = `
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        height: 100%;
-        position: relative;
-        overflow: hidden;
-        box-sizing: border-box;
-      `;
 
       // Create wrapper div for button group and view container
       const contentWrapper = document.createElement('div');
@@ -1208,9 +1206,11 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   async update(data: any, config?: ViewSwitcherPluginConfig): Promise<void> {
     if (!this.container) return;
 
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
-    if (config && Object.keys(config).length > 0) {
-      this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
 
       // Re-render if configuration changed significantly
       if (config.views || config.buttonGroup || config.layout) {

@@ -35,6 +35,8 @@ export default class CardPlugin extends BasePresentationPlugin {
   }
 
   async render(container: HTMLElement, data: any, config?: CardConfig): Promise<void> {
+    // Setup container (handles styling automatically)
+    this.setupContainer(container);
     this.container = container;
     
     // CRITICAL: During hot reload, preserve existing reactive state config if it exists
@@ -44,101 +46,23 @@ export default class CardPlugin extends BasePresentationPlugin {
       ? this.reactiveState.config  // Use existing reactive state config (has all styles)
       : this.currentConfig;  // Fall back to currentConfig
     
-    // Merge config with data source defaults, but preserve baseConfig styles
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfigWithDefaults = this.mergeConfig(config);
     
-    // CRITICAL: Ensure mergedConfigWithDefaults preserves baseConfig's style properties
-    // If the incoming config doesn't have styles, use baseConfig's styles
-    if (!mergedConfigWithDefaults.cardStyle && baseConfig.cardStyle) {
-      mergedConfigWithDefaults.cardStyle = baseConfig.cardStyle;
-    }
-    if (!mergedConfigWithDefaults.titleStyle && baseConfig.titleStyle) {
-      mergedConfigWithDefaults.titleStyle = baseConfig.titleStyle;
-    }
-    if (!mergedConfigWithDefaults.subtitleStyle && baseConfig.subtitleStyle) {
-      mergedConfigWithDefaults.subtitleStyle = baseConfig.subtitleStyle;
-    }
-    if (!mergedConfigWithDefaults.valueStyle && baseConfig.valueStyle) {
-      mergedConfigWithDefaults.valueStyle = baseConfig.valueStyle;
-    }
-    if (!mergedConfigWithDefaults.iconStyle && baseConfig.iconStyle) {
-      mergedConfigWithDefaults.iconStyle = baseConfig.iconStyle;
-    }
-    if (!mergedConfigWithDefaults.descriptionStyle && baseConfig.descriptionStyle) {
-      mergedConfigWithDefaults.descriptionStyle = baseConfig.descriptionStyle;
-    }
-    
-    // Preserve baseConfig (especially styles) and only update with new config values
-    // Deep merge style objects to ensure all style properties persist
-    const mergedConfig = { 
-      ...baseConfig, 
-      ...mergedConfigWithDefaults,
-      // Explicitly preserve style objects with deep merge to prevent them from being overwritten
-      // Only merge if the new config has style properties, otherwise keep existing styles
-      cardStyle: mergedConfigWithDefaults.cardStyle 
-        ? { 
-            ...(baseConfig.cardStyle || {}),  // Preserve existing styles first
-            ...mergedConfigWithDefaults.cardStyle  // Then apply new styles
-          }
-        : (baseConfig.cardStyle || {}),  // If no cardStyle in new config, keep existing
-      titleStyle: mergedConfigWithDefaults.titleStyle 
-        ? { 
-            ...(baseConfig.titleStyle || {}), 
-            ...mergedConfigWithDefaults.titleStyle 
-          }
-        : (baseConfig.titleStyle || {}),
-      subtitleStyle: mergedConfigWithDefaults.subtitleStyle 
-        ? { 
-            ...(baseConfig.subtitleStyle || {}), 
-            ...mergedConfigWithDefaults.subtitleStyle 
-          }
-        : (baseConfig.subtitleStyle || {}),
-      valueStyle: mergedConfigWithDefaults.valueStyle 
-        ? { 
-            ...(baseConfig.valueStyle || {}), 
-            ...mergedConfigWithDefaults.valueStyle 
-          }
-        : (baseConfig.valueStyle || {}),
-      iconStyle: mergedConfigWithDefaults.iconStyle 
-        ? { 
-            ...(baseConfig.iconStyle || {}), 
-            ...mergedConfigWithDefaults.iconStyle 
-          }
-        : (baseConfig.iconStyle || {}),
-      descriptionStyle: mergedConfigWithDefaults.descriptionStyle 
-        ? { 
-            ...(baseConfig.descriptionStyle || {}), 
-            ...mergedConfigWithDefaults.descriptionStyle 
-          }
-        : (baseConfig.descriptionStyle || {})
-    };
+    // Merge config with style preservation (simplified approach)
+    const mergedConfig = this.mergeConfigWithStyles(
+      baseConfig,
+      mergedConfigWithDefaults,
+      ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle']
+    );
     
     // Always preserve the current config to ensure styles persist across updates
     // CRITICAL: Deep clone to prevent reference issues
     this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
     if (data) this.setData(data);
 
-    // Data extraction is now handled by PanelPlugin when the card is a child
-    // Only do minimal extraction if data is still in UnifiedDataSet format (for standalone usage)
-    let extractedData = data;
-    
-    // Handle null/undefined data
-    if (!data) {
-      extractedData = {};
-    } else if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
-      // Handle UnifiedDataSet format (for standalone usage, not in panel)
-      extractedData = data.data[0].value || data.data[0] || {};
-      
-      // Handle nested unified data structure (HttpApiPlugin response wrapper)
-      if (extractedData && typeof extractedData === 'object' && 'data' in extractedData && 'metadata' in extractedData) {
-        if (extractedData.data && typeof extractedData.data === 'object') {
-          extractedData = extractedData.data;
-        }
-      }
-    } else if (typeof extractedData !== 'object' || extractedData === null) {
-      // Ensure extractedData is an object
-      extractedData = {};
-    }
+    // Extract data from UnifiedDataSet format (simplified approach)
+    const extractedData = this.extractData(data) || {};
 
     // If static title/icon/subtitle are set in config, remove those fields from data
     // to prevent data mapping from overriding the static values
@@ -372,20 +296,8 @@ export default class CardPlugin extends BasePresentationPlugin {
       mergedConfig = this.currentConfig;
     }
     
-    // Extract and clean data (same logic as in render)
-    let extractedData = data;
-    if (!data) {
-      extractedData = {};
-    } else if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data) && data.data.length > 0) {
-      extractedData = data.data[0].value || data.data[0] || {};
-      if (extractedData && typeof extractedData === 'object' && 'data' in extractedData && 'metadata' in extractedData) {
-        if (extractedData.data && typeof extractedData.data === 'object') {
-          extractedData = extractedData.data;
-        }
-      }
-    } else if (typeof extractedData !== 'object' || extractedData === null) {
-      extractedData = {};
-    }
+    // Extract data from UnifiedDataSet format (simplified approach)
+    const extractedData = this.extractData(data) || {};
     
     const cleanedData = extractedData && typeof extractedData === 'object' ? { ...extractedData } : {};
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
@@ -400,9 +312,9 @@ export default class CardPlugin extends BasePresentationPlugin {
     
     // Update reactive state - Vue will reactively update the component
     // This is the ONLY way to update - no unmounting/remounting
-    // CRITICAL: Only update config in reactive state if config was explicitly provided
+    // CRITICAL: Only update config in reactive state if config was explicitly provided (simplified approach)
     // This preserves styling during data-only refreshes
-    if (config && Object.keys(config).length > 0) {
+    if (!this.shouldPreserveConfig(config)) {
       // Config was provided - update reactive state with deep merge to preserve styles
       // Update non-style properties first (preserve existing ones if not in mergedConfig)
       Object.keys(mergedConfig).forEach(key => {
@@ -541,64 +453,12 @@ export default class CardPlugin extends BasePresentationPlugin {
   resize(): void {}
   setTheme(_theme: string | object): void {}
 
-  /**
-   * Merge plugin config with data source defaults
-   * Data source dataMapping acts as defaults that can be overridden by plugin config
-   */
+  // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
+  // This method is kept for backward compatibility but delegates to the base class
+  // Developers should use this.mergeConfig() instead
   private mergeWithDataSourceDefaults(pluginConfig: any): any {
-    const merged = { ...pluginConfig };
-    
-    // Check if config has dataSource information
-    const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
-    
-    if (dataSourceConfig && typeof dataSourceConfig === 'object') {
-      const dataSourceMapping = dataSourceConfig.dataMapping;
-      
-      // Merge dataFormat from data source as defaults (same approach as echarts)
-      if (dataSourceMapping && !merged.dataFormat) {
-        merged.dataFormat = {
-          nameField: dataSourceMapping.nameField,
-          valueField: dataSourceMapping.valueField,
-          subtitleField: dataSourceMapping.subtitleField,
-          descriptionField: dataSourceMapping.descriptionField,
-          iconField: dataSourceMapping.iconField
-        };
-      }
-      
-      // If plugin config has partial dataFormat, fill in from data source
-      if (dataSourceMapping && merged.dataFormat) {
-        merged.dataFormat = {
-          nameField: merged.dataFormat.nameField || dataSourceMapping.nameField,
-          valueField: merged.dataFormat.valueField || dataSourceMapping.valueField,
-          subtitleField: merged.dataFormat.subtitleField || dataSourceMapping.subtitleField,
-          descriptionField: merged.dataFormat.descriptionField || dataSourceMapping.descriptionField,
-          iconField: merged.dataFormat.iconField || dataSourceMapping.iconField
-        };
-      }
-      
-      // Backward compatibility: merge dataBinding too if provided
-      if (dataSourceMapping && !merged.dataBinding) {
-        merged.dataBinding = {
-          titleField: dataSourceMapping.nameField,
-          valueField: dataSourceMapping.valueField,
-          subtitleField: dataSourceMapping.subtitleField,
-          descriptionField: dataSourceMapping.descriptionField,
-          iconField: dataSourceMapping.iconField
-        };
-      }
-      
-      if (dataSourceMapping && merged.dataBinding) {
-        merged.dataBinding = {
-          titleField: merged.dataBinding.titleField || dataSourceMapping.nameField,
-          valueField: merged.dataBinding.valueField || dataSourceMapping.valueField,
-          subtitleField: merged.dataBinding.subtitleField || dataSourceMapping.subtitleField,
-          descriptionField: merged.dataBinding.descriptionField || dataSourceMapping.descriptionField,
-          iconField: merged.dataBinding.iconField || dataSourceMapping.iconField
-        };
-      }
-    }
-    
-    return merged;
+    // Delegate to base class helper
+    return this.mergeConfig(pluginConfig);
   }
 }
 

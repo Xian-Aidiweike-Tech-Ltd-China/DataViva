@@ -27,35 +27,105 @@ src/plugins/visualization/my-new-plugin/
 
 ### 2. Create the Plugin Class (`src/index.ts`)
 
-```typescript
-import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+**Use the simplified approach with helper methods:**
 
-export default class MyNewPlugin extends BaseVisualizationPlugin {
+```typescript
+import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
+
+export default class MyNewPlugin extends BasePresentationPlugin {
+  readonly metadata: PluginMetadata = {
+    id: 'my-new-plugin',
+    name: 'My New Plugin',
+    version: '1.0.0',
+    type: 'chart' as PluginType,
+    description: 'My plugin description',
+    author: 'Your Name',
+    capabilities: ['render', 'update', 'resize'],
+    category: 'visualization',
+    configSchema: { /* ... */ }
+  };
+
   async initialize(config?: any): Promise<void> {
-    // Initialize your plugin
+    this.setConfig(config || {});
+    // Add your initialization logic here
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    // Render your visualization
+    // Setup container (handles styling automatically)
+    this.setupContainer(container);
+    
+    // Merge config with data source defaults (handled automatically)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    
+    // Extract data from UnifiedDataSet format (handled automatically)
+    const extractedData = this.extractData(data);
+    if (extractedData) {
+      this.setData(extractedData);
+    }
+
+    this.markLoading();
+    container.innerHTML = '';
+
+    try {
+      // Add your rendering logic here
+      this.markRendered();
+    } catch (error) {
+      this.handleError(error as Error);
+      throw error;
+    }
   }
 
   async update(data: any, config?: any): Promise<void> {
-    // Update your visualization with new data
-  }
+    if (!this.getContainer()) return;
 
-  async destroy(): Promise<void> {
-    // Clean up resources
+    // Only update config if provided (preserves styles during data-only updates)
+    if (!this.shouldPreserveConfig(config)) {
+      const mergedConfig = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    }
+    
+    if (data) {
+      const extractedData = this.extractData(data);
+      this.setData(extractedData);
+    }
+
+    try {
+      // Add your update logic here
+    } catch (error) {
+      this.handleError(error as Error);
+      throw error;
+    }
   }
 
   resize(): void {
-    // Handle resize events
+    const container = this.getContainer();
+    if (!container) return;
+    // Add your resize logic here
   }
 
   setTheme(theme: string | object): void {
-    // Handle theme changes
+    // Add your theme logic here
+  }
+
+  async destroy(): Promise<void> {
+    try {
+      // Add your custom cleanup logic here
+      await super.destroy(); // Call parent destroy to cleanup container and lifecycle managers
+    } catch (error) {
+      this.handleError(error as Error);
+    }
   }
 }
 ```
+
+**Key Benefits of Simplified Approach**:
+- ✅ **No manual container styling**: `setupContainer()` handles it automatically
+- ✅ **No manual config merging**: `mergeConfig()` merges with data source defaults automatically
+- ✅ **No manual data extraction**: `extractData()` handles UnifiedDataSet format automatically
+- ✅ **Automatic style preservation**: Styles are preserved during data-only updates
+- ✅ **Automatic lifecycle tracking**: `markLoading()`, `markRendered()` track plugin state
+- ✅ **Consistent error handling**: `handleError()` provides unified error handling
 
 ### 3. Create Plugin List File (`plugin-list.ts`)
 

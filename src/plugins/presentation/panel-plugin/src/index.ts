@@ -338,8 +338,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
       throw new Error('Container element is required');
     }
 
-      this.container = container;
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Setup container (simplified approach)
+    this.setupContainer(container);
+    this.container = container;
+    
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfig = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfig });
     if (data) {
       this.setData(data);
     }
@@ -562,9 +567,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
    */
   async update(data: any, config?: any): Promise<void> {
     try {
-      // Only update config if explicitly provided - preserve existing styling during data-only refreshes
-      if (config && Object.keys(config).length > 0) {
-        this.setConfig({ ...this.getConfig(), ...config });
+      // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+      if (!this.shouldPreserveConfig(config)) {
+        // Merge config with data source defaults (simplified approach)
+        const mergedConfig = this.mergeConfig(config);
+        this.setConfig({ ...this.getConfig(), ...mergedConfig });
       }
       
       if (data) {

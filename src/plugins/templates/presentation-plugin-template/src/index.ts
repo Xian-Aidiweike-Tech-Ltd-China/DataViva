@@ -5,15 +5,22 @@ import type { PluginType } from '@/types/dashboard';
 /**
  * Template for creating a new visualization plugin
  * 
- * This template provides a complete structure for third-party developers
- * to create visualization plugins that conform to the platform standards.
+ * 🎯 AS A NEW DEVELOPER: You only need to focus on YOUR PLUGIN LOGIC!
+ * 
+ * Everything else is handled automatically:
+ * - Container setup and styling → this.setupContainer()
+ * - Config merging with data sources → this.mergeConfig()
+ * - Data format conversion → this.extractData()
+ * - Style preservation → this.shouldPreserveConfig()
+ * - Lifecycle tracking → this.markRendered(), this.markLoading()
+ * - Error handling → this.handleError()
+ * - Container cleanup → super.destroy()
  * 
  * Instructions:
- * 1. Replace 'MyVisualizationPlugin' with your plugin class name
+ * 1. Replace 'MyPresentationPlugin' with your plugin class name
  * 2. Update the metadata object with your plugin information
- * 3. Implement the required methods: initialize, render, update, destroy, resize, setTheme
- * 4. Add your custom logic and dependencies
- * 5. Update package.json with your plugin information
+ * 3. Add YOUR LOGIC in render() and update() methods
+ * 4. That's it! Everything else is automatic.
  */
 
 export default class MyPresentationPlugin extends BasePresentationPlugin {
@@ -72,36 +79,37 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
 
   /**
    * Render the plugin in the provided container
-   * Called when the plugin needs to be displayed
    * 
-   * NOTE: Container setup, config merging, and data extraction are handled automatically!
-   * Just focus on your rendering logic.
+   * 🎯 THIS IS WHERE YOUR PLUGIN LOGIC GOES!
+   * 
+   * Everything above the "YOUR LOGIC" comment is automatic - you don't need to change it.
+   * Just add your rendering code in the try block.
    */
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
-    // Setup container (handles styling automatically)
+    // ✅ AUTOMATIC: Container setup (handles all styling)
     this.setupContainer(container);
     
-    // Merge config with data source defaults (handled automatically)
+    // ✅ AUTOMATIC: Config merging (merges with data source defaults)
     const mergedConfig = this.mergeConfig(config);
     this.setConfig({ ...this.getConfig(), ...mergedConfig });
     
-    // Extract data from UnifiedDataSet format (handled automatically)
+    // ✅ AUTOMATIC: Data extraction (handles UnifiedDataSet format)
     const extractedData = this.extractData(data);
     if (extractedData) {
       this.setData(extractedData);
     }
 
-    // Mark as loading
     this.markLoading();
-
-    // Clear container
     container.innerHTML = '';
 
     try {
-      // Add your rendering logic here
-      // e.g., create DOM elements, initialize charts, etc.
+      // ============================================
+      // 🎯 YOUR PLUGIN LOGIC STARTS HERE
+      // ============================================
+      // Replace this example with your actual visualization logic
       
-      // Example: Create a simple div with content
+      // Example 1: Simple HTML rendering
+      const title = this.getConfig().title || 'My Visualization';
       const contentDiv = document.createElement('div');
       contentDiv.className = 'my-visualization-content';
       contentDiv.style.cssText = `
@@ -113,15 +121,32 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
         background: #f5f5f5;
         border-radius: 4px;
       `;
-      
-      const title = this.getConfig().title || 'My Visualization';
       contentDiv.textContent = title;
-      
       container.appendChild(contentDiv);
       
-      // Mark as rendered
-      this.markRendered();
+      // Example 2: Using a chart library (uncomment and modify)
+      // const chartLib = await import('your-chart-library');
+      // this.chart = chartLib.createChart(container, {
+      //   data: extractedData,
+      //   config: this.getConfig()
+      // });
       
+      // Example 3: Using Vue component (uncomment and modify)
+      // const { createApp, h } = await import('vue');
+      // const MyComponent = await import('./components/MyComponent.vue');
+      // const app = createApp({
+      //   render: () => h(MyComponent.default, {
+      //     config: this.getConfig(),
+      //     data: extractedData
+      //   })
+      // });
+      // app.mount(container);
+      
+      // ============================================
+      // 🎯 YOUR PLUGIN LOGIC ENDS HERE
+      // ============================================
+      
+      this.markRendered();
     } catch (error) {
       this.handleError(error as Error);
       throw error;
@@ -130,31 +155,55 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
 
   /**
    * Update the plugin with new data or configuration
-   * Called when data or configuration changes
    * 
-   * NOTE: Config preservation (for data-only updates) is handled automatically!
-   * Just focus on your update logic.
+   * 🎯 THIS IS WHERE YOUR UPDATE LOGIC GOES!
+   * 
+   * Everything above the "YOUR LOGIC" comment is automatic - you don't need to change it.
+   * Just add your update code in the try block.
    */
   async update(data: any, config?: any): Promise<void> {
     if (!this.getContainer()) return;
 
-    // Only update config if provided (preserves styles during data-only updates)
+    // ✅ AUTOMATIC: Config preservation (preserves styles during data-only updates)
     if (!this.shouldPreserveConfig(config)) {
       const mergedConfig = this.mergeConfig(config);
       this.setConfig({ ...this.getConfig(), ...mergedConfig });
     }
     
-    // Extract and set data
+    // ✅ AUTOMATIC: Data extraction
     if (data) {
       const extractedData = this.extractData(data);
       this.setData(extractedData);
     }
 
     try {
-      // Add your update logic here
-      // e.g., update charts, refresh data, etc.
-      // NOTE: No need to handle config merging or data extraction - it's done above!
+      // ============================================
+      // 🎯 YOUR UPDATE LOGIC STARTS HERE
+      // ============================================
+      // Replace this example with your actual update logic
       
+      // Example 1: Update HTML content
+      const title = this.getConfig().title || 'My Visualization';
+      const container = this.getContainer()!;
+      const contentDiv = container.querySelector('.my-visualization-content');
+      if (contentDiv) {
+        contentDiv.textContent = title;
+      }
+      
+      // Example 2: Update chart (if using chart library)
+      // if (this.chart) {
+      //   this.chart.update({
+      //     data: this.getData(),
+      //     config: this.getConfig()
+      //   });
+      // }
+      
+      // Example 3: Vue components update automatically via reactivity
+      // No code needed - Vue handles it automatically!
+      
+      // ============================================
+      // 🎯 YOUR UPDATE LOGIC ENDS HERE
+      // ============================================
     } catch (error) {
       this.handleError(error as Error);
       throw error;
@@ -163,20 +212,26 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
 
   /**
    * Handle plugin resize
-   * Called when the container size changes
    * 
-   * NOTE: Resize observation is handled automatically via observeResize()!
-   * Override this method only if you need custom resize handling.
+   * 🎯 OPTIONAL: Only override if you need custom resize handling
+   * 
+   * Most plugins don't need this - container resize is handled automatically.
+   * Only add code here if your visualization needs special resize behavior.
    */
   resize(): void {
     const container = this.getContainer();
     if (!container) return;
 
     try {
-      // Add your resize logic here
-      // e.g., resize charts, adjust layouts, etc.
-      // NOTE: Container resize observation is handled automatically by the base class
+      // ============================================
+      // 🎯 YOUR RESIZE LOGIC (if needed)
+      // ============================================
+      // Example: Resize chart
+      // if (this.chart) {
+      //   this.chart.resize();
+      // }
       
+      // Most plugins don't need anything here!
     } catch (error) {
       this.handleError(error as Error);
     }
@@ -184,13 +239,23 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
 
   /**
    * Set the plugin theme
-   * Called when the theme changes
+   * 
+   * 🎯 OPTIONAL: Only override if you support themes
+   * 
+   * Most plugins don't need this - themes are applied via config.
+   * Only add code here if you need custom theme handling.
    */
   setTheme(theme: string | object): void {
     try {
-      // Add your theme logic here
-      // e.g., update colors, apply theme styles, etc.
+      // ============================================
+      // 🎯 YOUR THEME LOGIC (if needed)
+      // ============================================
+      // Example: Apply theme colors
+      // if (typeof theme === 'object' && theme.colors) {
+      //   this.applyThemeColors(theme.colors);
+      // }
       
+      // Most plugins don't need anything here!
     } catch (error) {
       console.error(`[${this.metadata.id}] Failed to set theme:`, error);
     }
@@ -198,19 +263,30 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
 
   /**
    * Destroy the plugin and clean up resources
-   * Called when the plugin is removed
    * 
-   * NOTE: Container and lifecycle cleanup is handled automatically!
-   * Override only to add custom cleanup, and call super.destroy() first.
+   * 🎯 OPTIONAL: Only override if you need custom cleanup
+   * 
+   * Most plugins only need to dispose of chart/library instances.
+   * Container and lifecycle cleanup is handled automatically by super.destroy().
    */
   async destroy(): Promise<void> {
     try {
-      // Add your custom cleanup logic here
-      // e.g., remove event listeners, dispose of charts, etc.
+      // ============================================
+      // 🎯 YOUR CLEANUP LOGIC (if needed)
+      // ============================================
+      // Example: Dispose chart
+      // if (this.chart) {
+      //   this.chart.dispose();
+      //   this.chart = null;
+      // }
       
-      // Call parent destroy to cleanup container and lifecycle managers
+      // Example: Remove event listeners
+      // if (this.eventListener) {
+      //   window.removeEventListener('resize', this.eventListener);
+      // }
+      
+      // ✅ AUTOMATIC: Container and lifecycle cleanup
       await super.destroy();
-      
     } catch (error) {
       this.handleError(error as Error);
     }

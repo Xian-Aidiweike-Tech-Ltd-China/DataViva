@@ -299,33 +299,29 @@ export default class ModalPlugin extends BasePresentationPlugin {
       // Apply layout configuration (default to flex column if not specified)
       const layout = this.config.layout || { type: 'flex', direction: 'column', gap: 16 };
       
+      // Setup container with layout-specific styles (simplified approach)
       if (layout.type === 'grid') {
-        container.style.cssText = `
-          width: 100%;
-          height: 100%;
-          display: grid;
-          grid-template-columns: repeat(${layout.gridColumns || 2}, 1fr);
-          grid-template-rows: repeat(${layout.gridRows || 2}, 1fr);
-          gap: ${layout.gap || 16}px;
-        `;
+        this.setupContainer(container, {
+          display: 'grid',
+          gridTemplateColumns: `repeat(${layout.gridColumns || 2}, 1fr)`,
+          gridTemplateRows: `repeat(${layout.gridRows || 2}, 1fr)`,
+          gap: `${layout.gap || 16}px`
+        });
       } else if (layout.type === 'absolute') {
-        container.style.cssText = `
-          width: 100%;
-          height: 100%;
-          position: relative;
-        `;
+        this.setupContainer(container, {
+          position: 'relative'
+        });
       } else {
         // Default to flex layout
         const flexDirection = layout.direction || 'column';
-        container.style.cssText = `
-          width: 100%;
-          height: 100%;
-          display: flex;
-          flex-direction: ${flexDirection};
-          gap: ${layout.gap || 16}px;
-          ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
-          ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
-        `;
+        const customStyles: Record<string, string> = {
+          display: 'flex',
+          flexDirection: flexDirection,
+          gap: `${layout.gap || 16}px`
+        };
+        if (layout.justifyContent) customStyles.justifyContent = layout.justifyContent;
+        if (layout.alignItems) customStyles.alignItems = layout.alignItems;
+        this.setupContainer(container, customStyles);
       }
       this.bodyEl.appendChild(container);
       this.modalEl.appendChild(this.bodyEl);
@@ -368,10 +364,12 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     const previousChildren = this.config.children ? [...this.config.children] : [];
-    if (config && Object.keys(config).length > 0) {
-      this.config = { ...this.config, ...config };
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfig = this.mergeConfig(config);
+      this.config = { ...this.config, ...mergedConfig };
     }
     
     // Check if children changed and re-render if needed
