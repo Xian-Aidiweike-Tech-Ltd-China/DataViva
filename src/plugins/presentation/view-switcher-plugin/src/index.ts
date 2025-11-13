@@ -232,6 +232,12 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Render the button group using Vue.js (same as button-group-plugin)
    */
   private async renderButtonGroup(parentContainer: HTMLElement): Promise<void> {
+    // Validate parentContainer before any DOM operations
+    if (!parentContainer) {
+      console.warn(`[${this.metadata.id}] Parent container is null, cannot render button group`);
+      return;
+    }
+    
     const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
     const buttonGroupConfig = currentConfig.buttonGroup || DEFAULT_VIEW_SWITCHER_CONFIG.buttonGroup;
     
@@ -252,7 +258,18 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     const position = typedConfig.position || 'top';
     if (position === 'absolute' && typedConfig.absolute) {
       // Absolute positioning - positioned relative to wrapper
-      parentContainer.appendChild(buttonGroupContainer);
+      // Validate parentContainer is in DOM before appending
+      if (!parentContainer.parentNode) {
+        console.warn(`[${this.metadata.id}] Parent container is not in the DOM, cannot append button group`);
+        return;
+      }
+      
+      try {
+        parentContainer.appendChild(buttonGroupContainer);
+      } catch (error) {
+        console.error(`[${this.metadata.id}] Failed to append button group container:`, error);
+        return;
+      }
       buttonGroupContainer.style.position = 'absolute';
       if (typedConfig.absolute.top !== undefined) {
         buttonGroupContainer.style.top = typeof typedConfig.absolute.top === 'number' 
@@ -283,36 +300,66 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         const spacing = buttonGroupConfig?.spacing ?? '16px';
         const spacingValue = typeof spacing === 'number' ? `${spacing}px` : spacing;
         
-        if (position === 'top') {
-          parentContainer.insertBefore(buttonGroupContainer, parentContainer.firstChild);
-          buttonGroupContainer.style.flexShrink = '0';
-          buttonGroupContainer.style.minHeight = 'auto';
-          buttonGroupContainer.style.width = '100%';
-          buttonGroupContainer.style.marginBottom = spacingValue;
-        } else if (position === 'bottom') {
-          parentContainer.appendChild(buttonGroupContainer);
-          buttonGroupContainer.style.flexShrink = '0';
-          buttonGroupContainer.style.minHeight = 'auto';
-          buttonGroupContainer.style.width = '100%';
-          buttonGroupContainer.style.marginTop = spacingValue;
-        } else if (position === 'left') {
-          // Wrapper is set to row in render method
-          parentContainer.insertBefore(buttonGroupContainer, parentContainer.firstChild);
-          buttonGroupContainer.style.width = 'auto';
-          buttonGroupContainer.style.flexShrink = '0';
-          buttonGroupContainer.style.minWidth = 'auto';
-          buttonGroupContainer.style.height = '100%';
-          buttonGroupContainer.style.alignSelf = 'stretch';
-          buttonGroupContainer.style.marginRight = spacingValue;
-        } else if (position === 'right') {
-          // Wrapper is set to row in render method
-          parentContainer.appendChild(buttonGroupContainer);
-          buttonGroupContainer.style.width = 'auto';
-          buttonGroupContainer.style.flexShrink = '0';
-          buttonGroupContainer.style.minWidth = 'auto';
-          buttonGroupContainer.style.height = '100%';
-          buttonGroupContainer.style.alignSelf = 'stretch';
-          buttonGroupContainer.style.marginLeft = spacingValue;
+        // Validate parentContainer before DOM operations
+        if (!parentContainer || !parentContainer.parentNode) {
+          console.warn(`[${this.metadata.id}] Parent container is not in the DOM, cannot position button group`);
+          return;
+        }
+        
+        try {
+          if (position === 'top') {
+            // Safely insert before first child, or append if no first child
+            const firstChild = parentContainer.firstChild;
+            if (firstChild && firstChild.parentNode === parentContainer) {
+              parentContainer.insertBefore(buttonGroupContainer, firstChild);
+            } else {
+              parentContainer.insertBefore(buttonGroupContainer, null);
+            }
+            buttonGroupContainer.style.flexShrink = '0';
+            buttonGroupContainer.style.minHeight = 'auto';
+            buttonGroupContainer.style.width = '100%';
+            buttonGroupContainer.style.marginBottom = spacingValue;
+          } else if (position === 'bottom') {
+            parentContainer.appendChild(buttonGroupContainer);
+            buttonGroupContainer.style.flexShrink = '0';
+            buttonGroupContainer.style.minHeight = 'auto';
+            buttonGroupContainer.style.width = '100%';
+            buttonGroupContainer.style.marginTop = spacingValue;
+          } else if (position === 'left') {
+            // Wrapper is set to row in render method
+            // Safely insert before first child, or append if no first child
+            const firstChild = parentContainer.firstChild;
+            if (firstChild && firstChild.parentNode === parentContainer) {
+              parentContainer.insertBefore(buttonGroupContainer, firstChild);
+            } else {
+              parentContainer.insertBefore(buttonGroupContainer, null);
+            }
+            buttonGroupContainer.style.width = 'auto';
+            buttonGroupContainer.style.flexShrink = '0';
+            buttonGroupContainer.style.minWidth = 'auto';
+            buttonGroupContainer.style.height = '100%';
+            buttonGroupContainer.style.alignSelf = 'stretch';
+            buttonGroupContainer.style.marginRight = spacingValue;
+          } else if (position === 'right') {
+            // Wrapper is set to row in render method
+            parentContainer.appendChild(buttonGroupContainer);
+            buttonGroupContainer.style.width = 'auto';
+            buttonGroupContainer.style.flexShrink = '0';
+            buttonGroupContainer.style.minWidth = 'auto';
+            buttonGroupContainer.style.height = '100%';
+            buttonGroupContainer.style.alignSelf = 'stretch';
+            buttonGroupContainer.style.marginLeft = spacingValue;
+          }
+        } catch (error) {
+          console.error(`[${this.metadata.id}] Failed to position button group:`, error);
+          // Fallback: try to append to parent container
+          try {
+            if (parentContainer && parentContainer.parentNode) {
+              parentContainer.appendChild(buttonGroupContainer);
+            }
+          } catch (fallbackError) {
+            console.error(`[${this.metadata.id}] Fallback append also failed:`, fallbackError);
+          }
         }
       }
 

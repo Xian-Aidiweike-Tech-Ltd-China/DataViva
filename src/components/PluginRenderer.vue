@@ -17,6 +17,7 @@ import { eventBus } from '@/core/event-bus';
 import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
+import { transformDataForPlugin } from '@/plugins/presentation/helpers/PluginDataTransformer';
 
 import type { DataSourceConfig } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
@@ -170,7 +171,15 @@ const updatePluginData = async (data: any): Promise<void> => {
   }
   
   try {
-    await renderEngine.update(enginePluginId.value, dataToUpdate, props.config);
+    // Transform data according to plugin's dataFormat/dataMapping configuration
+    const transformedData = dataToUpdate && props.config
+      ? transformDataForPlugin(dataToUpdate, {
+          dataFormat: props.config.dataFormat,
+          dataMapping: props.config.dataMapping
+        })
+      : dataToUpdate;
+    
+    await renderEngine.update(enginePluginId.value, transformedData, props.config);
   } catch (err) {
     console.error(`[PluginRenderer] Error updating plugin ${props.pluginId} with new data:`, err);
   }
@@ -210,17 +219,14 @@ const initializePlugin = async (initialData?: any) => {
     const dataToRender = (() => {
       // Priority 1: Use initialData parameter if provided (from closure - most reliable)
       if (initialData !== undefined && initialData !== null) {
-        console.log(`[PluginRenderer] Using initialData parameter for ${props.pluginId}`);
         return initialData;
       }
       // Priority 2: Use reactive dataSourceData.value (for event-based updates)
       if (dataSourceConfig.value && dataSourceData.value) {
-        console.log(`[PluginRenderer] Using dataSourceData.value for ${props.pluginId}`);
         return dataSourceData.value;
       }
       // Priority 3: Fall back to props.dataBinding
       if (props.dataBinding) {
-        console.log(`[PluginRenderer] Using props.dataBinding for ${props.pluginId}`);
         return props.dataBinding;
       }
       return undefined;
@@ -240,23 +246,36 @@ const initializePlugin = async (initialData?: any) => {
       throw new Error(`Data source ${dataSourceConfig.value.id} configured but failed to fetch initial data`);
     }
     
-    // Debug logging for data flow
-    if (dataSourceConfig.value) {
-      console.log(`[PluginRenderer] 📊 Rendering ${props.pluginId} with data:`, {
-        dataSourceId: dataSourceConfig.value.id,
-        hasData: !!dataToRender,
-        dataType: dataToRender ? typeof dataToRender : 'undefined',
-        dataKeys: dataToRender && typeof dataToRender === 'object' ? Object.keys(dataToRender) : [],
-        dataLength: Array.isArray(dataToRender) ? dataToRender.length : 
-                   (dataToRender?.data && Array.isArray(dataToRender.data) ? dataToRender.data.length : 'N/A')
-      });
-    }
+    // Transform data according to plugin's dataFormat/dataMapping configuration
+    // This allows plugins to receive data already in the format they need
+    console.log('[PluginRenderer] 📊 Before transformation', {
+      pluginId: props.pluginId,
+      hasDataToRender: !!dataToRender,
+      dataToRenderType: typeof dataToRender,
+      dataToRenderKeys: dataToRender && typeof dataToRender === 'object' ? Object.keys(dataToRender) : [],
+      hasDataFormat: !!props.config?.dataFormat,
+      dataFormat: props.config?.dataFormat
+    });
+    
+    const transformedData = dataToRender && props.config
+      ? transformDataForPlugin(dataToRender, {
+          dataFormat: props.config.dataFormat,
+          dataMapping: props.config.dataMapping
+        })
+      : dataToRender;
+    
+    console.log('[PluginRenderer] ✅ After transformation', {
+      pluginId: props.pluginId,
+      hasTransformedData: !!transformedData,
+      transformedDataType: typeof transformedData,
+      transformedDataKeys: transformedData && typeof transformedData === 'object' ? Object.keys(transformedData) : []
+    });
     
     // Use Render Engine to render the plugin
     const result = await renderEngine.render(
       enginePluginId.value,
       containerRef.value,
-      dataToRender, // Use direct data reference instead of computed
+      transformedData, // Pass transformed data instead of raw data
       {
         config: props.config,
         theme: props.theme,
@@ -300,7 +319,16 @@ watch(() => props.config, async (newConfig) => {
     
     // Use current pluginData value for config updates
     const currentData = dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
-    await renderEngine.update(enginePluginId.value, currentData, newConfig);
+    
+    // Transform data according to plugin's dataFormat/dataMapping configuration
+    const transformedData = currentData && newConfig
+      ? transformDataForPlugin(currentData, {
+          dataFormat: newConfig.dataFormat,
+          dataMapping: newConfig.dataMapping
+        })
+      : currentData;
+    
+    await renderEngine.update(enginePluginId.value, transformedData, newConfig);
   } catch (err) {
     console.error(`Error updating plugin ${enginePluginId.value}:`, err);
   }
@@ -450,9 +478,7 @@ onMounted(async () => {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
       
-      console.log(`[PluginRenderer] 📡 Calling fetchData for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
-      console.log(`[PluginRenderer] ✅ Received data for plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
       
       
       // Validate data was fetched successfully
@@ -517,7 +543,6 @@ onMounted(async () => {
     if (fetchedInitialData && dataSourceConfig.value) {
       // Ensure reactive state is synced for future updates
       dataSourceData.value = fetchedInitialData;
-      console.log(`[PluginRenderer] ✅ Passing fetched initial data to plugin ${props.pluginId}, data source ${dataSourceConfig.value.id}`);
     }
     // Pass fetchedInitialData directly to initializePlugin to ensure it's used
     await initializePlugin(fetchedInitialData || undefined);

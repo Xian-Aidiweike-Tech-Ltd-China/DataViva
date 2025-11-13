@@ -154,25 +154,57 @@ export class DataTransformer {
         });
       }
     } else if (typeof rawData === 'object' && rawData !== null) {
-      // Handle single object
-      Object.keys(rawData).forEach(key => {
-        fields.push({
-          name: key,
-          type: this.inferType(rawData[key]),
-          required: true
-        });
-      });
-      
-      dataPoints.push({
-        id: `${sourceType}-0`,
-        timestamp: Date.now(),
-        value: rawData,
-        metadata: {
-          source: sourceType,
-          quality: 'good',
-          tags: ['auto-transformed']
+      // Special case: if object has a 'data' property that is an array, extract it
+      // This handles API responses like {data: [{metric: '温度', value: '25°C'}, ...]}
+      if ('data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
+        // Treat the array as the actual data
+        const arrayData = rawData.data;
+        
+        // Infer schema from first array item
+        if (arrayData.length > 0 && typeof arrayData[0] === 'object' && arrayData[0] !== null) {
+          Object.keys(arrayData[0]).forEach(key => {
+            fields.push({
+              name: key,
+              type: this.inferType(arrayData[0][key]),
+              required: true
+            });
+          });
         }
-      });
+        
+        // Create data points from array items
+        arrayData.forEach((item: any, index: number) => {
+          dataPoints.push({
+            id: `${sourceType}-${index}`,
+            timestamp: Date.now(),
+            value: item,
+            metadata: {
+              source: sourceType,
+              quality: 'good',
+              tags: ['auto-transformed', 'array-extracted']
+            }
+          });
+        });
+      } else {
+        // Handle single object
+        Object.keys(rawData).forEach(key => {
+          fields.push({
+            name: key,
+            type: this.inferType(rawData[key]),
+            required: true
+          });
+        });
+        
+        dataPoints.push({
+          id: `${sourceType}-0`,
+          timestamp: Date.now(),
+          value: rawData,
+          metadata: {
+            source: sourceType,
+            quality: 'good',
+            tags: ['auto-transformed']
+          }
+        });
+      }
     } else {
       // Handle primitive values
       fields.push({

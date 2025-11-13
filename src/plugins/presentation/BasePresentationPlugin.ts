@@ -3,6 +3,7 @@ import { ConfigManager } from './helpers/ConfigManager';
 import { ContainerManager } from './helpers/ContainerManager';
 import { LifecycleManager } from './helpers/LifecycleManager';
 import { DataExtractor } from './helpers/DataExtractor';
+import { getNestedValue, setNestedValue, hasNestedValue } from './helpers/DataAccessUtils';
 // import type { PluginMetadata } from '@/types/plugin';
 
 /**
@@ -144,6 +145,54 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    */
   protected extractData(data: any): any {
     return DataExtractor.extract(data);
+  }
+
+  /**
+   * Get a nested value from an object using dot notation
+   * 
+   * Supports accessing nested properties like "temperature.value" or "user.profile.name".
+   * This is commonly used when mapping data fields in plugin configurations.
+   * 
+   * @param obj - The object to extract from
+   * @param path - Dot-separated path (e.g., "temperature.value", "user.profile.name")
+   * @returns The value at the path, or undefined if not found
+   * @protected
+   * 
+   * @example
+   * ```typescript
+   * const data = { temperature: { value: 25 } };
+   * const value = this.getNestedValue(data, 'temperature.value'); // 25
+   * ```
+   */
+  protected getNestedValue(obj: any, path: string): any {
+    return getNestedValue(obj, path);
+  }
+
+  /**
+   * Set a nested value in an object using dot notation
+   * 
+   * Creates intermediate objects as needed to set nested properties.
+   * 
+   * @param obj - The object to modify
+   * @param path - Dot-separated path (e.g., "temperature.value")
+   * @param value - The value to set
+   * @returns The modified object
+   * @protected
+   */
+  protected setNestedValue(obj: any, path: string, value: any): any {
+    return setNestedValue(obj, path, value);
+  }
+
+  /**
+   * Check if a nested path exists in an object
+   * 
+   * @param obj - The object to check
+   * @param path - Dot-separated path
+   * @returns True if the path exists and has a value
+   * @protected
+   */
+  protected hasNestedValue(obj: any, path: string): boolean {
+    return hasNestedValue(obj, path);
   }
 
   /**

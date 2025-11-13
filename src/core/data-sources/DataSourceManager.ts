@@ -109,7 +109,6 @@ export class DataSourceManager {
       const currentInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
       
       if (newInterval !== currentInterval && newInterval !== undefined) {
-        console.log(`[DataSourceManager] Config change detected for ${config.id}: interval ${currentInterval} -> ${newInterval}, updating instance`);
         // Update the instance config to restart polling with new interval
         // HttpApiPlugin has an update method that calls setConfig which restarts polling
         const instanceWithUpdate = cachedInstance as any;
@@ -206,14 +205,12 @@ export class DataSourceManager {
         interval: refreshInterval
       };
       pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
-      console.log(`[DataSourceManager] ✅ Configured polling for ${config.id}: interval=${refreshInterval}ms`);
     } else {
       pluginConfig.polling = {
         enabled: false,
         interval: 0
       };
       pluginConfig.pollingInterval = 0;
-      console.log(`[DataSourceManager] ⏸️ Polling disabled for ${config.id} (refreshInterval: ${refreshInterval})`);
     }
     
     if (config.authentication) {
@@ -277,11 +274,8 @@ export class DataSourceManager {
     const existingFetch = this.fetchDataPromises.get(fetchKey);
     if (existingFetch) {
       // Return the existing promise to avoid duplicate requests
-      console.log(`[DataSourceManager] ✅ Deduplicating fetch request for ${config.id} (key: ${fetchKey})`);
       return await existingFetch;
     }
-    
-    console.log(`[DataSourceManager] 🚀 Starting new fetch request for ${config.id} (key: ${fetchKey})`);
     
     // Create the fetch promise - but don't execute it yet
     // We need to store it in the map FIRST to prevent race conditions

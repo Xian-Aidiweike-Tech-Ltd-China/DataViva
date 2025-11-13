@@ -51,6 +51,9 @@ import type { CardConfig } from '../types';
 
 const props = defineProps<{ config: CardConfig; data?: any; }>();
 
+// Import shared utility for nested value access
+import { getNestedValue } from '../../../helpers/DataAccessUtils';
+
 // CRITICAL: Store a persistent copy of cardStyle to prevent it from being lost
 // This acts as a fallback if props.config.cardStyle is temporarily empty
 const persistentCardStyle = ref<Record<string, any>>({});
@@ -65,12 +68,10 @@ watch(() => props.config.cardStyle, (newCardStyle) => {
 }, { immediate: true, deep: true });
 
 const cardData = computed(() => {
-  let d = props.data || {};
-  
-  // Handle unified data format
-  if (d && typeof d === 'object' && 'data' in d && Array.isArray(d.data) && d.data.length > 0) {
-    d = d.data[0].value || d;
-  }
+  // Data should already be transformed by PluginDataTransformer according to dataFormat config
+  // If dataFormat is configured, the data should already have the mapped fields
+  // If not, we fall back to manual field mapping
+  const d = props.data || {};
   
   // Helper function to check if a value is explicitly set in config
   const isExplicitlySet = (value: any) => {
@@ -82,30 +83,46 @@ const cardData = computed(() => {
   const hasStaticIcon = isExplicitlySet(props.config.icon);
   const hasStaticSubtitle = isExplicitlySet(props.config.subtitle);
   
-  // Only set up field mappings for fields that aren't static
-  const nameField = hasStaticTitle ? undefined : (props.config.dataFormat?.nameField || props.config.dataBinding?.titleField);
-  const iconField = hasStaticIcon ? undefined : (props.config.dataFormat?.iconField || props.config.dataBinding?.iconField);
-  const subtitleField = hasStaticSubtitle ? undefined : (props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField);
-  const valueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  // If dataFormat is configured, the data should already be transformed
+  // Check if transformed data already has the fields we need
+  const hasTransformedTitle = d.name !== undefined || d.title !== undefined;
+  const hasTransformedSubtitle = d.subtitle !== undefined;
+  const hasTransformedIcon = d.icon !== undefined;
+  
+  // For value field: if dataFormat.valueField is configured, we should trust the transformation
+  // But if the transformed value is '0' or empty, it might be a fallback, so check if we can extract from nested structure
+  const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  const hasTransformedValue = d.value !== undefined && d.value !== null && 
+    (configuredValueField ? (d.value !== '' && d.value !== '0') : true);
+  
+  // Only set up field mappings for fields that aren't static and weren't already transformed
+  const nameField = (hasStaticTitle || hasTransformedTitle) ? undefined : (props.config.dataFormat?.nameField || props.config.dataBinding?.titleField);
+  const iconField = (hasStaticIcon || hasTransformedIcon) ? undefined : (props.config.dataFormat?.iconField || props.config.dataBinding?.iconField);
+  const subtitleField = (hasStaticSubtitle || hasTransformedSubtitle) ? undefined : (props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField);
+  // Always use valueField if configured, even if d.value exists (it might be a fallback/default)
+  // If valueField is configured, prefer extracting from nested structure over top-level d.value
+  const valueField = configuredValueField;
   const descriptionField = props.config.dataFormat?.descriptionField || props.config.dataBinding?.descriptionField;
   
   const result = {
     // Static config values take absolute priority - NEVER use data for these if set in config
     title: hasStaticTitle 
       ? props.config.title 
-      : (nameField && d[nameField] !== undefined ? d[nameField] : 'Card Title'),
+      : (hasTransformedTitle ? (d.name || d.title || 'Card Title') : (nameField ? (getNestedValue(d, nameField) ?? 'Card Title') : 'Card Title')),
     icon: hasStaticIcon 
       ? props.config.icon 
-      : (iconField && d[iconField] !== undefined ? d[iconField] : undefined),
+      : (hasTransformedIcon ? d.icon : (iconField ? getNestedValue(d, iconField) : undefined)),
     subtitle: hasStaticSubtitle 
       ? props.config.subtitle 
-      : (subtitleField && d[subtitleField] !== undefined ? d[subtitleField] : undefined),
-    value: valueField && d[valueField] !== undefined
-      ? d[valueField]
-      : (props.config.value !== undefined ? props.config.value : 'N/A'),
-    description: descriptionField && d[descriptionField] !== undefined
-      ? d[descriptionField] 
-      : props.config.description,
+      : (hasTransformedSubtitle ? d.subtitle : (subtitleField ? getNestedValue(d, subtitleField) : undefined)),
+    value: valueField
+      ? (getNestedValue(d, valueField) ?? (hasTransformedValue && d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A')))
+      : (hasTransformedValue
+          ? (d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A'))
+          : (props.config.value !== undefined ? props.config.value : 'N/A')),
+    description: descriptionField 
+      ? (getNestedValue(d, descriptionField) ?? props.config.description)
+      : (d.description ?? props.config.description),
   };
   
   return result;

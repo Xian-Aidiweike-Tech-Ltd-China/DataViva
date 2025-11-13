@@ -60,12 +60,19 @@ export default class CardPlugin extends BasePresentationPlugin {
     this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
     if (data) this.setData(data);
 
-    // Extract data from UnifiedDataSet format (simplified approach)
-    const extractedData = this.extractData(data) || {};
-
-    // If static title/icon/subtitle are set in config, remove those fields from data
-    // to prevent data mapping from overriding the static values
-    const cleanedData = extractedData && typeof extractedData === 'object' ? { ...extractedData } : {};
+    // Data should already be transformed by PluginDataTransformer in PluginRenderer
+    // However, if dataFormat is configured, the transformation extracts fields to top level
+    // If dataFormat is NOT configured, data might still be in nested format like {temperature: {value: "27°C"}}
+    // So we need to handle both cases
+    
+    // Check if data is already transformed (has direct properties like 'value', 'name', etc.)
+    const isAlreadyTransformed = data && typeof data === 'object' && 
+      !('data' in data && Array.isArray(data.data) && data.schema) && // Not UnifiedDataSet
+      (data.value !== undefined || data.name !== undefined || data.title !== undefined);
+    
+    const cleanedData = isAlreadyTransformed 
+      ? (data && typeof data === 'object' ? { ...data } : {})
+      : (this.extractData(data) || {});
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
       delete cleanedData.title;
     }

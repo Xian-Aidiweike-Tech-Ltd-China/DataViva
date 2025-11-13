@@ -7,7 +7,10 @@
 
 export { ConfigManager } from './ConfigManager';
 export { ReactiveStateManager } from './ReactiveStateManager';
+export { DataExtractor } from './DataExtractor';
 export { ContainerManager } from './ContainerManager';
 export { LifecycleManager } from './LifecycleManager';
-export { DataExtractor } from './DataExtractor';
+export { getNestedValue, setNestedValue, hasNestedValue } from './DataAccessUtils';
+export { transformDataForPlugin } from './PluginDataTransformer';
+export type { PluginDataFormatConfig, PluginDataMappingConfig } from './PluginDataTransformer';
 

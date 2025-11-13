@@ -33,12 +33,36 @@ const generateMaterialConsumption = () => ({
 });
 
 const generateEnvironmentalMetrics = () => ({
-  data: [
-    { metric: '温度', value: `${(Math.random() * 10 + 20).toFixed(1)}°C` },
-    { metric: '湿度', value: `${(Math.random() * 20 + 40).toFixed(1)}%` },
-    { metric: '压力', value: `${(Math.random() * 50 + 100).toFixed(1)}Pa` },
-    { metric: '噪音', value: `${(Math.random() * 20 + 60).toFixed(1)}dB` }
-  ]
+  temperature: {
+    title: '温度',
+    value: `${(Math.random() * 10 + 20).toFixed(1)}°C`,
+    icon: '🌡️',
+    subtitle: '环境温度'
+  },
+  noise: {
+    title: '噪声',
+    value: `${(Math.random() * 20 + 60).toFixed(1)} dB`,
+    icon: '🔊',
+    subtitle: '环境噪声'
+  },
+  dust: {
+    title: '粉尘浓度',
+    value: Math.random() > 0.5 ? '高' : '中',
+    icon: '💨',
+    subtitle: '空气质量指标'
+  },
+  vibration: {
+    title: '震动',
+    value: `${(Math.random() * 10 + 10).toFixed(0)} mm`,
+    icon: '📳',
+    subtitle: '震动幅度'
+  },
+  airQuality: {
+    title: '空气质量',
+    value: ['优', '良', '轻度污染', '中度污染'][Math.floor(Math.random() * 4)],
+    icon: '🌬️',
+    subtitle: '综合评估'
+  }
 });
 
 const generateAlarmData = () => ({
