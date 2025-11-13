@@ -254,15 +254,17 @@ const initializePlugin = async (initialData?: any) => {
       dataToRenderType: typeof dataToRender,
       dataToRenderKeys: dataToRender && typeof dataToRender === 'object' ? Object.keys(dataToRender) : [],
       hasDataFormat: !!props.config?.dataFormat,
-      dataFormat: props.config?.dataFormat
+      dataFormat: props.config?.dataFormat,
+      hasConfig: !!props.config,
+      willTransform: !!(dataToRender && props.config)
     });
     
     const transformedData = dataToRender && props.config
-      ? transformDataForPlugin(dataToRender, {
+      ? (console.log('[PluginRenderer] 🔄 Calling transformDataForPlugin...'), transformDataForPlugin(dataToRender, {
           dataFormat: props.config.dataFormat,
           dataMapping: props.config.dataMapping
-        })
-      : dataToRender;
+        }))
+      : (console.log('[PluginRenderer] ⏭️ Skipping transformation (no dataToRender or no config)'), dataToRender);
     
     console.log('[PluginRenderer] ✅ After transformation', {
       pluginId: props.pluginId,
