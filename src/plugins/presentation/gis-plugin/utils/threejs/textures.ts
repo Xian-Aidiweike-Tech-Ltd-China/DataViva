@@ -41,7 +41,8 @@ function applyTextureSettings(texture: THREE.Texture, textureDef: any): void {
     texture.minFilter = THREE[textureDef.minFilter as keyof typeof THREE] as THREE.TextureFilter;
   }
   if (textureDef.magFilter) {
-    texture.magFilter = THREE[textureDef.magFilter as keyof typeof THREE] as THREE.TextureFilter;
+    // @ts-ignore - TextureFilter may not match MagnificationTextureFilter
+    texture.magFilter = THREE[textureDef.magFilter as keyof typeof THREE] as any;
   }
   if (textureDef.anisotropy) {
     texture.anisotropy = textureDef.anisotropy;

@@ -25,7 +25,7 @@ export interface ObjectAnimationData {
 /**
  * Create animation clip from keyframe data
  */
-function createAnimationClip(clipData: any, object: THREE.Object3D): THREE.AnimationClip | null {
+function createAnimationClip(clipData: any, _object: THREE.Object3D): THREE.AnimationClip | null {
   try {
     const tracks: THREE.KeyframeTrack[] = [];
     const duration = clipData.duration || 1.0;
@@ -255,7 +255,7 @@ function setupKeyframeAnimation(
  * Setup simple animations (rotation, position, scale)
  */
 function setupSimpleAnimation(
-  object: THREE.Object3D,
+  _object: THREE.Object3D,
   animationConfig: any
 ): ObjectAnimationData | null {
   try {
@@ -290,11 +290,12 @@ function applyTransformations(object: THREE.Object3D, json: ThreeJSObjectJSON): 
     object.position.set(json.position.x, json.position.y, json.position.z);
   }
   if (json.rotation) {
+    const order = (json.rotation.order || 'XYZ') as 'XYZ' | 'XZY' | 'YXZ' | 'YZX' | 'ZXY' | 'ZYX';
     object.rotation.set(
       json.rotation.x || 0,
       json.rotation.y || 0,
       json.rotation.z || 0,
-      json.rotation.order || 'XYZ'
+      order
     );
   }
   if (json.scale) {

@@ -53,12 +53,19 @@ const selectedRows = ref<any[]>([]);
 
 // Computed properties
 const processedColumns = computed(() => {
-  return props.config.columns.map(column => ({
-    ...column,
-    render: column.render ? createRenderFunction(column) : undefined,
-    sorter: column.sortable ? createSorterFunction(column) : undefined,
-    filterOptions: column.filterable ? column.filterOptions : undefined
-  }));
+  return props.config.columns.map(column => {
+    const processed: any = {
+      ...column,
+      render: column.render ? createRenderFunction(column) : undefined,
+      sorter: column.sortable ? createSorterFunction(column) : undefined,
+      filterOptions: column.filterable ? column.filterOptions : undefined
+    };
+    // Remove type if it conflicts with Naive UI's column types
+    if (processed.type && !['selection', 'expand', 'index'].includes(processed.type)) {
+      delete processed.type;
+    }
+    return processed;
+  }) as any;
 });
 
 const processedData = computed(() => {
@@ -77,6 +84,7 @@ const processedData = computed(() => {
   return data;
 });
 
+// @ts-ignore - Computed value kept for potential future use
 const paginatedData = computed(() => {
   if (!props.config.pagination?.enabled) {
     return processedData.value;
@@ -102,6 +110,8 @@ const paginationConfig = computed(() => {
   };
 });
 
+const styles = computed(() => props.config.styles || {});
+
 const containerStyle = computed(() => {
   const style: Record<string, any> = {};
   
@@ -117,7 +127,7 @@ const containerStyle = computed(() => {
 });
 
 const scrollX = computed(() => {
-  return processedColumns.value.reduce((total, col) => total + (col.width || 100), 0);
+  return processedColumns.value.reduce((total: number, col: any) => total + (Number(col.width) || 100), 0);
 });
 
 const scrollY = computed(() => {

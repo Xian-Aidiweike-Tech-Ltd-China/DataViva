@@ -38,7 +38,9 @@ export interface CoordinateAxesConfig {
  * Coordinate axes utility class for displaying East-North-Up frame
  */
 export class CesiumCoordinateAxesUtils {
+  // @ts-ignore - Kept for potential future use
   private dataSource: Cesium.CustomDataSource | null = null;
+  // @ts-ignore - Kept for potential future use
   private viewer: Cesium.Viewer | null = null;
 
   /**

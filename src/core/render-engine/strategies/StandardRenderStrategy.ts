@@ -21,6 +21,7 @@ import type { UnifiedDataSet } from '@/types/data-protocol';
  * Provides the default rendering implementation for plugins
  */
 export class StandardRenderStrategy implements IRenderStrategy {
+  // @ts-ignore - Config stored for future use
   private config: RenderEngineConfig;
 
   constructor(config: RenderEngineConfig) {
@@ -179,7 +180,7 @@ export class StandardRenderStrategy implements IRenderStrategy {
   /**
    * Resize a plugin
    */
-  async resize(context: RenderContext, event: ResizeEvent): Promise<void> {
+  async resize(context: RenderContext, _event: ResizeEvent): Promise<void> {
     if (!context.instance) {
       return;
     }

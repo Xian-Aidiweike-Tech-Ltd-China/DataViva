@@ -201,9 +201,9 @@ export class EnhancedDashboardValidator {
   }
 
   private static validateDataMapping(
-    mapping: NonNullable<EnhancedDataSourceConfig['dataMapping']>,
-    errors: string[],
-    warnings: string[]
+    _mapping: NonNullable<EnhancedDataSourceConfig['dataMapping']>,
+    _errors: string[],
+    _warnings: string[]
   ): void {
     // Validate that mapped fields exist in schema
     // This would need access to the actual schema to validate
@@ -212,7 +212,7 @@ export class EnhancedDashboardValidator {
   private static validateSchemaStructure(
     schema: DataSourceSchema,
     errors: string[],
-    warnings: string[]
+    _warnings: string[]
   ): void {
     if (schema.type === 'object' && !schema.properties) {
       errors.push('Object schema must have properties defined');
@@ -225,7 +225,7 @@ export class EnhancedDashboardValidator {
 
   private static validateDataFormat(
     format: NonNullable<VisualizationConfig['dataFormat']>,
-    errors: string[],
+    _errors: string[],
     warnings: string[]
   ): void {
     if (format.type === 'unified') {
@@ -238,7 +238,7 @@ export class EnhancedDashboardValidator {
   private static validateDataMappingConfig(
     mapping: NonNullable<VisualizationConfig['dataMapping']>,
     errors: string[],
-    warnings: string[]
+    _warnings: string[]
   ): void {
     for (const map of mapping) {
       if (!map.sourceField || !map.targetField) {

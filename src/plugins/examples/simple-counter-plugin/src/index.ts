@@ -236,7 +236,7 @@ export default class SimpleCounterPlugin extends BasePresentationPlugin {
     // Container resize is handled automatically
   }
 
-  setTheme(theme: string | object): void {
+  setTheme(_theme: string | object): void {
     // Most plugins don't need custom theme handling
     // Themes are applied via config
   }

@@ -22,7 +22,7 @@ export class CesiumDataSourcesUtils {
    * Load a CZML data source
    */
   static async loadCZML(config: DataSourceConfig): Promise<Cesium.CzmlDataSource> {
-    const { url, data, name, show = true, options = {} } = config;
+    const { url, data, name: _name, show: _show = true, options = {} } = config;
 
     if (url) {
       return Cesium.CzmlDataSource.load(url, options);
@@ -37,7 +37,7 @@ export class CesiumDataSourcesUtils {
    * Load a GeoJSON data source
    */
   static async loadGeoJSON(config: DataSourceConfig): Promise<Cesium.GeoJsonDataSource> {
-    const { url, data, name, show = true, options = {} } = config;
+    const { url, data, name: _name, show: _show = true, options = {} } = config;
 
     // Default options for GeoJSON
     const defaultOptions: any = {
@@ -63,7 +63,7 @@ export class CesiumDataSourcesUtils {
    * Load a KML data source
    */
   static async loadKML(config: DataSourceConfig): Promise<Cesium.KmlDataSource> {
-    const { url, data, name, show = true, options = {} } = config;
+    const { url, data, name: _name, show: _show = true, options = {} } = config;
 
     const defaultOptions: any = {
       camera: undefined,
@@ -88,7 +88,7 @@ export class CesiumDataSourcesUtils {
   static async loadTopoJSON(config: DataSourceConfig): Promise<Cesium.GeoJsonDataSource> {
     // TopoJSON can be converted to GeoJSON using topojson library
     // For now, we'll treat it as GeoJSON if it's already converted
-    const { url, data, name, show = true, options = {} } = config;
+    const { url, data, name: _name, show: _show = true, options = {} } = config;
 
     // If TopoJSON is provided, it needs to be converted to GeoJSON first
     // This is a simplified version - in production, you'd use topojson library
@@ -293,10 +293,10 @@ export class CesiumDataSourcesUtils {
               geometry.coordinates[2] || 0
             );
             entity.position = new Cesium.ConstantPositionProperty(position) as any;
-            entity.point = {
-              pixelSize: new Cesium.ConstantProperty(10) as any,
-              color: new Cesium.ConstantProperty(Cesium.Color.YELLOW) as any,
-            };
+            entity.point = new Cesium.PointGraphics({
+              pixelSize: new Cesium.ConstantProperty(10),
+              color: new Cesium.ConstantProperty(Cesium.Color.YELLOW),
+            } as any);
           }
           break;
 
@@ -305,11 +305,11 @@ export class CesiumDataSourcesUtils {
             const positions = geometry.coordinates.map((coord: number[]) =>
               Cesium.Cartesian3.fromDegrees(coord[0], coord[1], coord[2] || 0)
             );
-            entity.polyline = {
-              positions: new Cesium.ConstantProperty(positions) as any,
-              width: new Cesium.ConstantProperty(2) as any,
-              material: new Cesium.ColorMaterialProperty(Cesium.Color.CYAN) as any,
-            };
+            entity.polyline = new Cesium.PolylineGraphics({
+              positions: new Cesium.ConstantProperty(positions),
+              width: new Cesium.ConstantProperty(2),
+              material: new Cesium.ColorMaterialProperty(Cesium.Color.CYAN),
+            } as any);
           }
           break;
 
@@ -318,12 +318,12 @@ export class CesiumDataSourcesUtils {
             const positions = geometry.coordinates[0].map((coord: number[]) =>
               Cesium.Cartesian3.fromDegrees(coord[0], coord[1], coord[2] || 0)
             );
-            entity.polygon = {
-              hierarchy: new Cesium.ConstantProperty(positions) as any,
-              material: new Cesium.ColorMaterialProperty(Cesium.Color.BLUE.withAlpha(0.5)) as any,
+            entity.polygon = new Cesium.PolygonGraphics({
+              hierarchy: new Cesium.ConstantProperty(positions),
+              material: new Cesium.ColorMaterialProperty(Cesium.Color.BLUE.withAlpha(0.5)),
               outline: new Cesium.ConstantProperty(true) as any,
               outlineColor: new Cesium.ConstantProperty(Cesium.Color.BLUE) as any,
-            };
+            } as any);
           }
           break;
 

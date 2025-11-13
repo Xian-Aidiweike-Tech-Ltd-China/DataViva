@@ -32,7 +32,7 @@ export class CesiumMultiViewportUtils {
    * Create a viewport
    */
   createViewport(config: ViewportConfig): Cesium.BoundingRectangle {
-    const { id, position, camera, show = true } = config;
+    const { id, position, camera, show: _show = true } = config;
 
     const viewport = new Cesium.BoundingRectangle(
       position.x,
@@ -113,7 +113,8 @@ export class CesiumMultiViewportUtils {
   clearAll(): void {
     this.viewports.clear();
     // Reset to full screen viewport
-    this.scene.viewport = new Cesium.BoundingRectangle(0, 0, this.scene.canvas.width, this.scene.canvas.height);
+    // @ts-ignore - viewport may not exist in type definitions
+    (this.scene as any).viewport = new Cesium.BoundingRectangle(0, 0, this.scene.canvas.width, this.scene.canvas.height);
   }
 
   /**
@@ -123,7 +124,7 @@ export class CesiumMultiViewportUtils {
     // Apply viewports to scene
     // Note: This requires custom rendering logic
     // For now, we store viewports and they can be used in custom rendering
-    this.viewports.forEach((viewport, id) => {
+    this.viewports.forEach((_viewport, _id) => {
       // Viewport rendering would be handled in a custom render callback
       // This is a simplified implementation
     });

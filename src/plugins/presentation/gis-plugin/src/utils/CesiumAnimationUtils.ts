@@ -4,7 +4,7 @@
 
 import * as Cesium from 'cesium';
 import { CesiumTimeUtils } from './CesiumTimeUtils';
-import { CoordinateTransformer } from '../../utils/CoordinateTransformer';
+import { CoordinateTransformer } from './CoordinateTransformer';
 
 /**
  * Build a sampled position property from JSON configuration

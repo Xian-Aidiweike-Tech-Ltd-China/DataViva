@@ -105,7 +105,8 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   private childPlugins: ChildPluginInstance[] = [];
   private buttonGroupContainer: HTMLElement | null = null;
   private buttonGroupVueApp: any = null;
-  private contentWrapper: HTMLElement | null = null; // Wrapper for button group and view container
+  // @ts-ignore - Wrapper for button group and view container (kept for potential future use)
+  private contentWrapper: HTMLElement | null = null;
   private viewContainer: HTMLElement | null = null;
   private viewContainers: Map<string, HTMLElement> = new Map();
 
@@ -139,7 +140,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   /**
    * Render the plugin in the provided container
    */
-  async render(container: HTMLElement, data: any, config?: ViewSwitcherPluginConfig): Promise<void> {
+  async render(container: HTMLElement, _data: any, config?: ViewSwitcherPluginConfig): Promise<void> {
     if (!container) {
       throw new Error('Container element is required');
     }
@@ -279,7 +280,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       } else {
         // Relative positioning (top, bottom, left, right) - use flex layout
         // Get spacing value (default: 16px)
-        const spacing = buttonGroupConfig.spacing ?? '16px';
+        const spacing = buttonGroupConfig?.spacing ?? '16px';
         const spacingValue = typeof spacing === 'number' ? `${spacing}px` : spacing;
         
         if (position === 'top') {
@@ -472,7 +473,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Now supports hover state
    */
   private getButtonStyleString(
-    view: ViewConfig,
+    _view: ViewConfig,
     buttonGroupConfig: ViewSwitcherPluginConfig['buttonGroup'],
     isActive: boolean,
     isHovered: boolean = false
@@ -487,7 +488,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     const baseFontSize = buttonStyle.fontSize || '14px';
     const baseBorderRadius = buttonStyle.borderRadius || '4px';
     const baseBorder = buttonStyle.borderColor ? `1px solid ${buttonStyle.borderColor}` : '1px solid #e0e0e0';
-    const baseBg = buttonStyle.backgroundColor || 'transparent';
+    const baseBg = (buttonStyle as any).backgroundColor || 'transparent';
     const baseColor = buttonStyle.textColor || '#333';
     const activeBg = buttonStyle.activeColor || '#1890ff';
     const activeColor = buttonStyle.activeTextColor || '#ffffff';
@@ -579,7 +580,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   private async renderViewContainer(parentContainer: HTMLElement): Promise<void> {
     const currentConfig = this.getConfig() as ViewSwitcherPluginConfig;
     const buttonGroupConfig = currentConfig.buttonGroup || DEFAULT_VIEW_SWITCHER_CONFIG.buttonGroup;
-    const buttonPosition = buttonGroupConfig.position || 'top';
+    const buttonPosition = buttonGroupConfig?.position || 'top';
     
     const viewContainer = document.createElement('div');
     viewContainer.className = 'view-switcher-view-container';
@@ -664,7 +665,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
         flex-direction: column;
         box-sizing: border-box;
         overflow: hidden;
-        ${getAnimationStyles(animation.type, animation.duration, animation.easing)}
+        ${animation ? getAnimationStyles(animation.type, animation.duration, animation.easing) : ''}
       `;
 
       // Apply layout styles to view content container

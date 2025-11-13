@@ -53,7 +53,7 @@ export class CesiumI3SUtils {
       if (options.name) {
         // @ts-ignore - name is read-only, but we can try to set it
         try {
-          provider.name = options.name;
+          (provider as any).name = options.name;
         } catch (e) {
           // Name cannot be set, ignore
         }

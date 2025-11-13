@@ -301,7 +301,7 @@ export class CesiumTimeUtils {
   static createConditionalProperty<T>(
     _condition: any,
     trueValue: T,
-    falseValue: T
+    _falseValue: T
   ): any {
     // ConditionalProperty doesn't exist, return a constant property with trueValue
     // In a real implementation, you'd use TimeIntervalCollectionProperty

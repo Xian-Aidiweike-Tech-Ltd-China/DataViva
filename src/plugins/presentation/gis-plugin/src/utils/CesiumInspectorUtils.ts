@@ -47,8 +47,8 @@ export class CesiumInspectorUtils {
       // SceneInspector doesn't exist in current Cesium version
       // Using scene.debugShowFrustums and other debug properties instead
       // @ts-ignore - scene.inspector may not exist in type definitions
-      if (this.scene.inspector) {
-        this.inspector = this.scene.inspector;
+      if ((this.scene as any).inspector) {
+        this.inspector = (this.scene as any).inspector;
         this.applyConfig(this.config);
       } else {
         // Inspector not available, use alternative debug methods

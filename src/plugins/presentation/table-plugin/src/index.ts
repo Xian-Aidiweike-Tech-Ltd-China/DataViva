@@ -1,4 +1,4 @@
-import { createApp, reactive, h, computed, watchEffect } from 'vue';
+import { createApp, reactive, h, watchEffect } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
@@ -334,6 +334,7 @@ export default class TablePlugin extends BasePresentationPlugin {
   }
 
   // Private methods
+  // @ts-ignore - Method kept for backward compatibility
   private showLoadingAnimation(): void {
     // Loading state is now handled by Vue reactive state
     // This method is kept for backward compatibility but doesn't set innerHTML
@@ -958,7 +959,8 @@ export default class TablePlugin extends BasePresentationPlugin {
       styles.maxHeight ? `max-height: ${styles.maxHeight}px` : ''
     ].filter(Boolean).join('; ');
     
-    const tableStyles = [
+    // @ts-ignore - Table styles calculated but not used in this method
+    const _tableStyles = [
       'width: 100%',
       'border-collapse: collapse',
       styles.bordered ? 'border: 1px solid #ddd' : '',
@@ -1128,10 +1130,10 @@ export default class TablePlugin extends BasePresentationPlugin {
           const config = reactiveState.config;
           
           // Access key properties to ensure reactivity tracking
-          const _data = state.data;
-          const _columns = state.columns;
-          const _isLoading = state.isLoading;
-          const _config = config;
+          void state.data;
+          void state.columns;
+          void state.isLoading;
+          void config;
           
           // Temporarily swap state/config to use reactive values for HTML generation
           const originalState = pluginInstance.state;
@@ -1170,8 +1172,9 @@ export default class TablePlugin extends BasePresentationPlugin {
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class
   // Developers should use this.mergeConfig() instead
-  private mergeWithDataSourceDefaults(pluginConfig: any): any {
+  // @ts-ignore - Method kept for backward compatibility
+  private mergeWithDataSourceDefaults(_pluginConfig: any): any {
     // Delegate to base class helper
-    return this.mergeConfig(pluginConfig);
+    return this.mergeConfig(_pluginConfig);
   }
 }

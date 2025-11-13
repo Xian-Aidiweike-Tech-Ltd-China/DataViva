@@ -278,6 +278,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     ].filter(Boolean).join('; ');
   }
 
+  // @ts-ignore - Method kept for potential future use
   private isActive(buttonId: string): boolean {
     if (!this.config.enableActiveState) return false;
     return this.activeButtonId === buttonId;

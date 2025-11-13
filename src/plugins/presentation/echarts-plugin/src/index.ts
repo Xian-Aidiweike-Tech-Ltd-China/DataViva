@@ -12,8 +12,7 @@ import {
   setupEventHandlers,
   updateChartData,
   getDefaultTheme,
-  getSupportedRenderers,
-  calculateOptimalDimensions
+  getSupportedRenderers
 } from './utils';
 import { DataAdapterRegistry } from '@/core/data-adapters';
 import type { EChartsPluginConfig } from './types';
@@ -478,7 +477,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       // Fallback: hide loading animation after a short delay if finished event doesn't fire
       setTimeout(() => {
-        if (this.isLoading) {
+        if (this.isLoading()) {
           this.hideLoadingAnimation();
           this.markRendered();
         }
@@ -689,9 +688,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class
   // Developers should use this.mergeConfig() instead
-  private mergeWithDataSourceDefaults(pluginConfig: any): any {
+  // @ts-ignore - Method kept for backward compatibility
+  private mergeWithDataSourceDefaults(_pluginConfig: any): any {
     // Delegate to base class helper
-    return this.mergeConfig(pluginConfig);
+    return this.mergeConfig(_pluginConfig);
   }
 
   /**

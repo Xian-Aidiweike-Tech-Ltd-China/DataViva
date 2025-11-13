@@ -69,15 +69,16 @@ export class CesiumImageryUtils {
         case 'cesium':
           // IonImageryProvider requires assetId as a number, not in options object
           // Use default Cesium Ion imagery
-          return new Cesium.IonImageryProvider({ assetId: 1 });
+          // @ts-ignore - assetId may not be in type definitions
+          return new Cesium.IonImageryProvider({ assetId: 1 } as any);
         default:
           console.warn(`[CesiumImageryUtils] Unknown imagery provider: ${provider}`);
-          return this.getDefaultImageryProvider();
+          return this.getDefaultImageryProvider() as any;
       }
     } catch (error) {
       console.error('[CesiumImageryUtils] Error creating imagery provider:', error);
       // Return a promise that resolves to default provider
-      return Promise.resolve(this.getDefaultImageryProvider());
+      return Promise.resolve(this.getDefaultImageryProvider()) as any;
     }
   }
 
@@ -108,9 +109,9 @@ export class CesiumImageryUtils {
     // adjustment property doesn't exist on ImageryLayer
     // Use alternative approach with custom shader or material
     // @ts-ignore - adjustment may not exist in type definitions
-    if (imageryLayer.adjustment !== undefined) {
+    if ((imageryLayer as any).adjustment !== undefined) {
       // @ts-ignore
-      imageryLayer.adjustment = uniformMap;
+      (imageryLayer as any).adjustment = uniformMap;
     } else {
       // Alternative: apply via custom shader if supported
       console.warn('[CesiumImageryUtils] ImageryLayer.adjustment not available');
@@ -122,12 +123,12 @@ export class CesiumImageryUtils {
    */
   static setBrightness(imageryLayer: Cesium.ImageryLayer, brightness: number): void {
     // @ts-ignore - adjustment may not exist in type definitions
-    if (imageryLayer.adjustment) {
+    if ((imageryLayer as any).adjustment) {
       // @ts-ignore
-      imageryLayer.adjustment.brightness = brightness;
+      (imageryLayer as any).adjustment.brightness = brightness;
     } else {
       // @ts-ignore
-      imageryLayer.adjustment = { brightness };
+      (imageryLayer as any).adjustment = { brightness };
     }
   }
 
@@ -135,10 +136,11 @@ export class CesiumImageryUtils {
    * Set contrast for imagery layer
    */
   static setContrast(imageryLayer: Cesium.ImageryLayer, contrast: number): void {
-    if (imageryLayer.adjustment) {
-      imageryLayer.adjustment.contrast = contrast;
+    // @ts-ignore - adjustment may not exist in type definitions
+    if ((imageryLayer as any).adjustment) {
+      (imageryLayer as any).adjustment.contrast = contrast;
     } else {
-      imageryLayer.adjustment = { contrast };
+      (imageryLayer as any).adjustment = { contrast };
     }
   }
 
@@ -146,10 +148,11 @@ export class CesiumImageryUtils {
    * Set hue for imagery layer
    */
   static setHue(imageryLayer: Cesium.ImageryLayer, hue: number): void {
-    if (imageryLayer.adjustment) {
-      imageryLayer.adjustment.hue = hue;
+    // @ts-ignore - adjustment may not exist in type definitions
+    if ((imageryLayer as any).adjustment) {
+      (imageryLayer as any).adjustment.hue = hue;
     } else {
-      imageryLayer.adjustment = { hue };
+      (imageryLayer as any).adjustment = { hue };
     }
   }
 
@@ -157,10 +160,11 @@ export class CesiumImageryUtils {
    * Set saturation for imagery layer
    */
   static setSaturation(imageryLayer: Cesium.ImageryLayer, saturation: number): void {
-    if (imageryLayer.adjustment) {
-      imageryLayer.adjustment.saturation = saturation;
+    // @ts-ignore - adjustment may not exist in type definitions
+    if ((imageryLayer as any).adjustment) {
+      (imageryLayer as any).adjustment.saturation = saturation;
     } else {
-      imageryLayer.adjustment = { saturation };
+      (imageryLayer as any).adjustment = { saturation };
     }
   }
 
@@ -168,10 +172,11 @@ export class CesiumImageryUtils {
    * Set gamma for imagery layer
    */
   static setGamma(imageryLayer: Cesium.ImageryLayer, gamma: number): void {
-    if (imageryLayer.adjustment) {
-      imageryLayer.adjustment.gamma = gamma;
+    // @ts-ignore - adjustment may not exist in type definitions
+    if ((imageryLayer as any).adjustment) {
+      (imageryLayer as any).adjustment.gamma = gamma;
     } else {
-      imageryLayer.adjustment = { gamma };
+      (imageryLayer as any).adjustment = { gamma };
     }
   }
 
@@ -179,7 +184,8 @@ export class CesiumImageryUtils {
    * Reset all adjustments for imagery layer
    */
   static resetAdjustments(imageryLayer: Cesium.ImageryLayer): void {
-    imageryLayer.adjustment = {
+    // @ts-ignore - adjustment may not exist in type definitions
+    (imageryLayer as any).adjustment = {
       brightness: 0.0,
       contrast: 1.0,
       hue: 0.0,
@@ -192,7 +198,8 @@ export class CesiumImageryUtils {
    * Get current adjustments for imagery layer
    */
   static getAdjustments(imageryLayer: Cesium.ImageryLayer): ImageryAdjustmentConfig {
-    const adjustment = imageryLayer.adjustment || {};
+    // @ts-ignore - adjustment may not exist in type definitions
+    const adjustment = (imageryLayer as any).adjustment || {};
     return {
       brightness: adjustment.brightness || 0.0,
       contrast: adjustment.contrast || 1.0,

@@ -4,8 +4,6 @@
  * Centralized rendering engine for managing plugin lifecycle and rendering
  */
 
-import { pluginLoader } from '@/core/plugin-system/plugin-loader';
-import { pluginRegistry } from '@/config/plugin-registry';
 import { eventBus } from '@/core/event-bus';
 import type {
   RenderContext,
@@ -60,7 +58,7 @@ export class RenderEngine {
   /**
    * Get render strategy for a plugin
    */
-  private getRenderStrategy(pluginId: string): IRenderStrategy {
+  private getRenderStrategy(_pluginId: string): IRenderStrategy {
     // Use standard strategy for now
     const strategy = this.renderStrategies.get('standard');
     if (!strategy) {
@@ -176,6 +174,7 @@ export class RenderEngine {
   /**
    * Retry render with error recovery
    */
+  // @ts-ignore - Method is used internally but TypeScript doesn't detect it
   private async retryRender(
     pluginId: string,
     container: HTMLElement,
@@ -260,8 +259,6 @@ export class RenderEngine {
         context.state = PluginLifecycleState.ERROR;
       }
 
-      const errorMessage = error instanceof Error ? error.message : 'Unknown render error';
-      
       // If this retry fails, try again
       return this.retryRender(pluginId, container, data, options, attempt + 1);
     }

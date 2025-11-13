@@ -344,14 +344,17 @@ export default class CardPlugin extends BasePresentationPlugin {
           // CRITICAL: Only update properties that exist in mergedConfig.cardStyle
           // Preserve ALL existing properties in reactiveState.config.cardStyle
           // This ensures border radius, padding, etc. persist even if they're not in the new config
-          Object.keys(mergedConfig.cardStyle).forEach(key => {
-            const value = mergedConfig.cardStyle![key as keyof typeof mergedConfig.cardStyle];
-            // Only update if value is defined (not undefined or null)
-            if (value !== undefined && value !== null) {
-              (this.reactiveState.config.cardStyle as any)[key] = value;
-            }
-            // If value is undefined/null, keep existing value in reactiveState.config.cardStyle
-          });
+          const cardStyle = this.reactiveState.config.cardStyle;
+          if (cardStyle) {
+            Object.keys(mergedConfig.cardStyle).forEach(key => {
+              const value = mergedConfig.cardStyle![key as keyof typeof mergedConfig.cardStyle];
+              // Only update if value is defined (not undefined or null)
+              if (value !== undefined && value !== null) {
+                (cardStyle as any)[key] = value;
+              }
+            });
+          }
+          // If value is undefined/null, keep existing value in reactiveState.config.cardStyle
         }
       }
       // If mergedConfig doesn't have cardStyle, preserve existing reactiveState.config.cardStyle completely
@@ -376,12 +379,15 @@ export default class CardPlugin extends BasePresentationPlugin {
         if (!this.reactiveState.config.subtitleStyle) {
           this.reactiveState.config.subtitleStyle = { ...mergedConfig.subtitleStyle };
         } else {
-          Object.keys(mergedConfig.subtitleStyle).forEach(key => {
-            const value = mergedConfig.subtitleStyle![key as keyof typeof mergedConfig.subtitleStyle];
-            if (value !== undefined && value !== null) {
-              (this.reactiveState.config.subtitleStyle as any)[key] = value;
-            }
-          });
+          const subtitleStyle = this.reactiveState.config.subtitleStyle;
+          if (subtitleStyle) {
+            Object.keys(mergedConfig.subtitleStyle).forEach(key => {
+              const value = mergedConfig.subtitleStyle![key as keyof typeof mergedConfig.subtitleStyle];
+              if (value !== undefined && value !== null) {
+                (subtitleStyle as any)[key] = value;
+              }
+            });
+          }
         }
       }
       
@@ -468,9 +474,10 @@ export default class CardPlugin extends BasePresentationPlugin {
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class
   // Developers should use this.mergeConfig() instead
-  private mergeWithDataSourceDefaults(pluginConfig: any): any {
+  // @ts-ignore - Method kept for backward compatibility
+  private mergeWithDataSourceDefaults(_pluginConfig: any): any {
     // Delegate to base class helper
-    return this.mergeConfig(pluginConfig);
+    return this.mergeConfig(_pluginConfig);
   }
 }
 

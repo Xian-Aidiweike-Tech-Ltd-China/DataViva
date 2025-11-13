@@ -155,7 +155,7 @@ export function getButtonStyles(
  * Get animation styles
  */
 export function getAnimationStyles(
-  animationType: string = 'fade',
+  _animationType: string = 'fade',
   duration: number = 300,
   easing: string = 'ease-in-out'
 ): string {

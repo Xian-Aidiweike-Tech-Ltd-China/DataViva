@@ -225,9 +225,9 @@ export class Cesium3DTilesUtils {
     let feature: Cesium.Cesium3DTileFeature | null = null;
     
     // tileLoaded doesn't exist, use tilesLoaded event or readyPromise
-    // @ts-ignore - tileLoaded may not exist in type definitions
-    if (tileset.tileLoaded) {
-      tileset.tileLoaded.addEventListener((tile: Cesium.Cesium3DTile) => {
+    // @ts-ignore - tilesLoaded is a boolean, use readyPromise or tileLoad event instead
+    if ((tileset as any).tileLoad) {
+      (tileset as any).tileLoad.addEventListener((tile: Cesium.Cesium3DTile) => {
         const content = tile.content;
         if (content && (content as any).features) {
           const features = (content as any).features;
@@ -286,7 +286,8 @@ export class Cesium3DTilesUtils {
       return properties;
     }
 
-    const propertyNames = feature.getPropertyNames();
+    // @ts-ignore - getPropertyNames may not exist, use getProperty with iteration
+    const propertyNames = (feature as any).getPropertyNames ? (feature as any).getPropertyNames() : [];
     propertyNames.forEach((name: string) => {
       properties[name] = feature.getProperty(name);
     });

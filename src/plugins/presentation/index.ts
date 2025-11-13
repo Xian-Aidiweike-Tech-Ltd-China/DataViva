@@ -151,7 +151,7 @@ class CesiumVizPlugin implements IVisualizationPlugin {
   }
   
   // Helper methods for programmatic control
-  flyTo(lng: number, lat: number, height: number, options = {}) {
+  flyTo(_lng: number, _lat: number, _height: number, _options = {}) {
     if (this.viewer) {
       // this.viewer.camera.flyTo({
       //   destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),

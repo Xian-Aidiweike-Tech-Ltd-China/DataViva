@@ -441,9 +441,9 @@ export class HybridModelLoader {
           
           // Extract animations first (before processing model)
           let animations: THREE.AnimationClip[] | undefined;
-          if (result && 'animations' in result && Array.isArray(result.animations) && result.animations.length > 0) {
+          if (result && 'animations' in result && Array.isArray(result.animations) && result.animations && result.animations.length > 0) {
             animations = result.animations;
-            console.log(`[HybridModelLoader] Extracted ${animations.length} animation(s) from: ${url}`);
+            console.log(`[HybridModelLoader] Extracted ${animations?.length || 0} animation(s) from: ${url}`);
           }
           
           // Handle different loader response formats

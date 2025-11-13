@@ -159,7 +159,7 @@ const viewer = ref<Cesium.Viewer | null>(null);
  * Get the coordinate system to use for a coordinate
  * Always uses the global coordinateSystem from config (ignores individual coordinateSystem properties)
  */
-const getCoordinateSystem = (coordinate: any): string => {
+const getCoordinateSystem = (_coordinate: any): string => {
   // Always use global coordinateSystem from config
   const globalCoordSystem = (props.config?.options as any)?.coordinateSystem;
   if (typeof globalCoordSystem === 'string') {
@@ -418,7 +418,6 @@ const initViewer = async () => {
             },
             label: {
               text: 'Initial View',
-        show: false,
               show: false
             }
           });
@@ -1652,7 +1651,7 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                       longitude: position.longitude,
                       latitude: position.latitude,
                       height: position.height ?? 0
-                    });
+                    }) as { longitude: number; latitude: number; height: number };
                     
                     // Get animation configuration from entity config or model type settings
                     const animationConfig = entityConfig.modelTypeSettings?.animation || {};

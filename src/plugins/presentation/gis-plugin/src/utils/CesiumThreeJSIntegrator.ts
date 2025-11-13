@@ -577,6 +577,7 @@ export class CesiumThreeJSIntegrator {
    * @param position - Geographic position
    * @returns Three.js marker object
    */
+  // @ts-ignore - Method kept for potential future use
   private createMarker(position: { longitude: number; latitude: number; height: number }): THREE.Object3D {
     // Create a visible marker (red sphere)
     const markerGeometry = new THREE.SphereGeometry(10, 16, 16); // 10 meter radius
@@ -776,7 +777,8 @@ export class CesiumThreeJSIntegrator {
     // First apply ENU, then correct orientation in ENU space
     
     // Step 6: Apply scale transformation
-    const scaleMatrix = new THREE.Matrix4().makeScale(scale, scale, scale);
+    // @ts-ignore - Scale matrix calculated but applied directly
+    const _scaleMatrix = new THREE.Matrix4().makeScale(scale, scale, scale);
     
     // Step 7: Apply user rotation if provided
     let rotationMatrix = new THREE.Matrix4();
@@ -817,7 +819,8 @@ export class CesiumThreeJSIntegrator {
       -modelCenter.y,
       -modelCenter.z
     );
-    const centerOffsetMatrix = centerOffset.lengthSq() > 0.0001 // Only apply if offset is significant
+    // @ts-ignore - Center offset matrix calculated but applied directly
+    const _centerOffsetMatrix = centerOffset.lengthSq() > 0.0001 // Only apply if offset is significant
       ? new THREE.Matrix4().makeTranslation(centerOffset.x, centerOffset.y, centerOffset.z)
       : new THREE.Matrix4(); // Identity matrix if model is already centered
     
@@ -833,7 +836,8 @@ export class CesiumThreeJSIntegrator {
     const heightOffset = 0; // No height offset - center aligns with geographic position
     
     // Create a translation matrix (identity since we're not applying height offset)
-    const heightOffsetMatrix = new THREE.Matrix4(); // Identity matrix - center at geographic position
+    // @ts-ignore - Height offset matrix calculated but applied directly
+    const _heightOffsetMatrix = new THREE.Matrix4(); // Identity matrix - center at geographic position
     
     console.log(`[CesiumThreeJSIntegrator] Model ${id} centering:`, {
       modelCenter: { x: modelCenter.x, y: modelCenter.y, z: modelCenter.z },

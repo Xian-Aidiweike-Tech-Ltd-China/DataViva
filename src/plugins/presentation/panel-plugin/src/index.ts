@@ -607,8 +607,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
     }
     
     // Get current container dimensions
-    const containerWidth = this.container.clientWidth || this.container.offsetWidth;
-    const containerHeight = this.container.clientHeight || this.container.offsetHeight;
+    // Container dimensions calculated but not used in current logic
+    void (this.container.clientWidth || this.container.offsetWidth);
+    void (this.container.clientHeight || this.container.offsetHeight);
     
     
     
@@ -1092,7 +1093,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
     }
 
     // Find all button-group children and extract their button event names
-    const buttonGroupChildren = currentConfig.children.filter(child => child.pluginId === 'button-group');
+    const buttonGroupChildren = currentConfig.children.filter((child: any) => child.pluginId === 'button-group');
     
     if (buttonGroupChildren.length === 0) {
       return;

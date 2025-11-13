@@ -194,7 +194,8 @@ export class DataSourceSchemaValidator {
     try {
       this.validateDataStructure(data, schema, '', errors, warnings);
     } catch (error) {
-      errors.push(`Validation error: ${error.message}`);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      errors.push(`Validation error: ${errorMessage}`);
     }
 
     return {
@@ -314,7 +315,7 @@ export class DataSourceSchemaValidator {
     constraints: DataSourceFieldSchema['constraints'],
     path: string,
     errors: string[],
-    warnings: string[]
+    _warnings: string[]
   ): void {
     if (!constraints) return;
 
@@ -359,7 +360,7 @@ export class SchemaInference {
   /**
    * Infer schema from sample data
    */
-  static inferFromData(data: any, name: string = 'root'): DataSourceSchema {
+  static inferFromData(data: any, _name: string = 'root'): DataSourceSchema {
     if (Array.isArray(data)) {
       if (data.length === 0) {
         return { type: 'array', items: { name: 'item', type: 'string' } };

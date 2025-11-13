@@ -68,10 +68,11 @@ export class CesiumEntityUtils {
       // Point entities use 'position'
       positionData = entityConfig.position;
       coordinateSystem = entityConfig.position.coordinateSystem || 'WGS84';
-    } else if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
+    } else if (entityConfig.positions && Array.isArray(entityConfig.positions) && entityConfig.positions.length > 0) {
       // Polygon/polyline entities use 'positions' array
-      positionData = entityConfig.positions[0]; // Use first position for coordinate system detection
-      coordinateSystem = entityConfig.positions[0]?.coordinateSystem || 'WGS84';
+      const firstPos = entityConfig.positions[0] as any;
+      positionData = firstPos; // Use first position for coordinate system detection
+      coordinateSystem = firstPos?.coordinateSystem || 'WGS84';
     } else {
       console.error('[CesiumMap] Entity has no position or positions data for entity:', entityConfig.id);
       console.error('[CesiumMap] Entity config:', entityConfig);
@@ -91,30 +92,32 @@ export class CesiumEntityUtils {
       if (coordinateSystem !== 'WGS84') {
         try {
           const coordtransform = require('coordtransform');
-          entityConfig.positions = entityConfig.positions.map((pos: any) => {
-            let transformedLng = pos.longitude;
-            let transformedLat = pos.latitude;
-            
-            if (coordinateSystem === 'GCJ02') {
-              [transformedLng, transformedLat] = coordtransform.gcj02towgs84(pos.longitude, pos.latitude);
-            } else if (coordinateSystem === 'BD09') {
-              [transformedLng, transformedLat] = coordtransform.bd09towgs84(pos.longitude, pos.latitude);
-            }
-            
-            return {
-              ...pos,
-              longitude: transformedLng,
-              latitude: transformedLat,
-              coordinateSystem: 'WGS84'
-            };
-          });
+          if (entityConfig.positions) {
+            entityConfig.positions = entityConfig.positions.map((pos: any) => {
+              let transformedLng = pos.longitude;
+              let transformedLat = pos.latitude;
+              
+              if (coordinateSystem === 'GCJ02') {
+                [transformedLng, transformedLat] = coordtransform.gcj02towgs84(pos.longitude, pos.latitude);
+              } else if (coordinateSystem === 'BD09') {
+                [transformedLng, transformedLat] = coordtransform.bd09towgs84(pos.longitude, pos.latitude);
+              }
+              
+              return {
+                ...pos,
+                longitude: transformedLng,
+                latitude: transformedLat,
+                coordinateSystem: 'WGS84'
+              };
+            });
+          }
         } catch (error) {
           console.warn(`[CesiumMap] Failed to transform coordinates for ${entityConfig.id}:`, error);
         }
       }
     } else {
       // For point entities, use the single position data
-      let { longitude, latitude, height } = positionData;
+      let { longitude, latitude, height: _height } = positionData;
       
       
       // Apply coordinate transformation for point entities if needed
@@ -164,7 +167,7 @@ export class CesiumEntityUtils {
           color: entityConfig.point?.color ? (Cesium.Color as any)[entityConfig.point.color] || Cesium.Color.RED : Cesium.Color.RED,
           outlineColor: entityConfig.point?.outlineColor ? (Cesium.Color as any)[entityConfig.point.outlineColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
           outlineWidth: entityConfig.point?.outlineWidth || 3,
-          heightReference: entityConfig.point?.heightReference ? Cesium.HeightReference[entityConfig.point.heightReference] : undefined
+          heightReference: entityConfig.point?.heightReference ? (Cesium.HeightReference as any)[entityConfig.point.heightReference] : undefined
         };
         
         if (entityConfig.label) {
@@ -174,9 +177,9 @@ export class CesiumEntityUtils {
             fillColor: entityConfig.label.fillColor ? (Cesium.Color as any)[entityConfig.label.fillColor] || Cesium.Color.WHITE : Cesium.Color.WHITE,
             outlineColor: entityConfig.label.outlineColor ? (Cesium.Color as any)[entityConfig.label.outlineColor] || Cesium.Color.BLACK : Cesium.Color.BLACK,
             outlineWidth: entityConfig.label.outlineWidth || 2,
-            style: entityConfig.label.style ? Cesium.LabelStyle[entityConfig.label.style] || Cesium.LabelStyle.FILL_AND_OUTLINE : Cesium.LabelStyle.FILL_AND_OUTLINE,
-            verticalOrigin: entityConfig.label.verticalOrigin ? Cesium.VerticalOrigin[entityConfig.label.verticalOrigin] || Cesium.VerticalOrigin.BOTTOM : Cesium.VerticalOrigin.BOTTOM,
-            horizontalOrigin: entityConfig.label.horizontalOrigin ? Cesium.HorizontalOrigin[entityConfig.label.horizontalOrigin] || Cesium.HorizontalOrigin.CENTER : Cesium.HorizontalOrigin.CENTER,
+            style: (entityConfig.label as any).style ? (Cesium.LabelStyle as any)[(entityConfig.label as any).style] || Cesium.LabelStyle.FILL_AND_OUTLINE : Cesium.LabelStyle.FILL_AND_OUTLINE,
+            verticalOrigin: entityConfig.label.verticalOrigin ? (Cesium.VerticalOrigin as any)[entityConfig.label.verticalOrigin] || Cesium.VerticalOrigin.BOTTOM : Cesium.VerticalOrigin.BOTTOM,
+            horizontalOrigin: entityConfig.label.horizontalOrigin ? (Cesium.HorizontalOrigin as any)[entityConfig.label.horizontalOrigin] || Cesium.HorizontalOrigin.CENTER : Cesium.HorizontalOrigin.CENTER,
             pixelOffset: entityConfig.label.pixelOffset ? new Cesium.Cartesian2(entityConfig.label.pixelOffset.x || 0, entityConfig.label.pixelOffset.y || -25) : new Cesium.Cartesian2(0, -25),
           };
         } else {
@@ -221,13 +224,13 @@ export class CesiumEntityUtils {
             material: entityConfig.material?.color ? 
               Cesium.Color.fromCssColorString(entityConfig.material.color) : 
               Cesium.Color.BLUE.withAlpha(0.5),
-            outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
-            outlineColor: entityConfig.style?.outlineColor 
-              ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
+            outline: (entityConfig as any).style?.outline !== undefined ? (entityConfig as any).style.outline : true,
+            outlineColor: (entityConfig as any).style?.outlineColor 
+              ? Cesium.Color.fromCssColorString((entityConfig as any).style.outlineColor)
               : Cesium.Color.BLACK,
-            height: entityConfig.height || 0,
-            extrudedHeight: entityConfig.extrudedHeight,
-            perPositionHeight: entityConfig.perPositionHeight || false,
+            height: (entityConfig as any).height || 0,
+            extrudedHeight: (entityConfig as any).extrudedHeight,
+            perPositionHeight: (entityConfig as any).perPositionHeight || false,
             heightReference: Cesium.HeightReference.NONE
           };
         }

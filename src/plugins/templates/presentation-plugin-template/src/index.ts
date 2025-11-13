@@ -269,7 +269,7 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
    * Most plugins don't need this - themes are applied via config.
    * Only add code here if you need custom theme handling.
    */
-  setTheme(theme: string | object): void {
+  setTheme(_theme: string | object): void {
     try {
       // ============================================
       // 🎯 YOUR THEME LOGIC (if needed)

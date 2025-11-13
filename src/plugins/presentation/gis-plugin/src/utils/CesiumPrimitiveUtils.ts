@@ -29,7 +29,7 @@ export class CesiumPrimitiveUtils {
       appearance,
       modelMatrix,
       attributes,
-      primitiveType = Cesium.PrimitiveType.TRIANGLES,
+      primitiveType: _primitiveType = Cesium.PrimitiveType.TRIANGLES,
     } = config;
 
     if (!geometry && !attributes) {

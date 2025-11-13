@@ -56,9 +56,12 @@ export class CesiumEntityEnhancementUtils {
       ) as any;
       if (offset !== 0 && entity.position) {
         // Update position height
-        const cartographic = Cesium.Cartographic.fromCartesian(entity.position.getValue(Cesium.JulianDate.now()));
-        cartographic.height = offset;
-        entity.position = Cesium.Cartographic.toCartesian(cartographic);
+        const currentPosition = entity.position.getValue(Cesium.JulianDate.now());
+        if (currentPosition) {
+          const cartographic = Cesium.Cartographic.fromCartesian(currentPosition);
+          cartographic.height = offset;
+          entity.position = new Cesium.ConstantPositionProperty(Cesium.Cartographic.toCartesian(cartographic));
+        }
       }
     }
 
@@ -92,7 +95,7 @@ export class CesiumEntityEnhancementUtils {
    */
   static clampEntityTo3DTiles(
     entity: Cesium.Entity,
-    tilesets: Cesium.Cesium3DTileset[],
+    _tilesets: Cesium.Cesium3DTileset[],
     config: EntityClampingConfig = { type: '3dtiles', offset: 0 }
   ): void {
     const { type, offset = 0 } = config;
@@ -148,20 +151,26 @@ export class CesiumEntityEnhancementUtils {
       : undefined;
 
     if (startDate && stopDate) {
-      entity.availability = new Cesium.TimeInterval({
-        start: startDate,
-        stop: stopDate,
-      });
+      entity.availability = new Cesium.TimeIntervalCollection([
+        new Cesium.TimeInterval({
+          start: startDate,
+          stop: stopDate,
+        })
+      ]);
     } else if (startDate) {
-      entity.availability = new Cesium.TimeInterval({
-        start: startDate,
-        stop: Cesium.JulianDate.addDays(startDate, 1, new Cesium.JulianDate()),
-      });
+      entity.availability = new Cesium.TimeIntervalCollection([
+        new Cesium.TimeInterval({
+          start: startDate,
+          stop: Cesium.JulianDate.addDays(startDate, 1, new Cesium.JulianDate()),
+        })
+      ]);
     } else if (stopDate) {
-      entity.availability = new Cesium.TimeInterval({
-        start: Cesium.JulianDate.addDays(stopDate, -1, new Cesium.JulianDate()),
-        stop: stopDate,
-      });
+      entity.availability = new Cesium.TimeIntervalCollection([
+        new Cesium.TimeInterval({
+          start: Cesium.JulianDate.addDays(stopDate, -1, new Cesium.JulianDate()),
+          stop: stopDate,
+        })
+      ]);
     }
   }
 
@@ -181,11 +190,13 @@ export class CesiumEntityEnhancementUtils {
       const childPosition = child.position.getValue(Cesium.JulianDate.now());
       
       // Store relative position
-      (child as any).__relativePosition = Cesium.Cartesian3.subtract(
-        childPosition,
-        parentPosition,
-        new Cesium.Cartesian3()
-      );
+      if (childPosition && parentPosition) {
+        (child as any).__relativePosition = Cesium.Cartesian3.subtract(
+          childPosition,
+          parentPosition,
+          new Cesium.Cartesian3()
+        );
+      }
     }
   }
 
@@ -204,17 +215,19 @@ export class CesiumEntityEnhancementUtils {
     children.forEach((child) => {
       if (child.parent === parent && (child as any).__relativePosition) {
         const relativePosition = (child as any).__relativePosition as Cesium.Cartesian3;
-        const newPosition = Cesium.Cartesian3.add(
-          parentPosition,
-          relativePosition,
-          new Cesium.Cartesian3()
-        );
+        if (relativePosition && parentPosition) {
+          const newPosition = Cesium.Cartesian3.add(
+            parentPosition,
+            relativePosition,
+            new Cesium.Cartesian3()
+          );
 
-        if (child.position instanceof Cesium.ConstantProperty) {
-          child.position = new Cesium.ConstantProperty(newPosition);
-        } else if (child.position) {
-          // Update existing position property
-          child.position.setValue(currentTime, newPosition);
+          if (child.position instanceof Cesium.ConstantProperty) {
+            child.position = new Cesium.ConstantProperty(newPosition) as any;
+          } else if (child.position && 'setValue' in child.position) {
+            // Update existing position property
+            (child.position as any).setValue(currentTime, newPosition);
+          }
         }
       }
     });
@@ -253,7 +266,7 @@ export class CesiumEntityEnhancementUtils {
   ): Cesium.Entity {
     const {
       show = true,
-      length = 1000.0,
+      length: _length = 1000.0,
       color = Cesium.Color.YELLOW,
     } = options || {};
 
@@ -301,9 +314,9 @@ export class CesiumEntityEnhancementUtils {
 
     if (modelUrl) {
       entity.model = {
-        uri: modelUrl,
-        scale,
-      };
+        uri: new Cesium.ConstantProperty(modelUrl),
+        scale: new Cesium.ConstantProperty(scale),
+      } as any;
     }
 
     return entity;

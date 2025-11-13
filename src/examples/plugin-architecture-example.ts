@@ -32,7 +32,7 @@ export class DataSourcePlugin extends BasePlugin {
     });
 
     // Subscribe to broadcast messages
-    const unsubscribe = this.subscribeToBroadcasts('data:refresh', (payload) => {
+    const unsubscribe = this.subscribeToBroadcasts('data:refresh', (_payload) => {
       this.refreshData();
     });
     this.unsubscribeFunctions.push(unsubscribe);

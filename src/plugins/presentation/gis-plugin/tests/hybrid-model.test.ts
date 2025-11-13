@@ -1,5 +1,5 @@
-import { HybridModelLoader } from '../src/HybridModelLoader';
-import { ModelFormatRegistry } from '../src/ModelFormatRegistry';
+import { HybridModelLoader } from '../src/features/models/HybridModelLoader';
+import { ModelFormatRegistry } from '../src/features/models/ModelFormatRegistry';
 
 describe('Hybrid Model Loader', () => {
   let modelLoader: HybridModelLoader;

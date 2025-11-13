@@ -1,0 +1,17 @@
+{
+  "$schema": "../dashboard-schema.json",
+  "version": "2.0.0",
+  "mode": "split",
+  "files": {
+    "metadata": "metadata.json",
+    "dataSources": "dataSources.json",
+    "theme": "theme.json",
+    "navigation": "navigation.json",
+    "pages": [
+      "pages/overview.json",
+      "pages/monitoring.json"
+    ],
+    "globalLayout": "globalLayout.json"
+  }
+}
+

@@ -33,7 +33,7 @@ export class CesiumGeocoderUtils {
     // Using any type and creating a geocoder service object
     return {
       scene: options?.scene,
-      geocode: async (input: string): Promise<Cesium.GeocoderResult[]> => {
+      geocode: async (input: string): Promise<any[]> => {
         try {
           const results = await service.geocode(input);
           return results.map((result) => ({
@@ -67,7 +67,7 @@ export class CesiumGeocoderUtils {
     // Using any type and creating a geocoder service object
     return {
       scene: options?.scene,
-      geocode: async (input: string): Promise<Cesium.GeocoderResult[]> => {
+      geocode: async (input: string): Promise<any[]> => {
         try {
           const response = await fetch(`${url}?q=${encodeURIComponent(input)}`);
           const data = await response.json();
@@ -124,7 +124,7 @@ export class CesiumGeocoderUtils {
       scene?: Cesium.Scene;
       url?: string;
     }
-  ): Cesium.CustomGeocoder {
+  ): any {
     const url = options?.url || 'https://nominatim.openstreetmap.org/search';
 
     return this.createUrlGeocoder(url, {
@@ -158,7 +158,7 @@ export class CesiumGeocoderUtils {
    * Create a Mapbox geocoder
    */
   static createMapboxGeocoder(
-    accessToken: string,
+    _accessToken: string,
     options?: {
       placeholder?: string;
       scene?: Cesium.Scene;
@@ -198,7 +198,7 @@ export class CesiumGeocoderUtils {
    * Create a Google Geocoding API geocoder
    */
   static createGoogleGeocoder(
-    apiKey: string,
+    _apiKey: string,
     options?: {
       placeholder?: string;
       scene?: Cesium.Scene;

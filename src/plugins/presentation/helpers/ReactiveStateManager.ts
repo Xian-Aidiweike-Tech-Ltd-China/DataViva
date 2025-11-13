@@ -5,7 +5,7 @@
  * This abstracts away reactive state management boilerplate.
  */
 
-import { reactive, type Ref } from 'vue';
+import { reactive } from 'vue';
 
 export class ReactiveStateManager<TConfig = any, TData = any> {
   private state: { config: TConfig; data: TData } | null = null;
@@ -17,7 +17,7 @@ export class ReactiveStateManager<TConfig = any, TData = any> {
     this.state = reactive({
       config: { ...config },
       data: data
-    });
+    }) as any;
   }
 
   /**

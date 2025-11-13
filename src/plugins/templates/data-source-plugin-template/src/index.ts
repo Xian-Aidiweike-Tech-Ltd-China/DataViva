@@ -229,7 +229,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
       let transformed = data;
       
       if (transformations && Array.isArray(transformations)) {
-        for (const transformation of transformations) {
+        for (const _transformation of transformations) {
           // Apply transformation logic here
         }
       }

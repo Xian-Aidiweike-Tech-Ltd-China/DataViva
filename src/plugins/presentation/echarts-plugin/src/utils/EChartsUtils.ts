@@ -263,7 +263,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         console.log('[EChartsUtils] Preserved legend from config:', config.legend);
       } else {
         // If no config legend but there are multiple series, ensure legend is shown
-        const existingLegend = (existingOptions.legend as any);
         if (chartOptions.series && chartOptions.series.length > 1) {
           if (!chartOptions.legend) {
             chartOptions.legend = {

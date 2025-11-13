@@ -30,6 +30,7 @@ interface ModalBackdrop {
   blur?: number;
 }
 
+// @ts-ignore - Interface kept for potential future use
 interface ModalAnimation {
   type?: 'none' | 'fade' | 'scale' | 'slide';
   direction?: 'up' | 'down' | 'left' | 'right';

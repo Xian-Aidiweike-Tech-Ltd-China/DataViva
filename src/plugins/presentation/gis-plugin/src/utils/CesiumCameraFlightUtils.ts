@@ -11,7 +11,7 @@ export interface Waypoint {
   pitch?: number;
   roll?: number;
   duration?: number;
-  easingFunction?: Cesium.EasingFunction;
+  easingFunction?: typeof Cesium.EasingFunction;
 }
 
 export interface FlightPathConfig {

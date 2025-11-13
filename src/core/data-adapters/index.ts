@@ -79,7 +79,7 @@ export abstract class BaseDataAdapter implements IDataAdapter {
  * ECharts data adapter
  */
 export class UniversalDataAdapter extends BaseDataAdapter {
-  canHandle(targetFormat: string): boolean {
+  canHandle(_targetFormat: string): boolean {
     // Can handle any chart type
     return true;
   }

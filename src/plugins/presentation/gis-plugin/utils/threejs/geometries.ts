@@ -208,7 +208,8 @@ export function buildGeometry(geometryDef: any): THREE.BufferGeometry {
       } else if (curveType === 'catmullRom') {
         curve = new THREE.CatmullRomCurve3(curvePoints, geometryDef.curve?.closed || false, curveType);
       } else if (curveType === 'spline') {
-        curve = new THREE.SplineCurve(curvePoints.map(p => new THREE.Vector2(p.x, p.z)));
+        // @ts-ignore - SplineCurve is 2D, need to convert to 3D
+        curve = new THREE.SplineCurve(curvePoints.map((p: any) => new THREE.Vector2(p.x, p.z))) as any;
         // Convert 2D spline to 3D tube
         const spline3D = new THREE.CatmullRomCurve3(curvePoints);
         return new THREE.TubeGeometry(

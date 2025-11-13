@@ -207,7 +207,7 @@ const getTooltipPosition = (targetElement: HTMLElement): { top: string; left: st
     // Auto: choose best position
     const spaceTop = rect.top;
     const spaceBottom = window.innerHeight - rect.bottom;
-    const spaceLeft = rect.left;
+    // spaceLeft calculated but not used in current logic
     const spaceRight = window.innerWidth - rect.right;
     
     if (spaceBottom >= tooltipRect.height) {

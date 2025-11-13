@@ -13,10 +13,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
-import { pluginRegistry } from '@/core/plugin-system/registry';
 import { eventBus } from '@/core/event-bus';
-import { pluginRegistry as dynamicPluginRegistry } from '@/config/plugin-registry';
-import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
@@ -40,7 +37,7 @@ const containerRef = ref<HTMLElement | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 let pluginInstance: any = null;
-const { get: getCachedPlugin, set: setCachedPlugin } = usePluginCache();
+const { set: setCachedPlugin } = usePluginCache();
 
 // Generate a unique RenderEngine context id to allow multiple instances of same plugin type
 const enginePluginId = computed(() => {
@@ -117,6 +114,7 @@ let dataSourceError = ref<string | null>(null);
 const pendingDataUpdates: Array<{ data: any; timestamp: number }> = [];
 
 // Combined data for the plugin with better fallback handling
+// @ts-ignore - Computed value kept for potential future use
 const pluginData = computed(() => {
   if (dataSourceConfig.value) {
     // If we have a data source config but no data yet, return null explicitly

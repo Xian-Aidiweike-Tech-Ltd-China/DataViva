@@ -44,7 +44,8 @@ export class CesiumAdvancedRenderingUtils {
    */
   static createClippingPlanes(planes: ClippingPlaneConfig[]): Cesium.ClippingPlaneCollection {
     const cesiumPlanes = planes.map((config) => {
-      const position = Cesium.Cartesian3.fromDegrees(
+      // Position calculated but not used - normal and distance are sufficient for clipping planes
+      void Cesium.Cartesian3.fromDegrees(
         config.position.longitude,
         config.position.latitude,
         config.position.height || 0

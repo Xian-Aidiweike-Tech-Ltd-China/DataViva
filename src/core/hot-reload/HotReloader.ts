@@ -84,7 +84,7 @@ export class HotReloader {
   /**
    * Handle plugin file change
    */
-  private handlePluginFileChange(pluginId: string, filePath: string): void {
+  private handlePluginFileChange(pluginId: string, _filePath: string): void {
 
     // Debounce reloads to avoid rapid-fire reloads
     const existingTimeout = this.reloadQueue.get(pluginId);

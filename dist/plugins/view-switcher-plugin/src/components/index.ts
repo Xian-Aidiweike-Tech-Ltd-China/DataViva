@@ -1,2 +1,0 @@
-// View Switcher Plugin Components
-

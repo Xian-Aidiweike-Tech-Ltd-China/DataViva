@@ -160,7 +160,7 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
    * Set the plugin theme
    * Called when the theme changes
    */
-  setTheme(theme: string | object): void {
+  setTheme(_theme: string | object): void {
     try {
       // Add your theme logic here
       // e.g., update colors, apply theme styles, etc.

@@ -135,7 +135,7 @@ export class PluginLoader {
   
   // Load assets
   private async loadAssets(assets: Record<string, string>): Promise<void> {
-    for (const [key, url] of Object.entries(assets)) {
+    for (const [key, _url] of Object.entries(assets)) {
       try {
         // In a real implementation, this would load and cache assets
       } catch (error) {
