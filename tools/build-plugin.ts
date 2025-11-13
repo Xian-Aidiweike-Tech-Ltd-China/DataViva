@@ -293,12 +293,16 @@ function generateStandaloneManifest(
  * Build all plugins
  */
 function buildAllPlugins(options: BuildOptions): void {
-  console.log(`🔨 Building all plugins...`);
+  console.log(`🔨 Building all plugins...\n`);
 
   const pluginsDir = path.join(process.cwd(), 'src', 'plugins');
   const categories = ['presentation', 'data-source', 'utility'];
 
-  const plugins: string[] = [];
+  const pluginsByCategory: Record<string, string[]> = {
+    'presentation': [],
+    'data-source': [],
+    'utility': []
+  };
 
   for (const category of categories) {
     const categoryPath = path.join(pluginsDir, category);
@@ -308,21 +312,37 @@ function buildAllPlugins(options: BuildOptions): void {
         if (entry.isDirectory()) {
           const pluginPath = path.join(categoryPath, entry.name);
           if (fs.existsSync(path.join(pluginPath, 'plugin-list.ts'))) {
-            plugins.push(entry.name);
+            pluginsByCategory[category].push(entry.name);
           }
         }
       }
     }
   }
 
-  console.log(`📦 Found ${plugins.length} plugins to build`);
+  // Flatten all plugins
+  const allPlugins: string[] = [];
+  for (const category of categories) {
+    allPlugins.push(...pluginsByCategory[category]);
+  }
 
-  for (const pluginId of plugins) {
+  // Display summary by category
+  console.log(`📦 Found ${allPlugins.length} plugins to build:\n`);
+  for (const category of categories) {
+    const plugins = pluginsByCategory[category];
+    if (plugins.length > 0) {
+      console.log(`  ${category}: ${plugins.length} plugin(s)`);
+      plugins.forEach(pluginId => console.log(`    - ${pluginId}`));
+    }
+  }
+  console.log('');
+
+  for (const pluginId of allPlugins) {
     console.log(`\n${'='.repeat(50)}`);
     buildPlugin(pluginId, options);
   }
 
   console.log(`\n✅ All plugins built successfully!`);
+  console.log(`   Total: ${allPlugins.length} plugins (${pluginsByCategory['presentation'].length} presentation, ${pluginsByCategory['data-source'].length} data-source, ${pluginsByCategory['utility'].length} utility)`);
   
   // Create archive if requested
   if (options.archive) {
@@ -361,4 +381,5 @@ function main(): void {
 }
 
 main();
+
 

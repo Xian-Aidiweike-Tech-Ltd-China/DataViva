@@ -54,16 +54,24 @@ export default defineConfig({
     assetsDir: 'assets',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'cesium': ['cesium'],
-          'echarts': ['echarts'],
-          'three': ['three'],
-          'd3': ['d3']
+        manualChunks: (id) => {
+          // Only ensure Vue is in a shared chunk to avoid duplication across plugins
+          // This is critical for plugin compatibility - all plugins must use the same Vue instance
+          if (id.includes('node_modules/vue') || id.includes('vue/dist')) {
+            return 'vue-vendor';
+          }
+          // Cesium is handled by vite-plugin-cesium, don't include it here
+          // Let Vite automatically handle chunking for all other dependencies
+          // This allows plugins to add new dependencies without config changes
         }
       }
-    }
+    },
+    // Let Vite automatically optimize chunk sizes
+    chunkSizeWarningLimit: 1000
   },
   optimizeDeps: {
-    include: ['cesium', 'echarts', 'three', 'd3']
+    // Only include core dependencies that must be pre-bundled
+    // Plugins can add their own dependencies without config changes
+    include: ['vue']
   }
 });

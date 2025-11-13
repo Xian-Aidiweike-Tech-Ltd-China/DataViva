@@ -1,0 +1,778 @@
+import { BasePresentationPlugin } from '../../BasePresentationPlugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+// Import ECharts types
+import type * as echarts from 'echarts';
+
+// Import plugin modules
+import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
+import {
+  convertConfigToOptions,
+  setupEventHandlers,
+  updateChartData,
+  getDefaultTheme,
+  getSupportedRenderers
+} from './utils';
+import { DataAdapterRegistry } from '@/core/data-adapters';
+import type { EChartsPluginConfig } from './types';
+
+/**
+ * ECharts visualization plugin
+ * 
+ * Provides chart visualization capabilities using Apache ECharts.
+ * Supports various chart types including line, bar, pie, scatter, and more.
+ * 
+ * @class EchartsPlugin
+ * @extends BasePresentationPlugin
+ * @example
+ * ```typescript
+ * const plugin = new EchartsPlugin();
+ * await plugin.initialize();
+ * await plugin.render(container, data, {
+ *   type: 'bar',
+ *   dataFormat: { xField: 'category', yField: 'value' }
+ * });
+ * ```
+ */
+export default class EchartsPlugin extends BasePresentationPlugin {
+  /** Plugin metadata */
+  readonly metadata: PluginMetadata = {
+    id: 'echarts',
+    name: 'ECharts Plugin',
+    version: '1.0.0',
+    type: 'chart' as PluginType,
+    description: 'ECharts-based chart visualization plugin with organized structure',
+    author: 'Visualization Platform Team',
+    capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
+    category: 'visualization',
+    configSchema: ECHARTS_PLUGIN_SCHEMA
+  };
+
+  // Plugin state
+  /** ECharts instance */
+  private chart: echarts.ECharts | null = null;
+  
+  /** ECharts library reference */
+  private echarts: typeof echarts | null = null;
+  
+  /** DOM container element */
+  protected container: HTMLElement | undefined = undefined;
+  
+  /** Plugin configuration */
+  private config: EChartsPluginConfig = {
+    ...DEFAULT_ECHARTS_CONFIG,
+    renderer: 'canvas' as const
+  };
+  
+  /** ResizeObserver for container size changes */
+  private resizeObserver: ResizeObserver | null = null;
+  
+  /** Window resize handler */
+  private resizeHandler: (() => void) | null = null;
+  
+  // isInitialized, isRendered, and isLoading are methods in base class, don't declare as properties
+
+  constructor() {
+    super();
+  }
+
+  /**
+   * Show loading animation on the chart
+   */
+  private showLoadingAnimation(): void {
+    if (!this.chart) return;
+    
+    this.markLoading();
+    this.chart.showLoading({
+      text: 'Loading Chart...',
+      color: '#4299e1',
+      textColor: '#e2e8f0',
+      maskColor: 'rgba(26, 32, 44, 0.9)',
+      zlevel: 0
+    });
+  }
+
+  /**
+   * Hide loading animation
+   */
+  private hideLoadingAnimation(): void {
+    this.markNotLoading();
+    if (this.chart) {
+      this.chart.hideLoading();
+    }
+  }
+
+  /**
+   * Initialize the plugin with ECharts library
+   * 
+   * @param _context - Plugin context (not used)
+   * @param config - Plugin configuration
+   * @returns Promise that resolves when initialization is complete
+   * @throws Error if ECharts library cannot be loaded
+   */
+  async initialize(_context?: any, config?: any): Promise<void> {
+    this.config = { ...DEFAULT_ECHARTS_CONFIG, ...config };
+    
+    // Dynamically import ECharts
+    try {
+      this.echarts = await import('echarts');
+    } catch (error) {
+      console.error('[EChartsPlugin] Failed to load ECharts:', error);
+      throw new Error('ECharts dependency not available');
+    }
+    
+    this.markInitialized();
+  }
+
+  /**
+   * Render the chart in the given container
+   * 
+   * @param container - DOM element to render the chart into
+   * @param data - Data to display in the chart
+   * @param config - Optional configuration override
+   * @returns Promise that resolves when rendering is complete
+   */
+  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+    if (!this.echarts) {
+      throw new Error('ECharts not initialized');
+    }
+    
+    if (!(container instanceof HTMLElement)) {
+      throw new Error(`Container must be an HTMLElement, got: ${typeof container}`);
+    }
+    
+    // Setup container with custom styles (simplified approach)
+    this.setupContainer(container, {
+      display: 'block', // Use block instead of flex to avoid conflicts
+      minHeight: '0', // Critical: allow container to shrink in flex layouts
+      minWidth: '0' // Critical: allow container to shrink in flex layouts
+    });
+    container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
+    this.container = container;
+    
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfigWithDefaults = this.mergeConfig(config);
+    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    
+    // Store data for later retrieval - but we'll use the data parameter directly during render
+    // This ensures data is available via getData() for compatibility, but we prioritize the parameter
+    if (data) {
+      try {
+      this.setData(data);
+      } catch (err) {
+        // If setData fails (e.g., type mismatch), still store it for processing
+        console.warn('[EChartsPlugin] setData failed, but will process data parameter directly:', err);
+        this.currentData = data as any;
+      }
+    }
+
+    try {
+      const mergedConfig = this.getConfig();
+      
+      // Don't set explicit dimensions - let ECharts auto-size based on container
+      // This ensures charts properly fill their containers, especially in panels
+      this.chart = this.echarts.init(
+          container,
+        mergedConfig?.theme || this.config.theme,
+        {
+          renderer: mergedConfig?.renderer || this.config.renderer
+          // Removed explicit width/height to allow auto-sizing
+        }
+      );
+      
+      // Force initial resize after a delay to ensure container has proper dimensions
+      // This is critical for charts in panels where parent containers need time to calculate sizes
+      const performInitialResize = () => {
+        if (!this.chart || !container) return;
+        
+        const width = container.clientWidth || container.offsetWidth || container.getBoundingClientRect().width;
+        const height = container.clientHeight || container.offsetHeight || container.getBoundingClientRect().height;
+        
+        if (width > 0 && height > 0) {
+          this.chart.resize({ width, height });
+          // Call resize again without parameters to ensure ECharts recalculates everything
+          requestAnimationFrame(() => {
+            if (this.chart) {
+              this.chart.resize();
+            }
+          });
+        } else {
+          // Retry if dimensions are still invalid (up to 5 times = 500ms max)
+          const retryCount = (performInitialResize as any).retryCount || 0;
+          if (retryCount < 5) {
+            (performInitialResize as any).retryCount = retryCount + 1;
+            setTimeout(performInitialResize, 100);
+          }
+        }
+      };
+      
+      // Use multiple requestAnimationFrame calls and setTimeout to ensure DOM has proper dimensions
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(performInitialResize, 100);
+        });
+      });
+
+      // Show loading animation after chart is initialized
+      this.showLoadingAnimation();
+
+      // Process data FIRST before building chart options to avoid showing "undefined"
+      // IMPORTANT: Use the data parameter directly (don't rely on this.getData() which might not be set yet)
+      // The data parameter is what was passed from PluginRenderer/RenderEngine
+      const initialData = data || this.getData();
+      let isUnifiedDataSet = false;
+      
+      // Build initial chart options structure
+      let chartOptions: any;
+      if (mergedConfigWithDefaults?.options) {
+        chartOptions = { ...mergedConfigWithDefaults.options };
+      } else {
+        chartOptions = convertConfigToOptions(mergedConfig);
+      }
+
+      
+      
+      if (initialData) {
+        // Check if this is UnifiedDataSet format (has data array, schema, and metadata)
+        isUnifiedDataSet = initialData.data && 
+                          Array.isArray(initialData.data) && 
+                          initialData.schema && 
+                          initialData.metadata &&
+                          typeof initialData.id === 'string';
+        
+        if (isUnifiedDataSet) {
+          
+          
+          // Process data and merge into chart options BEFORE setting option
+          const chartType = mergedConfig?.chartType || 'bar';
+          const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+          
+          if (adapter) {
+            const adapterOptions = {
+              chartType: chartType,
+              ...(mergedConfig?.dataFormat ? {
+                xField: mergedConfig.dataFormat.xField,
+                yField: mergedConfig.dataFormat.yField,
+                nameField: mergedConfig.dataFormat.nameField,
+                valueField: mergedConfig.dataFormat.valueField,
+                ...mergedConfig.dataFormat
+              } : {}),
+              ...(mergedConfig?.dataMapping ? { dataMapping: mergedConfig.dataMapping } : {}),
+              ...(mergedConfig?.validation ? { validation: mergedConfig.validation } : {}),
+              ...(mergedConfig?.series ? { series: mergedConfig.series } : {})
+            };
+            
+            const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
+            // Merge data options into chart options BEFORE setting option
+            chartOptions = { ...chartOptions, ...dataOptions };
+            
+            // Preserve grid configuration from config if available
+            // This is critical because adapters may create default grid settings that override user config
+            if (mergedConfig?.grid) {
+              chartOptions.grid = {
+                ...chartOptions.grid, // Keep any grid settings from adapter
+                ...mergedConfig.grid // Override with user's grid config (takes priority)
+              };
+              console.log('[EChartsPlugin] Preserved grid from config in render (adapter path):', mergedConfig.grid);
+            }
+            
+            // Preserve legend configuration from config if available
+            // This ensures legends are shown even when adapters don't include them
+            if (mergedConfig?.legend) {
+              chartOptions.legend = {
+                ...chartOptions.legend, // Keep any legend settings from adapter
+                ...mergedConfig.legend, // Override with user's legend config (takes priority)
+                show: mergedConfig.legend.show !== false // Ensure show is true unless explicitly false
+              };
+              console.log('[EChartsPlugin] Preserved legend from config in render (adapter path):', mergedConfig.legend);
+            } else if (mergedConfig?.series && mergedConfig.series.length > 1 && !chartOptions.legend) {
+              // Auto-create legend if multiple series but no legend config
+              chartOptions.legend = {
+                show: true,
+                data: mergedConfig.series.map((s: any) => s.name || 'Series')
+              };
+              console.log('[EChartsPlugin] Auto-created legend for multiple series');
+            }
+            
+          } else {
+            // Fallback: updateChartData will be called after setOption
+            console.warn('[EChartsPlugin] No adapter found, will use updateChartData after setOption');
+          }
+        } else {
+          // Try to detect if it's a UnifiedDataResponse with nested data
+          if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
+            
+            const firstItem = initialData.data[0];
+            // Check if it's UnifiedDataPoint format
+            if (firstItem && (firstItem.id || firstItem.value !== undefined)) {
+              
+              // This might be UnifiedDataPoint array - try to wrap it in UnifiedDataSet
+              const unifiedDataSet = {
+                id: initialData.id || 'chart-data',
+                name: initialData.name || 'Chart Data',
+                type: initialData.type || 'tabular',
+                data: initialData.data,
+                schema: initialData.schema || { fields: [] },
+                metadata: initialData.metadata || { source: 'unknown', lastUpdated: Date.now(), version: '1.0.0' }
+              };
+              updateChartData(this.chart, unifiedDataSet, mergedConfig);
+              
+            } else {
+              
+              // Plain array - extract values
+              const extractedData = initialData.data.map((item: any) => {
+                if (typeof item === 'object' && item !== null) {
+                  return item.value !== undefined ? item.value : item;
+                }
+                return item;
+              });
+              updateChartData(this.chart, extractedData, mergedConfig);
+            }
+          } else {
+            // Fallback: pass data as-is
+            
+            updateChartData(this.chart, initialData, mergedConfig);
+          }
+        }
+      } else {
+        // Only warn if a data source is configured but no data was provided
+        // This avoids false warnings for plugins that will receive data asynchronously
+        const hasDataSource = mergedConfig?.dataSource || mergedConfig?.dataSourceConfig;
+        const isChildPlugin = this.metadata?.id?.includes('child') || 
+                             (mergedConfig as any)?._isChildPlugin ||
+                             (container.parentElement?.classList.contains('child-plugin-container'));
+        
+        if (hasDataSource && !isChildPlugin) {
+          // Only warn for standalone plugins with data source but no data
+          // Child plugins in panels will receive data asynchronously, so warnings are expected
+          console.warn('[EChartsPlugin] ⚠️ No initial data available during render (data source configured)!');
+          console.warn('[EChartsPlugin] Data parameter was:', data);
+          console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
+        } else if (hasDataSource && isChildPlugin) {
+          // Child plugin with data source - data will arrive asynchronously, just debug log
+          console.debug('[EChartsPlugin] Child plugin: No initial data yet (will receive via async update)');
+        } else {
+          // No data source configured - this is expected, data will come later via updates
+          // Only log at debug level to avoid console noise
+          console.debug('[EChartsPlugin] No initial data (no data source configured - will receive data via updates)');
+        }
+        
+        // Ensure chartOptions doesn't contain any undefined values that could render as "undefined" text
+        // Set empty series/data to show an empty chart instead of "undefined"
+        if (!chartOptions.series) {
+          chartOptions.series = [{ type: 'bar', data: [] }];
+        }
+        if (!chartOptions.xAxis) {
+          chartOptions.xAxis = { type: 'category', data: [] };
+        }
+        if (!chartOptions.yAxis) {
+          chartOptions.yAxis = { type: 'value' };
+        }
+      }
+      
+      
+      // Clean chartOptions to remove any undefined values that might render as "undefined" text
+      const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
+      
+      // Log grid configuration to verify it's being applied
+      if (cleanOptions.grid) {
+        console.log('[EChartsPlugin] Setting chart with grid:', cleanOptions.grid);
+      } else {
+        console.warn('[EChartsPlugin] ⚠️ No grid configuration in cleanOptions!');
+        console.log('[EChartsPlugin] cleanOptions keys:', Object.keys(cleanOptions));
+      }
+      
+      // CRITICAL: Enable smooth animation for initial render by default
+      // ECharts supports animationDuration and animationEasing as top-level options
+      // Only override if animation is explicitly disabled in config
+      if (mergedConfig?.animation !== false) {
+        // Set global animation configuration using top-level properties
+        const animationDuration = mergedConfig?.animation?.duration ?? mergedConfig?.animationDuration ?? 1000; // Slightly longer for initial render
+        const animationEasing = mergedConfig?.animation?.easing ?? mergedConfig?.animationEasing ?? 'cubicOut';
+        
+        // Use ECharts top-level animation properties
+        cleanOptions.animationDuration = animationDuration;
+        cleanOptions.animationEasing = animationEasing;
+        
+        // Also support nested animation object format for compatibility
+        if (mergedConfig?.animation && typeof mergedConfig.animation === 'object') {
+          cleanOptions.animation = {
+            duration: animationDuration,
+            easing: animationEasing,
+            delay: mergedConfig.animation.delay ?? 0
+          };
+        }
+      } else {
+        // Explicitly disable animation if config says so
+        cleanOptions.animationDuration = 0;
+        cleanOptions.animation = false;
+      }
+      
+      // Set chart options with data (if processed) - this will render the chart with data immediately
+      // Use notMerge: false to ensure grid is properly set (not merged with existing)
+      this.chart.setOption(cleanOptions, false);
+      
+      // Resize chart after setting options to ensure proper layout
+      // Use multiple resize calls to ensure ECharts properly recalculates grid percentages
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (this.chart && container) {
+              const width = container.clientWidth || container.offsetWidth || container.getBoundingClientRect().width;
+              const height = container.clientHeight || container.offsetHeight || container.getBoundingClientRect().height;
+              if (width > 0 && height > 0) {
+                // First resize with explicit dimensions
+                this.chart.resize({ width, height });
+                // Then call resize again without parameters to force ECharts to recalculate grid
+                requestAnimationFrame(() => {
+                  if (this.chart) {
+                    this.chart.resize();
+                    // One more resize to ensure grid percentages are properly applied
+                    requestAnimationFrame(() => {
+                      if (this.chart) {
+                        this.chart.resize();
+                      }
+                    });
+                  }
+                });
+              } else {
+                this.chart.resize();
+              }
+            }
+          }, 100); // Increased delay to ensure all layout calculations are complete
+        });
+      });
+      
+      // If data was UnifiedDataSet but adapter wasn't used, use updateChartData as fallback
+      if (initialData && isUnifiedDataSet) {
+        const chartType = mergedConfig?.chartType || 'bar';
+        const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+        if (!adapter) {
+          updateChartData(this.chart, initialData, mergedConfig);
+        }
+      }
+      
+      this.setupEventHandlers(config?.events || mergedConfig?.events);
+      
+      // Always set up resize handler for window and container resize
+      // This ensures charts resize properly when window or container size changes
+      this.setupResizeHandler();
+      
+      // Hide loading animation when chart rendering is finished
+      this.chart.on('finished', () => {
+        this.hideLoadingAnimation();
+        this.markRendered();
+      });
+      
+      // Hide loading animation immediately after data processing
+      // Don't wait for 'finished' event if we've already processed data
+      if (initialData) {
+        // Small delay to ensure chart has time to render the data
+        setTimeout(() => {
+          this.hideLoadingAnimation();
+          this.markRendered();
+        }, 100);
+      }
+      
+      // Fallback: hide loading animation after a short delay if finished event doesn't fire
+      setTimeout(() => {
+        if (this.isLoading()) {
+          this.hideLoadingAnimation();
+          this.markRendered();
+        }
+      }, 1000);
+    } catch (error) {
+      console.error('Failed to render ECharts chart:', error);
+      this.hideLoadingAnimation();
+      throw error;
+    }
+  }
+
+  async update(data: any, config?: any): Promise<void> {
+    if (!this.chart) return;
+    
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    let mergedConfigWithDefaults: any = null;
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      mergedConfigWithDefaults = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    }
+    
+    if (data) {
+      this.setData(data);
+    }
+    
+    try {
+      // No loading animation for updates - only show during initial render
+      
+      // Only process config-based updates if config was provided
+      const currentConfig = this.getConfig();
+      
+      if (mergedConfigWithDefaults?.options) {
+        const notMerge = mergedConfigWithDefaults.notMerge !== undefined ? mergedConfigWithDefaults.notMerge : true;
+        const lazyUpdate = mergedConfigWithDefaults.lazyUpdate !== undefined ? mergedConfigWithDefaults.lazyUpdate : false;
+
+        this.chart.setOption(mergedConfigWithDefaults.options, notMerge, lazyUpdate);
+      } else if (mergedConfigWithDefaults) {
+        // Only update chart options if config was provided
+        const chartOptions = convertConfigToOptions(currentConfig);
+        
+        // Get existing grid to preserve it if config doesn't have one
+        const existingOptions = this.chart.getOption();
+        const existingGrid = (existingOptions.grid as any) || {};
+        
+        // Preserve existing grid if config doesn't explicitly provide one
+        if (!currentConfig.grid && existingGrid && Object.keys(existingGrid).length > 0) {
+          chartOptions.grid = existingGrid;
+          console.log('[EChartsPlugin] Preserved existing grid in update:', existingGrid);
+        }
+        
+        // Preserve legend configuration from config if available
+        const existingLegend = (existingOptions.legend as any);
+        if (currentConfig.legend) {
+          chartOptions.legend = {
+            ...existingLegend, // Preserve existing legend settings
+            ...chartOptions.legend, // Keep any legend from convertConfigToOptions
+            ...currentConfig.legend, // Override with user's legend config (takes priority)
+            show: currentConfig.legend.show !== false // Ensure show is true unless explicitly false
+          };
+          console.log('[EChartsPlugin] Preserved legend from config in update:', currentConfig.legend);
+        } else if (existingLegend && existingLegend.show !== false) {
+          // Preserve existing legend if config doesn't explicitly provide one
+          chartOptions.legend = {
+            ...existingLegend,
+            ...chartOptions.legend // Merge but existing takes priority
+          };
+          console.log('[EChartsPlugin] Preserved existing legend in update:', existingLegend);
+        }
+        
+        // Use merge mode to preserve existing series types during updates
+        // Grid and legend are included in chartOptions so they will be merged properly
+        this.chart.setOption(chartOptions, true);
+      }
+      // If no config provided, skip chart option updates (preserve existing styling)
+
+      // Use data parameter if provided, otherwise fall back to config.data
+      const chartData = data || (mergedConfigWithDefaults?.data);
+      if (chartData) {
+        // CRITICAL: For data updates, only update the series data, not the entire chart
+        // This ensures smooth animation instead of full re-render
+        const currentConfig = this.getConfig();
+        
+        // Check if this is UnifiedDataSet format
+        if (chartData.data && Array.isArray(chartData.data) && chartData.schema && chartData.metadata) {
+          updateChartData(this.chart, chartData, currentConfig);
+        } else {
+          // Extract data from unified format if needed
+          let extractedData = chartData;
+          if (chartData.data && Array.isArray(chartData.data) && chartData.data.length > 0) {
+            // This is unified data format, extract the actual data
+            extractedData = chartData.data[0].value;
+          }
+          
+          updateChartData(this.chart, extractedData, currentConfig);
+        }
+      }
+
+      // CRITICAL: Do NOT call resize() on data updates - it can cause re-render
+      // Only resize if config was explicitly provided (layout changes)
+      if (mergedConfigWithDefaults && mergedConfigWithDefaults?.resize !== false) {
+        this.chart.resize();
+      }
+
+    } catch (error) {
+      console.error('Failed to update ECharts chart:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Resize the chart to match container dimensions
+   * Called by RenderEngine or when container/window size changes
+   */
+  resize(): void {
+    if (!this.chart || !this.container) {
+      console.warn('[EChartsPlugin] Cannot resize: chart or container not available');
+      return;
+    }
+    
+    try {
+      // Get container dimensions using multiple methods for reliability
+      const width = this.container.clientWidth || this.container.offsetWidth || this.container.getBoundingClientRect().width;
+      const height = this.container.clientHeight || this.container.offsetHeight || this.container.getBoundingClientRect().height;
+      
+      // Only resize if we have valid dimensions
+      if (width > 0 && height > 0) {
+        // First resize with explicit dimensions
+        this.chart.resize({ width, height });
+        // Then call resize again without parameters to ensure ECharts recalculates grid and layout
+        // This is important because grid percentages need to be recalculated based on the new size
+        requestAnimationFrame(() => {
+          if (this.chart) {
+            this.chart.resize();
+          }
+        });
+      } else {
+        console.warn(`[EChartsPlugin] Invalid container dimensions: ${width}x${height}, skipping resize`);
+        // Try to resize without explicit dimensions - ECharts will use container size
+        this.chart.resize();
+      }
+    } catch (error) {
+      console.error('[EChartsPlugin] Error during resize:', error);
+      // Fallback: let ECharts auto-detect size
+      try {
+        this.chart.resize();
+      } catch (fallbackError) {
+        console.error('[EChartsPlugin] Fallback resize also failed:', fallbackError);
+      }
+    }
+  }
+
+  async destroy(): Promise<void> {
+    if (this.chart) {
+      this.chart.dispose();
+      this.chart = null;
+    }
+    
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
+
+    this.container = undefined;
+    // Lifecycle state is managed by base class
+    
+  }
+
+  setTheme(theme: string | object): void {
+    if (this.chart && this.echarts) {
+      if (typeof theme === 'string') {
+        this.chart.setOption({ theme: theme });
+      } else if (typeof theme === 'object') {
+        this.chart.setOption({ theme: theme });
+      }
+    }
+  }
+
+  getContainer(): HTMLElement | null {
+    return this.container || null;
+  }
+
+  async refresh(): Promise<void> {
+    if (this.chart && this.container) {
+      this.chart.resize();
+    }
+  }
+
+  validateConfig(config: any): boolean {
+    const result = validateEChartsConfig(config);
+    return result.isValid;
+  }
+
+  // Private methods
+  private setupEventHandlers(events: Record<string, string>): void {
+    if (!this.chart || !events) return;
+    
+    setupEventHandlers(this.chart, events, (eventName: string, data: any) => {
+      this.emit(eventName, data);
+    });
+  }
+
+  // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
+  // This method is kept for backward compatibility but delegates to the base class
+  // Developers should use this.mergeConfig() instead
+  // @ts-ignore - Method kept for backward compatibility
+  private mergeWithDataSourceDefaults(_pluginConfig: any): any {
+    // Delegate to base class helper
+    return this.mergeConfig(_pluginConfig);
+  }
+
+  /**
+   * Set up resize handlers for both window resize and container size changes
+   * This ensures the chart automatically resizes when:
+   * - Browser window is resized
+   * - Container element size changes (via ResizeObserver)
+   */
+  private setupResizeHandler(): void {
+    // Clean up existing handlers
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
+    
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    // Don't set up handlers if chart or container not ready
+    if (!this.chart || !this.container) {
+      console.warn('[EChartsPlugin] Cannot setup resize handler: chart or container not ready');
+      return;
+    }
+
+    // Create a debounced resize handler to avoid excessive resize calls
+    let resizeTimeout: number | null = null;
+    const debouncedResize = () => {
+      if (resizeTimeout) {
+        clearTimeout(resizeTimeout);
+      }
+      resizeTimeout = window.setTimeout(() => {
+        this.resize();
+      }, 150); // Debounce for 150ms
+    };
+
+    // Set up window resize listener
+    this.resizeHandler = debouncedResize;
+    window.addEventListener('resize', this.resizeHandler);
+
+    // Set up ResizeObserver for container size changes (more accurate than window resize)
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        // Only resize if container dimensions actually changed
+        for (const entry of entries) {
+          const { width, height } = entry.contentRect;
+          if (width > 0 && height > 0) {
+            debouncedResize();
+            break;
+          }
+        }
+      });
+      
+      if (this.container) {
+      this.resizeObserver.observe(this.container);
+      }
+    } else {
+      console.warn('[EChartsPlugin] ResizeObserver not supported, only window resize will work');
+    }
+    
+  }
+
+  // Getters for plugin state
+  get isChartInitialized(): boolean {
+    return this.isInitialized();
+  }
+
+  get isChartRendered(): boolean {
+    return this.isRendered();
+  }
+
+  get chartInstance(): echarts.ECharts | null {
+    return this.chart;
+  }
+
+  get supportedRenderers(): string[] {
+    return getSupportedRenderers();
+  }
+
+  get defaultTheme(): string {
+    return getDefaultTheme();
+  }
+}
