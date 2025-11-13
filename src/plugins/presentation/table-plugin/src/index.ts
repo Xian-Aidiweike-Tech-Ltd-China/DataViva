@@ -148,9 +148,12 @@ export default class TablePlugin extends BasePresentationPlugin {
       return;
     }
 
-    // Merge config with data source defaults
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
-    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    if (config && Object.keys(config).length > 0) {
+      // Merge config with data source defaults only if config is provided
+      const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    }
     
     // Only update data if new data is provided - preserve existing data if data is undefined/null
     // This prevents clearing data during debounced updates
@@ -188,8 +191,16 @@ export default class TablePlugin extends BasePresentationPlugin {
       this.reactiveState.state.isInitialized = this.state.isInitialized;
       this.reactiveState.state.isRendered = this.state.isRendered;
       
-      // Update config
-      this.reactiveState.config = { ...this.config };
+      // Only update config in reactive state if config was explicitly provided
+      // This preserves styling during data-only refreshes
+      if (config && Object.keys(config).length > 0) {
+        // Deep merge config to preserve styling properties
+        this.reactiveState.config = {
+          ...this.reactiveState.config, // Preserve existing config (including styles)
+          ...this.config // Update with new config values
+        };
+      }
+      // If no config provided, reactiveState.config remains unchanged (styling preserved)
       
     } catch (error) {
       console.error('Failed to update table:', error);

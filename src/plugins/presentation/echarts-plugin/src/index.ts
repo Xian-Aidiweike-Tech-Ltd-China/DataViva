@@ -394,6 +394,32 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         console.log('[EChartsPlugin] cleanOptions keys:', Object.keys(cleanOptions));
       }
       
+      // CRITICAL: Enable smooth animation for initial render by default
+      // ECharts supports animationDuration and animationEasing as top-level options
+      // Only override if animation is explicitly disabled in config
+      if (mergedConfig?.animation !== false) {
+        // Set global animation configuration using top-level properties
+        const animationDuration = mergedConfig?.animation?.duration ?? mergedConfig?.animationDuration ?? 1000; // Slightly longer for initial render
+        const animationEasing = mergedConfig?.animation?.easing ?? mergedConfig?.animationEasing ?? 'cubicOut';
+        
+        // Use ECharts top-level animation properties
+        cleanOptions.animationDuration = animationDuration;
+        cleanOptions.animationEasing = animationEasing;
+        
+        // Also support nested animation object format for compatibility
+        if (mergedConfig?.animation && typeof mergedConfig.animation === 'object') {
+          cleanOptions.animation = {
+            duration: animationDuration,
+            easing: animationEasing,
+            delay: mergedConfig.animation.delay ?? 0
+          };
+        }
+      } else {
+        // Explicitly disable animation if config says so
+        cleanOptions.animationDuration = 0;
+        cleanOptions.animation = false;
+      }
+      
       // Set chart options with data (if processed) - this will render the chart with data immediately
       // Use notMerge: false to ensure grid is properly set (not merged with existing)
       this.chart.setOption(cleanOptions, false);
@@ -477,9 +503,13 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.chart) return;
     
-    // Merge config with data source defaults
-    const mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config || {});
-    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    let mergedConfigWithDefaults: any = null;
+    if (config && Object.keys(config).length > 0) {
+      // Merge config with data source defaults only if config is provided
+      mergedConfigWithDefaults = this.mergeWithDataSourceDefaults(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    }
     
     if (data) {
       this.setData(data);
@@ -488,13 +518,16 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     try {
       // No loading animation for updates - only show during initial render
       
+      // Only process config-based updates if config was provided
+      const currentConfig = this.getConfig();
+      
       if (mergedConfigWithDefaults?.options) {
         const notMerge = mergedConfigWithDefaults.notMerge !== undefined ? mergedConfigWithDefaults.notMerge : true;
         const lazyUpdate = mergedConfigWithDefaults.lazyUpdate !== undefined ? mergedConfigWithDefaults.lazyUpdate : false;
 
         this.chart.setOption(mergedConfigWithDefaults.options, notMerge, lazyUpdate);
-      } else {
-        const currentConfig = this.getConfig();
+      } else if (mergedConfigWithDefaults) {
+        // Only update chart options if config was provided
         const chartOptions = convertConfigToOptions(currentConfig);
         
         // Get existing grid to preserve it if config doesn't have one
@@ -530,9 +563,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         // Grid and legend are included in chartOptions so they will be merged properly
         this.chart.setOption(chartOptions, true);
       }
+      // If no config provided, skip chart option updates (preserve existing styling)
 
       // Use data parameter if provided, otherwise fall back to config.data
-      const chartData = data || mergedConfigWithDefaults?.data;
+      const chartData = data || (mergedConfigWithDefaults?.data);
       if (chartData) {
         
         // Check if this is UnifiedDataSet format
@@ -553,7 +587,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       } else {
       }
 
-      if (mergedConfigWithDefaults?.resize !== false) {
+      // Only check resize config if config was provided
+      if (!mergedConfigWithDefaults || mergedConfigWithDefaults?.resize !== false) {
         this.chart.resize();
       }
 

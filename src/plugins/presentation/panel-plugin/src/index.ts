@@ -562,7 +562,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
    */
   async update(data: any, config?: any): Promise<void> {
     try {
-      this.setConfig({ ...this.getConfig(), ...config });
+      // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+      if (config && Object.keys(config).length > 0) {
+        this.setConfig({ ...this.getConfig(), ...config });
+      }
+      
       if (data) {
         this.setData(data);
       }
@@ -570,10 +574,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
       // Update child plugins directly using stored instances
       // Note: We use instances directly because RenderEngine doesn't support multiple instances
       // of the same plugin type (same pluginId) in its context tracking
+      // Only pass config to children if it was provided
       for (const child of this.childPlugins) {
         try {
           if (child.instance && child.instance.update) {
-            await child.instance.update(data, config || child.config.config);
+            await child.instance.update(data, (config && Object.keys(config).length > 0) ? config : child.config.config);
           }
         } catch (error) {
           console.error(`[${this.metadata.id}] Error updating child plugin ${child.instanceId}:`, error);
@@ -902,9 +907,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
                   );
                   if (childInstance) {
                     console.log(`[${this.metadata.id}] ✅ Updating child plugin ${eventChildId} with event data`);
-                    // Pass the full child config to ensure styles and other properties persist
-                    // The plugin's update method will merge this with its current config
-                    await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
+                    // CRITICAL: Only pass data, NOT config, during data-only updates
+                    // This ensures the plugin's internal config (with styles) is preserved
+                    // The plugin's update() method will preserve styles when no config is provided
+                    await renderEngine.update(childInstance.pluginId, extractedData, undefined);
                   } else {
                     console.warn(`[${this.metadata.id}] Child instance not found for update: ${eventChildId} (instanceId: ${eventInstanceId})`);
                   }

@@ -368,8 +368,11 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
     const previousChildren = this.config.children ? [...this.config.children] : [];
-    if (config) this.config = { ...this.config, ...config };
+    if (config && Object.keys(config).length > 0) {
+      this.config = { ...this.config, ...config };
+    }
     
     // Check if children changed and re-render if needed
     const childrenChanged = JSON.stringify(previousChildren) !== JSON.stringify(this.config.children || []);

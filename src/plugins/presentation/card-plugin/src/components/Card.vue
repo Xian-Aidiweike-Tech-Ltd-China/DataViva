@@ -1,5 +1,5 @@
 <template>
-  <div class="card-plugin" :style="getCardStyle()" @click="handleClick">
+  <div class="card-plugin" :style="getCardStyle" @click="handleClick">
     <!-- Icon -->
     <div v-if="effectiveIcon" class="card-icon" :style="getIconStyle()">
       {{ effectiveIcon }}
@@ -50,6 +50,19 @@ import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import type { CardConfig } from '../types';
 
 const props = defineProps<{ config: CardConfig; data?: any; }>();
+
+// CRITICAL: Store a persistent copy of cardStyle to prevent it from being lost
+// This acts as a fallback if props.config.cardStyle is temporarily empty
+const persistentCardStyle = ref<Record<string, any>>({});
+
+// Watch for cardStyle changes and preserve it
+watch(() => props.config.cardStyle, (newCardStyle) => {
+  if (newCardStyle && typeof newCardStyle === 'object' && Object.keys(newCardStyle).length > 0) {
+    // Update persistent copy when cardStyle is provided
+    persistentCardStyle.value = { ...newCardStyle };
+  }
+  // If newCardStyle is empty/missing, keep existing persistentCardStyle
+}, { immediate: true, deep: true });
 
 const cardData = computed(() => {
   let d = props.data || {};
@@ -441,17 +454,35 @@ onUnmounted(() => {
   }
 });
 
-const getCardStyle = () => {
+// CRITICAL: Make this a computed property so it's cached and only recalculates when config changes
+// This prevents styles from being recalculated unnecessarily and ensures they persist
+const getCardStyle = computed(() => {
   // Base card styles - layout mode determines overall structure
   const layout = props.config.layout || 'vertical';
   
+  // CRITICAL: Use cardStyle from config, but fall back to persistentCardStyle if config is empty
+  // This ensures styles are NEVER lost, even if props.config.cardStyle is temporarily empty
+  const cardStyle = (props.config.cardStyle && Object.keys(props.config.cardStyle).length > 0)
+    ? props.config.cardStyle
+    : (persistentCardStyle.value && Object.keys(persistentCardStyle.value).length > 0
+        ? persistentCardStyle.value
+        : {});
+  
   let containerStyle: any = {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)', 
-    padding: '20px', 
     width: '100%', 
     height: '100%', 
     position: 'relative'
   };
+  
+  // Only set default backgroundColor if not provided in cardStyle
+  if (!cardStyle.backgroundColor) {
+    containerStyle.backgroundColor = 'rgba(255, 255, 255, 0.95)';
+  }
+  
+  // Only set default padding if not provided in cardStyle
+  if (!cardStyle.padding) {
+    containerStyle.padding = '20px';
+  }
   
   // If no individual alignments are set, use flexbox layout based on mode
   const hasIndividualAlignments = 
@@ -476,11 +507,13 @@ const getCardStyle = () => {
     }
   }
   
+  // CRITICAL: cardStyle must come last to override any defaults
+  // This ensures user-defined styles (borderRadius, padding, etc.) always take precedence
   return {
     ...containerStyle,
-    ...props.config.cardStyle 
+    ...cardStyle 
   };
-};
+});
 
 const handleClick = () => {
   if (props.config.clickable) {
@@ -703,8 +736,8 @@ const getDescriptionStyle = () => {
 <style scoped>
 .card-plugin { 
   box-sizing: border-box; 
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* border-radius removed - use cardStyle.borderRadius from config instead */
+  /* box-shadow removed - use cardStyle.boxShadow from config instead */
   position: relative;
   width: 100%;
   height: 100%;

@@ -80,20 +80,26 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       return;
     }
     
-    this.setConfig({ ...this.getConfig(), ...config });
-    
-    if (config) {
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    if (config && Object.keys(config).length > 0) {
+      this.setConfig({ ...this.getConfig(), ...config });
+      
       // Merge config
       this.config = { ...this.config, ...config };
       
       // Update reactive state - Vue will reactively update the component
-      Object.assign(this.reactiveState.config, this.config);
+      // Deep merge to preserve existing styling properties
+      this.reactiveState.config = {
+        ...this.reactiveState.config, // Preserve existing config (including styles)
+        ...this.config // Update with new config values
+      };
       
       // Update container style if layout/alignment changed
       if (config.layout || config.alignment || config.containerStyle) {
         this.containerDiv.style.cssText = this.getContainerStyle();
       }
     }
+    // If no config provided, reactiveState.config remains unchanged (styling preserved)
   }
 
   resize(): void {

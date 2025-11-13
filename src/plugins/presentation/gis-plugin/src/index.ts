@@ -402,7 +402,10 @@ export default class GisPlugin extends BasePresentationPlugin {
   async update(data: any, config?: any): Promise<void> {
     if (!this.viewer || !this.cesium) return;
     
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    if (config && Object.keys(config).length > 0) {
+      this.setConfig({ ...this.getConfig(), ...config });
+    }
     
     if (data) {
       this.setData(data);

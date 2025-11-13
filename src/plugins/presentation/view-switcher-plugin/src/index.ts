@@ -1208,13 +1208,16 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   async update(data: any, config?: ViewSwitcherPluginConfig): Promise<void> {
     if (!this.container) return;
 
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
+    if (config && Object.keys(config).length > 0) {
+      this.setConfig({ ...this.getConfig(), ...config });
 
-    // Re-render if configuration changed significantly
-    if (config && (config.views || config.buttonGroup || config.layout)) {
-      await this.render(this.container, data, config);
+      // Re-render if configuration changed significantly
+      if (config.views || config.buttonGroup || config.layout) {
+        await this.render(this.container, data, config);
+      }
     } else {
-      // Update child plugins if data changed
+      // Update child plugins if data changed (no config update)
       if (data) {
         // Update logic for data changes
       }

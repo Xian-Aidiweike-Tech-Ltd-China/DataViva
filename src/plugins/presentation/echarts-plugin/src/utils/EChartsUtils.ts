@@ -112,6 +112,15 @@ export function setupEventHandlers(
 export function updateChartData(chart: echarts.ECharts | null, data: any, config?: any): void {
   if (!chart) return;
   
+  // CRITICAL: Enable smooth animation for data updates by default
+  // ECharts supports animationDuration and animationEasing as top-level options
+  const animationDuration = config?.animation !== false 
+    ? (config?.animation?.duration ?? config?.animationDuration ?? 750)
+    : 0;
+  const animationEasing = config?.animation !== false
+    ? (config?.animation?.easing ?? config?.animationEasing ?? 'cubicOut')
+    : 'linear';
+  
   // Check if data is in UnifiedDataSet format
   if (isUnifiedDataSet(data)) {
     updateChartWithUnifiedData(chart, data, config);
@@ -126,36 +135,49 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
     // Update series data while preserving types
     data.series.forEach((seriesUpdate: any, index: number) => {
       const existingSeriesItem = existingSeries[index] || {};
+      const updateOption: any = {
+        series: [{
+          type: existingSeriesItem.type || config?.series?.[index]?.type || 'line', // Preserve type
+          data: seriesUpdate.data
+        }]
+      };
+      
+      // Enable animation for smooth transitions using top-level properties
+      if (animationDuration > 0) {
+        updateOption.animationDuration = animationDuration;
+        updateOption.animationEasing = animationEasing;
+      }
+      
       if (seriesUpdate.id !== undefined) {
         // Update by series index
         const matchingSeries = existingSeries.find((s: any) => s.id === seriesUpdate.id);
-        chart.setOption({
-          series: [{
-            id: seriesUpdate.id,
-            type: matchingSeries?.type || existingSeriesItem.type || config?.series?.[index]?.type || 'line', // Preserve type
-            data: seriesUpdate.data
-          }]
-        }, true); // Use merge mode
+        updateOption.series[0].id = seriesUpdate.id;
+        updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.[index]?.type || 'line';
+        chart.setOption(updateOption, true); // Use merge mode
       } else if (seriesUpdate.name !== undefined) {
         // Update by series name
         const matchingSeries = existingSeries.find((s: any) => s.name === seriesUpdate.name);
-        chart.setOption({
-          series: [{
-            name: seriesUpdate.name,
-            type: matchingSeries?.type || existingSeriesItem.type || config?.series?.find((s: any) => s.name === seriesUpdate.name)?.type || 'line', // Preserve type
-            data: seriesUpdate.data
-          }]
-        }, true); // Use merge mode
+        updateOption.series[0].name = seriesUpdate.name;
+        updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.find((s: any) => s.name === seriesUpdate.name)?.type || 'line';
+        chart.setOption(updateOption, true); // Use merge mode
       }
     });
   } else if (data.dataset) {
-    // Update dataset
-    chart.setOption({
-      dataset: data.dataset
-    });
+    // Update dataset with animation
+    const updateOption: any = { dataset: data.dataset };
+    if (animationDuration > 0) {
+      updateOption.animationDuration = animationDuration;
+      updateOption.animationEasing = animationEasing;
+    }
+    chart.setOption(updateOption, true); // Use merge mode for smooth transitions
   } else if (data.option) {
-    // Update entire option
-    chart.setOption(data.option, data.notMerge, data.lazyUpdate);
+    // Update entire option - preserve animation if not explicitly set
+    const updateOption = { ...data.option };
+    if (animationDuration > 0 && !updateOption.animationDuration) {
+      updateOption.animationDuration = animationDuration;
+      updateOption.animationEasing = animationEasing;
+    }
+    chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : true, data.lazyUpdate);
   } else {
     // Handle legacy data formats (backward compatibility)
     updateChartWithLegacyData(chart, data);
@@ -272,7 +294,34 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       
       console.log('[EChartsUtils] Final chartOptions.grid:', chartOptions.grid);
       console.log('[EChartsUtils] Final chartOptions.legend:', chartOptions.legend);
-      // Use merge mode to preserve existing config
+      
+      // CRITICAL: Enable smooth animation for data updates by default
+      // ECharts supports animationDuration and animationEasing as top-level options
+      // Only override if animation is explicitly disabled in config
+      if (config?.animation !== false) {
+        // Set global animation configuration using top-level properties
+        const animationDuration = config?.animation?.duration ?? config?.animationDuration ?? 750;
+        const animationEasing = config?.animation?.easing ?? config?.animationEasing ?? 'cubicOut';
+        
+        // Use ECharts top-level animation properties
+        chartOptions.animationDuration = animationDuration;
+        chartOptions.animationEasing = animationEasing;
+        
+        // Also support nested animation object format for compatibility
+        if (config?.animation && typeof config.animation === 'object') {
+          chartOptions.animation = {
+            duration: animationDuration,
+            easing: animationEasing,
+            delay: config.animation.delay ?? 0
+          };
+        }
+      } else {
+        // Explicitly disable animation if config says so
+        chartOptions.animationDuration = 0;
+        chartOptions.animation = false;
+      }
+      
+      // Use merge mode to preserve existing config and enable smooth transitions
       // Ensure grid and legend are included in the options so they are preserved
       chart.setOption(chartOptions, true);
     } else {
@@ -312,7 +361,7 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
     
     if (xAxisKey && yAxisKey) {
       
-      const chartOptions = {
+      const chartOptions: any = {
         xAxis: {
           type: 'category',
           data: data[xAxisKey]
@@ -326,7 +375,11 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
         }]
       };
       
-      chart.setOption(chartOptions);
+      // Enable smooth animation for legacy data updates using top-level properties
+      chartOptions.animationDuration = 750;
+      chartOptions.animationEasing = 'cubicOut';
+      
+      chart.setOption(chartOptions, true); // Use merge mode for smooth transitions
     } else {
       console.warn(`[EChartsUtils] Could not identify x-axis and y-axis data from:`, keys);
     }
