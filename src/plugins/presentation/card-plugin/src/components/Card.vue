@@ -49,7 +49,7 @@
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import type { CardConfig } from '../types';
 
-const props = defineProps<{ config: CardConfig; data?: any; }>();
+const props = defineProps<{ config: CardConfig; parent?: any; data?: any; }>();
 
 // Import shared utility for nested value access
 import { getNestedValue } from '../../../helpers/DataAccessUtils';
@@ -85,48 +85,54 @@ const cardData = computed(() => {
     return value !== undefined && value !== null;
   };
   
+  // CRITICAL: Icon, title, and subtitle should ONLY come from config, NOT from API data
+  // Only the value field should be extracted from the API using valueField
+  // This ensures that static dashboard configuration takes precedence over dynamic API data
+  
   // Check which fields are explicitly set in config - they should NEVER be overridden by data
   const hasStaticTitle = isExplicitlySet(props.config.title);
   const hasStaticIcon = isExplicitlySet(props.config.icon);
   const hasStaticSubtitle = isExplicitlySet(props.config.subtitle);
   
-  // If dataFormat is configured, the data should already be transformed
-  // Check if transformed data already has the fields we need
-  const hasTransformedTitle = d.name !== undefined || d.title !== undefined;
-  const hasTransformedSubtitle = d.subtitle !== undefined;
-  const hasTransformedIcon = d.icon !== undefined;
-  
-  // For value field: if dataFormat.valueField is configured, we should trust the transformation
-  // But if the transformed value is '0' or empty, it might be a fallback, so check if we can extract from nested structure
+  // For value field: use valueField from dataFormat to extract value from API
+  // This is the ONLY field that should come from the API
   const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  
+  // Check if we have a transformed value (already extracted by PluginDataTransformer)
   const hasTransformedValue = d.value !== undefined && d.value !== null && 
     (configuredValueField ? (d.value !== '' && d.value !== '0') : true);
   
-  // Only set up field mappings for fields that aren't static and weren't already transformed
-  const nameField = (hasStaticTitle || hasTransformedTitle) ? undefined : (props.config.dataFormat?.nameField || props.config.dataBinding?.titleField);
-  const iconField = (hasStaticIcon || hasTransformedIcon) ? undefined : (props.config.dataFormat?.iconField || props.config.dataBinding?.iconField);
-  const subtitleField = (hasStaticSubtitle || hasTransformedSubtitle) ? undefined : (props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField);
-  // Always use valueField if configured, even if d.value exists (it might be a fallback/default)
-  // If valueField is configured, prefer extracting from nested structure over top-level d.value
-  const valueField = configuredValueField;
+  // Description field can optionally come from API if configured
   const descriptionField = props.config.dataFormat?.descriptionField || props.config.dataBinding?.descriptionField;
   
   const result = {
-    // Static config values take absolute priority - NEVER use data for these if set in config
+    // Title: ONLY from config, never from API
+    // If not set in config, use default
     title: hasStaticTitle 
       ? props.config.title 
-      : (hasTransformedTitle ? (d.name || d.title || 'Card Title') : (nameField ? (getNestedValue(d, nameField) ?? 'Card Title') : 'Card Title')),
+      : 'Card Title',
+    
+    // Icon: ONLY from config, never from API
+    // If not set in config, don't show icon
     icon: hasStaticIcon 
       ? props.config.icon 
-      : (hasTransformedIcon ? d.icon : (iconField ? getNestedValue(d, iconField) : undefined)),
+      : undefined,
+    
+    // Subtitle: ONLY from config, never from API
+    // If not set in config, don't show subtitle
     subtitle: hasStaticSubtitle 
       ? props.config.subtitle 
-      : (hasTransformedSubtitle ? d.subtitle : (subtitleField ? getNestedValue(d, subtitleField) : undefined)),
-    value: valueField
-      ? (getNestedValue(d, valueField) ?? (hasTransformedValue && d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A')))
+      : undefined,
+    
+    // Value: ONLY from API using valueField
+    // This is the only field that should be refreshed from the API
+    value: configuredValueField
+      ? (getNestedValue(d, configuredValueField) ?? (hasTransformedValue && d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A')))
       : (hasTransformedValue
           ? (d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A'))
           : (props.config.value !== undefined ? props.config.value : 'N/A')),
+    
+    // Description: Can come from API if descriptionField is configured, otherwise from config
     description: descriptionField 
       ? (getNestedValue(d, descriptionField) ?? props.config.description)
       : (d.description ?? props.config.description),
@@ -549,9 +555,18 @@ const emit = defineEmits<{ (e: 'card-click', payload: any): void; }>();
 
 // Computed properties for title, icon, and subtitle that prioritize config over computed cardData
 const effectiveTitle = computed(() => {
-  return props.config.title !== undefined && props.config.title !== null 
-    ? props.config.title 
-    : cardData.value.title;
+  const configTitle = props.config.title;
+  const cardDataTitle = cardData.value.title;
+  const result = configTitle !== undefined && configTitle !== null 
+    ? configTitle 
+    : cardDataTitle;
+  
+  // Debug logging to trace title source
+  if (configTitle === '跑道气象监测' || cardDataTitle === '跑道气象监测') {
+    console.warn(`[Card.vue] effectiveTitle - configTitle: "${configTitle}", cardDataTitle: "${cardDataTitle}", result: "${result}"`);
+  }
+  
+  return result;
 });
 
 const effectiveIcon = computed(() => {

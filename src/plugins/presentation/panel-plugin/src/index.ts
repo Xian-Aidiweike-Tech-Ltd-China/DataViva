@@ -969,22 +969,78 @@ export default class PanelPlugin extends BasePresentationPlugin {
         }
         
         // Build final config with data source info
+        // CRITICAL: Child config should override parent config, so we pass childConfig.config as instance config
+        // The child plugin's mergeConfig will handle merging with parent config if needed
         const finalConfig = {
           ...childConfig.config,
           dataSource: dataSourceConfig,  // Pass full data source config including dataMapping
           _isChildPlugin: true, // Mark as child plugin to suppress unnecessary warnings
         };
 
+        // Filter panel config to only include properties that should be inherited by child plugins
+        // Panel-specific properties (title, showHeader, headerStyle, contentStyle, layout, children)
+        // should NOT be passed to child plugins - they are only for the panel itself
+        const panelConfig = this.getConfig();
+        const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+        const filteredParentConfig: any = {};
+        if (panelConfig && typeof panelConfig === 'object') {
+          Object.keys(panelConfig).forEach(key => {
+            // CRITICAL: Exclude ALL panel-specific properties
+            // Only pass style-related properties that child plugins might inherit
+            if (!panelSpecificKeys.includes(key)) {
+              // Only include style objects (ending with 'Style') and the 'styles' object
+              // Do NOT include cardStyle as it's panel-specific
+              if (key === 'styles' || (key.endsWith('Style') && key !== 'cardStyle' && key !== 'headerStyle' && key !== 'contentStyle')) {
+                filteredParentConfig[key] = panelConfig[key];
+              }
+            }
+          });
+        }
+        
+        // Extract parent events separately (if any) - events are NOT merged, passed separately
+        // Child plugins can explicitly decide whether to inherit parent events
+        const parentEvents = panelConfig?.events || undefined;
+        
+        // CRITICAL: Include panel title in parent config so child plugins can detect and reject it
+        // This allows child plugins to identify panel-specific properties and prevent them from being merged
+        // The title is NOT merged into child config, but is available for comparison
+        const parentConfigWithMetadata = Object.keys(filteredParentConfig).length > 0 || parentEvents || panelConfig?.title
+          ? { 
+              ...filteredParentConfig, 
+              events: parentEvents,
+              // Include panel title as metadata (not for merging, but for detection)
+              _panelTitle: panelConfig?.title
+            } 
+          : undefined;
+        
+        // DEBUG: Log filtered parent config
+        console.log(`[PanelPlugin] Filtered parent config for ${childConfig.id}:`, {
+          originalPanelConfigKeys: Object.keys(panelConfig || {}),
+          filteredParentConfigKeys: Object.keys(filteredParentConfig),
+          hasParentEvents: !!parentEvents,
+          panelTitle: panelConfig?.title,
+          childConfigTitle: childConfig.config?.title,
+          panelConfigTitle: panelConfig?.title
+        });
+
         // Use RenderEngine to render the child plugin with unique composite plugin ID
         // Composite ID format: "echarts-panel-child-123" allows each child to have a unique instance
         // StandardRenderStrategy extracts base plugin type ("echarts") for registry lookup
+        // 
+        // NOTE: Parent config is passed separately - NOT merged into child config
+        // - Parent styles are in filteredParentConfig (for explicit merging if needed)
+        // - Parent events are in parentEvents (for explicit inheritance if needed)
+        // - Panel title is in _panelTitle (for detection/rejection, not for merging)
+        // - Child plugins can explicitly merge parent styles: { ...parent?.cardStyle, ...config.cardStyle }
+        // - Child plugins can explicitly inherit parent events: config.onClick || parent?.events?.onClick
         const renderResult = await renderEngine.render(
           compositePluginId,
           childContainer,
           childData || undefined, // Convert null to undefined to avoid displaying "undefined"
           {
-            config: finalConfig,
-            theme: this.theme
+            config: finalConfig,  // Instance config (child config) - highest priority
+            theme: this.theme,
+            parent: parentConfigWithMetadata  // Parent config (styles + events + panel metadata) - passed separately, NOT merged
           }
         );
 

@@ -62,6 +62,9 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   /** Theme object - stored for merging with config */
   protected theme: any = null;
   
+  /** Parent plugin configuration - stored separately, not merged into config */
+  protected parent: any = null;
+  
   /**
    * Set the theme for the visualization
    * 
@@ -71,6 +74,18 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   abstract setTheme(theme: string | object): void;
   
   /**
+   * Set the parent plugin configuration
+   * 
+   * Parent config is passed separately and should only be used for style inheritance.
+   * Panel-specific properties (title, showHeader, etc.) should NOT be merged into child configs.
+   * 
+   * @param parent - Parent plugin configuration
+   */
+  setParent(parent: any): void {
+    this.parent = parent;
+  }
+  
+  /**
    * Merge theme styles with plugin config and normalize structure
    * 
    * This method:
@@ -78,12 +93,13 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * 2. Normalizes the structure so all style properties are at the top level
    * 3. Ensures Vue components can access properties directly without checking nested locations
    * 
-   * Priority: Theme < Plugin Config
+   * Priority: Common/Theme < Parent Config < Instance Config
    * 
-   * Theme styles act as defaults that can be overridden by plugin-specific configuration.
-   * Plugins can override this method to customize how theme styles are merged.
+   * - Common/Theme styles act as defaults
+   * - Parent config (if provided) overrides common/theme
+   * - Instance config (plugin-specific) overrides both parent and common/theme
    * 
-   * @param pluginConfig - Plugin configuration from dashboard JSON
+   * @param pluginConfig - Plugin configuration from dashboard JSON (instance config - highest priority)
    * @param pluginType - Plugin type (e.g., 'table', 'card', 'panel') - used to access theme.commonStyles[pluginType]
    * @returns Normalized merged configuration with all styles at top level
    * @protected
@@ -122,13 +138,16 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
     
     // List of keys that should not be merged from theme (plugin-specific)
-    const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type'];
+    // CRITICAL: title, icon, subtitle should ONLY come from plugin config, never from theme
+    // This ensures dashboard JSON configuration takes precedence over theme defaults
+    const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type', 'title', 'icon', 'subtitle'];
     
     // Start with theme styles as base (theme provides defaults)
     // Extract properties from both themeStyles and themeStyles.styles
     const merged: any = {};
     
-    // First, copy all top-level theme properties (excluding styles object and style keys)
+    // First, copy all top-level theme properties (excluding styles object, style keys, and excluded keys)
+    // CRITICAL: Do NOT copy title, icon, subtitle from theme - they should ONLY come from plugin config
     Object.keys(themeStyles).forEach(key => {
       if (key !== 'styles' && !styleKeys.includes(key) && !excludeKeys.includes(key)) {
         merged[key] = themeStyles[key];
@@ -155,7 +174,12 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     // Initialize styles object from theme (for backward compatibility)
     merged.styles = { ...(themeStyles.styles || {}) };
     
-    // Now override with plugin config (plugin config takes precedence)
+    // NOTE: Parent config is NOT merged here - it's passed separately via this.parent
+    // Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
+    // This ensures clear separation and prevents unintended inheritance
+    
+    // Step 2: Override with instance config (instance config takes highest precedence)
+    // Instance config overrides both parent config and common/theme
     Object.keys(pluginConfig).forEach(key => {
       if (excludeKeys.includes(key)) {
         // Preserve plugin-specific keys from plugin config
@@ -197,13 +221,17 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
         // Ensure styles object has this property (for backward compatibility)
         if (merged.styles[key] === undefined) {
-          merged.styles[key] = merged[key];
+        merged.styles[key] = merged[key];
         }
       }
     });
     
     // DEBUG: Log final merged result with full details
     console.log(`[BasePresentationPlugin] ✅ Final merged config for ${pluginType}:`, {
+      title: merged.title,
+      hasParentConfig: !!this.parent,
+      parentConfigTitle: this.parent?.title,
+      instanceConfigTitle: pluginConfig?.title,
       striped: merged.striped ?? merged.styles?.striped,
       bordered: merged.bordered ?? merged.styles?.bordered,
       size: merged.size ?? merged.styles?.size,
@@ -273,27 +301,39 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * 
    * Handles merging plugin config with:
    * 1. Data source defaults (from data source dataMapping)
-   * 2. Theme common styles (from theme.commonStyles[pluginType])
-   * 3. Plugin-specific config (from dashboard JSON pages)
+   * 2. Common/Theme styles (from theme.commonStyles[pluginType])
+   * 3. Instance config (from dashboard JSON pages - specific component instance)
    * 
-   * Priority: Data source defaults < Theme styles < Plugin config
+   * Priority: Data source defaults < Common/Theme < Instance Config
+   * 
+   * NOTE: Parent config is NOT merged here - it's passed separately via this.parent
+   * Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
+   * This ensures clear separation and prevents unintended inheritance.
+   * 
+   * Events are also NOT merged - they are instance-specific. Parent events can be accessed via this.parent.events
+   * if needed, but plugins should explicitly decide whether to inherit them.
    * 
    * This is fully abstracted - plugins don't need to think about theme merging.
    * 
-   * @param config - Plugin configuration from dashboard JSON
-   * @returns Merged configuration with all defaults and theme styles applied
+   * @param config - Plugin configuration from dashboard JSON (instance config - highest priority)
+   * @returns Merged configuration with data source defaults and theme styles applied
    * @protected
    */
   protected mergeConfig(config?: any): any {
     // Step 1: Merge with data source defaults
     const mergedWithDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
     
-    // Step 2: Automatically merge theme styles if theme is available
+    // Step 2: Automatically merge theme styles if available
     // Use metadata.id as the plugin type (e.g., 'table', 'panel', 'card')
     // This maps to theme.commonStyles[pluginType]
+    // Priority: Theme < Instance Config
     if (this.theme && this.metadata?.id) {
       return this.mergeThemeStyles(mergedWithDefaults, this.metadata.id);
     }
+    
+    // NOTE: Parent config is NOT merged here - it's passed separately via this.parent
+    // Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
+    // This ensures clear separation and prevents unintended inheritance
     
     return mergedWithDefaults;
   }

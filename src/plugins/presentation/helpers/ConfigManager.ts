@@ -82,16 +82,45 @@ export class ConfigManager {
   /**
    * Merge config with style preservation
    * Ensures style objects are deeply merged, not replaced
+   * 
+   * CRITICAL: This method should NOT merge panel-specific properties (title, icon, subtitle, etc.)
+   * These should only come from newConfig (instance config), never from baseConfig
    */
   static mergeConfigWithStylePreservation(
     baseConfig: any,
     newConfig: any,
     styleKeys: string[] = ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle']
   ): any {
-    const merged = { ...baseConfig, ...newConfig };
+    // CRITICAL: Panel-specific properties should ONLY come from newConfig, never from baseConfig
+    // These properties should not be merged - they should be explicitly set in instance config
+    const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
     
-    // Deep merge style objects
+    // Start with newConfig (instance config) - this takes precedence
+    const merged = { ...newConfig };
+    
+    // Only merge non-panel-specific properties from baseConfig
+    // Panel-specific properties should ONLY come from newConfig
+    Object.keys(baseConfig).forEach(key => {
+      if (!panelSpecificKeys.includes(key)) {
+        // Only merge if not already in newConfig (newConfig takes precedence)
+        if (merged[key] === undefined) {
+          merged[key] = baseConfig[key];
+        }
+      }
+    });
+    
+    // Deep merge style objects (but not panel-specific ones like cardStyle)
     styleKeys.forEach(key => {
+      // Skip panel-specific style keys - they should only come from newConfig
+      if (panelSpecificKeys.includes(key)) {
+        // Use newConfig value if it exists, otherwise don't merge from baseConfig
+        if (newConfig[key]) {
+          merged[key] = newConfig[key];
+        }
+        return;
+      }
+      
+      // For non-panel-specific style keys, deep merge
       if (newConfig[key] || baseConfig[key]) {
         merged[key] = this.mergeStyles(baseConfig[key] || {}, newConfig[key] || {});
       }

@@ -102,13 +102,21 @@ export class StandardRenderStrategy implements IRenderStrategy {
       // Create plugin instance
       const instance = new PluginClass();
       
-      // Initialize plugin
+      // Initialize plugin with config (instance config will be merged with parent/theme in mergeConfig)
       await instance.initialize(context.config || {});
       
       // Set theme if available
       if (context.theme && instance.setTheme) {
-        
         instance.setTheme(context.theme);
+      }
+      
+      // Set parent config if available (passed separately, not merged into config)
+      // Plugins can use this for style inheritance but should not merge panel-specific properties
+      if (context.options?.parent && instance.setParent) {
+        instance.setParent(context.options.parent);
+      } else if (context.options?.parent) {
+        // Store parent for plugins that need it
+        (instance as any)._parent = context.options.parent;
       }
       
       // Render plugin

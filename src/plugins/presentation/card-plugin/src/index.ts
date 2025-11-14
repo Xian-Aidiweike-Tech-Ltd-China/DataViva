@@ -20,6 +20,10 @@ export default class CardPlugin extends BasePresentationPlugin {
   private app: any = null;
   // container and currentConfig are defined in base class
   private reactiveState: { config: CardConfig; data: any } | null = null;
+  // CRITICAL: Store instance config title separately to ensure it's never overwritten by panel title
+  private instanceConfigTitle: string | undefined = undefined;
+  // Store parent panel title to detect and reject it in update()
+  private parentPanelTitle: string | undefined = undefined;
 
   defaultConfig(): CardConfig {
     return {
@@ -38,22 +42,77 @@ export default class CardPlugin extends BasePresentationPlugin {
     this.setupContainer(container);
     // Container is managed by base class containerManager
     
+    // NOTE: Parent config is passed separately via this.parent (NOT merged into config)
+    // If you need to inherit parent styles, explicitly merge them:
+    //   const effectiveCardStyle = { ...this.parent?.cardStyle, ...config?.cardStyle };
+    // If you need to inherit parent events, explicitly use them:
+    //   const effectiveOnClick = config?.onClick || this.parent?.events?.onClick;
+    // This ensures clear separation and prevents unintended inheritance.
+    
     // CRITICAL: During hot reload, preserve existing reactive state config if it exists
     // This ensures styles persist even when render() is called again
     // Priority: new config > existing reactiveState.config > currentConfig > defaults
+    // BUT: Remove panel-specific properties from baseConfig - they should NEVER be merged
     const baseConfig = (this.reactiveState?.config && Object.keys(this.reactiveState.config).length > 0)
       ? this.reactiveState.config  // Use existing reactive state config (has all styles)
       : this.currentConfig;  // Fall back to currentConfig
     
-    // Merge config with data source defaults (simplified approach)
+    // CRITICAL: Remove panel-specific properties from baseConfig before merging
+    // These should ONLY come from instance config, never from parent/theme or previous config
+    const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+    const cleanedBaseConfig = { ...baseConfig };
+    panelSpecificKeys.forEach(key => {
+      // Always remove panel-specific keys from baseConfig - they should ONLY come from instance config
+      delete (cleanedBaseConfig as any)[key];
+    });
+    
+    // Merge config with data source defaults and theme/parent styles
+    // Parent is now separate and only contains style properties, so it won't have title/icon/subtitle
     const mergedConfigWithDefaults = this.mergeConfig(config);
     
+    // CRITICAL: Remove panel-specific properties from mergedConfigWithDefaults if they came from parent/theme
+    // These should ONLY come from the instance config (childConfig.config), never from parent/theme
+    panelSpecificKeys.forEach(key => {
+      // If the key is in mergedConfigWithDefaults but NOT in the original config, remove it
+      // This means it came from parent/theme merge, not from instance config
+      if ((mergedConfigWithDefaults as any)[key] !== undefined && (!config || (config as any)[key] === undefined)) {
+        delete (mergedConfigWithDefaults as any)[key];
+      }
+    });
+    
+    // CRITICAL: Ensure instance config title/icon/subtitle are preserved
+    // These should NEVER come from parent - parent is separate and only for styles
+    if (config) {
+      if (config.title !== undefined) {
+        (mergedConfigWithDefaults as any).title = config.title;
+      }
+      if (config.icon !== undefined) {
+        (mergedConfigWithDefaults as any).icon = config.icon;
+      }
+      if (config.subtitle !== undefined) {
+        (mergedConfigWithDefaults as any).subtitle = config.subtitle;
+      }
+    }
+    
     // Merge config with style preservation (simplified approach)
+    // Use cleanedBaseConfig to prevent panel properties from being merged
     const mergedConfig = this.mergeConfigWithStyles(
-      baseConfig,
+      cleanedBaseConfig,
       mergedConfigWithDefaults,
       ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle']
     );
+    
+    // CRITICAL: Final safeguard - ensure panel-specific properties are removed from merged config
+    // These should ONLY come from the instance config (childConfig.config), never from parent/theme
+    panelSpecificKeys.forEach(key => {
+      // Only keep if it's explicitly set in the instance config
+      if (!config || (config as any)[key] === undefined) {
+        delete (mergedConfig as any)[key];
+      } else {
+        // Explicitly set from instance config - ensure it's preserved
+        (mergedConfig as any)[key] = (config as any)[key];
+      }
+    });
     
     // Always preserve the current config to ensure styles persist across updates
     // CRITICAL: Deep clone to prevent reference issues
@@ -86,8 +145,39 @@ export default class CardPlugin extends BasePresentationPlugin {
     // Use reactive state to avoid unmounting/remounting on updates
     if (!this.app) {
       // First render - create reactive state and mount app
-      // CRITICAL: Deep clone mergedConfig to prevent reference issues
-      const reactiveConfig = JSON.parse(JSON.stringify(mergedConfig));
+      // CRITICAL: Create reactiveConfig from scratch, NOT from mergedConfig
+      // This ensures panel-specific properties are NEVER included unless explicitly from instance config
+      const reactiveConfig: any = {};
+      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      
+      // Copy all non-panel-specific properties from mergedConfig
+      Object.keys(mergedConfig).forEach(key => {
+        if (!panelSpecificKeys.includes(key)) {
+          reactiveConfig[key] = (mergedConfig as any)[key];
+        }
+      });
+      
+      // CRITICAL: Explicitly set panel-specific properties ONLY from instance config
+      // These should NEVER come from mergedConfig (which might have panel title from parent/theme)
+      if (config) {
+        // Store parent panel title if available (to detect and reject it in update())
+        // Check both _panelTitle (metadata) and title (if somehow present)
+        if (this.parent && typeof this.parent === 'object') {
+          this.parentPanelTitle = (this.parent as any)._panelTitle || (this.parent as any).title;
+        }
+        
+        panelSpecificKeys.forEach(key => {
+          if ((config as any)[key] !== undefined) {
+            reactiveConfig[key] = (config as any)[key];
+            if (key === 'title') {
+              // Store instance config title separately to ensure it's never overwritten
+              this.instanceConfigTitle = (config as any)[key];
+              console.log(`[CardPlugin] render() - Setting title from instance config: "${(config as any)[key]}"`);
+            }
+          }
+          // If not in instance config, don't set it (don't use panel title from mergedConfig)
+        });
+      }
       
       // CRITICAL: Ensure style objects exist and are not empty
       if (!reactiveConfig.cardStyle || Object.keys(reactiveConfig.cardStyle).length === 0) {
@@ -106,6 +196,8 @@ export default class CardPlugin extends BasePresentationPlugin {
       
       this.app = createApp(Card, {
         config: this.reactiveState.config,
+        // Pass parent config separately - NOT merged into config
+        parent: this.parent || undefined,
         // Pass reactive state data directly - Vue will track changes to reactiveState.data
         data: computed(() => this.reactiveState?.data || {}),
         onCardClick: (payload: any) => {
@@ -128,7 +220,35 @@ export default class CardPlugin extends BasePresentationPlugin {
         
         // CRITICAL: Preserve existing style objects - never overwrite them completely
         // Only update non-style properties and merge style objects deeply
+        // BUT: Panel-specific properties should ONLY come from instance config, never from mergedConfig if it came from parent
+        const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
         Object.keys(mergedConfig).forEach(key => {
+          // Skip panel-specific keys - they should only come from instance config
+          if (panelSpecificKeys.includes(key)) {
+            // Only update if it's explicitly set in the instance config
+            if (config && (config as any)[key] !== undefined) {
+              if (this.reactiveState) {
+                // CRITICAL: Always use instance config value, never from mergedConfig
+                (this.reactiveState.config as any)[key] = (config as any)[key];
+                // Debug logging for title
+                if (key === 'title') {
+                  console.log(`[CardPlugin] Setting title from instance config: "${(config as any)[key]}" (was: "${(this.reactiveState.config as any)[key]}")`);
+                }
+              }
+            } else {
+              // Remove panel-specific property from reactive state if it's not in instance config
+              if (this.reactiveState && (this.reactiveState.config as any)[key] !== undefined) {
+                const oldValue = (this.reactiveState.config as any)[key];
+                delete (this.reactiveState.config as any)[key];
+                // Debug logging for title
+                if (key === 'title') {
+                  console.log(`[CardPlugin] Removing title from reactive state (was: "${oldValue}")`);
+                }
+              }
+            }
+            return;
+          }
+          
           if (key !== 'cardStyle' && key !== 'titleStyle' && key !== 'subtitleStyle' && 
               key !== 'valueStyle' && key !== 'iconStyle' && key !== 'descriptionStyle') {
             // Update non-style properties
@@ -250,57 +370,135 @@ export default class CardPlugin extends BasePresentationPlugin {
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (same as echarts)
     let mergedConfig: CardConfig;
     if (!this.shouldPreserveConfig(config)) {
+      // CRITICAL: Remove panel-specific properties from currentConfig before merging
+      // Panel properties should NEVER be inherited by child plugins
+      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      const cleanedCurrentConfig = { ...this.currentConfig };
+      panelSpecificKeys.forEach(key => {
+        // Always remove panel-specific keys from currentConfig - they should ONLY come from instance config
+        delete cleanedCurrentConfig[key];
+      });
+      
       // Merge config with data source defaults (simplified approach)
       const mergedConfigWithDefaults = this.mergeConfig(config);
-      // Deep merge config with currentConfig, preserving all style properties
+      
+      // CRITICAL: Remove panel-specific properties from mergedConfigWithDefaults if they came from parent/theme
+      // These should ONLY come from the instance config (childConfig.config), never from parent/theme
+      panelSpecificKeys.forEach(key => {
+        // If the key is in mergedConfigWithDefaults but NOT in the original config, remove it
+        // This means it came from parent/theme merge, not from instance config
+        if ((mergedConfigWithDefaults as any)[key] !== undefined && (!config || (config as any)[key] === undefined)) {
+          delete mergedConfigWithDefaults[key];
+        }
+      });
+      
+      // Deep merge config with cleanedCurrentConfig, preserving all style properties
       mergedConfig = {
-        ...this.currentConfig,
+        ...cleanedCurrentConfig,
         ...mergedConfigWithDefaults,
         // Deep merge style objects - preserve existing styles, only update if new config has them
         cardStyle: mergedConfigWithDefaults.cardStyle 
           ? { 
-              ...(this.currentConfig.cardStyle || {}),
+              ...(cleanedCurrentConfig.cardStyle || {}),
               ...mergedConfigWithDefaults.cardStyle
             }
-          : (this.currentConfig.cardStyle || {}),
+          : (cleanedCurrentConfig.cardStyle || {}),
         titleStyle: mergedConfigWithDefaults.titleStyle 
           ? { 
-              ...(this.currentConfig.titleStyle || {}), 
+              ...(cleanedCurrentConfig.titleStyle || {}), 
               ...mergedConfigWithDefaults.titleStyle 
             }
-          : (this.currentConfig.titleStyle || {}),
+          : (cleanedCurrentConfig.titleStyle || {}),
         subtitleStyle: mergedConfigWithDefaults.subtitleStyle 
           ? { 
-              ...(this.currentConfig.subtitleStyle || {}), 
+              ...(cleanedCurrentConfig.subtitleStyle || {}), 
               ...mergedConfigWithDefaults.subtitleStyle 
             }
-          : (this.currentConfig.subtitleStyle || {}),
+          : (cleanedCurrentConfig.subtitleStyle || {}),
         valueStyle: mergedConfigWithDefaults.valueStyle 
           ? { 
-              ...(this.currentConfig.valueStyle || {}), 
+              ...(cleanedCurrentConfig.valueStyle || {}), 
               ...mergedConfigWithDefaults.valueStyle 
             }
-          : (this.currentConfig.valueStyle || {}),
+          : (cleanedCurrentConfig.valueStyle || {}),
         iconStyle: mergedConfigWithDefaults.iconStyle 
           ? { 
-              ...(this.currentConfig.iconStyle || {}), 
+              ...(cleanedCurrentConfig.iconStyle || {}), 
               ...mergedConfigWithDefaults.iconStyle 
             }
-          : (this.currentConfig.iconStyle || {}),
+          : (cleanedCurrentConfig.iconStyle || {}),
         descriptionStyle: mergedConfigWithDefaults.descriptionStyle 
           ? { 
-              ...(this.currentConfig.descriptionStyle || {}), 
+              ...(cleanedCurrentConfig.descriptionStyle || {}), 
               ...mergedConfigWithDefaults.descriptionStyle 
             }
-          : (this.currentConfig.descriptionStyle || {})
+          : (cleanedCurrentConfig.descriptionStyle || {})
       };
+      
+      // CRITICAL: Final safeguard - ensure panel-specific properties are removed from merged config
+      // These should ONLY come from the instance config (childConfig.config), never from parent/theme
+      // Parent config is separate and only contains style properties, but we still need to ensure
+      // that title/icon/subtitle only come from instance config
+      panelSpecificKeys.forEach(key => {
+        // Only keep if it's explicitly set in the instance config
+        if (!config || (config as any)[key] === undefined) {
+          delete (mergedConfig as any)[key];
+        } else {
+          // Explicitly set from instance config - ensure it's preserved
+          (mergedConfig as any)[key] = (config as any)[key];
+        }
+      });
       
       // Update currentConfig and reactive state config
       this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
       this.setConfig(mergedConfig);
     } else {
       // No config provided - preserve currentConfig completely unchanged
-      mergedConfig = this.currentConfig;
+      // BUT: CRITICAL - Remove panel-specific properties from reactive state if they exist
+      // This ensures that even if currentConfig has panel properties (from before cleaning was added),
+      // they won't be used in the reactive state
+      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      mergedConfig = { ...this.currentConfig };
+      
+      // CRITICAL: Remove panel-specific properties from reactive state if they exist
+      // These should ONLY come from instance config, never from parent/theme
+      // When update() is called with data but no config, we need to ensure reactive state
+      // doesn't have panel-specific properties that came from parent
+      // BUT: We need to preserve the instance config title if it was set during render()
+      if (this.reactiveState?.config) {
+        const reactiveConfig = this.reactiveState.config;
+        
+        panelSpecificKeys.forEach(key => {
+          // If the reactive state has a panel-specific property, check if it's the panel title
+          // Panel title "跑道气象监测" should never be in child card configs
+          if ((reactiveConfig as any)[key] !== undefined) {
+            if (key === 'title') {
+              const currentTitle = (reactiveConfig as any)[key];
+              if (currentTitle === '跑道气象监测') {
+                // This is definitely the panel title - remove it
+                delete (reactiveConfig as any)[key];
+                console.log(`[CardPlugin] update() - Removing panel title from reactive state (was: "${currentTitle}")`);
+                // If we have an instance title stored separately, restore it
+                if (this.instanceConfigTitle) {
+                  reactiveConfig.title = this.instanceConfigTitle;
+                  console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
+                }
+              } else if (this.instanceConfigTitle && currentTitle !== this.instanceConfigTitle) {
+                // If stored instance title is different, use it
+                reactiveConfig.title = this.instanceConfigTitle;
+                console.log(`[CardPlugin] update() - Updating title from stored instance config: "${this.instanceConfigTitle}" (was: "${currentTitle}")`);
+              }
+            } else {
+              // For other panel-specific keys, remove them if they exist
+              delete (reactiveConfig as any)[key];
+            }
+          } else if (key === 'title' && this.instanceConfigTitle) {
+            // If reactive state doesn't have a title but we have stored instance title, set it
+            reactiveConfig.title = this.instanceConfigTitle;
+            console.log(`[CardPlugin] update() - Setting instance title from stored config: "${this.instanceConfigTitle}"`);
+          }
+        });
+      }
     }
     
     // CRITICAL: Call setData() first, same as echarts plugin (line 504)
@@ -346,8 +544,92 @@ export default class CardPlugin extends BasePresentationPlugin {
     // This preserves styling during data-only refreshes
     if (!this.shouldPreserveConfig(config)) {
       // Config was provided - update reactive state with deep merge to preserve styles
-      // Update non-style properties first (preserve existing ones if not in mergedConfig)
+      // CRITICAL: Remove panel-specific properties before updating reactive state
+      // Panel properties should NEVER be inherited by child plugins
+      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      
+      // CRITICAL: First, explicitly set panel-specific properties from instance config
+      // These should NEVER come from mergedConfig (which might have panel title from parent/theme)
+      if (config) {
+        // Update parent panel title if available (parent might be set after render)
+        // Check both _panelTitle (metadata) and title (if somehow present)
+        if (this.parent && typeof this.parent === 'object') {
+          this.parentPanelTitle = (this.parent as any)._panelTitle || (this.parent as any).title;
+        }
+        
+        panelSpecificKeys.forEach(key => {
+          if ((config as any)[key] !== undefined) {
+            // CRITICAL: Never accept panel title from config - it should only come from instance config during render()
+            // Check if the title matches the parent panel's title
+            if (key === 'title' && this.parentPanelTitle && (config as any)[key] === this.parentPanelTitle) {
+              console.warn(`[CardPlugin] update() - Rejecting panel title "${(config as any)[key]}" from config (matches parent panel title). Using stored instance title instead.`);
+              // Don't set panel title - use stored instance title instead
+              if (this.instanceConfigTitle && this.reactiveState) {
+                (this.reactiveState.config as any)[key] = this.instanceConfigTitle;
+                console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
+              }
+              return;
+            }
+            
+            if (this.reactiveState) {
+              // CRITICAL: Always use instance config value, never from mergedConfig
+              (this.reactiveState.config as any)[key] = (config as any)[key];
+              // Store instance config title separately (but only if it's not the panel title)
+              if (key === 'title') {
+                this.instanceConfigTitle = (config as any)[key];
+                console.log(`[CardPlugin] update() - Setting title from instance config: "${(config as any)[key]}"`);
+              }
+            }
+          } else {
+            // Remove panel-specific property from reactive state if it's not in instance config
+            if (this.reactiveState && (this.reactiveState.config as any)[key] !== undefined) {
+              const oldValue = (this.reactiveState.config as any)[key];
+              delete (this.reactiveState.config as any)[key];
+              // Debug logging for title
+              if (key === 'title') {
+                console.log(`[CardPlugin] update() - Removing title from reactive state (was: "${oldValue}")`);
+              }
+            }
+          }
+        });
+      } else {
+        // No config provided - remove panel-specific properties from reactive state
+        // BUT: Restore instance config title if we have it stored
+        panelSpecificKeys.forEach(key => {
+          if (this.reactiveState && (this.reactiveState.config as any)[key] !== undefined) {
+            const oldValue = (this.reactiveState.config as any)[key];
+            if (key === 'title') {
+              if (oldValue === '跑道气象监测') {
+                // This is the panel title - remove it and restore instance title if we have it
+                delete (this.reactiveState.config as any)[key];
+                console.log(`[CardPlugin] update() - Removing panel title from reactive state (was: "${oldValue}")`);
+                if (this.instanceConfigTitle) {
+                  this.reactiveState.config.title = this.instanceConfigTitle;
+                  console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
+                }
+              } else if (this.instanceConfigTitle && oldValue !== this.instanceConfigTitle) {
+                // If stored instance title is different, use it
+                this.reactiveState.config.title = this.instanceConfigTitle;
+                console.log(`[CardPlugin] update() - Updating title from stored instance config: "${this.instanceConfigTitle}" (was: "${oldValue}")`);
+              }
+            } else {
+              delete (this.reactiveState.config as any)[key];
+            }
+          } else if (key === 'title' && this.instanceConfigTitle && this.reactiveState) {
+            // If reactive state doesn't have a title but we have stored instance title, set it
+            this.reactiveState.config.title = this.instanceConfigTitle;
+            console.log(`[CardPlugin] update() - Setting instance title from stored config: "${this.instanceConfigTitle}"`);
+          }
+        });
+      }
+      
+      // Update non-style properties (skip panel-specific keys - already handled above)
       Object.keys(mergedConfig).forEach(key => {
+        // Skip panel-specific keys - they should only come from instance config
+        if (panelSpecificKeys.includes(key)) {
+          return; // Already handled above
+        }
+        
         if (key !== 'cardStyle' && key !== 'titleStyle' && key !== 'subtitleStyle' && 
             key !== 'valueStyle' && key !== 'iconStyle' && key !== 'descriptionStyle') {
           // Only update if the property exists in mergedConfig (don't overwrite with undefined)

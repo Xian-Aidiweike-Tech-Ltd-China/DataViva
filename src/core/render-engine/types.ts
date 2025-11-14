@@ -10,10 +10,12 @@ import type { UnifiedDataSet } from '@/types/data-protocol';
  * Rendering options for plugins
  */
 export interface RenderOptions {
-  /** Plugin configuration */
+  /** Plugin configuration (instance config - highest priority) */
   config?: any;
   /** Theme configuration */
   theme?: any;
+  /** Parent plugin configuration (passed separately, not merged into config) */
+  parent?: any;
   /** Allow pointer events to pass through */
   allowPointerEvents?: boolean;
   /** Additional rendering options */
@@ -84,10 +86,12 @@ export interface RenderContext {
   container: HTMLElement;
   /** Data to render */
   data?: UnifiedDataSet | any;
-  /** Configuration */
+  /** Configuration (instance config) */
   config?: any;
   /** Theme */
   theme?: any;
+  /** Additional options (including parentConfig) */
+  options?: RenderOptions;
   /** Lifecycle state */
   state: PluginLifecycleState;
   /** Plugin instance (set after successful render) */

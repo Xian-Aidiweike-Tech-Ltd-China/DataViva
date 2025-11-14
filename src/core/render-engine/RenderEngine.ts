@@ -93,6 +93,11 @@ export class RenderEngine {
         context.theme = options.theme;
       }
 
+      // Store all options (including parentConfig) in context for use by render strategy
+      if (options) {
+        context.options = { ...options };
+      }
+
       // Get render strategy
       const strategy = this.getRenderStrategy(pluginId);
       
@@ -211,6 +216,11 @@ export class RenderEngine {
       
       if (options?.theme) {
         context.theme = options.theme;
+      }
+      
+      // Store all options (including parentConfig) in context for use by render strategy
+      if (options) {
+        context.options = { ...options };
       }
 
       // Get render strategy
@@ -444,7 +454,8 @@ export class RenderEngine {
         container,
         state: PluginLifecycleState.UNINITIALIZED,
         config: options?.config,
-        theme: options?.theme
+        theme: options?.theme,
+        options: options ? { ...options } : undefined
       };
       
       // Safely set metadata - handle cases where metadata might be reserved by external scripts
