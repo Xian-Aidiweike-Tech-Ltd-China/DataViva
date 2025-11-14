@@ -212,6 +212,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private isClosing: boolean = false;
   private overlayClickHandler: ((e: MouseEvent) => void) | null = null;
   private subscriptionsSetup: boolean = false;
+  private lastOpenEventName: string | null = null;
 
   async initialize(config?: any): Promise<void> {
     this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };
@@ -229,8 +230,14 @@ export default class ModalPlugin extends BasePresentationPlugin {
       if (instanceId && !(this.config as any).id) {
         (this.config as any).id = instanceId;
       }
-      // Re-setup event subscriptions if config changed (especially openEventName)
+    }
+    
+    // Only re-setup event subscriptions if openEventName changed or subscriptions not set up
+    // This prevents duplicate subscriptions when render() is called multiple times
+    const currentOpenEventName = this.config.openEventName || `open-modal-${this.config.modalId}`;
+    if (currentOpenEventName !== this.lastOpenEventName || !this.subscriptionsSetup) {
       this.setupEventSubscriptions();
+      this.lastOpenEventName = currentOpenEventName;
     }
 
     // Render into #modal-root layer
@@ -886,10 +893,13 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private setupEventSubscriptions(): void {
     // Prevent duplicate subscription setup
     // Check BEFORE teardown to preserve the flag
-    if (this.subscriptionsSetup && this.eventUnsubscribers.length > 0) {
-      // Subscriptions already set up, skip
-      const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
-      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up, skipping duplicate setup`);
+    const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
+    const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
+    
+    // Check if subscriptions are already set up for this exact event name
+    if (this.subscriptionsSetup && this.lastOpenEventName === openName && this.eventUnsubscribers.length > 0) {
+      // Subscriptions already set up for this event name, skip
+      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up for ${openName}, skipping duplicate setup`);
       return;
     }
     
@@ -904,11 +914,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
     this.eventUnsubscribers = [];
     // Don't reset subscriptionsSetup here - only reset it in teardownEventSubscriptions when explicitly called
     
-    const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
     const closeName = this.config.closeEventName || `close-modal-${this.config.modalId}`;
-    
-    // Get unique instance identifier
-    const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
     console.log(`[ModalPlugin ${instanceId}] Setting up event subscriptions:`, {
       openEventName: openName,
       closeEventName: closeName,
@@ -916,20 +922,22 @@ export default class ModalPlugin extends BasePresentationPlugin {
       subscriptionsAlreadySetup: this.subscriptionsSetup
     });
     
+    // Store instanceId at subscription time to ensure consistency
+    const subscriptionInstanceId = instanceId;
+    
     const openUnsubscribe = this.subscribeToBroadcasts(openName, (payload) => {
-      // Get unique instance identifier to prevent multiple instances from opening
-      // Use config.id (from dashboard JSON) or modalId as fallback, or generate one
-      const instanceId = (this.config as any).id || this.config.modalId || `modal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      // Use the instanceId from subscription time to ensure consistency
+      const currentInstanceId = subscriptionInstanceId;
       
       // Prevent duplicate opens - check BEFORE setting the flag
       if (this.isOpening) {
-        console.warn(`[ModalPlugin ${instanceId}] Open event already processing, ignoring duplicate`);
+        console.warn(`[ModalPlugin ${currentInstanceId}] Open event already processing, ignoring duplicate`);
         return;
       }
       
       // Check if modal is already open - if so, don't open again
       if (this.overlayEl && this.overlayEl.style.display !== 'none') {
-        console.warn(`[ModalPlugin ${instanceId}] Modal already open, ignoring duplicate open event`);
+        console.warn(`[ModalPlugin ${currentInstanceId}] Modal already open, ignoring duplicate open event`);
         return;
       }
       
@@ -944,27 +952,33 @@ export default class ModalPlugin extends BasePresentationPlugin {
       
       // Check if any other instance is already opening for this event
       if (openingInstances.size > 0) {
-        const otherInstances = Array.from(openingInstances).filter(id => id !== instanceId);
+        const otherInstances = Array.from(openingInstances).filter(id => id !== currentInstanceId);
         if (otherInstances.length > 0) {
-          console.warn(`[ModalPlugin ${instanceId}] Another modal instance (${otherInstances.join(', ')}) is already opening for event ${openName}, ignoring`);
+          console.warn(`[ModalPlugin ${currentInstanceId}] Another modal instance (${otherInstances.join(', ')}) is already opening for event ${openName}, ignoring`);
+          return;
+        }
+        // If this instance is already in the registry, it means we're processing a duplicate event
+        if (openingInstances.has(currentInstanceId)) {
+          console.warn(`[ModalPlugin ${currentInstanceId}] This instance is already in the opening registry, ignoring duplicate event`);
           return;
         }
       }
       
       // Register this instance as opening BEFORE opening to prevent race conditions
-      openingInstances.add(instanceId);
+      openingInstances.add(currentInstanceId);
       
       this.isOpening = true;
-      console.log(`[ModalPlugin ${instanceId}] Open event received: ${openName}`, payload, {
-        instanceId,
+      console.log(`[ModalPlugin ${currentInstanceId}] Open event received: ${openName}`, payload, {
+        instanceId: currentInstanceId,
         modalId: this.config.modalId,
-        overlayDisplay: this.overlayEl?.style.display
+        overlayDisplay: this.overlayEl?.style.display,
+        openingInstancesCount: openingInstances.size
       });
       this.config.open = true;
       
       // If payload contains entity data, update child plugins
       if (payload && payload.entity) {
-        console.log(`[ModalPlugin ${instanceId}] Updating child plugins with entity data:`, payload.entity);
+        console.log(`[ModalPlugin ${currentInstanceId}] Updating child plugins with entity data:`, payload.entity);
         this.updateChildPluginsWithData(payload.entity);
       }
       
@@ -976,7 +990,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
         // Unregister this instance from the opening registry
         const instances = openingModals.get(openName);
         if (instances) {
-          instances.delete(instanceId);
+          instances.delete(currentInstanceId);
           if (instances.size === 0) {
             openingModals.delete(openName);
           }

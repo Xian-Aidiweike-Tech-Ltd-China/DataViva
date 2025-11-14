@@ -79,6 +79,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model",
           "description": "3D antenna model at initial view point (OBJ format - rendered via Cesium + Three.js)",
@@ -104,6 +109,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model 1",
           "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
@@ -129,6 +139,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model 2",
           "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
@@ -154,6 +169,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model 3",
           "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
@@ -179,6 +199,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model 4",
           "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
@@ -204,6 +229,11 @@
         },
         "modelUrl": "/models/antenna/antenna_simple.obj",
         "scale": 0.05,
+        "rotation": {
+          "x": 180,
+          "y": 0,
+          "z": 0
+        },
         "properties": {
           "name": "Antenna Model 5",
           "description": "3D antenna model (OBJ format - rendered via Cesium + Three.js)",
@@ -230,6 +260,9 @@
       "timeline": false,
       "fullscreenButton": false,
       "vrButton": false
+    },
+    "onEvent": {
+      "gis:entity:selected": "open-modal-antenna-info"
     },
     "$schema": "./schemas/gis-plugin-schema.json"
   }
