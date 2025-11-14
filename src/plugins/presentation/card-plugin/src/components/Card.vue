@@ -15,7 +15,9 @@
     <div 
       ref="valueElement"
       class="card-value" 
-      :style="getValueStyle"
+      :class="getAnimationClasses"
+      :style="[getValueStyle, getAnimationStyle]"
+      :data-animation-key="animationKey"
       @mouseenter="handleValueMouseEnter"
       @mouseleave="handleValueMouseLeave"
       @click="handleValueClick"
@@ -67,6 +69,9 @@ watch(() => props.config.cardStyle, (newCardStyle) => {
   // If newCardStyle is empty/missing, keep existing persistentCardStyle
 }, { immediate: true, deep: true });
 
+// Store last valid value to prevent showing 0 during refresh
+const lastValidValue = ref<string | number | null | undefined>(undefined);
+
 const cardData = computed(() => {
   // Data should already be transformed by PluginDataTransformer according to dataFormat config
   // If dataFormat is configured, the data should already have the mapped fields
@@ -85,6 +90,21 @@ const cardData = computed(() => {
     return value !== undefined && value !== null;
   };
   
+  // Helper function to check if a value is valid (not empty/undefined/null)
+  // Explicitly allows 0 and '0' as valid values
+  const isValidValue = (value: any): boolean => {
+    // Explicitly check for 0 and '0' first (these are valid)
+    if (value === 0 || value === '0') {
+      return true;
+    }
+    // Reject undefined, null, or empty string
+    if (value === undefined || value === null || value === '') {
+      return false;
+    }
+    // All other values are valid
+    return true;
+  };
+  
   // CRITICAL: Icon, title, and subtitle should ONLY come from config, NOT from API data
   // Only the value field should be extracted from the API using valueField
   // This ensures that static dashboard configuration takes precedence over dynamic API data
@@ -98,9 +118,33 @@ const cardData = computed(() => {
   // This is the ONLY field that should come from the API
   const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
   
-  // Check if we have a transformed value (already extracted by PluginDataTransformer)
-  const hasTransformedValue = d.value !== undefined && d.value !== null && 
-    (configuredValueField ? (d.value !== '' && d.value !== '0') : true);
+  // Extract the raw value from data
+  let extractedValue: any;
+  if (configuredValueField) {
+    extractedValue = getNestedValue(d, configuredValueField);
+    // Fallback to d.value if configuredValueField doesn't exist
+    if (extractedValue === undefined || extractedValue === null) {
+      extractedValue = d.value;
+    }
+  } else {
+    extractedValue = d.value;
+  }
+  
+  // Use extracted value if valid, otherwise fall back to last valid value, then config, then 'N/A'
+  // This prevents showing 0 or empty values during refresh
+  let displayValue: string | number;
+  if (isValidValue(extractedValue)) {
+    displayValue = extractedValue;
+    // Update last valid value
+    lastValidValue.value = extractedValue;
+  } else if (lastValidValue.value !== undefined && lastValidValue.value !== null) {
+    // Use last valid value during refresh to prevent showing 0/N/A
+    displayValue = lastValidValue.value;
+  } else if (props.config.value !== undefined && props.config.value !== null) {
+    displayValue = props.config.value;
+  } else {
+    displayValue = 'N/A';
+  }
   
   // Description field can optionally come from API if configured
   const descriptionField = props.config.dataFormat?.descriptionField || props.config.dataBinding?.descriptionField;
@@ -124,13 +168,8 @@ const cardData = computed(() => {
       ? props.config.subtitle 
       : undefined,
     
-    // Value: ONLY from API using valueField
-    // This is the only field that should be refreshed from the API
-    value: configuredValueField
-      ? (getNestedValue(d, configuredValueField) ?? (hasTransformedValue && d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A')))
-      : (hasTransformedValue
-          ? (d.value !== undefined && d.value !== null ? d.value : (props.config.value !== undefined ? props.config.value : 'N/A'))
-          : (props.config.value !== undefined ? props.config.value : 'N/A')),
+    // Value: Use displayValue which handles refresh states
+    value: displayValue,
     
     // Description: Can come from API if descriptionField is configured, otherwise from config
     description: descriptionField 
@@ -336,13 +375,217 @@ const hideTooltip = () => {
   }, delay);
 };
 
-// Watch for value changes to check truncation
-watch(() => cardData.value.value, async () => {
+// Data change animation configuration with defaults
+const animationConfig = computed(() => {
+  const config = props.config.dataChangeAnimation || {};
+  return {
+    enabled: config.enabled !== false, // Default: true
+    type: config.type || 'pulse', // Default: pulse
+    duration: config.duration || 500, // Default: 500ms
+    easing: config.easing || 'ease-out', // Default: ease-out
+    target: config.target || 'value', // Default: value
+    highlightColor: config.highlightColor || 'rgba(59, 130, 246, 0.3)' // Default highlight color
+  };
+});
+
+// Animation state
+const isAnimating = ref(false);
+const animationType = ref<string>('');
+
+// Get animation classes
+const getAnimationClasses = computed(() => {
+  if (!animationConfig.value.enabled || animationConfig.value.type === 'none') {
+    return {};
+  }
+  
+  const classes: Record<string, boolean> = {};
+  if (isAnimating.value && animationType.value) {
+    classes[`data-change-animation-${animationType.value}`] = true;
+  }
+  return classes;
+});
+
+// Get animation style
+const getAnimationStyle = computed(() => {
+  if (!animationConfig.value.enabled || animationConfig.value.type === 'none' || !isAnimating.value) {
+    return {};
+  }
+  
+  const style: Record<string, string> = {};
+  
+  // For highlight type, use transition
+  if (animationConfig.value.type === 'highlight') {
+    style.transition = `background-color ${animationConfig.value.duration}ms ${animationConfig.value.easing}`;
+    style.backgroundColor = animationConfig.value.highlightColor;
+  } else {
+    // For other animation types (pulse, fade, slide), apply dynamic duration via animation property
+    const animationName = `data-change-${animationConfig.value.type}`;
+    style.animation = `${animationName} ${animationConfig.value.duration}ms ${animationConfig.value.easing}`;
+    style.animationIterationCount = '1';
+  }
+  
+  return style;
+});
+
+// Animation timeout reference for cleanup
+let animationTimeout: number | null = null;
+// Animation key to force CSS animation restart
+const animationKey = ref(0);
+
+// Trigger animation on data change
+const triggerAnimation = () => {
+  if (!animationConfig.value.enabled || animationConfig.value.type === 'none') {
+    return;
+  }
+  
+  // If already animating, restart the animation to show the new change
+  // Reset state first to allow restart
+  if (isAnimating.value) {
+    // Clear existing timeout
+    if (animationTimeout !== null) {
+      clearTimeout(animationTimeout);
+      animationTimeout = null;
+    }
+    // Reset animation state to allow restart
+    isAnimating.value = false;
+    animationType.value = '';
+    
+    // Use nextTick to ensure DOM is ready before restarting
+    nextTick(() => {
+      animationType.value = animationConfig.value.type;
+      isAnimating.value = true;
+      animationKey.value++;
+      
+      // Reset animation after duration
+      animationTimeout = window.setTimeout(() => {
+        isAnimating.value = false;
+        animationTimeout = null;
+        
+        // Reset highlight background after animation
+        if (animationConfig.value.type === 'highlight') {
+          setTimeout(() => {
+            animationType.value = '';
+          }, 50);
+        } else {
+          // Reset animation type after a brief delay
+          setTimeout(() => {
+            animationType.value = '';
+          }, 50);
+        }
+      }, animationConfig.value.duration);
+    });
+    return;
+  }
+  
+  // Not currently animating, start new animation
+  animationType.value = animationConfig.value.type;
+  isAnimating.value = true;
+  animationKey.value++;
+  
+  // Reset animation after duration
+  animationTimeout = window.setTimeout(() => {
+    isAnimating.value = false;
+    animationTimeout = null;
+    
+    // Reset highlight background after animation
+    if (animationConfig.value.type === 'highlight') {
+      setTimeout(() => {
+        animationType.value = '';
+      }, 50);
+    } else {
+      // Reset animation type after a brief delay
+      setTimeout(() => {
+        animationType.value = '';
+      }, 50);
+    }
+  }, animationConfig.value.duration);
+};
+
+// Watch for value changes to check truncation and trigger animation
+const previousValue = ref<string | number | null | undefined>(cardData.value.value);
+const isInitialized = ref(false);
+// Track the actual extracted value (not the display value) to detect real changes
+const previousExtractedValue = ref<string | number | null | undefined>(undefined);
+
+// Helper to check if a value is valid (same as in cardData computed)
+const isValidValue = (value: any): boolean => {
+  if (value === 0 || value === '0') {
+    return true;
+  }
+  if (value === undefined || value === null || value === '') {
+    return false;
+  }
+  return true;
+};
+
+watch(() => {
+  // Watch the raw data to detect actual value changes, not display fallbacks
+  const rawData = props.data;
+  const d = (typeof rawData === 'function')
+    ? rawData() || {}
+    : (rawData && typeof rawData === 'object' && 'value' in rawData)
+      ? (rawData.value || {})
+      : (rawData || {});
+  
+  const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  let extractedValue: any;
+  if (configuredValueField) {
+    extractedValue = getNestedValue(d, configuredValueField);
+    if (extractedValue === undefined || extractedValue === null) {
+      extractedValue = d.value;
+    }
+  } else {
+    extractedValue = d.value;
+  }
+  
+  return extractedValue;
+}, async (newExtractedValue) => {
   await nextTick();
   requestAnimationFrame(() => {
     checkTruncation();
   });
-});
+  
+  // Mark as initialized after first render
+  if (!isInitialized.value) {
+    isInitialized.value = true;
+    // Only store valid values as previous
+    if (isValidValue(newExtractedValue)) {
+      previousExtractedValue.value = newExtractedValue;
+    }
+    previousValue.value = cardData.value.value;
+    return; // Skip animation on initial render
+  }
+  
+  // Only trigger animation when transitioning from one valid value to another valid value
+  // This ensures animations work even if there's a brief invalid state during refresh
+  const newValueIsValid = isValidValue(newExtractedValue);
+  const previousValueIsValid = isValidValue(previousExtractedValue.value);
+  
+  if (newValueIsValid && previousValueIsValid) {
+    // Both values are valid - check if they're different
+    const hasValueChanged = newExtractedValue !== previousExtractedValue.value;
+    
+    if (hasValueChanged) {
+      // Only trigger animation if target is 'value' or 'all'
+      if (animationConfig.value.target === 'value' || animationConfig.value.target === 'all') {
+        triggerAnimation();
+      }
+      // Update previous value since we have a valid new value
+      previousExtractedValue.value = newExtractedValue;
+    }
+  } else if (newValueIsValid && !previousValueIsValid) {
+    // Transitioning from invalid to valid - update previous but don't animate
+    // (this handles the case where we're recovering from a refresh)
+    previousExtractedValue.value = newExtractedValue;
+  } else if (newValueIsValid) {
+    // New value is valid but previous wasn't set - update it
+    previousExtractedValue.value = newExtractedValue;
+  }
+  // If new value is invalid, don't update previousExtractedValue - keep the last valid value
+  
+  // Always update previousValue for display tracking
+  previousValue.value = cardData.value.value;
+}, { immediate: false });
 
 // Event handlers
 const handleValueMouseEnter = () => {
@@ -476,6 +719,10 @@ onUnmounted(() => {
   }
   if (hideTimeout) {
     clearTimeout(hideTimeout);
+  }
+  if (animationTimeout !== null) {
+    clearTimeout(animationTimeout);
+    animationTimeout = null;
   }
   if (resizeObserver && valueElement.value) {
     resizeObserver.unobserve(valueElement.value);
@@ -844,6 +1091,56 @@ const getDescriptionStyle = computed(() => {
   width: 0;
   height: 0;
   border-style: solid;
+}
+
+/* Data change animations */
+@keyframes data-change-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes data-change-fade {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes data-change-slide {
+  0% {
+    transform: translateY(-5px);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.data-change-animation-pulse {
+  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
+  /* This allows dynamic duration from config */
+}
+
+.data-change-animation-fade {
+  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
+  /* This allows dynamic duration from config */
+}
+
+.data-change-animation-slide {
+  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
+  /* This allows dynamic duration from config */
+}
+
+.data-change-animation-highlight {
+  /* Highlight animation is handled via inline styles from getAnimationStyle */
+  /* This allows dynamic duration and color from config */
 }
 
 </style>

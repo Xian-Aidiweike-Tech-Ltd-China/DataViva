@@ -56,6 +56,11 @@ export default class GisPlugin extends BasePresentationPlugin {
   // Event unsubscribers for cleanup
   private eventUnsubscribers: (() => void)[] = [];
 
+  // Data source management
+  private dataSourceConfig: any = null;
+  private dataSourceCallbackCleanup: (() => void) | undefined = undefined;
+  private storedEntities: any[] = []; // Store entities separately since UnifiedDataSet doesn't support entities property
+
   constructor() {
     super();
   }
@@ -201,9 +206,16 @@ export default class GisPlugin extends BasePresentationPlugin {
       this.coordinateManager.updateConfig(newConfig.coordinateSystem);
     }
     
-    // Use data parameter to avoid unused variable warning
-    if (data) {
+    // Handle data source configuration
+    await this.setupDataSource(newConfig, data);
+    
+    // Use data parameter if provided and no data source is configured
+    if (data && !this.dataSourceConfig) {
       this.setData(data);
+      // Process entities if data is provided directly
+      if (data.entities && Array.isArray(data.entities)) {
+        // Data will be processed after viewer is ready
+      }
     }
     
     // Show loading animation initially
@@ -352,7 +364,7 @@ export default class GisPlugin extends BasePresentationPlugin {
               self.handleDataUpdate(data);
             }
           },
-          onMapReady: (viewer: any) => {
+          onMapReady: async (viewer: any) => {
             self.viewer = viewer;
             // Initialize camera manager
             if (self.cesium) {
@@ -363,13 +375,54 @@ export default class GisPlugin extends BasePresentationPlugin {
             viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
             try {
               self.setupEventHandlers();
+              
+              // If we have stored entities from data source that was stored before viewer was ready, add them now
+              if (self.storedEntities && self.storedEntities.length > 0) {
+                await self.addEntities(self.storedEntities);
+                self.storedEntities = []; // Clear after adding
+              } else {
+                // Fallback: try to get data and transform it
+                const storedData = self.getData();
+                if (storedData) {
+                  const transformedEntities = self.transformUnifiedDataToEntities(storedData, mergedConfig);
+                  if (transformedEntities && transformedEntities.length > 0) {
+                    await self.addEntities(transformedEntities);
+                  }
+                }
+              }
             } catch (error) {
               console.error('[GisPlugin] Error setting up event handlers:', error);
               self.emit('map-error', { error });
             }
           },
           onEntitySelected: (entity: any) => {
+            // Emit standard entity-selected event (internal event)
             self.emit('entity-selected', { entity });
+            
+            // Extract entity data for broadcasting
+            // Entity can be a Cesium Entity object, so we need to extract its properties
+            const entityData = self.extractEntityData(entity);
+            
+            // Check if onEvent mapping exists in config
+            // Use the standard GIS event naming pattern: gis:entity:selected
+            const config = self.getConfig();
+            const eventName = 'gis:entity:selected';
+            
+            if (config?.onEvent && config.onEvent[eventName]) {
+              // Broadcast the mapped event with entity data
+              const targetEvent = config.onEvent[eventName];
+              self.broadcastToPlugins(targetEvent, {
+                entity: entityData,
+                timestamp: Date.now()
+              }, { scope: 'dashboard' });
+            } else {
+              // If no mapping, still broadcast the standard GIS event for consistency
+              // This allows other plugins to listen to gis:entity:selected directly
+              self.broadcastToPlugins(eventName, {
+                entity: entityData,
+                timestamp: Date.now()
+              }, { scope: 'dashboard' });
+            }
           },
           onMapClick: (position: any) => {
             self.emit('map-click', { position });
@@ -402,10 +455,16 @@ export default class GisPlugin extends BasePresentationPlugin {
     if (!this.viewer || !this.cesium) return;
     
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    const mergedConfig = config ? { ...this.getConfig(), ...config } : this.getConfig();
     if (!this.shouldPreserveConfig(config)) {
       // Merge config with data source defaults (simplified approach)
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const mergedConfigWithDefaults = this.mergeConfig(config);
+      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    }
+    
+    // Handle data source configuration changes
+    if (config?.dataSource !== undefined) {
+      await this.setupDataSource(mergedConfig, data);
     }
     
     if (data) {
@@ -416,8 +475,10 @@ export default class GisPlugin extends BasePresentationPlugin {
     
     const Cesium = this.cesium;
     
-    // Clear existing entities
+    // Clear existing entities only if we're not using a data source (data source handles its own updates)
+    if (!this.dataSourceConfig) {
     this.viewer.entities.removeAll();
+    }
     
     // Update camera if provided
     if (data?.camera) {
@@ -426,8 +487,8 @@ export default class GisPlugin extends BasePresentationPlugin {
       }
     }
     
-    // Add new entities
-    if (data?.entities && Array.isArray(data.entities)) {
+    // Add new entities (only if not using data source, as data source handles its own updates)
+    if (data?.entities && Array.isArray(data.entities) && !this.dataSourceConfig) {
       await this.addEntities(data.entities);
     }
     
@@ -467,6 +528,12 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
+    // Cleanup data source callback
+    if (this.dataSourceCallbackCleanup) {
+      this.dataSourceCallbackCleanup();
+      this.dataSourceCallbackCleanup = undefined;
+    }
+    
     // Cleanup entity visibility controller
     if (this.entityVisibilityController) {
       this.entityVisibilityController.destroy();
@@ -917,7 +984,346 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Handle data updates from the Vue component
     if (data && Array.isArray(data)) {
       this.addEntities(data);
+    } else if (data && data.entities && Array.isArray(data.entities)) {
+      this.addEntities(data.entities);
     }
+  }
+  
+  /**
+   * Set up data source integration
+   * Fetches initial data and sets up update callbacks
+   */
+  private async setupDataSource(config: any, _initialData?: any): Promise<void> {
+    // Clean up existing data source callback
+    if (this.dataSourceCallbackCleanup) {
+      this.dataSourceCallbackCleanup();
+      this.dataSourceCallbackCleanup = undefined;
+    }
+    
+    // Check if data source is configured
+    const dataSourceRef = config.dataSource;
+    if (!dataSourceRef) {
+      this.dataSourceConfig = null;
+      return;
+    }
+    
+    try {
+      const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+      
+      // Resolve data source reference if it's a string
+      let dataSourceConfig = dataSourceRef;
+      if (typeof dataSourceRef === 'string') {
+        const dashboardStore = await import('@/stores/dashboard');
+        const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+        if (dashboard && (dashboard as any).dataSources) {
+          const dataSources = (dashboard as any).dataSources;
+          if (dataSources[dataSourceRef]) {
+            dataSourceConfig = dataSources[dataSourceRef];
+          } else {
+            console.warn(`[${this.metadata.id}] Data source ${dataSourceRef} not found in dashboard dataSources`);
+            this.dataSourceConfig = null;
+            return;
+          }
+        } else {
+          console.warn(`[${this.metadata.id}] Dashboard dataSources not available`);
+          this.dataSourceConfig = null;
+          return;
+        }
+      }
+      
+      this.dataSourceConfig = dataSourceConfig;
+      
+      // FULLY EVENT-DRIVEN: Set up event listener FIRST (before triggering initial fetch)
+      // Both initial fetch and periodic updates use the same event-driven mechanism
+      // This ensures we catch the initial data event when it's emitted
+      const { eventBus } = await import('@/core/event-bus');
+      const { DataTransformer } = await import('@/core/data/transformer');
+      
+      const handleDataUpdateEvent = async (event: any) => {
+        if (event.pluginId === dataSourceConfig.id) {
+          console.log(`[${this.metadata.id}] 📥 Received data update event from data source ${dataSourceConfig.id}`);
+          
+          // Transform event data to UnifiedDataSet if needed
+          let unifiedData: any;
+          if (event.data && typeof event.data === 'object' && 'data' in event.data && Array.isArray(event.data.data)) {
+            // Already in UnifiedDataSet format
+            unifiedData = event.data;
+          } else {
+            // Transform raw event data to UnifiedDataSet format (same as DataSourceManager does)
+            try {
+              unifiedData = DataTransformer.toUnifiedFormat(event.data, dataSourceConfig.type, {
+                dataId: dataSourceConfig.id,
+                dataName: dataSourceConfig.id,
+                source: dataSourceConfig.endpoint || 'unknown',
+                version: '1.0.0'
+              });
+            } catch (error) {
+              console.error(`[${this.metadata.id}] Failed to transform event data:`, error);
+              return;
+            }
+          }
+          
+          const entities = this.transformUnifiedDataToEntities(unifiedData, config);
+          if (entities && entities.length > 0 && this.viewer) {
+            // Clear existing entities and add new ones
+            this.viewer.entities.removeAll();
+            await this.addEntities(entities);
+          } else if (entities && entities.length > 0) {
+            // Viewer not ready yet, store entities to be added when viewer is ready
+            this.storedEntities = entities;
+          }
+        }
+      };
+      
+      // Register event listener FIRST (before triggering fetch)
+      // This ensures we catch the event even if fetch completes immediately (cached data)
+      eventBus.onTyped('data:updated', handleDataUpdateEvent);
+      
+      // Store cleanup function
+      this.dataSourceCallbackCleanup = () => {
+        eventBus.offTyped('data:updated', handleDataUpdateEvent);
+      };
+      
+      // Trigger initial fetch AFTER listener is registered
+      // Use setTimeout to defer fetch to next tick, ensuring listener is fully registered
+      // This prevents race condition where fetch completes before listener is ready
+      console.log(`[${this.metadata.id}] 📡 Triggering initial data fetch for data source ${dataSourceConfig.id}`);
+      
+      // Defer fetch to next event loop tick to ensure listener is registered
+      setTimeout(async () => {
+        try {
+          // Call fetchData - it will emit an event that our listener will catch
+          // Even if it returns immediately (cached), the event will be emitted asynchronously
+          await dataSourceManager.fetchData(dataSourceConfig);
+          // Note: We don't use the return value - events handle all updates for consistency
+        } catch (error) {
+          console.error(`[${this.metadata.id}] Failed to trigger initial fetch:`, error);
+        }
+      }, 0);
+      
+    } catch (error) {
+      console.error(`[${this.metadata.id}] Failed to set up data source:`, error);
+      this.dataSourceConfig = null;
+    }
+  }
+  
+  /**
+   * Transform unified data format to entity arrays for GIS visualization
+   */
+  private transformUnifiedDataToEntities(unifiedData: any, config: any): any[] {
+    if (!unifiedData) {
+      return [];
+    }
+    
+    // If data is already an array of entities, return it
+    if (Array.isArray(unifiedData)) {
+      return unifiedData;
+    }
+    
+    // If data has entities property, use it
+    if (unifiedData.entities && Array.isArray(unifiedData.entities)) {
+      return unifiedData.entities;
+    }
+    
+    // If data has data property (UnifiedDataSet format), transform it
+    if (unifiedData.data && Array.isArray(unifiedData.data)) {
+      const entities: any[] = [];
+      
+      for (const dataPoint of unifiedData.data) {
+        // Extract coordinates from data point
+        const value = dataPoint.value || dataPoint;
+        
+        // Try to extract position information
+        let position: any = null;
+        
+        // Check for various coordinate formats
+        if (value.longitude !== undefined && value.latitude !== undefined) {
+          position = {
+            longitude: value.longitude,
+            latitude: value.latitude,
+            height: value.height || value.altitude || 0
+          };
+        } else if (value.lng !== undefined && value.lat !== undefined) {
+          position = {
+            longitude: value.lng,
+            latitude: value.lat,
+            height: value.height || value.altitude || 0
+          };
+        } else if (value.coordinates && Array.isArray(value.coordinates)) {
+          // GeoJSON-style coordinates [lng, lat] or [lng, lat, height]
+          position = {
+            longitude: value.coordinates[0],
+            latitude: value.coordinates[1],
+            height: value.coordinates[2] || 0
+          };
+        } else if (value.position) {
+          position = value.position;
+        }
+        
+        if (position) {
+          // Create entity configuration
+          const entity: any = {
+            id: dataPoint.id || value.id || `entity-${entities.length}`,
+            type: value.type || config.defaultEntityType || 'point',
+            position: position,
+            properties: {
+              ...(dataPoint.metadata || {}),
+              ...(value.properties || {}),
+              ...(value.metadata || {})
+            }
+          };
+          
+          // Add entity-specific properties
+          if (value.name || dataPoint.name) {
+            entity.properties.name = value.name || dataPoint.name;
+          }
+          
+          // Add point styling if it's a point
+          if (entity.type === 'point') {
+            entity.point = value.point || config.defaultPointStyle || {
+              pixelSize: 10,
+              color: '#FF0000',
+              outlineColor: '#FFFFFF',
+              outlineWidth: 2
+            };
+          }
+          
+          // Add label if name is available
+          if (entity.properties.name) {
+            entity.label = value.label || config.defaultLabelStyle || {
+              text: entity.properties.name,
+              font: '14px sans-serif',
+              fillColor: '#FFFFFF',
+              outlineColor: '#000000',
+              outlineWidth: 2
+            };
+          }
+          
+          entities.push(entity);
+        }
+      }
+      
+      return entities;
+    }
+    
+    // If data is a single object with position, wrap it in an array
+    if (unifiedData.longitude !== undefined && unifiedData.latitude !== undefined) {
+      return [{
+        id: unifiedData.id || 'entity-0',
+        type: unifiedData.type || 'point',
+        position: {
+          longitude: unifiedData.longitude,
+          latitude: unifiedData.latitude,
+          height: unifiedData.height || unifiedData.altitude || 0
+        },
+        properties: unifiedData.properties || {}
+      }];
+    }
+    
+    return [];
+  }
+  
+  /**
+   * Extract entity data from Cesium Entity object for broadcasting
+   */
+  private extractEntityData(entity: any): any {
+    if (!entity) {
+      return null;
+    }
+    
+    // If entity is already a plain object, return it
+    if (typeof entity === 'object' && !entity.id && !entity.properties) {
+      return entity;
+    }
+    
+    // Extract basic properties
+    const entityData: any = {
+      id: entity.id || entity.id,
+      name: entity.name || entity.name,
+      properties: {},
+      type: null
+    };
+    
+    // Extract properties from Cesium Entity
+    if (entity.properties) {
+      // Cesium Entity properties can be a PropertyBag or plain object
+      if (entity.properties.getValue) {
+        // It's a PropertyBag, get all property values
+        const propertyNames = entity.properties.propertyNames;
+        if (propertyNames && propertyNames.length > 0) {
+          for (let i = 0; i < propertyNames.length; i++) {
+            const propName = propertyNames[i];
+            try {
+              entityData.properties[propName] = entity.properties.getValue(propName);
+            } catch (e) {
+              // Property might not be available, skip it
+            }
+          }
+        }
+      } else if (typeof entity.properties === 'object') {
+        // Plain object, use directly
+        entityData.properties = { ...entity.properties };
+      }
+    }
+    
+    // Extract position if available
+    if (entity.position) {
+      try {
+        // Cesium position can be a Property, get its value
+        const position = entity.position.getValue ? entity.position.getValue() : entity.position;
+        
+        if (position && this.cesium) {
+          const Cesium = this.cesium;
+          // Convert Cartesian3 to Cartographic (longitude, latitude, height)
+          const cartographic = Cesium.Cartographic.fromCartesian(position);
+          entityData.position = {
+            longitude: Cesium.Math.toDegrees(cartographic.longitude),
+            latitude: Cesium.Math.toDegrees(cartographic.latitude),
+            height: cartographic.height
+          };
+        } else if (position && position.longitude !== undefined) {
+          // Already in lat/lng format
+          entityData.position = {
+            longitude: position.longitude,
+            latitude: position.latitude,
+            height: position.height || 0
+          };
+        }
+      } catch (e) {
+        console.warn(`[${this.metadata.id}] Failed to extract position from entity:`, e);
+      }
+    }
+    
+    // Determine entity type based on available graphics
+    if (entity.point) {
+      entityData.type = 'point';
+    } else if (entity.polyline) {
+      entityData.type = 'polyline';
+    } else if (entity.polygon) {
+      entityData.type = 'polygon';
+    } else if (entity.model) {
+      entityData.type = 'model';
+    } else if (entity.label) {
+      entityData.type = 'label';
+    } else if (entity.billboard) {
+      entityData.type = 'billboard';
+    } else {
+      entityData.type = 'point'; // Default
+    }
+    
+    // Extract description if available
+    if (entity.description) {
+      try {
+        const description = entity.description.getValue ? entity.description.getValue() : entity.description;
+        if (description) {
+          entityData.description = typeof description === 'string' ? description : description.toString();
+        }
+      } catch (e) {
+        // Ignore description extraction errors
+      }
+    }
+    
+    return entityData;
   }
 
 

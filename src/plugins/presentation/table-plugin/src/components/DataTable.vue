@@ -23,7 +23,7 @@
       :row-class-name="getRowClassName"
       :row-props="getRowProps"
       :class-name="tableClassName"
-      :style="tableStyle"
+      :style="[tableStyle, getAnimationStyle]"
       @update:sorter="handleSort"
       @update:filters="handleFilter"
       @update:page="handlePageChange"
@@ -335,12 +335,23 @@ const getRowClassName = computed(() => {
   const striped = styles.value.striped;
   
   // Return a function that Naive UI will call
-  return (_row: any, index: number): string => {
+  return (row: any, index: number): string => {
     const classes: string[] = [];
     
     // Apply striped styling - always check for reactivity
     if (stripedBgColor && striped && index % 2 === 1) {
       classes.push('custom-striped-row');
+    }
+    
+    // Add animation classes
+    if (animationConfig.value.enabled && animationConfig.value.type !== 'none' && isAnimating.value) {
+      const rowKeyValue = rowKey.value(row);
+      if (animatedRows.value.has(rowKeyValue)) {
+        classes.push(`data-change-animation-${animationType.value}`);
+        if (animationConfig.value.type === 'highlight') {
+          classes.push('data-change-highlight');
+        }
+      }
     }
     
     return classes.length > 0 ? classes.join(' ') : '';
@@ -615,11 +626,105 @@ watch(() => props.config, (newConfig) => {
 }, { deep: true, immediate: true });
 
 // Watch for data changes - only reset pagination if data structure significantly changed
+// Data change animation configuration with defaults
+const animationConfig = computed(() => {
+  const config = props.config.dataChangeAnimation || {};
+  return {
+    enabled: config.enabled !== false, // Default: true
+    type: config.type || 'pulse', // Default: pulse
+    duration: config.duration || 500, // Default: 500ms
+    easing: config.easing || 'ease-out', // Default: ease-out
+    target: config.target || 'row', // Default: row
+    highlightColor: config.highlightColor || 'rgba(59, 130, 246, 0.3)' // Default highlight color
+  };
+});
+
+// Animation state
+const isAnimating = ref(false);
+const animationType = ref<string>('');
+const animatedRows = ref<Set<string>>(new Set());
+
+// Get animation style for table
+const getAnimationStyle = computed(() => {
+  if (!animationConfig.value.enabled || animationConfig.value.type === 'none' || !isAnimating.value) {
+    return {};
+  }
+  
+  const style: Record<string, string> = {};
+  
+  if (animationConfig.value.type === 'highlight') {
+    // For highlight, we'll use CSS classes on rows
+    style['--highlight-color'] = animationConfig.value.highlightColor;
+  }
+  
+  return style;
+});
+
+
+// Trigger animation on data change
+const triggerAnimation = (changedRowKeys: string[]) => {
+  if (!animationConfig.value.enabled || animationConfig.value.type === 'none') {
+    return;
+  }
+  
+  animationType.value = animationConfig.value.type;
+  isAnimating.value = true;
+  
+  // Track which rows to animate
+  if (animationConfig.value.target === 'row' || animationConfig.value.target === 'all') {
+    changedRowKeys.forEach(key => animatedRows.value.add(key));
+  }
+  
+  // Reset animation after duration
+  setTimeout(() => {
+    isAnimating.value = false;
+    animatedRows.value.clear();
+    // Reset highlight background after animation
+    if (animationConfig.value.type === 'highlight') {
+      setTimeout(() => {
+        animationType.value = '';
+      }, 50);
+    }
+  }, animationConfig.value.duration);
+};
+
+// Track previous data to detect changes
+const previousData = ref<any[]>([]);
+
 watch(() => props.data, (newData, oldData) => {
   // Only reset pagination if data structure significantly changed
   // (e.g., length changed dramatically, not just minor updates)
   const newLength = Array.isArray(newData) ? newData.length : 0;
   const oldLength = Array.isArray(oldData) ? oldData.length : 0;
+  
+  // Detect changed rows for animation
+  if (animationConfig.value.enabled && animationConfig.value.type !== 'none' && oldData && newData) {
+    const changedRowKeys: string[] = [];
+    
+    // Compare data to find changed rows
+    newData.forEach((newRow) => {
+      const newRowKey = rowKey.value(newRow);
+      const oldRow = oldData.find((r: any) => rowKey.value(r) === newRowKey);
+      
+      if (!oldRow || JSON.stringify(oldRow) !== JSON.stringify(newRow)) {
+        changedRowKeys.push(newRowKey);
+      }
+    });
+    
+    // Also check for new rows
+    newData.forEach((newRow) => {
+      const newRowKey = rowKey.value(newRow);
+      if (!oldData.find((r: any) => rowKey.value(r) === newRowKey)) {
+        changedRowKeys.push(newRowKey);
+      }
+    });
+    
+    if (changedRowKeys.length > 0) {
+      triggerAnimation(changedRowKeys);
+    }
+  }
+  
+  previousData.value = [...(newData || [])];
   
   // Only reset to page 1 if:
   // 1. Data length changed significantly (more than 50% change), OR
@@ -908,6 +1013,53 @@ onMounted(() => {
 
 .table-container:not(.has-custom-scrollbar) :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
   display: none !important; /* Keep native scrollbar hidden */
+}
+
+/* Data change animations */
+@keyframes data-change-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes data-change-fade {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes data-change-slide {
+  0% {
+    transform: translateX(-5px);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+:deep(.data-change-animation-pulse) {
+  animation: data-change-pulse 500ms ease-out;
+}
+
+:deep(.data-change-animation-fade) {
+  animation: data-change-fade 500ms ease-out;
+}
+
+:deep(.data-change-animation-slide) {
+  animation: data-change-slide 500ms ease-out;
+}
+
+:deep(.data-change-highlight) {
+  background-color: var(--highlight-color, rgba(59, 130, 246, 0.3)) !important;
+  transition: background-color 500ms ease-out;
 }
 </style>
 

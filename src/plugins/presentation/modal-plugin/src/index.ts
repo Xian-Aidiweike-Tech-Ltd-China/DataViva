@@ -758,13 +758,21 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   private setupEventSubscriptions(): void {
-    // generic names based on modalId
     const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
     const closeName = this.config.closeEventName || `close-modal-${this.config.modalId}`;
-    this.subscribeToBroadcasts(openName, () => {
-      console.warn(`[ModalPlugin] Open event received: ${openName}`);
-      this.config.open = true; this.open();
+    
+    this.subscribeToBroadcasts(openName, (payload) => {
+      console.log(`[ModalPlugin] Open event received: ${openName}`, payload);
+      this.config.open = true;
+      
+      // If payload contains entity data, update child plugins
+      if (payload && payload.entity) {
+        this.updateChildPluginsWithData(payload.entity);
+      }
+      
+      this.open();
     }, { scope: 'dashboard' });
+    
     this.subscribeToBroadcasts(closeName, () => {
       console.warn(`[ModalPlugin] Close event received: ${closeName}`);
       this.close();
@@ -773,6 +781,29 @@ export default class ModalPlugin extends BasePresentationPlugin {
 
   private teardownEventSubscriptions(): void {
     // Base class should handle unsubscription on destroy; no-op here
+  }
+  
+  /**
+   * Update child plugins with entity data when modal opens
+   */
+  private async updateChildPluginsWithData(entityData: any): Promise<void> {
+    if (!this.childPlugins || this.childPlugins.length === 0) {
+      return;
+    }
+    
+    const { renderEngine } = await import('@/core/render-engine');
+    
+    for (const childInstance of this.childPlugins) {
+      if (childInstance.instance) {
+        try {
+          // Pass entity data to child plugin's update method
+          // Only pass data, not config, to preserve existing styles
+          await renderEngine.update(childInstance.pluginId, entityData, undefined);
+        } catch (error) {
+          console.error(`[ModalPlugin] Failed to update child plugin ${childInstance.config.id}:`, error);
+        }
+      }
+    }
   }
 
   /**

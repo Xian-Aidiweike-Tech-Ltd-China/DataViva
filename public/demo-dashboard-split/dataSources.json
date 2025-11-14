@@ -3,6 +3,8 @@
     "id": "runway-usage-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/runway-usage",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -135,6 +137,8 @@
     "id": "material-consumption-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -183,6 +187,8 @@
     "id": "material-consumption-source-2",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption-2",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -231,6 +237,8 @@
     "id": "material-consumption-source-3",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption-3",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -374,6 +382,8 @@
     "id": "production-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/production-data",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -412,6 +422,8 @@
     "id": "temperature-trend-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/temperature-trend",
+    "enableRefresh": true,
+    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {

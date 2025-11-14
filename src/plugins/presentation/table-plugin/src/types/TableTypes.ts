@@ -129,6 +129,16 @@ export interface TablePluginConfig {
   scrollbarTrackColor?: string;
   scrollbarThumbColor?: string;
   scrollbarThumbHoverColor?: string;
+  
+  // Data change animation configuration
+  dataChangeAnimation?: {
+    enabled?: boolean;
+    type?: 'fade' | 'slide' | 'pulse' | 'highlight' | 'none';
+    duration?: number; // milliseconds
+    easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+    target?: 'row' | 'cell' | 'all'; // 'row' animates entire rows, 'cell' animates individual cells, 'all' animates all changed elements
+    highlightColor?: string; // Highlight color for highlight animation type
+  };
 }
 
 /**

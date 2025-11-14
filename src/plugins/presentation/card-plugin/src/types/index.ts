@@ -126,6 +126,16 @@ export interface CardConfig {
       color?: string;
     };
   };
+  
+  // Data change animation configuration
+  dataChangeAnimation?: {
+    enabled?: boolean;
+    type?: 'fade' | 'slide' | 'pulse' | 'highlight' | 'none';
+    duration?: number; // milliseconds
+    easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+    target?: 'value' | 'all'; // For cards: 'value' animates only the value field, 'all' animates all fields
+    highlightColor?: string; // Highlight color for highlight animation type
+  };
 }
 
 export default CardConfig;

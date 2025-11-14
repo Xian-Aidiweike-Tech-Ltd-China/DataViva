@@ -707,7 +707,12 @@
         },
         "config": {
           "type": "object",
-          "description": "Plugin-specific configuration"
+          "description": "Plugin-specific configuration. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
+          "properties": {
+            "dataChangeAnimation": {
+              "$ref": "#/definitions/DataChangeAnimation"
+            }
+          }
         },
         "styles": {
           "type": "object",
@@ -905,6 +910,48 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataChangeAnimation": {
+      "type": "object",
+      "description": "Configuration for animating data changes in card and table plugins",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable data change animations"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["fade", "slide", "pulse", "highlight", "none"],
+          "default": "pulse",
+          "description": "Animation type: fade (fade in/out), slide (slide transition), pulse (pulse effect), highlight (highlight change), none (no animation)"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 500,
+          "description": "Animation duration in milliseconds"
+        },
+        "easing": {
+          "type": "string",
+          "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"],
+          "default": "ease-out",
+          "description": "CSS easing function for animation"
+        },
+        "target": {
+          "type": "string",
+          "enum": ["value", "row", "cell", "all"],
+          "default": "value",
+          "description": "For cards: 'value' animates only the value field. For tables: 'row' animates entire rows, 'cell' animates individual cells, 'all' animates all changed elements"
+        },
+        "highlightColor": {
+          "type": "string",
+          "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
+          "default": "rgba(59, 130, 246, 0.3)",
+          "description": "Highlight color for highlight animation type (only used when type is 'highlight')"
         }
       },
       "additionalProperties": false
