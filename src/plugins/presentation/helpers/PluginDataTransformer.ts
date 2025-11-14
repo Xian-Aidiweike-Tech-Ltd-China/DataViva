@@ -115,7 +115,24 @@ export function transformDataForPlugin(
   // Always apply dataFormat if configured - this extracts fields from nested objects
   // For nested format like {temperature: {value: "27°C"}}, dataFormat extracts temperature.value -> result.value
   if (config?.dataFormat) {
+    // Debug: Log the extracted data and dataFormat config
+    if (extractedData && typeof extractedData === 'object' && Object.keys(extractedData).length > 0) {
+      console.log('[PluginDataTransformer] 🔍 Applying dataFormat:', {
+        extractedDataKeys: Object.keys(extractedData),
+        dataFormat: config.dataFormat,
+        extractedDataSample: Object.keys(extractedData).slice(0, 2).reduce((acc, key) => ({ ...acc, [key]: (extractedData as any)[key] }), {})
+      });
+    }
+    
     const result = applyDataFormat(extractedData, config.dataFormat);
+    
+    // Debug: Log the transformation result
+    console.log('[PluginDataTransformer] ✅ Transformation result:', {
+      resultKeys: Object.keys(result),
+      result: result,
+      extractedDataKeys: extractedData && typeof extractedData === 'object' ? Object.keys(extractedData) : []
+    });
+    
     // If result is empty but extractedData has content, there's a mismatch - return original data
     if (Object.keys(result).length === 0 && extractedData && typeof extractedData === 'object' && Object.keys(extractedData).length > 0) {
       console.warn('[PluginDataTransformer] ⚠️ dataFormat extraction returned empty result, but extractedData has keys. Returning original data.', {

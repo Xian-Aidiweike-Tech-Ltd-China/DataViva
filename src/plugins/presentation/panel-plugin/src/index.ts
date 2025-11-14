@@ -908,16 +908,27 @@ export default class PanelPlugin extends BasePresentationPlugin {
                   // Use RenderEngine to update the plugin with the composite plugin ID
                   // This ensures we're updating the correct unique instance
                   const { renderEngine } = await import('@/core/render-engine');
+                  const { transformDataForPlugin } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
                   const childInstance = this.childPlugins.find(c => 
                     c.instanceId === eventInstanceId || 
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
                     console.log(`[${this.metadata.id}] ✅ Updating child plugin ${eventChildId} with event data`);
+                    
+                    // Transform data using PluginDataTransformer to apply dataFormat configuration
+                    // This ensures nested field paths like "temperature.title" work correctly
+                    const transformedData = childInstance.config.config?.dataFormat || childInstance.config.config?.dataMapping
+                      ? transformDataForPlugin(extractedData, {
+                          dataFormat: childInstance.config.config.dataFormat,
+                          dataMapping: childInstance.config.config.dataMapping
+                        })
+                      : extractedData;
+                    
                     // CRITICAL: Only pass data, NOT config, during data-only updates
                     // This ensures the plugin's internal config (with styles) is preserved
                     // The plugin's update() method will preserve styles when no config is provided
-                    await renderEngine.update(childInstance.pluginId, extractedData, undefined);
+                    await renderEngine.update(childInstance.pluginId, transformedData, undefined);
                   } else {
                     console.warn(`[${this.metadata.id}] Child instance not found for update: ${eventChildId} (instanceId: ${eventInstanceId})`);
                   }
@@ -1272,24 +1283,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
       return chartData;
     }
 
-    // For card plugins, extract the value object from the first data point
+    // For card plugins, return the full UnifiedDataSet so PluginDataTransformer can apply dataFormat
+    // The PluginDataTransformer will extract the specific fields based on dataFormat configuration
+    // This allows cards to use nested paths like "temperature.title", "temperature.value", etc.
     if (childConfig.pluginId === 'card') {
-      const dataPoint = unifiedData.data[0];
-      if (dataPoint && dataPoint.value) {
-        // Get the value object
-        let extractedData = dataPoint.value;
-        
-        // Handle nested unified data structure (HttpApiPlugin response wrapper)
-        if (extractedData && typeof extractedData === 'object' && 'data' in extractedData && 'metadata' in extractedData) {
-          // This is HttpApiPlugin's response structure, extract from the data field
-          if (extractedData.data && typeof extractedData.data === 'object') {
-            extractedData = extractedData.data;
-          }
-        }
-        
-        return extractedData;
-      }
-      return null;
+      // Return the full UnifiedDataSet - PluginDataTransformer will handle extraction based on dataFormat
+      // This ensures dataFormat configuration (like nameField: "temperature.title") works correctly
+      return unifiedData;
     }
 
     // For other plugins, return the raw data

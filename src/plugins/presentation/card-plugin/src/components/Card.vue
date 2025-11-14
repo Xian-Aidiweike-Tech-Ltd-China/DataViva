@@ -71,7 +71,14 @@ const cardData = computed(() => {
   // Data should already be transformed by PluginDataTransformer according to dataFormat config
   // If dataFormat is configured, the data should already have the mapped fields
   // If not, we fall back to manual field mapping
-  const d = props.data || {};
+  // props.data is a computed ref, so we need to unwrap it
+  const rawData = props.data;
+  // Unwrap computed ref - if it's a function, call it; if it has .value, use that; otherwise use directly
+  const d = (typeof rawData === 'function')
+    ? rawData() || {}
+    : (rawData && typeof rawData === 'object' && 'value' in rawData)
+      ? (rawData.value || {})
+      : (rawData || {});
   
   // Helper function to check if a value is explicitly set in config
   const isExplicitlySet = (value: any) => {

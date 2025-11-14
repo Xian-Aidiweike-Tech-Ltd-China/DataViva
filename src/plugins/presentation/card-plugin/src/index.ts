@@ -1,4 +1,4 @@
-import { createApp, reactive } from 'vue';
+import { createApp, reactive, computed } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import Card from './components/Card.vue';
 import type { CardConfig } from './types';
@@ -106,7 +106,8 @@ export default class CardPlugin extends BasePresentationPlugin {
       
       this.app = createApp(Card, {
         config: this.reactiveState.config,
-        data: this.reactiveState.data,
+        // Pass reactive state data directly - Vue will track changes to reactiveState.data
+        data: computed(() => this.reactiveState?.data || {}),
         onCardClick: (payload: any) => {
           if (payload.action) {
             this.handleInteraction('click', payload, cleanedData);
@@ -246,69 +247,89 @@ export default class CardPlugin extends BasePresentationPlugin {
       return;
     }
     
-    // Preserve current config (including styles) when updating
-    // Deep merge style objects to ensure border radius, padding, and other styles persist
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (same as echarts)
     let mergedConfig: CardConfig;
-    
-    if (config && Object.keys(config).length > 0) {
+    if (!this.shouldPreserveConfig(config)) {
+      // Merge config with data source defaults (simplified approach)
+      const mergedConfigWithDefaults = this.mergeConfig(config);
       // Deep merge config with currentConfig, preserving all style properties
-      // CRITICAL: Always preserve existing style objects from currentConfig
-      // Only update style properties if new config explicitly provides them
       mergedConfig = {
         ...this.currentConfig,
-        ...config,
+        ...mergedConfigWithDefaults,
         // Deep merge style objects - preserve existing styles, only update if new config has them
-        // This ensures border radius, padding, and other styles persist even if config doesn't include them
-        cardStyle: config.cardStyle 
+        cardStyle: mergedConfigWithDefaults.cardStyle 
           ? { 
-              ...(this.currentConfig.cardStyle || {}), // Preserve existing styles first
-              ...config.cardStyle // Then apply new styles (overrides existing if same property)
+              ...(this.currentConfig.cardStyle || {}),
+              ...mergedConfigWithDefaults.cardStyle
             }
-          : (this.currentConfig.cardStyle || {}), // If no cardStyle in config, keep existing
-        titleStyle: config.titleStyle 
+          : (this.currentConfig.cardStyle || {}),
+        titleStyle: mergedConfigWithDefaults.titleStyle 
           ? { 
               ...(this.currentConfig.titleStyle || {}), 
-              ...config.titleStyle 
+              ...mergedConfigWithDefaults.titleStyle 
             }
           : (this.currentConfig.titleStyle || {}),
-        subtitleStyle: config.subtitleStyle 
+        subtitleStyle: mergedConfigWithDefaults.subtitleStyle 
           ? { 
               ...(this.currentConfig.subtitleStyle || {}), 
-              ...config.subtitleStyle 
+              ...mergedConfigWithDefaults.subtitleStyle 
             }
           : (this.currentConfig.subtitleStyle || {}),
-        valueStyle: config.valueStyle 
+        valueStyle: mergedConfigWithDefaults.valueStyle 
           ? { 
               ...(this.currentConfig.valueStyle || {}), 
-              ...config.valueStyle 
+              ...mergedConfigWithDefaults.valueStyle 
             }
           : (this.currentConfig.valueStyle || {}),
-        iconStyle: config.iconStyle 
+        iconStyle: mergedConfigWithDefaults.iconStyle 
           ? { 
               ...(this.currentConfig.iconStyle || {}), 
-              ...config.iconStyle 
+              ...mergedConfigWithDefaults.iconStyle 
             }
           : (this.currentConfig.iconStyle || {}),
-        descriptionStyle: config.descriptionStyle 
+        descriptionStyle: mergedConfigWithDefaults.descriptionStyle 
           ? { 
               ...(this.currentConfig.descriptionStyle || {}), 
-              ...config.descriptionStyle 
+              ...mergedConfigWithDefaults.descriptionStyle 
             }
           : (this.currentConfig.descriptionStyle || {})
       };
       
-      // Only update currentConfig if config was provided
-      // CRITICAL: Deep clone to prevent reference issues and ensure styles are preserved
+      // Update currentConfig and reactive state config
       this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
+      this.setConfig(mergedConfig);
     } else {
       // No config provided - preserve currentConfig completely unchanged
       mergedConfig = this.currentConfig;
     }
     
-    // Extract data from UnifiedDataSet format (simplified approach)
-    const extractedData = this.extractData(data) || {};
+    // CRITICAL: Call setData() first, same as echarts plugin (line 504)
+    // Data should already be transformed by PluginDataTransformer in panel plugin
+    if (data) {
+      this.setData(data);
+    }
     
-    const cleanedData = extractedData && typeof extractedData === 'object' ? { ...extractedData } : {};
+    // Use data parameter if provided, otherwise fall back to currentData (same pattern as echarts)
+    const cardData = data || this.getData();
+    
+    // Data should already be transformed by PluginDataTransformer
+    // Use it directly if it has transformed properties, otherwise extract from UnifiedDataSet
+    let cleanedData: any = {};
+    if (cardData) {
+      // Check if data is already transformed (has top-level properties like 'value', 'name', etc.)
+      if (cardData.value !== undefined || cardData.name !== undefined || cardData.title !== undefined) {
+        // Data is already transformed - use it directly
+        cleanedData = { ...cardData };
+      } else if (cardData.data && Array.isArray(cardData.data) && cardData.schema && cardData.metadata) {
+        // UnifiedDataSet format - extract it
+        cleanedData = this.extractData(cardData) || {};
+      } else {
+        // Try to extract from nested format
+        cleanedData = this.extractData(cardData) || {};
+      }
+    }
+    
+    // Remove fields that are explicitly set in config (they take priority)
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
       delete cleanedData.title;
     }
@@ -446,6 +467,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     // If no config provided, reactiveState.config remains completely unchanged (styling preserved)
     
     // Always update data (data updates are independent of config)
+    // Update reactive state data - Vue will reactively update the component
     this.reactiveState.data = cleanedData;
     
     // CRITICAL: Final safeguard - ensure style objects are NEVER lost
@@ -459,8 +481,6 @@ export default class CardPlugin extends BasePresentationPlugin {
         this.reactiveState.config.cardStyle = { ...this.currentConfig.cardStyle };
       }
     }
-    
-    if (data) this.setData(data);
   }
 
   async destroy(): Promise<void> {
