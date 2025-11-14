@@ -20,10 +20,13 @@ export default class CardPlugin extends BasePresentationPlugin {
   private app: any = null;
   // container and currentConfig are defined in base class
   private reactiveState: { config: CardConfig; data: any } | null = null;
-  // CRITICAL: Store instance config title separately to ensure it's never overwritten by panel title
-  private instanceConfigTitle: string | undefined = undefined;
-  // Store parent panel title to detect and reject it in update()
-  private parentPanelTitle: string | undefined = undefined;
+  // CRITICAL: Store instance config panel-specific properties separately to ensure they're never overwritten
+  // These should ONLY come from the instance config during render(), never from parent or update() config
+  private instanceConfigPanelProperties: {
+    title?: string;
+    icon?: string;
+    subtitle?: string;
+  } = {};
 
   defaultConfig(): CardConfig {
     return {
@@ -159,20 +162,17 @@ export default class CardPlugin extends BasePresentationPlugin {
       
       // CRITICAL: Explicitly set panel-specific properties ONLY from instance config
       // These should NEVER come from mergedConfig (which might have panel title from parent/theme)
+      // Store these properties separately so they can be preserved during update() calls
       if (config) {
-        // Store parent panel title if available (to detect and reject it in update())
-        // Check both _panelTitle (metadata) and title (if somehow present)
-        if (this.parent && typeof this.parent === 'object') {
-          this.parentPanelTitle = (this.parent as any)._panelTitle || (this.parent as any).title;
-        }
-        
         panelSpecificKeys.forEach(key => {
           if ((config as any)[key] !== undefined) {
             reactiveConfig[key] = (config as any)[key];
-            if (key === 'title') {
-              // Store instance config title separately to ensure it's never overwritten
-              this.instanceConfigTitle = (config as any)[key];
-              console.log(`[CardPlugin] render() - Setting title from instance config: "${(config as any)[key]}"`);
+            // Store panel-specific properties from instance config
+            if (key === 'title' || key === 'icon' || key === 'subtitle') {
+              (this.instanceConfigPanelProperties as any)[key] = (config as any)[key];
+              if (key === 'title') {
+                console.log(`[CardPlugin] render() - Setting title from instance config: "${(config as any)[key]}"`);
+              }
             }
           }
           // If not in instance config, don't set it (don't use panel title from mergedConfig)
@@ -474,28 +474,20 @@ export default class CardPlugin extends BasePresentationPlugin {
           if ((reactiveConfig as any)[key] !== undefined) {
             if (key === 'title') {
               const currentTitle = (reactiveConfig as any)[key];
-              if (currentTitle === '跑道气象监测') {
-                // This is definitely the panel title - remove it
-                delete (reactiveConfig as any)[key];
-                console.log(`[CardPlugin] update() - Removing panel title from reactive state (was: "${currentTitle}")`);
-                // If we have an instance title stored separately, restore it
-                if (this.instanceConfigTitle) {
-                  reactiveConfig.title = this.instanceConfigTitle;
-                  console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
-                }
-              } else if (this.instanceConfigTitle && currentTitle !== this.instanceConfigTitle) {
+              const storedTitle = this.instanceConfigPanelProperties.title;
+              if (storedTitle && currentTitle !== storedTitle) {
                 // If stored instance title is different, use it
-                reactiveConfig.title = this.instanceConfigTitle;
-                console.log(`[CardPlugin] update() - Updating title from stored instance config: "${this.instanceConfigTitle}" (was: "${currentTitle}")`);
+                reactiveConfig.title = storedTitle;
+                console.log(`[CardPlugin] update() - Restoring instance title: "${storedTitle}" (was: "${currentTitle}")`);
               }
             } else {
               // For other panel-specific keys, remove them if they exist
               delete (reactiveConfig as any)[key];
             }
-          } else if (key === 'title' && this.instanceConfigTitle) {
+          } else if (key === 'title' && this.instanceConfigPanelProperties.title) {
             // If reactive state doesn't have a title but we have stored instance title, set it
-            reactiveConfig.title = this.instanceConfigTitle;
-            console.log(`[CardPlugin] update() - Setting instance title from stored config: "${this.instanceConfigTitle}"`);
+            reactiveConfig.title = this.instanceConfigPanelProperties.title;
+            console.log(`[CardPlugin] update() - Setting instance title from stored config: "${this.instanceConfigPanelProperties.title}"`);
           }
         });
       }
@@ -548,77 +540,57 @@ export default class CardPlugin extends BasePresentationPlugin {
       // Panel properties should NEVER be inherited by child plugins
       const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
       
-      // CRITICAL: First, explicitly set panel-specific properties from instance config
-      // These should NEVER come from mergedConfig (which might have panel title from parent/theme)
+      // CRITICAL: Panel-specific properties should ONLY come from instance config (set during render())
+      // They should NEVER be updated via update() config parameter - parent and child configs are separate
+      // If update() receives panel-specific properties in config, ignore them and use stored instance values
       if (config) {
-        // Update parent panel title if available (parent might be set after render)
-        // Check both _panelTitle (metadata) and title (if somehow present)
-        if (this.parent && typeof this.parent === 'object') {
-          this.parentPanelTitle = (this.parent as any)._panelTitle || (this.parent as any).title;
-        }
-        
         panelSpecificKeys.forEach(key => {
+          // CRITICAL: Ignore panel-specific properties from update() config
+          // These should ONLY come from instance config during render(), never from update()
+          // Parent config is separate and doesn't contain these properties
+          // If config contains them, it's likely a mistake - use stored instance values instead
           if ((config as any)[key] !== undefined) {
-            // CRITICAL: Never accept panel title from config - it should only come from instance config during render()
-            // Check if the title matches the parent panel's title
-            if (key === 'title' && this.parentPanelTitle && (config as any)[key] === this.parentPanelTitle) {
-              console.warn(`[CardPlugin] update() - Rejecting panel title "${(config as any)[key]}" from config (matches parent panel title). Using stored instance title instead.`);
-              // Don't set panel title - use stored instance title instead
-              if (this.instanceConfigTitle && this.reactiveState) {
-                (this.reactiveState.config as any)[key] = this.instanceConfigTitle;
-                console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
-              }
-              return;
-            }
-            
-            if (this.reactiveState) {
-              // CRITICAL: Always use instance config value, never from mergedConfig
-              (this.reactiveState.config as any)[key] = (config as any)[key];
-              // Store instance config title separately (but only if it's not the panel title)
+            console.warn(`[CardPlugin] update() - Ignoring panel-specific property "${key}" from update() config. Using stored instance config value instead.`);
+            // Use stored instance config value instead
+            if (this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties] !== undefined && this.reactiveState) {
+              (this.reactiveState.config as any)[key] = this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties];
               if (key === 'title') {
-                this.instanceConfigTitle = (config as any)[key];
-                console.log(`[CardPlugin] update() - Setting title from instance config: "${(config as any)[key]}"`);
+                console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigPanelProperties.title}"`);
               }
             }
-          } else {
-            // Remove panel-specific property from reactive state if it's not in instance config
-            if (this.reactiveState && (this.reactiveState.config as any)[key] !== undefined) {
-              const oldValue = (this.reactiveState.config as any)[key];
-              delete (this.reactiveState.config as any)[key];
-              // Debug logging for title
-              if (key === 'title') {
-                console.log(`[CardPlugin] update() - Removing title from reactive state (was: "${oldValue}")`);
-              }
-            }
+            return; // Skip this property - don't update it from config
+          }
+        });
+        
+        // Update non-panel-specific properties from config
+        Object.keys(config).forEach(key => {
+          if (!panelSpecificKeys.includes(key) && this.reactiveState) {
+            (this.reactiveState.config as any)[key] = (config as any)[key];
           }
         });
       } else {
-        // No config provided - remove panel-specific properties from reactive state
-        // BUT: Restore instance config title if we have it stored
+        // No config provided - ensure panel-specific properties match stored instance config values
+        // These should ONLY come from instance config, never from parent or reactive state
         panelSpecificKeys.forEach(key => {
-          if (this.reactiveState && (this.reactiveState.config as any)[key] !== undefined) {
-            const oldValue = (this.reactiveState.config as any)[key];
-            if (key === 'title') {
-              if (oldValue === '跑道气象监测') {
-                // This is the panel title - remove it and restore instance title if we have it
-                delete (this.reactiveState.config as any)[key];
-                console.log(`[CardPlugin] update() - Removing panel title from reactive state (was: "${oldValue}")`);
-                if (this.instanceConfigTitle) {
-                  this.reactiveState.config.title = this.instanceConfigTitle;
-                  console.log(`[CardPlugin] update() - Restoring instance title: "${this.instanceConfigTitle}"`);
+          if (this.reactiveState) {
+            const storedValue = this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties];
+            const currentValue = (this.reactiveState.config as any)[key];
+            
+            if (storedValue !== undefined) {
+              // If we have a stored instance value, use it
+              if (currentValue !== storedValue) {
+                (this.reactiveState.config as any)[key] = storedValue;
+                if (key === 'title') {
+                  console.log(`[CardPlugin] update() - Restoring instance title: "${storedValue}" (was: "${currentValue}")`);
                 }
-              } else if (this.instanceConfigTitle && oldValue !== this.instanceConfigTitle) {
-                // If stored instance title is different, use it
-                this.reactiveState.config.title = this.instanceConfigTitle;
-                console.log(`[CardPlugin] update() - Updating title from stored instance config: "${this.instanceConfigTitle}" (was: "${oldValue}")`);
               }
-            } else {
+            } else if (currentValue !== undefined) {
+              // If no stored value but reactive state has one, remove it (it shouldn't be there)
               delete (this.reactiveState.config as any)[key];
+              if (key === 'title') {
+                console.log(`[CardPlugin] update() - Removing panel-specific property "${key}" from reactive state (was: "${currentValue}")`);
+              }
             }
-          } else if (key === 'title' && this.instanceConfigTitle && this.reactiveState) {
-            // If reactive state doesn't have a title but we have stored instance title, set it
-            this.reactiveState.config.title = this.instanceConfigTitle;
-            console.log(`[CardPlugin] update() - Setting instance title from stored config: "${this.instanceConfigTitle}"`);
           }
         });
       }

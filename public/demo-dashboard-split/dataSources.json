@@ -279,6 +279,8 @@
     "id": "environmental-metrics-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/environmental-metrics",
+    "enableRefresh": true,
+    "refreshInterval": 5000,
     "dataSchema": {
       "type": "object",
       "description": "Environmental metrics data as nested object structure",
