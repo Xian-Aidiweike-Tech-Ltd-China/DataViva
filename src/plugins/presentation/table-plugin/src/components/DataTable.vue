@@ -1,5 +1,6 @@
 <template>
   <div 
+    ref="containerRef"
     class="table-container"
     :class="{ 'has-striped': styles.striped }"
     :style="[containerStyle, customContainerStyle]"
@@ -15,8 +16,7 @@
       :max-height="styles.maxHeight"
       :height="styles.height"
       :row-key="rowKey"
-      :scroll-x="scrollX"
-      :scroll-y="scrollY"
+      :scroll-x="scrollX || undefined"
       :row-class-name="getRowClassName"
       :row-props="getRowProps"
       :class-name="tableClassName"
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onMounted, nextTick } from 'vue';
 import { NDataTable } from 'naive-ui';
 import type { TableColumn, TablePluginConfig, TableEventData } from '../types';
 import { formatCellData, sortData, filterData, paginateData } from '../utils';
@@ -58,6 +58,9 @@ const pageSize = ref(props.config.pagination?.pageSize || 10);
 const sortOrder = ref<Array<{ columnKey: string; order: 'ascend' | 'descend' }>>([]);
 const filters = ref<Record<string, any>>({});
 const selectedRows = ref<any[]>([]);
+const containerRef = ref<HTMLElement | null>(null);
+const containerHeight = ref<number | null>(null);
+const headerHeight = ref<number | null>(null);
 
 // Computed properties
 const processedColumns = computed(() => {
@@ -119,6 +122,7 @@ const paginationConfig = computed(() => {
 });
 
 // Normalize styles - handle both top-level and nested styles properties
+// Note: This computed is reactive to both props.config and containerHeight.value
 const styles = computed(() => {
   const config = props.config as any;
   const baseStyles = config.styles || {};
@@ -138,6 +142,29 @@ const styles = computed(() => {
     size = 'medium';
   }
   
+  // Calculate maxHeight: use explicit value, or calculate from container height
+  // Access containerHeight.value to make this computed reactive to container height changes
+  let maxHeight = baseStyles.maxHeight || config.maxHeight;
+  const currentContainerHeight = containerHeight.value;
+  
+  // If no explicit maxHeight, try to use container height for scrolling
+  // Account for header height and pagination when calculating max-height
+  if (!maxHeight && currentContainerHeight && currentContainerHeight > 0) {
+    // Use actual measured header height if available, otherwise estimate based on size
+    const actualHeaderHeight = headerHeight.value || (size === 'small' ? 40 : size === 'large' ? 60 : 50);
+    
+    // Account for pagination if enabled (typically ~50px)
+    const paginationHeight = props.config.pagination?.enabled ? 50 : 0;
+    
+    // Calculate max-height: container height minus header and pagination
+    const calculatedMaxHeight = currentContainerHeight - actualHeaderHeight - paginationHeight;
+    
+    // Only use calculated max-height if it's positive and reasonable (at least 50px for scrolling)
+    if (calculatedMaxHeight >= 50) {
+      maxHeight = calculatedMaxHeight;
+    }
+  }
+  
   const result = {
     ...baseStyles,
     // Ensure boolean values are explicitly boolean (not undefined)
@@ -147,7 +174,7 @@ const styles = computed(() => {
     size,
     loading: baseStyles.loading !== undefined ? baseStyles.loading : (config.loading === true),
     height: baseStyles.height || config.height,
-    maxHeight: baseStyles.maxHeight || config.maxHeight
+    maxHeight: maxHeight || undefined // Ensure undefined instead of null/0
   };
   
   // DEBUG: Log styles being applied
@@ -156,8 +183,11 @@ const styles = computed(() => {
     bordered: result.bordered,
     size: result.size,
     loading: result.loading,
-    baseStylesStriped: baseStyles.striped,
-    configStriped: config.striped
+    height: result.height,
+    maxHeight: result.maxHeight,
+    containerHeight: currentContainerHeight,
+    baseStylesMaxHeight: baseStyles.maxHeight,
+    configMaxHeight: config.maxHeight
   });
   
   return result;
@@ -400,30 +430,22 @@ const tableStyle = computed(() => {
   return Object.keys(style).length > 0 ? style : undefined;
 });
 
+// Calculate scroll-x: When set, Naive UI enables horizontal scrolling for table body only
+// According to Naive UI docs, scroll-x should be a number representing the scroll width
+// When set, only the table body scrolls horizontally, header stays fixed
 const scrollX = computed(() => {
-  return processedColumns.value.reduce((total: number, col: any) => total + (Number(col.width) || 100), 0);
+  const totalWidth = processedColumns.value.reduce((total: number, col: any) => total + (Number(col.width) || 100), 0);
+  // Return total width - Naive UI will make only the body scrollable horizontally
+  // The wrapper and header will not scroll
+  return totalWidth;
 });
 
-// Calculate scroll height - always set when container has height constraint
-// This ensures Naive UI enables sticky header functionality
-const scrollY = computed(() => {
-  const height = props.config.styles?.height || props.config.styles?.maxHeight;
-  if (!height) {
-    // If no explicit height, check if container has height from parent
-    // For sticky header to work, we need scroll-y to be set
-    // Return a reasonable default if container might have height
-    return undefined;
-  }
-  
-  // Estimate header height (typically ~40-50px) and pagination height (if enabled, ~50px)
-  const headerHeight = 50;
-  const paginationHeight = props.config.pagination?.enabled ? 50 : 0;
-  const scrollHeight = height - headerHeight - paginationHeight;
-  
-  // Return scroll height, ensuring it's at least 100px
-  // This enables sticky header in Naive UI
-  return Math.max(scrollHeight, 100);
-});
+// Note: Naive UI DataTable does NOT have a scroll-y prop
+// Vertical scrolling is controlled by the max-height prop
+// When max-height is set, Naive UI automatically:
+// 1. Makes header sticky/fixed
+// 2. Makes only the table body scrollable (not the wrapper)
+// 3. Handles all scrolling logic internally via n-scrollbar-container
 
 const rowKey = computed(() => {
   return (row: any) => row._rowKey || row.id || JSON.stringify(row);
@@ -567,6 +589,13 @@ watch(() => props.config, (newConfig) => {
   void config.styles?.bordered;
   void config.styles?.compact;
   void config.styles?.backgroundColor;
+  
+  // Update container height when config changes
+  nextTick(() => {
+    if (containerRef.value) {
+      containerHeight.value = containerRef.value.clientHeight;
+    }
+  });
 }, { deep: true, immediate: true });
 
 // Watch for data changes - only reset pagination if data structure significantly changed
@@ -589,16 +618,55 @@ watch(() => props.data, (newData, oldData) => {
   }
   // Otherwise, keep current page to prevent jerky behavior
 }, { deep: true });
+
+// Measure container height and header height on mount and when they change
+onMounted(() => {
+  const updateHeights = () => {
+    if (containerRef.value) {
+      containerHeight.value = containerRef.value.clientHeight;
+      
+      // Measure actual header height from the table
+      nextTick(() => {
+        const table = containerRef.value?.querySelector('table');
+        if (table) {
+          const thead = table.querySelector('thead');
+          if (thead) {
+            headerHeight.value = thead.offsetHeight;
+          }
+        }
+      });
+    }
+  };
+  
+  // Initial measurement
+  updateHeights();
+  
+  // Use ResizeObserver to track container size changes
+  if (containerRef.value && window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(() => {
+      updateHeights();
+    });
+    resizeObserver.observe(containerRef.value);
+    
+    // Cleanup on unmount
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }
+});
 </script>
 
 <style scoped>
 .table-container {
   width: 100%;
   height: 100%;
+  min-height: 0; /* Allow flex child to shrink below content size */
   /* Container should NOT scroll - only table body scrolls */
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* Ensure container respects parent constraints */
+  box-sizing: border-box;
 }
 
 .table-container :deep(.n-data-table) {
@@ -659,21 +727,21 @@ watch(() => props.data, (newData, oldData) => {
   transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
 }
 
-/* Table wrapper - this is where scrolling happens (only tbody scrolls) */
+/* Table wrapper - Naive UI handles scrolling when scroll-x/scroll-y props are set */
+/* Don't override Naive UI's scrolling behavior - let it handle body-only scrolling */
 .table-container :deep(.n-data-table-wrapper) {
-  flex: 1;
-  overflow: auto;
-  min-height: 200px;
-  /* Ensure scrollbar only appears in table body */
+  flex: 1 1 0; /* Allow flex item to shrink below content size */
+  min-height: 0 !important; /* Critical: allow flex item to shrink below content */
+  min-width: 0 !important; /* Critical: allow flex item to shrink below content */
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  /* Remove overflow - Naive UI handles it when scroll-x/scroll-y props are set */
+  overflow: visible !important;
 }
 
-/* Ensure table body is scrollable when scroll-y is set */
-.table-container :deep(.n-data-table .n-data-table-base-table-body) {
-  overflow-y: auto;
-  overflow-x: auto;
-}
+/* Naive UI handles table sizing when scroll-x/scroll-y props are set */
+/* The table body will be scrollable while header stays fixed */
 
 /* Custom styling - ONLY for things that cannot be done via Naive UI props */
 /* 1. Table background color - force transparency */
@@ -755,30 +823,44 @@ watch(() => props.data, (newData, oldData) => {
   background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
 }
 
-/* Custom scrollbar styling - applied to table wrapper (scrollable area) */
-.table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+/* Custom scrollbar styling - applied to Naive UI's scrollbar container */
+/* When scroll-x/scroll-y props are set, Naive UI creates n-scrollbar-container for body-only scrolling */
+/* This is the actual scrollable element - style it here */
 
-.table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar-track {
-  background: var(--scrollbar-track-color, rgba(255, 255, 255, 0.1));
-  border-radius: 4px;
-}
-
-.table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.3));
-  border-radius: 4px;
-}
-
-.table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover-color, rgba(255, 255, 255, 0.5));
-}
-
-/* Firefox scrollbar - applied to table wrapper */
-.table-container :deep(.n-data-table-wrapper) {
+/* Firefox scrollbar - applied to Naive UI's scrollbar container */
+.table-container :deep(.n-data-table .n-scrollbar-container) {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.3)) var(--scrollbar-track-color, rgba(255, 255, 255, 0.1));
+  scrollbar-color: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.4)) var(--scrollbar-track-color, rgba(255, 255, 255, 0.15));
+}
+
+/* Webkit scrollbar styling (Chrome, Safari, Edge) - applied to Naive UI's scrollbar container */
+.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-track {
+  background: var(--scrollbar-track-color, rgba(255, 255, 255, 0.15));
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.4));
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  min-height: 20px;
+  min-width: 20px;
+}
+
+.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover-color, rgba(255, 255, 255, 0.6));
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-hover-color, rgba(255, 255, 255, 0.7));
 }
 </style>
 

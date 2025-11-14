@@ -34,11 +34,23 @@ This document analyzes which Naive UI DataTable props are used for custom stylin
 
 ### 5. **`max-height`** ✅ Used
 - **Type**: `string | number`
-- **Purpose**: Maximum table height (enables scrolling)
+- **Purpose**: Maximum table height (enables vertical scrolling). When set, Naive UI automatically:
+  - Makes header sticky/fixed
+  - Makes only the table body scrollable (not the wrapper)
+  - Handles all scrolling logic internally via `n-scrollbar-container`
 - **Usage**: `:max-height="styles.maxHeight"`
 - **Reactive**: ✅ Yes (computed property)
+- **Note**: This is the correct way to enable vertical scrolling in Naive UI DataTable. There is NO `scroll-y` prop.
 
-### 6. **`loading`** ✅ Used
+### 6. **`scroll-x`** ✅ Used
+- **Type**: `number | string | true | 'max-content'`
+- **Purpose**: Sets the horizontal scroll width. When set, enables horizontal scrolling for table body only (header stays fixed)
+- **Usage**: `:scroll-x="scrollX"` (computed property)
+- **Reactive**: ✅ Yes (computed property)
+- **Current Implementation**: Returns total column width to enable horizontal scrolling when content exceeds container width
+- **Note**: When `scroll-x` is set, Naive UI creates a scrollbar container (`n-scrollbar-container`) that handles body-only scrolling
+
+### 7. **`loading`** ✅ Used
 - **Type**: `boolean`
 - **Purpose**: Shows loading spinner
 - **Usage**: `:loading="styles.loading"`
@@ -46,7 +58,7 @@ This document analyzes which Naive UI DataTable props are used for custom stylin
 
 ## Function-Based Styling Props (Currently Used)
 
-### 7. **`row-class-name`** ✅ Used
+### 9. **`row-class-name`** ✅ Used
 - **Type**: `string | CreateRowClassName<T>`
 - **Type Definition**: `(row: T, index: number) => string`
 - **Purpose**: Adds CSS classes to table rows
@@ -54,7 +66,7 @@ This document analyzes which Naive UI DataTable props are used for custom stylin
 - **Reactive**: ✅ Yes (computed property that returns a function)
 - **Current Implementation**: Returns class `'custom-striped-row'` for striped rows
 
-### 8. **`row-props`** ✅ Used
+### 10. **`row-props`** ✅ Used
 - **Type**: `CreateRowProps<T>`
 - **Type Definition**: `(row: T, index: number) => HTMLAttributes`
 - **Purpose**: Applies HTML attributes (including inline styles) to table rows
@@ -67,7 +79,7 @@ This document analyzes which Naive UI DataTable props are used for custom stylin
   - `stripedBackgroundColor` (for striped rows)
   - CSS variable `--hover-bg-color` (for hover effects)
 
-### 9. **`header-cell-style`** ⚠️ Used (May Not Be Standard)
+### 11. **`header-cell-style`** ⚠️ Used (May Not Be Standard)
 - **Type**: Function (not found in official interface)
 - **Purpose**: Applies styles to header cells
 - **Usage**: `:header-cell-style="getHeaderCellStyle"` (computed property returning function)
@@ -86,14 +98,14 @@ This document analyzes which Naive UI DataTable props are used for custom stylin
 
 ## Standard HTML Props (Currently Used)
 
-### 10. **`class-name`** ✅ Used
+### 12. **`class-name`** ✅ Used
 - **Type**: `string`
 - **Purpose**: Adds CSS class to the table element
 - **Usage**: `:class-name="tableClassName"` (computed property)
 - **Reactive**: ✅ Yes (computed property)
 - **Current Implementation**: Returns `'has-custom-bg'` if `backgroundColor` is set
 
-### 11. **`style`** ✅ Used
+### 13. **`style`** ✅ Used
 - **Type**: `CSSProperties | string`
 - **Purpose**: Inline styles for the table element
 - **Usage**: `:style="tableStyle"` (computed property)
@@ -208,7 +220,8 @@ const getRowProps = computed(() => {
 ## Summary
 
 **Currently Used Styling Props:**
-- ✅ `bordered`, `striped`, `size`, `height`, `max-height`, `loading` (direct props)
+- ✅ `bordered`, `striped`, `size`, `height`, `max-height`, `scroll-x`, `loading` (direct props)
+- **Note**: `max-height` controls vertical scrolling (there is NO `scroll-y` prop in Naive UI)
 - ✅ `row-class-name`, `row-props`, `header-cell-style` (function props)
 - ✅ `class-name`, `style` (HTML props)
 - ✅ CSS variables and deep selectors (CSS-based)
