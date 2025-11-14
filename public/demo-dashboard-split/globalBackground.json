@@ -231,6 +231,9 @@
       "fullscreenButton": false,
       "vrButton": false
     },
+    "onEvent": {
+      "gis:entity:selected": "open-modal-antenna-info"
+    },
     "$schema": "./schemas/gis-plugin-schema.json"
   }
 }

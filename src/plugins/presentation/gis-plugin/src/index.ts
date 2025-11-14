@@ -402,15 +402,18 @@ export default class GisPlugin extends BasePresentationPlugin {
             // Extract entity data for broadcasting
             // Entity can be a Cesium Entity object, so we need to extract its properties
             const entityData = self.extractEntityData(entity);
+            console.log('[GisPlugin] Entity selected, extracted data:', entityData);
             
             // Check if onEvent mapping exists in config
             // Use the standard GIS event naming pattern: gis:entity:selected
             const config = self.getConfig();
             const eventName = 'gis:entity:selected';
+            console.log('[GisPlugin] Config onEvent:', config?.onEvent);
             
             if (config?.onEvent && config.onEvent[eventName]) {
               // Broadcast the mapped event with entity data
               const targetEvent = config.onEvent[eventName];
+              console.log(`[GisPlugin] Broadcasting mapped event: ${targetEvent}`, { entity: entityData });
               self.broadcastToPlugins(targetEvent, {
                 entity: entityData,
                 timestamp: Date.now()
@@ -418,6 +421,7 @@ export default class GisPlugin extends BasePresentationPlugin {
             } else {
               // If no mapping, still broadcast the standard GIS event for consistency
               // This allows other plugins to listen to gis:entity:selected directly
+              console.log(`[GisPlugin] No onEvent mapping found, broadcasting standard event: ${eventName}`, { entity: entityData });
               self.broadcastToPlugins(eventName, {
                 entity: entityData,
                 timestamp: Date.now()

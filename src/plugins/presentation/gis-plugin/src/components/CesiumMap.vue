@@ -1758,11 +1758,152 @@ const setupEventHandlers = () => {
 
   // Handle entity selection
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.value.scene.canvas);
-  handler.setInputAction((movement: any) => {
+  handler.setInputAction(async (movement: any) => {
     const pickedObject = viewer.value?.scene.pick(movement.position);
+    console.log('[CesiumMap] Click detected, picked object:', pickedObject);
     if (Cesium.defined(pickedObject) && pickedObject.id) {
+      console.log('[CesiumMap] Entity selected:', pickedObject.id.id || pickedObject.id);
       emit('entity-selected', pickedObject.id);
     } else {
+      // Try driling down to find entity
+      const pickedObjects = viewer.value?.scene.drillPick(movement.position);
+      console.log('[CesiumMap] Drill pick results:', pickedObjects);
+      if (pickedObjects && pickedObjects.length > 0) {
+        const firstPicked = pickedObjects[0];
+        if (firstPicked && firstPicked.id) {
+          console.log('[CesiumMap] Entity selected via drill pick:', firstPicked.id.id || firstPicked.id);
+          emit('entity-selected', firstPicked.id);
+          return;
+        }
+      }
+      
+      // Try Three.js raycasting for Three.js rendered models
+      if (threeJSIntegrator) {
+        try {
+          const THREE = await import('three');
+          const threeScene = threeJSIntegrator.getScene();
+          const threeCamera = threeJSIntegrator.getCamera();
+          const threeRenderer = threeJSIntegrator.getRenderer();
+          
+          if (threeScene && threeCamera && threeRenderer && viewer.value) {
+            // Convert screen coordinates to normalized device coordinates
+            // Use the actual canvas element for accurate coordinate conversion
+            const canvas = viewer.value.scene.canvas;
+            const rect = canvas.getBoundingClientRect();
+            const mouse = new THREE.Vector2();
+            
+            // Convert Cesium screen position to normalized device coordinates
+            // movement.position is a Cesium.Cartesian2 (x, y in canvas coordinates)
+            // Cesium coordinates are already relative to the canvas, not the page
+            const screenX = movement.position.x;
+            const screenY = movement.position.y;
+            
+            // Normalize to [-1, 1] range for Three.js
+            // Note: Three.js uses Y-up, but screen coordinates use Y-down, so we negate Y
+            mouse.x = (screenX / canvas.width) * 2 - 1;
+            mouse.y = -(screenY / canvas.height) * 2 + 1;
+            
+            // Clamp to valid range to avoid issues at edges
+            mouse.x = Math.max(-1, Math.min(1, mouse.x));
+            mouse.y = Math.max(-1, Math.min(1, mouse.y));
+            
+            // Perform raycasting - models are in groups within the scene
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, threeCamera);
+            
+            // Intersect all objects in the scene recursively (including groups)
+            // Use a larger threshold for better hit detection
+            raycaster.params.Points = { threshold: 0.1 };
+            raycaster.params.Line = { threshold: 0.1 };
+            
+            const intersects = raycaster.intersectObjects(threeScene.children, true);
+            
+            // If no intersections, try with a slightly larger ray (for edge cases)
+            let finalIntersects = intersects;
+            if (intersects.length === 0) {
+              // Try with a slightly offset ray to catch edge cases
+              const offsetMouse = mouse.clone();
+              const offsets = [
+                { x: 0.01, y: 0 },
+                { x: -0.01, y: 0 },
+                { x: 0, y: 0.01 },
+                { x: 0, y: -0.01 }
+              ];
+              
+              for (const offset of offsets) {
+                offsetMouse.set(mouse.x + offset.x, mouse.y + offset.y);
+                raycaster.setFromCamera(offsetMouse, threeCamera);
+                const offsetIntersects = raycaster.intersectObjects(threeScene.children, true);
+                if (offsetIntersects.length > 0) {
+                  finalIntersects = offsetIntersects;
+                  break;
+                }
+              }
+            }
+            
+            if (finalIntersects.length > 0) {
+              // Sort by distance to get the closest intersection
+              finalIntersects.sort((a, b) => a.distance - b.distance);
+              
+              // Find the model ID from the intersected object
+              let modelId: string | null = null;
+              let obj = finalIntersects[0].object;
+              
+              // Traverse up the object hierarchy to find the model root
+              let depth = 0;
+              const maxDepth = 10; // Prevent infinite loops
+              while (obj && !modelId && depth < maxDepth) {
+                if (obj.userData && obj.userData.modelId) {
+                  modelId = obj.userData.modelId;
+                  break;
+                }
+                obj = obj.parent || null;
+                depth++;
+              }
+              
+              if (modelId) {
+                console.log('[CesiumMap] Three.js model clicked:', modelId, 'at depth:', depth);
+                
+                // Find the entity by ID from dataSource
+                let foundEntity = null;
+                
+                // Try main dataSource first
+                if (dataSource) {
+                  foundEntity = dataSource.entities.getById(modelId);
+                }
+                
+                // If not found, try all dataSources
+                if (!foundEntity && dataSources && dataSources.size > 0) {
+                  for (const [dsId, ds] of dataSources.entries()) {
+                    foundEntity = ds.entities.getById(modelId);
+                    if (foundEntity) {
+                      console.log('[CesiumMap] Entity found in dataSource:', dsId);
+                      break;
+                    }
+                  }
+                }
+                
+                if (foundEntity) {
+                  console.log('[CesiumMap] Entity found for Three.js model:', modelId);
+                  emit('entity-selected', foundEntity);
+                  return;
+                } else {
+                  console.warn('[CesiumMap] Entity not found in any dataSource for model:', modelId, {
+                    hasDataSource: !!dataSource,
+                    dataSourcesCount: dataSources?.size || 0,
+                    availableEntityIds: dataSource ? Array.from(dataSource.entities.values()).map(e => e.id).slice(0, 10) : []
+                  });
+                }
+              } else {
+                console.warn('[CesiumMap] No modelId found in intersected object userData after traversing', depth, 'levels');
+              }
+            }
+          }
+        } catch (error) {
+          console.error('[CesiumMap] Error during Three.js raycasting:', error);
+        }
+      }
+      
       const cartesian = viewer.value?.camera.pickEllipsoid(
         movement.position,
         viewer.value.scene.globe.ellipsoid
@@ -1771,6 +1912,7 @@ const setupEventHandlers = () => {
         const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
+        console.log('[CesiumMap] Map clicked (no entity):', { lng, lat });
         emit('map-click', { lng, lat, position: cartesian });
       }
     }

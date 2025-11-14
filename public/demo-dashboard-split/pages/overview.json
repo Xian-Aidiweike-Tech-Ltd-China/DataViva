@@ -1702,6 +1702,236 @@
         "closeEventName": "close-modal-3",
         "$schema": "./schemas/modal-plugin-schema.json"
       }
+    },
+    {
+      "id": "antenna-info-modal",
+      "type": "visualization",
+      "pluginId": "modal",
+      "version": "1.0.0",
+      "position": {
+        "zIndex": 2000
+      },
+      "config": {
+        "title": "天线信息",
+        "modalId": "antenna-info",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "500px"
+        },
+        "position": {
+          "x": "center",
+          "y": "center"
+        },
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true,
+          "color": "rgba(0, 0, 0, 0.5)"
+        },
+        "closeOnEsc": true,
+        "openEventName": "open-modal-antenna-info",
+        "closeEventName": "close-modal-antenna-info",
+        "children": [
+          {
+            "id": "antenna-name-card",
+            "pluginId": "card",
+            "config": {
+              "title": "名称",
+              "dataFormat": {
+                "valueField": "properties.name"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(59, 130, 246, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(59, 130, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(59, 130, 246, 1)",
+                "fontSize": "24px",
+                "fontWeight": "700"
+              }
+            }
+          },
+          {
+            "id": "antenna-description-card",
+            "pluginId": "card",
+            "config": {
+              "title": "描述",
+              "dataFormat": {
+                "valueField": "properties.description"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(16, 185, 129, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(16, 185, 129, 0.3)",
+                "marginBottom": "16px"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(16, 185, 129, 1)",
+                "fontSize": "16px",
+                "fontWeight": "600"
+              }
+            }
+          },
+          {
+            "id": "antenna-category-card",
+            "pluginId": "card",
+            "config": {
+              "title": "类别",
+              "dataFormat": {
+                "valueField": "properties.category"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(139, 92, 246, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "20px",
+                "fontWeight": "700"
+              }
+            }
+          },
+          {
+            "id": "antenna-format-card",
+            "pluginId": "card",
+            "config": {
+              "title": "格式",
+              "dataFormat": {
+                "valueField": "properties.format"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(139, 92, 246, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "18px",
+                "fontWeight": "700"
+              }
+            }
+          },
+          {
+            "id": "antenna-longitude-card",
+            "pluginId": "card",
+            "config": {
+              "title": "经度",
+              "dataFormat": {
+                "valueField": "position.longitude"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(245, 158, 11, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(245, 158, 11, 0.3)",
+                "marginBottom": "16px"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px",
+                "fontWeight": "700"
+              }
+            }
+          },
+          {
+            "id": "antenna-latitude-card",
+            "pluginId": "card",
+            "config": {
+              "title": "纬度",
+              "dataFormat": {
+                "valueField": "position.latitude"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(245, 158, 11, 0.1)",
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(245, 158, 11, 0.3)"
+              },
+              "titleStyle": {
+                "color": "rgba(255, 255, 255, 0.9)",
+                "fontSize": "14px",
+                "fontWeight": "500"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px",
+                "fontWeight": "700"
+              }
+            }
+          }
+        ],
+        "layout": {
+          "type": "flex",
+          "direction": "column",
+          "gap": 16
+        },
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
     }
   ]
 }

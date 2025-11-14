@@ -183,7 +183,7 @@
             >
               <plugin-renderer
                 :plugin-id="plugin.pluginId"
-                :config="{ ...plugin.config, dataSource: resolveDataSource(plugin.dataSource) }"
+                :config="{ ...plugin.config, id: plugin.id, dataSource: resolveDataSource(plugin.dataSource) }"
                 :theme="dashboard?.theme"
                 :allow-pointer-events="page.id === currentPageId"
                 :key="`${plugin.pluginId}-${plugin.id}`"

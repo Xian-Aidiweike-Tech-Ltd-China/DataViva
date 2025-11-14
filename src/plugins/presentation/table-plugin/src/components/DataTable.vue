@@ -763,17 +763,20 @@ onMounted(() => {
   updateHeights();
   
   // Use ResizeObserver to track container size changes
+  let resizeObserver: ResizeObserver | null = null;
   if (containerRef.value && window.ResizeObserver) {
-    const resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(() => {
       updateHeights();
     });
     resizeObserver.observe(containerRef.value);
-    
-    // Cleanup on unmount
-    return () => {
-      resizeObserver.disconnect();
-    };
   }
+  
+  // Cleanup on unmount
+  return () => {
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+    }
+  };
 });
 </script>
 

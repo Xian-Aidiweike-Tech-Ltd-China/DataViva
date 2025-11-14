@@ -152,6 +152,10 @@ function toPx(val?: CssLength): string | undefined {
   return typeof val === 'number' ? `${val}px` : val;
 }
 
+// Global registry to track which modals are opening for each event name
+// This prevents multiple modals with the same openEventName from opening simultaneously
+const openingModals = new Map<string, Set<string>>(); // eventName -> Set of instanceIds
+
 export default class ModalPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'modal',
@@ -197,19 +201,37 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private headerEl: HTMLDivElement | null = null;
   private bodyEl: HTMLDivElement | null = null;
   private footerEl: HTMLDivElement | null = null;
+  private closeBtn: HTMLButtonElement | null = null;
+  private closeBtnHandler: ((e: MouseEvent) => void) | null = null;
   private dragState: { startX: number; startY: number; origLeft: number; origTop: number; dragging: boolean } | null = null;
   private dragHandlers: { onPointerDown?: (e: PointerEvent) => void; onPointerMove?: (e: PointerEvent) => void; onPointerUp?: () => void } | null = null;
   private lastActiveEl: Element | null = null;
   private childPlugins: ChildPluginInstance[] = [];
+  private eventUnsubscribers: (() => void)[] = [];
+  private isOpening: boolean = false;
+  private isClosing: boolean = false;
+  private overlayClickHandler: ((e: MouseEvent) => void) | null = null;
+  private subscriptionsSetup: boolean = false;
 
   async initialize(config?: any): Promise<void> {
     this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };
-    this.setupEventSubscriptions();
+    // Don't set up event subscriptions here - let render() handle it
+    // This prevents duplicate subscriptions if initialize() and render() are both called
   }
 
   async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
     this.container = container;
-    if (config) this.config = { ...this.config, ...config };
+    if (config) {
+      // Preserve the id from config if it exists (this is the unique instance ID from dashboard JSON)
+      const instanceId = (config as any).id;
+      this.config = { ...this.config, ...config };
+      // Ensure id is preserved in config for instance identification
+      if (instanceId && !(this.config as any).id) {
+        (this.config as any).id = instanceId;
+      }
+      // Re-setup event subscriptions if config changed (especially openEventName)
+      this.setupEventSubscriptions();
+    }
 
     // Render into #modal-root layer
     const portal = document.getElementById('modal-root');
@@ -226,15 +248,34 @@ export default class ModalPlugin extends BasePresentationPlugin {
       if (this.config.backdrop?.show !== false) {
         this.applyOverlayStyle();
       }
-      this.overlayEl.addEventListener('mousedown', (e) => {
+      // Remove old overlay click handler if it exists
+      if (this.overlayClickHandler) {
+        this.overlayEl.removeEventListener('click', this.overlayClickHandler);
+      }
+      
+      // Use click instead of mousedown to avoid interference with close button
+      this.overlayClickHandler = (e: MouseEvent) => {
         if (!this.config.closable) return;
-        if (e.target === this.overlayEl && (this.config.backdrop?.closeOnClick ?? true)) {
+        if (!(this.config.backdrop?.closeOnClick ?? true)) return;
+        
+        // Get the actual target element
+        const target = e.target as Node;
+        
+        // Don't close if clicking on the modal or any of its children (including close button)
+        if (this.modalEl && this.modalEl.contains(target)) {
+          return; // Click was on modal or its children, don't close
+        }
+        
+        // Only close if clicking directly on the overlay itself
+        if (target === this.overlayEl) {
           this.close();
         }
-      });
+      };
+      
+      this.overlayEl.addEventListener('click', this.overlayClickHandler);
     }
 
-      // Create modal element
+      // Create modal element (only once)
       if (!this.modalEl) {
         this.modalEl = document.createElement('div');
         this.modalEl.className = `modal${this.config.className ? ` ${this.config.className}` : ''}`;
@@ -254,27 +295,93 @@ export default class ModalPlugin extends BasePresentationPlugin {
 
       // Header
       if (this.config.showHeader !== false) {
-        this.headerEl = document.createElement('div');
-        this.headerEl.className = 'modal-header';
-        // Header should not shrink and should be fixed height
-        this.headerEl.style.flexShrink = '0';
-        // Set grab cursor for draggable modals (use !important to override any CSS)
-        if (this.config.mode === 'draggable') {
-          this.headerEl.style.setProperty('cursor', 'grab', 'important');
+        // Only create header if it doesn't exist
+        if (!this.headerEl) {
+          this.headerEl = document.createElement('div');
+          this.headerEl.className = 'modal-header';
+          // Header should not shrink and should be fixed height
+          this.headerEl.style.flexShrink = '0';
+          // Set grab cursor for draggable modals (use !important to override any CSS)
+          if (this.config.mode === 'draggable') {
+            this.headerEl.style.setProperty('cursor', 'grab', 'important');
+          }
+          const titleEl = document.createElement('div');
+          titleEl.className = 'modal-title';
+          titleEl.textContent = this.config.title || '';
+          this.headerEl.appendChild(titleEl);
+          
+          if (this.config.showCloseButton !== false && this.config.closable !== false) {
+            // Only create close button if it doesn't exist
+            if (!this.closeBtn) {
+              this.closeBtn = document.createElement('button');
+              this.closeBtn.className = 'modal-close';
+              this.closeBtn.type = 'button';
+              this.closeBtn.textContent = '×';
+              this.closeBtn.setAttribute('aria-label', 'Close');
+              this.headerEl.appendChild(this.closeBtn);
+              
+              // Create handler function ONCE when button is created
+              // Use arrow function to preserve 'this' context
+              this.closeBtnHandler = (e: MouseEvent) => {
+                // In capture phase, currentTarget is the element the listener is attached to (our close button)
+                // Only process if this handler is attached to our close button
+                if (e.currentTarget !== this.closeBtn) {
+                  return; // Not our button, ignore
+                }
+                
+                // Check if this modal is actually visible - if not, ignore the click
+                if (!this.overlayEl || this.overlayEl.style.display === 'none') {
+                  // Modal is not visible, ignore click
+                  return;
+                }
+                
+                // Prevent duplicate execution
+                if (this.isClosing) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.stopImmediatePropagation();
+                  return;
+                }
+                
+                // Stop all event propagation to prevent other handlers from firing
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                
+                this.isClosing = true;
+                
+                // Immediately hide the modal
+                if (this.overlayEl) {
+                  this.overlayEl.style.display = 'none';
+                }
+                this.config.open = false;
+                
+                // restore focus
+                if (this.lastActiveEl instanceof HTMLElement) {
+                  try { this.lastActiveEl.focus(); } catch {}
+                }
+                
+                // Reset flag after a short delay
+                setTimeout(() => {
+                  this.isClosing = false;
+                }, 100);
+              };
+              
+              // Attach handler ONCE when button is created
+              // Use capture phase to ensure our handler runs first
+              this.closeBtn.addEventListener('click', this.closeBtnHandler, true);
+            }
+            // If button already exists, don't re-attach the handler
+            // The handler is already attached from when the button was created
+          }
+          this.modalEl.appendChild(this.headerEl);
+        } else {
+          // Update title if header already exists
+          const titleEl = this.headerEl.querySelector('.modal-title');
+          if (titleEl) {
+            titleEl.textContent = this.config.title || '';
+          }
         }
-        const titleEl = document.createElement('div');
-        titleEl.className = 'modal-title';
-        titleEl.textContent = this.config.title || '';
-        this.headerEl.appendChild(titleEl);
-        if (this.config.showCloseButton !== false && this.config.closable !== false) {
-          const closeBtn = document.createElement('button');
-          closeBtn.className = 'modal-close';
-          closeBtn.type = 'button';
-          closeBtn.textContent = '×';
-          closeBtn.addEventListener('click', () => this.close());
-          this.headerEl.appendChild(closeBtn);
-        }
-        this.modalEl.appendChild(this.headerEl);
       }
       
       // Also set cursor on modal element itself if draggable and no header
@@ -413,6 +520,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
+    this.teardownEventSubscriptions();
     // Destroy child plugins
     const { renderEngine } = await import('@/core/render-engine');
     for (const child of this.childPlugins) {
@@ -432,6 +540,17 @@ export default class ModalPlugin extends BasePresentationPlugin {
     
     this.teardownEventSubscriptions();
     this.detachKeyboardHandlers();
+    
+    // Remove close button listener if it exists
+    if (this.closeBtn && this.closeBtnHandler) {
+      this.closeBtn.removeEventListener('click', this.closeBtnHandler, true);
+    }
+    
+    // Remove overlay click handler if it exists
+    if (this.overlayEl && this.overlayClickHandler) {
+      this.overlayEl.removeEventListener('click', this.overlayClickHandler);
+    }
+    
     if (this.modalEl && this.modalEl.parentElement) this.modalEl.parentElement.removeChild(this.modalEl);
     if (this.overlayEl && this.overlayEl.parentElement) this.overlayEl.parentElement.removeChild(this.overlayEl);
     this.modalEl = null;
@@ -439,6 +558,9 @@ export default class ModalPlugin extends BasePresentationPlugin {
     this.headerEl = null;
     this.bodyEl = null;
     this.footerEl = null;
+    this.closeBtn = null;
+    this.closeBtnHandler = null;
+    this.overlayClickHandler = null;
     this.dragState = null;
   }
 
@@ -462,6 +584,10 @@ export default class ModalPlugin extends BasePresentationPlugin {
 
   private close(): void {
     if (!this.config.closable) return;
+    // Prevent multiple close calls
+    if (this.overlayEl && this.overlayEl.style.display === 'none') {
+      return; // Already closed
+    }
     this.config.open = false;
     this.hide();
     // restore focus
@@ -758,29 +884,130 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   private setupEventSubscriptions(): void {
+    // Prevent duplicate subscription setup
+    // Check BEFORE teardown to preserve the flag
+    if (this.subscriptionsSetup && this.eventUnsubscribers.length > 0) {
+      // Subscriptions already set up, skip
+      const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
+      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up, skipping duplicate setup`);
+      return;
+    }
+    
+    // Clean up existing subscriptions first (but preserve subscriptionsSetup flag)
+    this.eventUnsubscribers.forEach(unsubscribe => {
+      try {
+        unsubscribe();
+      } catch (error) {
+        console.warn(`[ModalPlugin ${this.config.modalId}] Error unsubscribing:`, error);
+      }
+    });
+    this.eventUnsubscribers = [];
+    // Don't reset subscriptionsSetup here - only reset it in teardownEventSubscriptions when explicitly called
+    
     const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
     const closeName = this.config.closeEventName || `close-modal-${this.config.modalId}`;
     
-    this.subscribeToBroadcasts(openName, (payload) => {
-      console.log(`[ModalPlugin] Open event received: ${openName}`, payload);
+    // Get unique instance identifier
+    const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
+    console.log(`[ModalPlugin ${instanceId}] Setting up event subscriptions:`, {
+      openEventName: openName,
+      closeEventName: closeName,
+      instanceId: instanceId,
+      subscriptionsAlreadySetup: this.subscriptionsSetup
+    });
+    
+    const openUnsubscribe = this.subscribeToBroadcasts(openName, (payload) => {
+      // Get unique instance identifier to prevent multiple instances from opening
+      // Use config.id (from dashboard JSON) or modalId as fallback, or generate one
+      const instanceId = (this.config as any).id || this.config.modalId || `modal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Prevent duplicate opens - check BEFORE setting the flag
+      if (this.isOpening) {
+        console.warn(`[ModalPlugin ${instanceId}] Open event already processing, ignoring duplicate`);
+        return;
+      }
+      
+      // Check if modal is already open - if so, don't open again
+      if (this.overlayEl && this.overlayEl.style.display !== 'none') {
+        console.warn(`[ModalPlugin ${instanceId}] Modal already open, ignoring duplicate open event`);
+        return;
+      }
+      
+      // Check if another modal with the same openEventName is already opening or open
+      // Use a global registry to track opening modals by event name
+      // CRITICAL: Check and register atomically to prevent race conditions
+      if (!openingModals.has(openName)) {
+        openingModals.set(openName, new Set());
+      }
+      
+      const openingInstances = openingModals.get(openName)!;
+      
+      // Check if any other instance is already opening for this event
+      if (openingInstances.size > 0) {
+        const otherInstances = Array.from(openingInstances).filter(id => id !== instanceId);
+        if (otherInstances.length > 0) {
+          console.warn(`[ModalPlugin ${instanceId}] Another modal instance (${otherInstances.join(', ')}) is already opening for event ${openName}, ignoring`);
+          return;
+        }
+      }
+      
+      // Register this instance as opening BEFORE opening to prevent race conditions
+      openingInstances.add(instanceId);
+      
+      this.isOpening = true;
+      console.log(`[ModalPlugin ${instanceId}] Open event received: ${openName}`, payload, {
+        instanceId,
+        modalId: this.config.modalId,
+        overlayDisplay: this.overlayEl?.style.display
+      });
       this.config.open = true;
       
       // If payload contains entity data, update child plugins
       if (payload && payload.entity) {
+        console.log(`[ModalPlugin ${instanceId}] Updating child plugins with entity data:`, payload.entity);
         this.updateChildPluginsWithData(payload.entity);
       }
       
       this.open();
+      
+      // Reset flag and unregister from opening registry after modal is actually opened
+      setTimeout(() => {
+        this.isOpening = false;
+        // Unregister this instance from the opening registry
+        const instances = openingModals.get(openName);
+        if (instances) {
+          instances.delete(instanceId);
+          if (instances.size === 0) {
+            openingModals.delete(openName);
+          }
+        }
+      }, 300);
     }, { scope: 'dashboard' });
     
-    this.subscribeToBroadcasts(closeName, () => {
-      console.warn(`[ModalPlugin] Close event received: ${closeName}`);
+    const closeUnsubscribe = this.subscribeToBroadcasts(closeName, () => {
+      console.log(`[ModalPlugin ${this.config.modalId}] Close event received: ${closeName}`);
       this.close();
     }, { scope: 'dashboard' });
+    
+    // Store unsubscribe functions
+    if (openUnsubscribe) this.eventUnsubscribers.push(openUnsubscribe);
+    if (closeUnsubscribe) this.eventUnsubscribers.push(closeUnsubscribe);
+    
+    // Mark subscriptions as set up
+    this.subscriptionsSetup = true;
   }
 
   private teardownEventSubscriptions(): void {
-    // Base class should handle unsubscription on destroy; no-op here
+    // Unsubscribe from all events
+    this.eventUnsubscribers.forEach(unsubscribe => {
+      try {
+        unsubscribe();
+      } catch (error) {
+        console.warn(`[ModalPlugin ${this.config.modalId}] Error unsubscribing:`, error);
+      }
+    });
+    this.eventUnsubscribers = [];
+    this.subscriptionsSetup = false;
   }
   
   /**
@@ -798,7 +1025,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
         try {
           // Pass entity data to child plugin's update method
           // Only pass data, not config, to preserve existing styles
-          await renderEngine.update(childInstance.pluginId, entityData, undefined);
+          // Use instanceId to update the specific instance
+          await renderEngine.update(childInstance.instanceId, entityData, undefined);
         } catch (error) {
           console.error(`[ModalPlugin] Failed to update child plugin ${childInstance.config.id}:`, error);
         }

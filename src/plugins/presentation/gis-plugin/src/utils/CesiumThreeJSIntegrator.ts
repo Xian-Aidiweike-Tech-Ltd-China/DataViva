@@ -863,8 +863,20 @@ export class CesiumThreeJSIntegrator {
     // Initial matrix calculation (will be recalculated every frame)
     this.updateModelMatrix(id);
     
+    // Set userData on model and all children for click detection
+    if (!model.userData) {
+      model.userData = {};
+    }
+    model.userData.modelId = id;
+    
     // Ensure all child meshes maintain their materials and textures
     model.traverse((child) => {
+      // Set userData on all children for click detection
+      if (!child.userData) {
+        child.userData = {};
+      }
+      child.userData.modelId = id;
+      
       if (child instanceof THREE.Mesh) {
         // Ensure material is properly set and visible
         if (child.material) {
