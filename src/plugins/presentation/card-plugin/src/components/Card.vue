@@ -1,21 +1,21 @@
 <template>
   <div class="card-plugin" :style="getCardStyle" @click="handleClick">
     <!-- Icon -->
-    <div v-if="effectiveIcon" class="card-icon" :style="getIconStyle()">
+    <div v-if="effectiveIcon" class="card-icon" :style="getIconStyle">
       {{ effectiveIcon }}
     </div>
     
     <!-- Title and Subtitle wrapper -->
-    <div class="card-title-wrapper" :style="getTitleWrapperStyle()">
-      <div class="card-title" :style="getTitleStyle()">{{ effectiveTitle }}</div>
-      <div v-if="effectiveSubtitle" class="card-subtitle" :style="getSubtitleStyle()">{{ effectiveSubtitle }}</div>
+    <div class="card-title-wrapper" :style="getTitleWrapperStyle">
+      <div class="card-title" :style="getTitleStyle">{{ effectiveTitle }}</div>
+      <div v-if="effectiveSubtitle" class="card-subtitle" :style="getSubtitleStyle">{{ effectiveSubtitle }}</div>
     </div>
     
     <!-- Value -->
     <div 
       ref="valueElement"
       class="card-value" 
-      :style="getValueStyle()"
+      :style="getValueStyle"
       @mouseenter="handleValueMouseEnter"
       @mouseleave="handleValueMouseLeave"
       @click="handleValueClick"
@@ -26,7 +26,7 @@
     </div>
     
     <!-- Description -->
-    <div v-if="cardData.description" class="card-description" :style="getDescriptionStyle()">{{ cardData.description }}</div>
+    <div v-if="cardData.description" class="card-description" :style="getDescriptionStyle">{{ cardData.description }}</div>
     
     <!-- Custom Tooltip -->
     <div
@@ -34,7 +34,7 @@
       ref="tooltipElement"
       class="card-tooltip"
       :class="{ visible: tooltipVisible && (tooltipConfig.target !== 'value' || isValueTruncated) }"
-      :style="getTooltipStyle()"
+      :style="getTooltipStyle"
     >
       <div
         v-if="tooltipConfig.arrow?.enabled"
@@ -368,8 +368,8 @@ const handleValueBlur = () => {
   }
 };
 
-// Get tooltip style
-const getTooltipStyle = () => {
+// Get tooltip style - Converted to computed property for Vue reactivity
+const getTooltipStyle = computed(() => {
   const style = tooltipConfig.value.style || {};
   return {
     backgroundColor: style.backgroundColor || '#333',
@@ -384,7 +384,7 @@ const getTooltipStyle = () => {
     maxHeight: style.maxHeight || '200px',
     zIndex: style.zIndex || 10000,
   };
-};
+});
 
 // Get arrow style
 const getArrowStyle = (position: string) => {
@@ -655,8 +655,8 @@ const getDefaultDescriptionStyle = () => ({
   color: '#888'
 });
 
-// Icon alignment
-const getIconStyle = () => {
+// Icon alignment - Converted to computed property for Vue reactivity
+const getIconStyle = computed(() => {
   const defaultStyle = getDefaultIconStyle();
   const configStyle = props.config.iconStyle || {};
   const alignmentStyle = getAlignmentStyle(props.config.iconAlignment);
@@ -667,10 +667,10 @@ const getIconStyle = () => {
     ...(configWidth && { width: configWidth }),
     ...alignmentStyle
   };
-};
+});
 
-// Title wrapper alignment (only for positioning, not styling)
-const getTitleWrapperStyle = () => {
+// Title wrapper alignment (only for positioning, not styling) - Converted to computed property
+const getTitleWrapperStyle = computed(() => {
   const alignmentStyle = getAlignmentStyle(props.config.titleAlignment);
   // Only add margin if using absolute positioning
   const marginStyle = Object.keys(alignmentStyle).length > 0 ? { marginBottom: '8px' } : {};
@@ -701,10 +701,10 @@ const getTitleWrapperStyle = () => {
     ...wrapperStyle,
     ...alignmentStyle
   };
-};
+});
 
-// Value alignment
-const getValueStyle = () => {
+// Value alignment - Converted to computed property
+const getValueStyle = computed(() => {
   const defaultStyle = getDefaultValueStyle();
   const configStyle = props.config.valueStyle || {};
   const alignmentStyle = getAlignmentStyle(props.config.valueAlignment);
@@ -715,30 +715,30 @@ const getValueStyle = () => {
     ...(configWidth && { width: configWidth }),
     ...alignmentStyle
   };
-};
+});
 
-// Title style (for individual title styling)
-const getTitleStyle = () => {
+// Title style (for individual title styling) - Converted to computed property
+const getTitleStyle = computed(() => {
   const defaultStyle = getDefaultTitleStyle();
   const configStyle = props.config.titleStyle || {};
   return {
     ...defaultStyle,
     ...configStyle
   };
-};
+});
 
-// Subtitle style (for individual subtitle styling)
-const getSubtitleStyle = () => {
+// Subtitle style (for individual subtitle styling) - Converted to computed property
+const getSubtitleStyle = computed(() => {
   const defaultStyle = getDefaultSubtitleStyle();
   const configStyle = props.config.subtitleStyle || {};
   return {
     ...defaultStyle,
     ...configStyle
   };
-};
+});
 
-// Description alignment
-const getDescriptionStyle = () => {
+// Description alignment - Converted to computed property
+const getDescriptionStyle = computed(() => {
   const defaultStyle = getDefaultDescriptionStyle();
   const configStyle = props.config.descriptionStyle || {};
   const configWidth = props.config.descriptionWidth || configStyle.width;
@@ -747,7 +747,7 @@ const getDescriptionStyle = () => {
     ...configStyle,
     ...(configWidth && { width: configWidth })
   };
-};
+});
 </script>
 
 <style scoped>

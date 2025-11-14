@@ -248,30 +248,12 @@ const initializePlugin = async (initialData?: any) => {
     
     // Transform data according to plugin's dataFormat/dataMapping configuration
     // This allows plugins to receive data already in the format they need
-    console.log('[PluginRenderer] 📊 Before transformation', {
-      pluginId: props.pluginId,
-      hasDataToRender: !!dataToRender,
-      dataToRenderType: typeof dataToRender,
-      dataToRenderKeys: dataToRender && typeof dataToRender === 'object' ? Object.keys(dataToRender) : [],
-      hasDataFormat: !!props.config?.dataFormat,
-      dataFormat: props.config?.dataFormat,
-      hasConfig: !!props.config,
-      willTransform: !!(dataToRender && props.config)
-    });
-    
     const transformedData = dataToRender && props.config
-      ? (console.log('[PluginRenderer] 🔄 Calling transformDataForPlugin...'), transformDataForPlugin(dataToRender, {
+      ? transformDataForPlugin(dataToRender, {
           dataFormat: props.config.dataFormat,
           dataMapping: props.config.dataMapping
-        }))
-      : (console.log('[PluginRenderer] ⏭️ Skipping transformation (no dataToRender or no config)'), dataToRender);
-    
-    console.log('[PluginRenderer] ✅ After transformation', {
-      pluginId: props.pluginId,
-      hasTransformedData: !!transformedData,
-      transformedDataType: typeof transformedData,
-      transformedDataKeys: transformedData && typeof transformedData === 'object' ? Object.keys(transformedData) : []
-    });
+        })
+      : dataToRender;
     
     // Use Render Engine to render the plugin
     const result = await renderEngine.render(

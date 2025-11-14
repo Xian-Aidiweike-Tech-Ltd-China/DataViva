@@ -540,22 +540,11 @@ export default class TablePlugin extends BasePresentationPlugin {
   private processData(): void {
     let rawData = this.getData() || this.config.data;
     
-    // Debug logging
-    console.log(`[TablePlugin] processData called:`, {
-      hasRawData: !!rawData,
-      rawDataType: typeof rawData,
-      isRawDataArray: Array.isArray(rawData),
-      rawDataKeys: rawData && typeof rawData === 'object' ? Object.keys(rawData) : [],
-      hasStateData: !!this.state.data,
-      stateDataLength: this.state.data?.length || 0
-    });
-    
     // If no data available, preserve existing state.data to prevent clearing
     if (!rawData) {
       // Keep existing data if available, only clear if we explicitly have no data
       if (this.state.data && this.state.data.length > 0) {
         // Preserve existing data - don't process and clear it
-        console.log(`[TablePlugin] No rawData, preserving existing state.data (${this.state.data.length} rows)`);
         return;
       }
       // No existing data either, proceed with empty state
@@ -566,18 +555,15 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Check if this is the format from panel plugin's extractDataFromUnifiedDataSet: {data: [...], columns: [...]}
     if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && 'columns' in rawData) {
-      console.log(`[TablePlugin] Detected panel plugin format: {data: [...], columns: [...]}`);
       data = rawData.data;
       // Update columns if provided
       if (Array.isArray(rawData.columns) && rawData.columns.length > 0) {
-        console.log(`[TablePlugin] Updating columns from extracted data: ${rawData.columns.length} columns`);
         this.state.columns = this.processColumns(rawData.columns);
       }
     }
     // Extract data from unified format if needed
     else if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
       // This is unified data format, extract the actual data
-      console.log(`[TablePlugin] Detected unified data format, extracting from data[0].value`);
       data = rawData.data[0].value as any[];
     }
     else {
@@ -594,8 +580,6 @@ export default class TablePlugin extends BasePresentationPlugin {
       }
       console.warn(`[TablePlugin] Data is not an array, converting to empty array. Received:`, data);
       data = [];
-    } else {
-      console.log(`[TablePlugin] Successfully extracted data array: ${data.length} rows`);
     }
     
     // Generate columns from data if no columns are provided
@@ -1099,6 +1083,9 @@ export default class TablePlugin extends BasePresentationPlugin {
   }
 
   // Create Vue app with reactive state
+  // NOTE: Using watchEffect with generateTableHTML to preserve all custom styling
+  // (headerStyle, rowStyle, backgroundColor, stripedBackgroundColor, etc.)
+  // The DataTable.vue component uses Naive UI which doesn't support all custom styling options
   private createVueApp(): void {
     if (!this.container || !this.reactiveState) return;
 
@@ -1108,34 +1095,63 @@ export default class TablePlugin extends BasePresentationPlugin {
       this.vueApp = null;
     }
 
-    // Create a div container for the table
+    // Always use Vue component for full reactivity
+    // DataTable.vue now supports all custom styling options via CSS variables
+    // This ensures both styling and data rendering are fully Vue reactive
+    import('./components/DataTable.vue').then(({ default: DataTable }) => {
+      if (!this.container || !this.reactiveState) return;
+
+      const tableContainer = document.createElement('div');
+      tableContainer.style.width = '100%';
+      tableContainer.style.height = '100%';
+      this.container.appendChild(tableContainer);
+
+      const reactiveState = this.reactiveState;
+
+      this.vueApp = createApp({
+        setup: () => {
+          // Return reactive component - Vue will track all changes to reactiveState
+          return () => h(DataTable, {
+            config: reactiveState.config,
+            data: reactiveState.state.data,
+            onEvent: (event: string, data: any) => {
+              this.handleTableEvent(event, data);
+            }
+          });
+        }
+      });
+
+      this.vueApp.mount(tableContainer);
+    }).catch((error) => {
+      console.error('[TablePlugin] Failed to load DataTable component:', error);
+      // Fallback to HTML generation method only if component fails to load
+      this.createVueAppFallback();
+    });
+  }
+
+  // Fallback method using watchEffect (kept for backward compatibility)
+  private createVueAppFallback(): void {
+    if (!this.container || !this.reactiveState) return;
+
     const tableContainer = document.createElement('div');
     tableContainer.style.width = '100%';
     tableContainer.style.height = '100%';
     this.container.appendChild(tableContainer);
 
-    // Store reference to plugin instance for access in Vue component
     const pluginInstance = this;
     const reactiveState = this.reactiveState;
 
-    // Create Vue app that renders table based on reactive state
-    // Use watchEffect to reactively update the HTML when state changes
     this.vueApp = createApp({
       setup: () => {
-        // Watch for changes in reactive state and update the DOM
-        // Access reactiveState properties directly so Vue tracks them
         watchEffect(() => {
-          // Access reactive state to trigger reactivity tracking
           const state = reactiveState.state;
           const config = reactiveState.config;
           
-          // Access key properties to ensure reactivity tracking
           void state.data;
           void state.columns;
           void state.isLoading;
           void config;
           
-          // Temporarily swap state/config to use reactive values for HTML generation
           const originalState = pluginInstance.state;
           const originalConfig = pluginInstance.config;
           
@@ -1144,14 +1160,11 @@ export default class TablePlugin extends BasePresentationPlugin {
           
           const html = pluginInstance.generateTableHTML();
           
-          // Restore original references
           pluginInstance.state = originalState;
           pluginInstance.config = originalConfig;
           
-          // Update DOM
           if (tableContainer && html) {
             tableContainer.innerHTML = html;
-            // Re-attach event listeners after HTML is updated
             pluginInstance.attachTableEventListeners(tableContainer);
           }
         });
@@ -1160,8 +1173,12 @@ export default class TablePlugin extends BasePresentationPlugin {
       }
     });
 
-    // Mount the app
     this.vueApp.mount(tableContainer);
+  }
+
+  // Handle table events
+  private handleTableEvent(_event: string, _data: any): void {
+    // Handle table-specific events if needed
   }
 
   // Attach event listeners

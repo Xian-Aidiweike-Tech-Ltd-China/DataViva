@@ -159,10 +159,6 @@ export default class HttpApiPlugin extends BasePlugin {
   async fetchData(query?: any): Promise<UnifiedDataResponse> {
     const endpointKey = query?.endpoint || 'default';
     const endpointUrl = this.endpoints.get(endpointKey);
-
-    const config = this.getConfig();
-    const dataSourceId = config?.id || 'unknown';
-    console.log(`[HttpApiPlugin] fetchData called for ${dataSourceId} (endpoint: ${endpointKey})`);
     
     if (!endpointUrl) {
       return {
@@ -223,11 +219,8 @@ export default class HttpApiPlugin extends BasePlugin {
     const inFlightRequest = this.inFlightRequests.get(cacheKey);
     if (inFlightRequest) {
       // Wait for the existing request to complete and return its result
-      console.log(`[HttpApiPlugin] ✅ Deduplicating request for ${dataSourceId} (cacheKey: ${cacheKey})`);
       return await inFlightRequest;
     }
-    
-    console.log(`[HttpApiPlugin] 🚀 Starting new HTTP request for ${dataSourceId} (cacheKey: ${cacheKey})`);
     
     // Create the request promise wrapper - but don't execute it yet
     // We need to store it in the map FIRST to prevent race conditions
@@ -404,7 +397,6 @@ export default class HttpApiPlugin extends BasePlugin {
   async terminate(): Promise<void> {
     const config = this.getConfig();
     const dataSourceId = config?.id || 'unknown';
-    console.log(`[${this.metadata.id}] 🛑 Terminating ${dataSourceId}...`);
     
     // STEP 1: Stop all polling timers FIRST (before any other cleanup)
     // This is critical to prevent timers from continuing after termination

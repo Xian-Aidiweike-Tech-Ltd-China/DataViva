@@ -3,7 +3,6 @@
     "id": "runway-usage-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/runway-usage",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -47,7 +46,6 @@
     "id": "runway-status-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/runway-status",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -93,7 +91,6 @@
     "id": "maintenance-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/maintenance-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -138,7 +135,6 @@
     "id": "material-consumption-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption",
-    "refreshInterval": 1000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -187,7 +183,6 @@
     "id": "material-consumption-source-2",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption-2",
-    "refreshInterval": 4000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -236,7 +231,6 @@
     "id": "material-consumption-source-3",
     "type": "http",
     "endpoint": "http://localhost:3001/api/material-consumption-3",
-    "refreshInterval": 6000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -285,7 +279,6 @@
     "id": "environmental-metrics-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/environmental-metrics",
-    "refreshInterval": 1000,
     "dataSchema": {
       "type": "object",
       "description": "Environmental metrics data as nested object structure",
@@ -343,7 +336,6 @@
     "id": "alarm-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/alarm-data",
-    "refreshInterval": 2000,
     "dataSchema": {
       "type": "array",
       "description": "Alarm data as object array",
@@ -380,7 +372,6 @@
     "id": "production-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/production-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -419,7 +410,6 @@
     "id": "temperature-trend-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/temperature-trend",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -459,7 +449,6 @@
     "id": "quality-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/quality-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "array",
       "description": "Quality data points as coordinate array",
@@ -485,7 +474,6 @@
     "id": "safety-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/safety-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "array",
       "description": "Safety monitoring data as object array",
@@ -518,7 +506,6 @@
     "id": "performance-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/performance-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "array",
       "description": "Performance metrics data as object array",
@@ -551,7 +538,6 @@
     "id": "test-card-data-source",
     "type": "http",
     "endpoint": "http://localhost:3001/api/test-card-data",
-    "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
       "properties": {

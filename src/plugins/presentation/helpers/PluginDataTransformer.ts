@@ -81,25 +81,10 @@ export function transformDataForPlugin(
     return {};
   }
 
-  console.log('[PluginDataTransformer] 🔄 Starting transformation', {
-    hasUnifiedData: !!unifiedData,
-    unifiedDataType: typeof unifiedData,
-    isUnifiedDataSet: unifiedData && typeof unifiedData === 'object' && 'data' in unifiedData && 'schema' in unifiedData,
-    unifiedDataKeys: unifiedData && typeof unifiedData === 'object' ? Object.keys(unifiedData) : [],
-    hasDataFormat: !!config?.dataFormat,
-    dataFormat: config?.dataFormat
-  });
 
   // First, extract data from UnifiedDataSet format
   let extractedData = DataExtractor.extract(unifiedData);
   
-  console.log('[PluginDataTransformer] 📤 After extraction', {
-    extractedDataType: typeof extractedData,
-    isArray: Array.isArray(extractedData),
-    isObject: extractedData && typeof extractedData === 'object' && !Array.isArray(extractedData),
-    extractedDataKeys: extractedData && typeof extractedData === 'object' && !Array.isArray(extractedData) ? Object.keys(extractedData) : [],
-    arrayLength: Array.isArray(extractedData) ? extractedData.length : 'N/A'
-  });
 
   // Handle case where API response is wrapped in {data: [...]} structure
   // This happens when API returns {data: [{metric: '温度', value: '25°C'}, ...]}

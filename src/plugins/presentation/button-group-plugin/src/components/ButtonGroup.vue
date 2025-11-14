@@ -73,58 +73,88 @@ function isActive(buttonId: string): boolean {
   return localActiveButtonId.value === buttonId;
 }
 
-// Get button style
+// Computed property for button styles - cached and only recalculated when dependencies change
+const buttonStyles = computed(() => {
+  const stylesMap = new Map<string, any>();
+  
+  visibleButtons.value.forEach(button => {
+    if (!button.buttonStyle) {
+      stylesMap.set(button.id, {});
+      return;
+    }
+    
+    const style: any = {};
+    const active = isActive(button.id);
+    
+    // Apply custom colors
+    if (button.buttonStyle.color && !active) {
+      style.backgroundColor = button.buttonStyle.color;
+    }
+    if (button.buttonStyle.activeColor && active) {
+      style.backgroundColor = button.buttonStyle.activeColor;
+    }
+    
+    if (button.buttonStyle.textColor && !active) {
+      style.color = button.buttonStyle.textColor;
+    }
+    if (button.buttonStyle.activeTextColor && active) {
+      style.color = button.buttonStyle.activeTextColor;
+    }
+    
+    if (button.buttonStyle.borderColor && !active) {
+      style.borderColor = button.buttonStyle.borderColor;
+    }
+    if (button.buttonStyle.activeBorderColor && active) {
+      style.borderColor = button.buttonStyle.activeBorderColor;
+    }
+    
+    // Apply other styles
+    if (button.buttonStyle.padding) style.padding = button.buttonStyle.padding;
+    if (button.buttonStyle.fontSize) style.fontSize = button.buttonStyle.fontSize;
+    if (button.buttonStyle.fontWeight) style.fontWeight = button.buttonStyle.fontWeight;
+    if (button.buttonStyle.borderRadius) style.borderRadius = button.buttonStyle.borderRadius;
+    
+    // Box shadow
+    if (active && button.buttonStyle.activeBoxShadow) {
+      style.boxShadow = button.buttonStyle.activeBoxShadow;
+    } else if (!active && button.buttonStyle.boxShadow) {
+      style.boxShadow = button.buttonStyle.boxShadow;
+    }
+    
+    stylesMap.set(button.id, style);
+  });
+  
+  return stylesMap;
+});
+
+// Computed property for icon styles - cached and only recalculated when dependencies change
+const iconStyles = computed(() => {
+  const stylesMap = new Map<string, any>();
+  
+  visibleButtons.value.forEach(button => {
+    if (!button.buttonStyle?.iconColor) {
+      stylesMap.set(button.id, {});
+      return;
+    }
+    
+    stylesMap.set(button.id, {
+      marginRight: '4px',
+      fontSize: button.buttonStyle.iconSize || '16px',
+      color: button.buttonStyle.iconColor
+    });
+  });
+  
+  return stylesMap;
+});
+
+// Get button style - now just retrieves from cached computed property
 function getButtonStyle(button: ButtonConfig): any {
-  if (!button.buttonStyle) return {};
-  
-  const style: any = {};
-  
-  // Apply custom colors
-  if (button.buttonStyle.color && !isActive(button.id)) {
-    style.backgroundColor = button.buttonStyle.color;
-  }
-  if (button.buttonStyle.activeColor && isActive(button.id)) {
-    style.backgroundColor = button.buttonStyle.activeColor;
-  }
-  
-  if (button.buttonStyle.textColor && !isActive(button.id)) {
-    style.color = button.buttonStyle.textColor;
-  }
-  if (button.buttonStyle.activeTextColor && isActive(button.id)) {
-    style.color = button.buttonStyle.activeTextColor;
-  }
-  
-  if (button.buttonStyle.borderColor && !isActive(button.id)) {
-    style.borderColor = button.buttonStyle.borderColor;
-  }
-  if (button.buttonStyle.activeBorderColor && isActive(button.id)) {
-    style.borderColor = button.buttonStyle.activeBorderColor;
-  }
-  
-  // Apply other styles
-  if (button.buttonStyle.padding) style.padding = button.buttonStyle.padding;
-  if (button.buttonStyle.fontSize) style.fontSize = button.buttonStyle.fontSize;
-  if (button.buttonStyle.fontWeight) style.fontWeight = button.buttonStyle.fontWeight;
-  if (button.buttonStyle.borderRadius) style.borderRadius = button.buttonStyle.borderRadius;
-  
-  // Box shadow
-  if (isActive(button.id) && button.buttonStyle.activeBoxShadow) {
-    style.boxShadow = button.buttonStyle.activeBoxShadow;
-  } else if (!isActive(button.id) && button.buttonStyle.boxShadow) {
-    style.boxShadow = button.buttonStyle.boxShadow;
-  }
-  
-  return style;
+  return buttonStyles.value.get(button.id) || {};
 }
 
-// Get icon style
+// Get icon style - now just retrieves from cached computed property
 function getIconStyle(button: ButtonConfig): any {
-  if (!button.buttonStyle?.iconColor) return {};
-  return {
-    marginRight: '4px',
-    fontSize: button.buttonStyle.iconSize || '16px',
-    color: button.buttonStyle.iconColor
-  };
+  return iconStyles.value.get(button.id) || {};
 }
 
 // Handle button click

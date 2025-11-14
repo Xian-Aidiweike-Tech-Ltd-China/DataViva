@@ -19,11 +19,6 @@ export class DataExtractor {
 
     // Check if this is UnifiedDataSet format
     if (this.isUnifiedDataSet(data)) {
-      console.log('[DataExtractor] ✅ Detected UnifiedDataSet', {
-        dataLength: data.data?.length || 0,
-        hasSchema: !!data.schema,
-        schemaFields: data.schema?.fields?.map((f: any) => f.name) || []
-      });
       // Extract data points
       if (data.data && Array.isArray(data.data) && data.data.length > 0) {
         // If all data points have 'value' property, check if we should merge them

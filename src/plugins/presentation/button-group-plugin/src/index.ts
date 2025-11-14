@@ -144,26 +144,33 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     this.container.appendChild(containerDiv);
     this.containerDiv = containerDiv;
 
+    // Store reactive state in closure for proper Vue tracking
+    const reactiveState = this.reactiveState;
+
     // Create Vue app - render buttons directly without extra wrapper div
     // The containerDiv already has the containerStyle, so we don't need another wrapper
     // Use reactive state so updates don't require remounting
     this.vueApp = createApp({
-      render: () => {
-        // Get visible buttons from reactive config
-        const visibleButtons = this.reactiveState!.config.buttons.filter(btn => btn.visible !== false);
-        
-        return h(Fragment, {}, visibleButtons.map(button => 
-          h('button', {
-            key: button.id,
-            disabled: button.disabled,
-            onClick: () => this.handleButtonClick(button),
-            style: this.getButtonStyleString(button, this.reactiveState!.activeButtonId === button.id),
-            class: 'navigation-button'
-          }, [
-            button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
-            button.label
-          ])
-        ));
+      setup: () => {
+        // Access reactive state in setup to ensure Vue tracks it properly
+        return () => {
+          // Get visible buttons from reactive config - Vue will track this access
+          const visibleButtons = reactiveState.config.buttons.filter(btn => btn.visible !== false);
+          const activeButtonId = reactiveState.activeButtonId;
+          
+          return h(Fragment, {}, visibleButtons.map(button => 
+            h('button', {
+              key: button.id,
+              disabled: button.disabled,
+              onClick: () => this.handleButtonClick(button),
+              style: this.getButtonStyleString(button, activeButtonId === button.id),
+              class: 'navigation-button'
+            }, [
+              button.icon ? h('span', { class: 'nav-icon', style: this.getIconStyle(button) }, button.icon) : null,
+              button.label
+            ])
+          ));
+        };
       }
     });
 
@@ -309,7 +316,6 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     switch (button.action) {
       case 'event':
         if (button.eventName) {
-          console.log(`[ButtonGroupPlugin] Broadcasting event: ${button.eventName}`, button.eventData);
           this.broadcastToPlugins(button.eventName, {
             buttonId: button.id,
             label: button.label,
