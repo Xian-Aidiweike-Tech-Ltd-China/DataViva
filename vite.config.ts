@@ -36,6 +36,11 @@ export default defineConfig({
     port: 3002,
     strictPort: false,
     cors: true,
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost',
+      port: 3002,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

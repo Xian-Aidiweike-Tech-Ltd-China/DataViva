@@ -157,7 +157,10 @@ export class DashboardHotReloader {
           filesToWatch.push(...dsFiles.map((f: string) => this.resolvePath(f, baseUrl)));
         }
         if (manifest.files.theme) {
-          filesToWatch.push(this.resolvePath(manifest.files.theme, baseUrl));
+          const themeFiles = Array.isArray(manifest.files.theme)
+            ? manifest.files.theme
+            : [manifest.files.theme];
+          filesToWatch.push(...themeFiles.map((f: string) => this.resolvePath(f, baseUrl)));
         }
         if (manifest.files.navigation) {
           filesToWatch.push(this.resolvePath(manifest.files.navigation, baseUrl));

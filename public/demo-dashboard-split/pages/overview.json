@@ -1216,33 +1216,6 @@
               "pagination": {
                 "enabled": false
               },
-              "styles": {
-                "bordered": false,
-                "striped": true,
-                "size": "small",
-                "loading": false
-              },
-              "headerStyle": {
-                "color": "#ffffff",
-                "backgroundColor": "rgba(15, 23, 42, 0.8)",
-                "fontSize": "14px",
-                "fontWeight": "700",
-                "padding": "12px 16px",
-                "textAlign": "left",
-                "letterSpacing": "0.8px",
-                "borderBottom": "2px solid rgba(59, 130, 246, 0.3)"
-              },
-              "rowStyle": {
-                "color": "rgba(255, 255, 255, 0.95)",
-                "fontSize": "13px",
-                "backgroundColor": "transparent"
-              },
-              "backgroundColor": "transparent",
-              "stripedBackgroundColor": "rgba(255, 255, 255, 0.05)",
-              "hoverBackgroundColor": "rgba(59, 130, 246, 0.15)",
-              "scrollbarTrackColor": "rgba(255, 255, 255, 0.1)",
-              "scrollbarThumbColor": "rgba(59, 130, 246, 0.5)",
-              "scrollbarThumbHoverColor": "rgba(59, 130, 246, 0.7)",
               "$schema": "./schemas/panel-plugin-schema.json"
             }
           }
@@ -1466,26 +1439,6 @@
                 "enabled": true,
                 "pageSize": 10
               },
-              "styles": {
-                "bordered": false,
-                "striped": true,
-                "size": "medium",
-                "loading": false
-              },
-              "headerStyle": {
-                "color": "#ffffff",
-                "backgroundColor": "#1a202c",
-                "fontSize": "14px",
-                "fontWeight": "600",
-                "padding": "12px 16px",
-                "textAlign": "left"
-              },
-              "rowStyle": {
-                "color": "rgba(255, 255, 255, 0.7)",
-                "fontSize": "13px",
-                "backgroundColor": "transparent"
-              },
-              "backgroundColor": "transparent",
               "$schema": "./schemas/table-plugin-schema.json"
             }
           }
@@ -1632,26 +1585,6 @@
                           "enabled": true,
                           "pageSize": 10
                         },
-                        "styles": {
-                          "bordered": false,
-                          "striped": true,
-                          "size": "medium",
-                          "loading": false
-                        },
-                        "headerStyle": {
-                          "color": "#ffffff",
-                          "backgroundColor": "#1a202c",
-                          "fontSize": "14px",
-                          "fontWeight": "600",
-                          "padding": "12px 16px",
-                          "textAlign": "left"
-                        },
-                        "rowStyle": {
-                          "color": "rgba(255, 255, 255, 0.7)",
-                          "fontSize": "13px",
-                          "backgroundColor": "transparent"
-                        },
-                        "backgroundColor": "transparent",
                         "$schema": "./schemas/table-plugin-schema.json"
                       }
                     }

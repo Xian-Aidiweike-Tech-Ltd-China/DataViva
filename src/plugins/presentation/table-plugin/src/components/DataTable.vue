@@ -1,6 +1,7 @@
 <template>
   <div 
     class="table-container"
+    :class="{ 'has-striped': styles.striped }"
     :style="[containerStyle, customContainerStyle]"
   >
     <n-data-table
@@ -18,7 +19,6 @@
       :scroll-y="scrollY"
       :row-class-name="getRowClassName"
       :row-props="getRowProps"
-      :header-cell-style="getHeaderCellStyle"
       :class-name="tableClassName"
       :style="tableStyle"
       @update:sorter="handleSort"
@@ -138,16 +138,29 @@ const styles = computed(() => {
     size = 'medium';
   }
   
-  return {
+  const result = {
     ...baseStyles,
-    striped,
-    bordered,
-    compact,
+    // Ensure boolean values are explicitly boolean (not undefined)
+    striped: striped === true,
+    bordered: bordered === true,
+    compact: compact === true,
     size,
-    loading: baseStyles.loading !== undefined ? baseStyles.loading : config.loading,
+    loading: baseStyles.loading !== undefined ? baseStyles.loading : (config.loading === true),
     height: baseStyles.height || config.height,
     maxHeight: baseStyles.maxHeight || config.maxHeight
   };
+  
+  // DEBUG: Log styles being applied
+  console.log(`[DataTable.vue] 📊 styles computed:`, {
+    striped: result.striped,
+    bordered: result.bordered,
+    size: result.size,
+    loading: result.loading,
+    baseStylesStriped: baseStyles.striped,
+    configStriped: config.striped
+  });
+  
+  return result;
 });
 
 
@@ -181,11 +194,68 @@ const customContainerStyle = computed(() => {
     style['--scrollbar-thumb-hover-color'] = scrollbarThumbHoverColor;
   }
   
-  // 3. Header background for sticky positioning (needs to be in CSS for sticky to work)
-  // This is a fallback - the actual header styles are applied via :header-cell-style prop
-  // But we need this for sticky header background when scrolling
+  // 3. Header styles - apply all header style properties as CSS variables
+  // Naive UI doesn't have a header-cell-style prop, so we use CSS variables
+  // CSS variables are applied via :deep() selectors in the style section
   if (headerStyle.backgroundColor) {
     style['--header-bg-color'] = headerStyle.backgroundColor;
+  }
+  if (headerStyle.background) {
+    style['--header-bg'] = headerStyle.background;
+  }
+  if (headerStyle.color) {
+    style['--header-text-color'] = headerStyle.color;
+  }
+  if (headerStyle.fontSize) {
+    style['--header-font-size'] = headerStyle.fontSize;
+  }
+  if (headerStyle.fontWeight !== undefined) {
+    style['--header-font-weight'] = headerStyle.fontWeight;
+  }
+  if (headerStyle.padding) {
+    style['--header-padding'] = headerStyle.padding;
+  }
+  if (headerStyle.textAlign) {
+    style['--header-text-align'] = headerStyle.textAlign;
+  }
+  if (headerStyle.letterSpacing) {
+    style['--header-letter-spacing'] = headerStyle.letterSpacing;
+  }
+  if (headerStyle.borderBottom) {
+    style['--header-border-bottom'] = headerStyle.borderBottom;
+  }
+  if (headerStyle.borderImage) {
+    style['--header-border-image'] = headerStyle.borderImage;
+  }
+  if (headerStyle.borderRadius) {
+    style['--header-border-radius'] = headerStyle.borderRadius;
+  }
+  if (headerStyle.textShadow) {
+    style['--header-text-shadow'] = headerStyle.textShadow;
+  }
+  
+  // 4. Table background color
+  const tableBgColor = config.backgroundColor || config.styles?.backgroundColor;
+  if (tableBgColor) {
+    style['--table-bg-color'] = tableBgColor;
+  }
+  
+  // 5. Row styles - apply as CSS variables for fallback (row-props should handle this, but CSS ensures it works)
+  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
+  if (rowStyle.color) {
+    style['--row-text-color'] = rowStyle.color;
+  }
+  if (rowStyle.fontSize) {
+    style['--row-font-size'] = rowStyle.fontSize;
+  }
+  if (rowStyle.backgroundColor) {
+    style['--row-bg-color'] = rowStyle.backgroundColor;
+  }
+  
+  // 6. Striped background color - apply as CSS variable for striped rows
+  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  if (stripedBgColor) {
+    style['--striped-bg-color'] = stripedBgColor;
   }
   
   return style;
@@ -256,9 +326,12 @@ const getRowProps = computed(() => {
       style.backgroundColor = rowStyle.backgroundColor;
     }
     
-    // Apply striped background if configured
+    // Apply striped background if configured (odd rows: index 1, 3, 5, etc.)
+    // Note: Naive UI uses 0-based indexing, so index 1 is the second row (first odd row)
     if (stripedBgColor && striped && index % 2 === 1) {
       style.backgroundColor = stripedBgColor;
+      // DEBUG: Log when striped background is applied
+      console.log(`[DataTable.vue] 🎨 getRowProps: Applying striped background to row ${index}:`, stripedBgColor);
     }
     
     // Apply hover background via CSS variable (will be handled by :deep for hover state)
@@ -277,82 +350,8 @@ const getRowProps = computed(() => {
   };
 });
 
-// Get header cell style using Naive UI's native header-cell-style prop - computed property that returns a reactive function
-// This ensures Vue tracks all config changes and re-renders when styles change
-// Naive UI expects: (column: TableColumn, index: number) => CSSProperties | string | undefined
-// This applies styles from theme.json commonStyles.table.headerStyle and plugin config headerStyle
-const getHeaderCellStyle = computed(() => {
-  const config = props.config as any;
-  // Access all reactive properties to ensure Vue tracks them
-  // Priority: plugin config headerStyle > config.styles.headerStyle > theme headerStyle
-  const headerStyle = config.headerStyle || config.styles?.headerStyle || {};
-  
-  // DEBUG: Log header style being used
-  console.log(`[DataTable.vue] 🎨 getHeaderCellStyle computed - headerStyle:`, headerStyle);
-  
-  // Return a function that Naive UI will call for each header cell
-  return (_column: any, _index: number) => {
-    const style: Record<string, any> = {};
-    
-    // Apply ALL header style properties from theme.json and plugin config
-    // These are applied as inline styles via Naive UI's :header-cell-style prop
-    // This ensures they take precedence over CSS deep selectors
-    // All properties from theme.commonStyles.table.headerStyle are applied here
-    
-    // Background properties (background takes precedence over backgroundColor for gradients)
-    if (headerStyle.background) {
-      style.background = headerStyle.background;
-    } else if (headerStyle.backgroundColor) {
-      style.backgroundColor = headerStyle.backgroundColor;
-    }
-    
-    // Text properties
-    if (headerStyle.color) {
-      style.color = headerStyle.color;
-    }
-    if (headerStyle.fontSize) {
-      style.fontSize = headerStyle.fontSize;
-    }
-    if (headerStyle.fontWeight !== undefined) {
-      style.fontWeight = headerStyle.fontWeight;
-    }
-    if (headerStyle.textAlign) {
-      style.textAlign = headerStyle.textAlign;
-    }
-    if (headerStyle.letterSpacing) {
-      style.letterSpacing = headerStyle.letterSpacing;
-    }
-    if (headerStyle.textShadow) {
-      style.textShadow = headerStyle.textShadow;
-    }
-    
-    // Spacing properties
-    if (headerStyle.padding) {
-      style.padding = headerStyle.padding;
-    }
-    
-    // Border properties
-    if (headerStyle.borderBottom) {
-      style.borderBottom = headerStyle.borderBottom;
-    }
-    if (headerStyle.borderImage) {
-      style.borderImage = headerStyle.borderImage;
-    }
-    if (headerStyle.borderRadius) {
-      style.borderRadius = headerStyle.borderRadius;
-    }
-    
-    // DEBUG: Log when function is called and what styles are applied
-    if (Object.keys(style).length > 0) {
-      console.log(`[DataTable.vue] 🎨 getHeaderCellStyle called for column ${_index}:`, {
-        columnKey: _column?.key,
-        style: style
-      });
-    }
-    
-    return Object.keys(style).length > 0 ? style : undefined;
-  };
-});
+// Note: Naive UI does not have a header-cell-style prop
+// Header styles are applied via CSS variables in customContainerStyle and CSS :deep() selectors
 
 // Table class name - computed for reactivity
 const tableClassName = computed(() => {
@@ -377,6 +376,25 @@ const tableStyle = computed(() => {
   
   if (backgroundColor) {
     style.backgroundColor = backgroundColor;
+  }
+  
+  // Override Naive UI's default CSS variables for background color
+  // Naive UI sets --n-td-color to white (#fff) by default, we need to override it
+  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
+  const rowBgColor = rowStyle.backgroundColor || backgroundColor;
+  
+  // Override Naive UI's default td-color CSS variables with our background color
+  if (rowBgColor) {
+    if (rowBgColor === 'transparent' || rowBgColor === 'rgba(0, 0, 0, 0)') {
+      style['--n-td-color'] = 'transparent';
+      style['--n-td-color-modal'] = 'transparent';
+      style['--n-td-color-popover'] = 'transparent';
+    } else {
+      // Set to the actual background color (e.g., "blue")
+      style['--n-td-color'] = rowBgColor;
+      style['--n-td-color-modal'] = rowBgColor;
+      style['--n-td-color-popover'] = rowBgColor;
+    }
   }
   
   return Object.keys(style).length > 0 ? style : undefined;
@@ -592,14 +610,17 @@ watch(() => props.data, (newData, oldData) => {
 }
 
 /* Fixed header - sticky positioning */
-/* Note: Background color is applied via :header-cell-style prop (inline styles) */
-/* This CSS variable is only a fallback for sticky positioning */
+/* Apply background to the entire header row, not individual cells */
 .table-container :deep(.n-data-table .n-data-table-thead) {
   position: sticky;
   top: 0;
   z-index: 10;
-  /* Fallback background - actual color comes from :header-cell-style prop */
-  background-color: var(--header-bg-color, transparent);
+  background: var(--header-bg, var(--header-bg-color, transparent));
+}
+
+/* Apply background to header row */
+.table-container :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
+  background: var(--header-bg, var(--header-bg-color, transparent)) !important;
 }
 
 /* Ensure header stays fixed when scrolling */
@@ -607,8 +628,12 @@ watch(() => props.data, (newData, oldData) => {
   position: sticky;
   top: 0;
   z-index: 10;
-  /* Fallback background - actual color comes from :header-cell-style prop */
-  background-color: var(--header-bg-color, transparent);
+  background: var(--header-bg, var(--header-bg-color, transparent));
+}
+
+/* Apply background to header row in base table structure */
+.table-container :deep(.n-data-table .n-data-table-base-table-header .n-data-table-tr) {
+  background: var(--header-bg, var(--header-bg-color, transparent)) !important;
 }
 
 .table-container :deep(.n-data-table .n-data-table-td) {
@@ -616,6 +641,11 @@ watch(() => props.data, (newData, oldData) => {
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background-color 0.15s ease-in-out;
+  /* Apply row styles from theme - these are set via row-props but CSS ensures they're applied */
+  color: var(--row-text-color, inherit);
+  font-size: var(--row-font-size, inherit);
+  /* Use Naive UI's --n-td-color CSS variable (set via tableStyle) as base, fallback to --row-bg-color */
+  background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
 }
 
 .table-container :deep(.n-data-table .n-data-table-th) {
@@ -646,22 +676,53 @@ watch(() => props.data, (newData, oldData) => {
 }
 
 /* Custom styling - ONLY for things that cannot be done via Naive UI props */
-/* 1. Sticky header background - fallback only, actual styles come from :header-cell-style prop */
-/* The :header-cell-style prop applies inline styles which take precedence */
-.table-container :deep(.n-data-table .n-data-table-thead) {
-  /* Fallback - actual background comes from inline styles via :header-cell-style */
-  background-color: var(--header-bg-color, transparent);
+/* 1. Table background color - force transparency */
+.table-container :deep(.n-data-table) {
+  background-color: var(--table-bg-color, transparent) !important;
 }
 
-.table-container :deep(.n-data-table .n-data-table-base-table-header) {
-  /* Fallback - actual background comes from inline styles via :header-cell-style */
-  background-color: var(--header-bg-color, transparent);
+/* Ensure table body and wrapper are transparent */
+.table-container :deep(.n-data-table .n-data-table-base-table-body) {
+  background-color: transparent !important;
 }
 
-/* Ensure header cell inline styles from :header-cell-style prop are not overridden */
+.table-container :deep(.n-data-table .n-data-table-tbody) {
+  background-color: transparent !important;
+}
+
+/* Ensure non-striped rows use the base background color (odd rows in CSS, which are index 0, 2, 4, etc.) */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(odd)) {
+  background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
+}
+
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(odd) .n-data-table-td) {
+  background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
+}
+
+/* Apply all header styles via CSS variables (Naive UI doesn't have header-cell-style prop) */
+/* Note: Background is applied to the header row, not individual cells */
 .table-container :deep(.n-data-table .n-data-table-th) {
-  /* Don't override inline styles - they come from :header-cell-style prop */
-  /* Only apply styles that cannot be set via props */
+  /* Remove individual cell background - background is on the row */
+  background: transparent !important;
+  /* Text properties */
+  color: var(--header-text-color, inherit);
+  font-size: var(--header-font-size, inherit);
+  font-weight: var(--header-font-weight, inherit);
+  text-align: var(--header-text-align, inherit);
+  letter-spacing: var(--header-letter-spacing, inherit);
+  text-shadow: var(--header-text-shadow, none);
+  /* Spacing */
+  padding: var(--header-padding, inherit);
+  /* Border properties - apply to row, not individual cells */
+  border-bottom: none;
+  border-image: none;
+  border-radius: var(--header-border-radius, 0);
+}
+
+/* Apply border to the header row instead of individual cells */
+.table-container :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
+  border-bottom: var(--header-border-bottom, none);
+  border-image: var(--header-border-image, none);
 }
 
 /* 2. Hover effects - cannot be set via row-props */
@@ -669,7 +730,30 @@ watch(() => props.data, (newData, oldData) => {
   background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
 }
 
-/* Striped row styling - background color is set via row-props */
+/* 3. Striped row styling - apply via CSS for odd rows when striped is enabled */
+/* Apply to rows with custom-striped-row class (from row-class-name) */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr.custom-striped-row) {
+  background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
+}
+
+/* Apply striped background using nth-child for even rows (2nd, 4th, 6th = index 1, 3, 5) */
+/* This ensures striped effect works even if row-props doesn't apply it */
+/* Note: CSS nth-child is 1-indexed, so 2nd, 4th, 6th rows (index 1, 3, 5) are even */
+/* Apply when striped-bg-color CSS variable is set (which means striped is enabled) */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even)) {
+  /* Only apply if striped-bg-color is set (checked via CSS variable) */
+  background-color: var(--striped-bg-color, transparent) !important;
+}
+
+/* Also apply to cells in striped rows for better coverage */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even) .n-data-table-td) {
+  background-color: var(--striped-bg-color, transparent) !important;
+}
+
+/* Apply striped background when Naive UI's striped class is present */
+.table-container :deep(.n-data-table--striped .n-data-table-tbody .n-data-table-tr:nth-child(odd)) {
+  background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
+}
 
 /* Custom scrollbar styling - applied to table wrapper (scrollable area) */
 .table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar {

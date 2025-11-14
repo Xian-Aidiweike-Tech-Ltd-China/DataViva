@@ -114,7 +114,12 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     });
     
     // Start with theme styles as base (theme provides defaults)
-    const merged: any = { ...themeStyles };
+    // Extract styles object from theme and merge it into the base
+    const merged: any = { 
+      ...themeStyles,
+      // Ensure styles object is initialized from theme
+      styles: { ...(themeStyles.styles || {}) }
+    };
     
     // Deep merge style objects (headerStyle, rowStyle, etc.)
     const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
@@ -138,10 +143,10 @@ export abstract class BasePresentationPlugin extends BasePlugin {
         };
       } else if (key === 'styles') {
         // Deep merge styles object - theme as base, plugin config overrides
+        // Extract properties from themeStyles.styles and top-level themeStyles
         merged.styles = {
-          ...(themeStyles.styles || {}),
-          ...(themeStyles), // Also merge top-level theme properties into styles
-          ...(pluginConfig.styles || {}),
+          ...(themeStyles.styles || {}), // theme.commonStyles.table.styles (striped, bordered, size, loading)
+          ...(pluginConfig.styles || {}), // plugin config styles
           ...(pluginConfig) // Also merge top-level plugin properties into styles
         };
       } else {
@@ -150,9 +155,15 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       }
     });
     
-    // Ensure styles object exists
+    // Ensure styles object exists and includes all theme styles
     if (!merged.styles) {
-      merged.styles = {};
+      merged.styles = { ...(themeStyles.styles || {}) };
+    } else {
+      // Ensure theme styles.styles properties are included (theme as base)
+      merged.styles = {
+        ...(themeStyles.styles || {}),
+        ...merged.styles
+      };
     }
     
     // Merge top-level theme properties into styles object for compatibility
@@ -175,7 +186,10 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     
     // DEBUG: Log final merged result with full details
     console.log(`[BasePresentationPlugin] ✅ Final merged config for ${pluginType}:`, {
-      striped: merged.striped,
+      striped: merged.styles?.striped,
+      bordered: merged.styles?.bordered,
+      size: merged.styles?.size,
+      loading: merged.styles?.loading,
       compact: merged.compact,
       backgroundColor: merged.backgroundColor,
       hasHeaderStyle: !!merged.headerStyle,
