@@ -71,16 +71,21 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   abstract setTheme(theme: string | object): void;
   
   /**
-   * Merge theme common styles with plugin config
+   * Merge theme styles with plugin config and normalize structure
    * 
-   * This method extracts theme styles from theme.commonStyles[pluginType] and merges them
-   * with the plugin config. Theme styles act as defaults, plugin config overrides them.
+   * This method:
+   * 1. Merges theme.commonStyles[pluginType] with plugin config
+   * 2. Normalizes the structure so all style properties are at the top level
+   * 3. Ensures Vue components can access properties directly without checking nested locations
    * 
+   * Priority: Theme < Plugin Config
+   * 
+   * Theme styles act as defaults that can be overridden by plugin-specific configuration.
    * Plugins can override this method to customize how theme styles are merged.
    * 
-   * @param pluginConfig - Plugin configuration
-   * @param pluginType - Plugin type (e.g., 'table', 'panel', 'card') - used to access theme.commonStyles[pluginType]
-   * @returns Merged configuration with theme styles applied
+   * @param pluginConfig - Plugin configuration from dashboard JSON
+   * @param pluginType - Plugin type (e.g., 'table', 'card', 'panel') - used to access theme.commonStyles[pluginType]
+   * @returns Normalized merged configuration with all styles at top level
    * @protected
    */
   protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
@@ -113,21 +118,44 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       }
     });
     
-    // Start with theme styles as base (theme provides defaults)
-    // Extract styles object from theme and merge it into the base
-    const merged: any = { 
-      ...themeStyles,
-      // Ensure styles object is initialized from theme
-      styles: { ...(themeStyles.styles || {}) }
-    };
-    
     // Deep merge style objects (headerStyle, rowStyle, etc.)
     const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
     
     // List of keys that should not be merged from theme (plugin-specific)
     const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type'];
     
-    // Override with plugin config (plugin config takes precedence)
+    // Start with theme styles as base (theme provides defaults)
+    // Extract properties from both themeStyles and themeStyles.styles
+    const merged: any = {};
+    
+    // First, copy all top-level theme properties (excluding styles object and style keys)
+    Object.keys(themeStyles).forEach(key => {
+      if (key !== 'styles' && !styleKeys.includes(key) && !excludeKeys.includes(key)) {
+        merged[key] = themeStyles[key];
+      }
+    });
+    
+    // Then, extract properties from themeStyles.styles and add to top level
+    if (themeStyles.styles && typeof themeStyles.styles === 'object') {
+      Object.keys(themeStyles.styles).forEach(key => {
+        // Only add if not already set at top level (top-level theme takes precedence)
+        if (merged[key] === undefined && !styleKeys.includes(key) && !excludeKeys.includes(key)) {
+          merged[key] = themeStyles.styles[key];
+        }
+      });
+    }
+    
+    // Deep merge style objects from theme
+    styleKeys.forEach(key => {
+      if (themeStyles[key] && typeof themeStyles[key] === 'object') {
+        merged[key] = { ...themeStyles[key] };
+      }
+    });
+    
+    // Initialize styles object from theme (for backward compatibility)
+    merged.styles = { ...(themeStyles.styles || {}) };
+    
+    // Now override with plugin config (plugin config takes precedence)
     Object.keys(pluginConfig).forEach(key => {
       if (excludeKeys.includes(key)) {
         // Preserve plugin-specific keys from plugin config
@@ -138,58 +166,48 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       if (styleKeys.includes(key)) {
         // Deep merge style objects - theme as base, plugin config overrides
         merged[key] = {
-          ...(themeStyles[key] || {}),
+          ...(merged[key] || {}),
           ...(pluginConfig[key] || {})
         };
       } else if (key === 'styles') {
-        // Deep merge styles object - theme as base, plugin config overrides
-        // Extract properties from themeStyles.styles and top-level themeStyles
-        merged.styles = {
-          ...(themeStyles.styles || {}), // theme.commonStyles.table.styles (striped, bordered, size, loading)
-          ...(pluginConfig.styles || {}), // plugin config styles
-          ...(pluginConfig) // Also merge top-level plugin properties into styles
-        };
+        // Deep merge styles object - merge into both top level and styles object
+        if (pluginConfig.styles && typeof pluginConfig.styles === 'object') {
+          Object.keys(pluginConfig.styles).forEach(styleKey => {
+            // Add to top level for easy access
+            if (!styleKeys.includes(styleKey) && !excludeKeys.includes(styleKey)) {
+              merged[styleKey] = pluginConfig.styles[styleKey];
+            }
+            // Also add to styles object for backward compatibility
+            merged.styles[styleKey] = pluginConfig.styles[styleKey];
+          });
+        }
       } else {
         // Simple override for other properties - plugin config overrides theme
         merged[key] = pluginConfig[key];
-      }
-    });
-    
-    // Ensure styles object exists and includes all theme styles
-    if (!merged.styles) {
-      merged.styles = { ...(themeStyles.styles || {}) };
-    } else {
-      // Ensure theme styles.styles properties are included (theme as base)
-      merged.styles = {
-        ...(themeStyles.styles || {}),
-        ...merged.styles
-      };
-    }
-    
-    // Merge top-level theme properties into styles object for compatibility
-    // This allows accessing both config.striped and config.styles.striped
-    Object.keys(themeStyles).forEach(key => {
-      if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
-        // Only add to styles if not already explicitly set in plugin config
-        if (merged.styles[key] === undefined) {
-          merged.styles[key] = themeStyles[key];
+        // Also add to styles object for backward compatibility (if not a style key)
+        if (!styleKeys.includes(key) && !excludeKeys.includes(key)) {
+          merged.styles[key] = pluginConfig[key];
         }
       }
     });
     
-    // Also merge top-level plugin properties into styles for consistency
+    // Ensure styles object is fully populated with all top-level style properties
+    // This ensures backward compatibility while maintaining normalized top-level structure
     Object.keys(merged).forEach(key => {
       if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
-        merged.styles[key] = merged[key];
+        // Ensure styles object has this property (for backward compatibility)
+        if (merged.styles[key] === undefined) {
+          merged.styles[key] = merged[key];
+        }
       }
     });
     
     // DEBUG: Log final merged result with full details
     console.log(`[BasePresentationPlugin] ✅ Final merged config for ${pluginType}:`, {
-      striped: merged.styles?.striped,
-      bordered: merged.styles?.bordered,
-      size: merged.styles?.size,
-      loading: merged.styles?.loading,
+      striped: merged.striped ?? merged.styles?.striped,
+      bordered: merged.bordered ?? merged.styles?.bordered,
+      size: merged.size ?? merged.styles?.size,
+      loading: merged.loading ?? merged.styles?.loading,
       compact: merged.compact,
       backgroundColor: merged.backgroundColor,
       hasHeaderStyle: !!merged.headerStyle,

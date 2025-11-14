@@ -1,9 +1,9 @@
-import { BasePlugin } from '../../../base/BasePlugin';
+import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 
-export default class StaticDataPlugin extends BasePlugin {
+export default class StaticDataPlugin extends BaseDataSourcePlugin {
   readonly metadata: PluginMetadata = {
     id: 'static-data',
     name: 'Static Data Plugin',
@@ -27,16 +27,17 @@ export default class StaticDataPlugin extends BasePlugin {
   
   // Plugin state
   private data: any = {};
-  private config: any = {};
 
   constructor() {
     super();
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    this.setConfig(config || {});
-    this.data = this.getConfig().data || {};
-    
+    // Merge config with defaults and normalize (fully abstracted)
+    // mergeConfig() automatically merges schema defaults
+    const mergedConfig = this.mergeConfig(config);
+    super.setConfig(mergedConfig);
+    this.data = this.getConfig()?.data || {};
   }
 
   async render(_container: HTMLElement, _data: any, _config?: any): Promise<void> {
@@ -143,13 +144,12 @@ export default class StaticDataPlugin extends BasePlugin {
     this.data = {};
   }
 
-  getConfig(): any {
-    return this.config;
-  }
-
   setConfig(config: any): void {
-    this.config = { ...this.config, ...config };
-    if (config.data) {
+    // Merge config with preservation (fully abstracted)
+    // This ensures nested objects are deeply merged
+    const mergedConfig = this.mergeConfigWithPreservation(this.getConfig() || {}, config);
+    super.setConfig(mergedConfig);
+    if (config?.data) {
       this.data = config.data;
     }
   }
@@ -304,7 +304,8 @@ export default class StaticDataPlugin extends BasePlugin {
   }
 
   async update(data: any, config?: any): Promise<void> {
-    this.setConfig({ ...this.getConfig(), ...config });
+    // Merge config with preservation (fully abstracted)
+    this.setConfig(config);
     if (data) {
       this.data = data;
     }

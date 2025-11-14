@@ -257,3 +257,46 @@ export function mergeColumnConfigs(columns: any[]): any[] {
   }));
 }
 
+/**
+ * Style extraction utilities for Vue components
+ * These utilities abstract the pattern of extracting styles from config
+ * that may be at top-level or nested in config.styles
+ */
+
+/**
+ * Extract a style value from config, checking both top-level and nested styles
+ * This abstracts the common pattern: config.property || config.styles?.property
+ * 
+ * @param config - The configuration object
+ * @param property - The property name to extract
+ * @param defaultValue - Optional default value if property is not found
+ * @returns The extracted value or defaultValue
+ */
+export function extractStyleValue(config: any, property: string, defaultValue?: any): any {
+  return config[property] ?? config.styles?.[property] ?? defaultValue;
+}
+
+/**
+ * Extract a style object from config, checking both top-level and nested styles
+ * This abstracts the common pattern: config.styleObject || config.styles?.styleObject || {}
+ * 
+ * @param config - The configuration object
+ * @param property - The property name to extract (e.g., 'headerStyle', 'rowStyle')
+ * @param defaultValue - Optional default object if property is not found (defaults to {})
+ * @returns The extracted style object or defaultValue
+ */
+export function extractStyleObject(config: any, property: string, defaultValue: Record<string, any> = {}): Record<string, any> {
+  return config[property] ?? config.styles?.[property] ?? defaultValue;
+}
+
+/**
+ * Merge multiple style objects into a single style object
+ * Useful for combining base styles with overrides
+ * 
+ * @param styles - Array of style objects to merge (later objects override earlier ones)
+ * @returns Merged style object
+ */
+export function mergeStyleObjects(...styles: Array<Record<string, any> | undefined>): Record<string, any> {
+  return Object.assign({}, ...styles.filter(Boolean));
+}
+

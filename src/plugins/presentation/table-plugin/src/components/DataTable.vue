@@ -37,7 +37,7 @@
 import { computed, ref, watch, onMounted, nextTick } from 'vue';
 import { NDataTable } from 'naive-ui';
 import type { TableColumn, TablePluginConfig, TableEventData } from '../types';
-import { formatCellData, sortData, filterData, paginateData } from '../utils';
+import { formatCellData, sortData, filterData, paginateData, extractStyleValue, extractStyleObject } from '../utils';
 
 interface Props {
   config: TablePluginConfig;
@@ -200,9 +200,9 @@ const styles = computed(() => {
 // Check if custom scrollbar styles are explicitly set
 const hasCustomScrollbar = computed(() => {
   const config = props.config as any;
-  const scrollbarTrackColor = config.scrollbarTrackColor || config.styles?.scrollbarTrackColor;
-  const scrollbarThumbColor = config.scrollbarThumbColor || config.styles?.scrollbarThumbColor;
-  const scrollbarThumbHoverColor = config.scrollbarThumbHoverColor || config.styles?.scrollbarThumbHoverColor;
+  const scrollbarTrackColor = extractStyleValue(config, 'scrollbarTrackColor');
+  const scrollbarThumbColor = extractStyleValue(config, 'scrollbarThumbColor');
+  const scrollbarThumbHoverColor = extractStyleValue(config, 'scrollbarThumbHoverColor');
   
   // Return true if at least one scrollbar style is explicitly set
   return !!(scrollbarTrackColor || scrollbarThumbColor || scrollbarThumbHoverColor);
@@ -214,12 +214,12 @@ const customContainerStyle = computed(() => {
   const style: Record<string, any> = {};
   const config = props.config as any;
   
-  // Access all styling properties from both top-level and nested locations for reactivity
-  const headerStyle = config.headerStyle || config.styles?.headerStyle || {};
-  const hoverBgColor = config.hoverBackgroundColor || config.styles?.hoverBackgroundColor;
-  const scrollbarTrackColor = config.scrollbarTrackColor || config.styles?.scrollbarTrackColor;
-  const scrollbarThumbColor = config.scrollbarThumbColor || config.styles?.scrollbarThumbColor;
-  const scrollbarThumbHoverColor = config.scrollbarThumbHoverColor || config.styles?.scrollbarThumbHoverColor;
+  // Extract styling properties using abstracted utilities (checks both top-level and nested styles)
+  const headerStyle = extractStyleObject(config, 'headerStyle');
+  const hoverBgColor = extractStyleValue(config, 'hoverBackgroundColor');
+  const scrollbarTrackColor = extractStyleValue(config, 'scrollbarTrackColor');
+  const scrollbarThumbColor = extractStyleValue(config, 'scrollbarThumbColor');
+  const scrollbarThumbHoverColor = extractStyleValue(config, 'scrollbarThumbHoverColor');
   
   // Only set CSS variables for things that cannot be done via Naive UI props:
   // 1. Hover effects (cannot be set via row-props)
@@ -281,13 +281,13 @@ const customContainerStyle = computed(() => {
   }
   
   // 4. Table background color
-  const tableBgColor = config.backgroundColor || config.styles?.backgroundColor;
+  const tableBgColor = extractStyleValue(config, 'backgroundColor');
   if (tableBgColor) {
     style['--table-bg-color'] = tableBgColor;
   }
   
   // 5. Row styles - apply as CSS variables for fallback (row-props should handle this, but CSS ensures it works)
-  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
+  const rowStyle = extractStyleObject(config, 'rowStyle');
   if (rowStyle.color) {
     style['--row-text-color'] = rowStyle.color;
   }
@@ -299,7 +299,7 @@ const customContainerStyle = computed(() => {
   }
   
   // 6. Striped background color - apply as CSS variable for striped rows
-  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  const stripedBgColor = extractStyleValue(config, 'stripedBackgroundColor');
   if (stripedBgColor) {
     style['--striped-bg-color'] = stripedBgColor;
   }
@@ -330,8 +330,8 @@ const containerStyle = computed(() => {
 // This ensures Vue tracks all config changes and re-renders when styles change
 const getRowClassName = computed(() => {
   const config = props.config as any;
-  // Access all reactive properties to ensure Vue tracks them
-  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  // Extract reactive properties using abstracted utilities
+  const stripedBgColor = extractStyleValue(config, 'stripedBackgroundColor');
   const striped = styles.value.striped;
   
   // Return a function that Naive UI will call
@@ -351,10 +351,10 @@ const getRowClassName = computed(() => {
 // This ensures Vue tracks all config changes and re-renders when styles change
 const getRowProps = computed(() => {
   const config = props.config as any;
-  // Access all reactive properties to ensure Vue tracks them
-  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
-  const hoverBgColor = config.hoverBackgroundColor || config.styles?.hoverBackgroundColor;
-  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  // Extract reactive properties using abstracted utilities
+  const rowStyle = extractStyleObject(config, 'rowStyle');
+  const hoverBgColor = extractStyleValue(config, 'hoverBackgroundColor');
+  const stripedBgColor = extractStyleValue(config, 'stripedBackgroundColor');
   const striped = styles.value.striped;
   
   // Return a function that Naive UI will call
@@ -403,8 +403,8 @@ const getRowProps = computed(() => {
 const tableClassName = computed(() => {
   const classes: string[] = [];
   const config = props.config as any;
-  // Access backgroundColor from both top-level and nested locations
-  const backgroundColor = config.backgroundColor || config.styles?.backgroundColor;
+  // Extract backgroundColor using abstracted utility
+  const backgroundColor = extractStyleValue(config, 'backgroundColor');
   
   if (backgroundColor) {
     classes.push('has-custom-bg');
@@ -417,8 +417,8 @@ const tableClassName = computed(() => {
 const tableStyle = computed(() => {
   const style: Record<string, any> = {};
   const config = props.config as any;
-  // Access backgroundColor from both top-level and nested locations
-  const backgroundColor = config.backgroundColor || config.styles?.backgroundColor;
+  // Extract styles using abstracted utilities
+  const backgroundColor = extractStyleValue(config, 'backgroundColor');
   
   if (backgroundColor) {
     style.backgroundColor = backgroundColor;
@@ -426,7 +426,7 @@ const tableStyle = computed(() => {
   
   // Override Naive UI's default CSS variables for background color
   // Naive UI sets --n-td-color to white (#fff) by default, we need to override it
-  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
+  const rowStyle = extractStyleObject(config, 'rowStyle');
   const rowBgColor = rowStyle.backgroundColor || backgroundColor;
   
   // Override Naive UI's default td-color CSS variables with our background color

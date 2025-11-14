@@ -1,4 +1,4 @@
-import { BasePlugin } from '../../../base/BasePlugin';
+import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
@@ -15,7 +15,7 @@ import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-
  * - Request timeout handling
  * 
  * @class HttpApiPlugin
- * @extends BasePlugin
+ * @extends BaseDataSourcePlugin
  * @category data-source
  * @example
  * ```typescript
@@ -28,7 +28,7 @@ import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-
  * const data = await plugin.fetchData();
  * ```
  */
-export default class HttpApiPlugin extends BasePlugin {
+export default class HttpApiPlugin extends BaseDataSourcePlugin {
   /** Plugin metadata describing capabilities and configuration */
   readonly metadata: PluginMetadata = {
     id: 'http-api',
@@ -104,8 +104,10 @@ export default class HttpApiPlugin extends BasePlugin {
    * @public
    */
   async initialize(_context?: any, config?: any): Promise<void> {
-    await this.setConfig(config || {});
-    
+    // Merge config with defaults and normalize (fully abstracted)
+    // mergeConfig() automatically merges schema defaults and normalizes structure
+    const mergedConfig = this.mergeConfig(config);
+    super.setConfig(mergedConfig);
     
     // Set up endpoints
     const currentConfig = this.getConfig();
@@ -414,54 +416,44 @@ export default class HttpApiPlugin extends BasePlugin {
     console.log(`[${this.metadata.id}] ✅ Terminated ${dataSourceId} (all timers cleared)`);
   }
 
-  getConfig(): any {
-    return this.currentConfig;
-  }
-
   async setConfig(config: any): Promise<void> {
-    const oldConfig = { ...this.currentConfig };
-    this.currentConfig = { ...this.currentConfig, ...config };
+    const oldConfig = { ...this.getConfig() };
+    
+    // Merge config with preservation of existing values (fully abstracted)
+    // This ensures nested objects are deeply merged, not replaced
+    const mergedConfig = this.mergeConfigWithPreservation(this.getConfig() || {}, config);
+    super.setConfig(mergedConfig);
     
     // Update endpoints if provided
-    if (config.endpoints) {
+    if (config?.endpoints) {
       this.endpoints.clear();
       for (const [key, url] of Object.entries(config.endpoints)) {
         this.endpoints.set(key, url as string);
       }
     }
     
-    // Normalize polling config: ensure pollingInterval is synced with polling.interval
-    if (config.pollingInterval !== undefined && !config.polling) {
-      // If pollingInterval is provided but polling object is not, create polling object
-      if (!this.currentConfig.polling) {
-        this.currentConfig.polling = {
-          enabled: true,
-          interval: config.pollingInterval
-        };
-      } else {
-        this.currentConfig.polling.interval = config.pollingInterval;
-      }
-    } else if (config.polling?.interval !== undefined) {
-      // If polling.interval is provided, sync pollingInterval
-      this.currentConfig.pollingInterval = config.polling.interval;
-    }
+    // Config normalization is now handled by mergeConfigWithPreservation
+    // No need to manually sync pollingInterval/polling.interval
+    
+    // Get current config after merge
+    const currentConfig = this.getConfig();
     
     // Check if polling interval has changed - if so, restart polling
     const oldInterval = oldConfig.polling?.interval || oldConfig.pollingInterval;
-    const newInterval = this.currentConfig.polling?.interval || this.currentConfig.pollingInterval;
-    const pollingEnabled = this.currentConfig.polling?.enabled !== false; // Default to enabled if not explicitly disabled
+    const newInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
+    const pollingEnabled = currentConfig.polling?.enabled !== false; // Default to enabled if not explicitly disabled
     
     // Restart polling if:
     // 1. Polling config is explicitly provided (polling object or pollingInterval), OR
     // 2. The interval has changed, OR
     // 3. Polling was enabled but is now disabled (or vice versa)
-    const hasPollingConfig = config.polling !== undefined || config.pollingInterval !== undefined;
+    const hasPollingConfig = config?.polling !== undefined || config?.pollingInterval !== undefined;
     const intervalChanged = oldInterval !== newInterval && newInterval !== undefined;
     const pollingStateChanged = (oldConfig.polling?.enabled !== undefined) && 
                                 (oldConfig.polling?.enabled !== pollingEnabled);
     
     // Debug logging
-    const dataSourceId = this.currentConfig.id || 'unknown';
+    const dataSourceId = currentConfig.id || 'unknown';
     if (hasPollingConfig || intervalChanged || pollingStateChanged) {
       console.log(`[${this.metadata.id}] Polling config change detected for ${dataSourceId}:`, {
         hasPollingConfig,
@@ -481,16 +473,20 @@ export default class HttpApiPlugin extends BasePlugin {
       
       // Start polling with new config if enabled
       if (pollingEnabled && newInterval !== undefined && newInterval > 0) {
-        // Ensure polling config is properly structured
-        if (!this.currentConfig.polling) {
-          this.currentConfig.polling = {
+        // Ensure polling config is properly structured (update the merged config)
+        const updatedConfig = { ...currentConfig };
+        if (!updatedConfig.polling) {
+          updatedConfig.polling = {
             enabled: true,
             interval: newInterval
           };
         } else {
-          this.currentConfig.polling.interval = newInterval;
+          updatedConfig.polling.interval = newInterval;
         }
-        this.currentConfig.pollingInterval = newInterval;
+        updatedConfig.pollingInterval = newInterval;
+        
+        // Update config with polling structure
+        super.setConfig(updatedConfig);
         
         console.log(`[${this.metadata.id}] ✅ Starting polling for ${dataSourceId} with interval: ${newInterval}ms`);
         await this.startPolling(false); // Don't skip - fetch immediately when restarting
@@ -1045,23 +1041,9 @@ export default class HttpApiPlugin extends BasePlugin {
   }
 
   async update(_data: any, config?: any): Promise<void> {
-    const mergedConfig = { ...this.getConfig(), ...config };
-    
-    // If polling config is being updated, ensure it's properly structured
-    if (config?.polling || config?.pollingInterval) {
-      // Ensure polling config is properly structured
-      if (!mergedConfig.polling) {
-        mergedConfig.polling = {
-          enabled: true,
-          interval: config.pollingInterval || mergedConfig.pollingInterval || 30000
-        };
-      } else if (config.pollingInterval) {
-        // Update interval if pollingInterval is provided directly
-        mergedConfig.polling.interval = config.pollingInterval;
-      }
-    }
-    
-    await this.setConfig(mergedConfig);
+    // Merge config with preservation (fully abstracted)
+    // This ensures nested objects are deeply merged and structure is normalized
+    await this.setConfig(config);
   }
 
   async destroy(): Promise<void> {

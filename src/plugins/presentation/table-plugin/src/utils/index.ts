@@ -10,6 +10,9 @@ export {
   generateRowKeys,
   getTableStats,
   createDefaultColumn,
-  mergeColumnConfigs
+  mergeColumnConfigs,
+  extractStyleValue,
+  extractStyleObject,
+  mergeStyleObjects
 } from './TableUtils';
 
