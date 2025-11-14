@@ -1789,7 +1789,6 @@ const setupEventHandlers = () => {
             // Convert screen coordinates to normalized device coordinates
             // Use the actual canvas element for accurate coordinate conversion
             const canvas = viewer.value.scene.canvas;
-            const rect = canvas.getBoundingClientRect();
             const mouse = new THREE.Vector2();
             
             // Convert Cesium screen position to normalized device coordinates
@@ -1841,13 +1840,76 @@ const setupEventHandlers = () => {
               }
             }
             
+            // If no geometry intersections, try bounding box/sphere intersection
+            // This allows clicking anywhere on the model, not just on the exact geometry
+            let modelId: string | null = null;
+            let clickedObject: THREE.Object3D | null = null;
+            
             if (finalIntersects.length > 0) {
-              // Sort by distance to get the closest intersection
+              // Geometry intersection found - use it
               finalIntersects.sort((a, b) => a.distance - b.distance);
+              clickedObject = finalIntersects[0].object;
+            } else {
+              // No geometry intersection - try bounding box/sphere intersection
+              const ray = raycaster.ray;
+              let closestDistance = Infinity;
+              let closestObject: THREE.Object3D | null = null;
               
-              // Find the model ID from the intersected object
-              let modelId: string | null = null;
-              let obj = finalIntersects[0].object;
+              // Recursively check all objects in the scene for bounding box/sphere intersection
+              const checkObject = (obj: THREE.Object3D) => {
+                // Skip if object is not visible
+                if (!obj.visible) return;
+                
+                // Update world matrix if needed
+                if (obj.parent) {
+                  obj.updateMatrixWorld(true);
+                }
+                
+                // Check bounding box intersection
+                if (obj instanceof THREE.Mesh || obj instanceof THREE.Group || obj instanceof THREE.Object3D) {
+                  const box = new THREE.Box3().setFromObject(obj);
+                  if (box.isEmpty() === false) {
+                    // Check if ray intersects the bounding box
+                    const intersectionPoint = new THREE.Vector3();
+                    const intersection = ray.intersectBox(box, intersectionPoint);
+                    if (intersection) {
+                      const distance = ray.origin.distanceTo(intersectionPoint);
+                      if (distance < closestDistance) {
+                        closestDistance = distance;
+                        closestObject = obj;
+                      }
+                    }
+                  }
+                  
+                  // Also check bounding sphere as a fallback
+                  const sphere = new THREE.Sphere();
+                  box.getBoundingSphere(sphere);
+                  const sphereIntersection = ray.intersectSphere(sphere, new THREE.Vector3());
+                  if (sphereIntersection) {
+                    const distance = ray.origin.distanceTo(sphereIntersection);
+                    if (distance < closestDistance) {
+                      closestDistance = distance;
+                      closestObject = obj;
+                    }
+                  }
+                }
+                
+                // Recursively check children
+                obj.children.forEach(child => checkObject(child));
+              };
+              
+              // Check all objects in the scene
+              threeScene.children.forEach(child => checkObject(child));
+              
+              if (closestObject) {
+                clickedObject = closestObject;
+                console.log('[CesiumMap] Bounding box/sphere intersection found for object at distance:', closestDistance);
+              }
+            }
+            
+            // Find the model ID from the clicked object
+            if (clickedObject) {
+              let obj: THREE.Object3D | null = clickedObject;
               
               // Traverse up the object hierarchy to find the model root
               let depth = 0;
@@ -1857,7 +1919,7 @@ const setupEventHandlers = () => {
                   modelId = obj.userData.modelId;
                   break;
                 }
-                obj = obj.parent || null;
+                obj = obj.parent as THREE.Object3D | null;
                 depth++;
               }
               
@@ -1888,10 +1950,19 @@ const setupEventHandlers = () => {
                   emit('entity-selected', foundEntity);
                   return;
                 } else {
+                  let entityIds: string[] = [];
+                  if (dataSource) {
+                    const entities = dataSource.entities;
+                    const entityArray: any[] = [];
+                    entities.values.forEach((entity: any) => {
+                      entityArray.push(entity);
+                    });
+                    entityIds = entityArray.map((e: any) => e.id).slice(0, 10);
+                  }
                   console.warn('[CesiumMap] Entity not found in any dataSource for model:', modelId, {
                     hasDataSource: !!dataSource,
                     dataSourcesCount: dataSources?.size || 0,
-                    availableEntityIds: dataSource ? Array.from(dataSource.entities.values()).map(e => e.id).slice(0, 10) : []
+                    availableEntityIds: entityIds
                   });
                 }
               } else {
