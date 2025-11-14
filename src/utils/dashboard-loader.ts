@@ -9,7 +9,7 @@
  *   dashboard.json (manifest with file references)
  *   metadata.json
  *   dataSources.json (or dataSources/*.json for individual sources)
- *   theme.json
+ *   theme.json (or theme-tokens.json, theme-common-styles.json, theme-backgrounds.json)
  *   navigation.json
  *   pages/page1.json, pages/page2.json, etc.
  */
@@ -23,7 +23,7 @@ export interface SplitDashboardManifest {
   files: {
     metadata?: string;
     dataSources?: string | string[]; // Single file or array of files
-    theme?: string;
+    theme?: string | string[]; // Single file or array of theme files (deep merged)
     navigation?: string;
     pages?: string | string[]; // Single file or array of page files
     globalLayout?: string;
@@ -70,6 +70,33 @@ async function loadJsonFile(url: string): Promise<any> {
  */
 async function loadJsonFiles(urls: string[]): Promise<any[]> {
   return Promise.all(urls.map(url => loadJsonFile(url)));
+}
+
+/**
+ * Deep merge two objects
+ * Later values override earlier ones, but nested objects are merged recursively
+ */
+function deepMerge(target: any, source: any): any {
+  if (!source || typeof source !== 'object') {
+    return source;
+  }
+  if (!target || typeof target !== 'object') {
+    return source;
+  }
+  
+  const result = { ...target };
+  
+  Object.keys(source).forEach(key => {
+    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+      // Recursively merge nested objects
+      result[key] = deepMerge(target[key], source[key]);
+    } else {
+      // Override with source value
+      result[key] = source[key];
+    }
+  });
+  
+  return result;
 }
 
 /**
@@ -140,7 +167,46 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
 
   // Load theme
   if (manifest.files.theme) {
-    loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
+    if (Array.isArray(manifest.files.theme)) {
+      // Multiple theme files - deep merge them
+      const themeFiles = manifest.files.theme.map(resolvePath);
+      loadPromises.push(
+        loadJsonFiles(themeFiles).then(files => {
+          // Deep merge all theme files into one object
+          const merged: any = { name: '', tokens: {}, commonStyles: {}, backgrounds: {} };
+          files.forEach(file => {
+            if (file && typeof file === 'object') {
+              // Merge name (last one wins)
+              if (file.name) {
+                merged.name = file.name;
+              }
+              // Deep merge tokens
+              if (file.tokens) {
+                merged.tokens = deepMerge(merged.tokens, file.tokens);
+              }
+              // Deep merge commonStyles
+              if (file.commonStyles) {
+                merged.commonStyles = deepMerge(merged.commonStyles, file.commonStyles);
+              }
+              // Deep merge backgrounds
+              if (file.backgrounds) {
+                merged.backgrounds = deepMerge(merged.backgrounds, file.backgrounds);
+              }
+              // Merge any other top-level properties
+              Object.keys(file).forEach(key => {
+                if (!['name', 'tokens', 'commonStyles', 'backgrounds'].includes(key)) {
+                  merged[key] = file[key];
+                }
+              });
+            }
+          });
+          return merged;
+        })
+      );
+    } else {
+      // Single theme file
+      loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
+    }
     fileKeys.push('theme');
   }
 

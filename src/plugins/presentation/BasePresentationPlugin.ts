@@ -58,6 +58,10 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   
   /** Lifecycle manager - tracks initialization, rendering, and loading states */
   protected lifecycleManager: LifecycleManager = new LifecycleManager();
+  
+  /** Theme object - stored for merging with config */
+  protected theme: any = null;
+  
   /**
    * Set the theme for the visualization
    * 
@@ -65,6 +69,137 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * @abstract
    */
   abstract setTheme(theme: string | object): void;
+  
+  /**
+   * Merge theme common styles with plugin config
+   * 
+   * This method extracts theme styles from theme.commonStyles[pluginType] and merges them
+   * with the plugin config. Theme styles act as defaults, plugin config overrides them.
+   * 
+   * Plugins can override this method to customize how theme styles are merged.
+   * 
+   * @param pluginConfig - Plugin configuration
+   * @param pluginType - Plugin type (e.g., 'table', 'panel', 'card') - used to access theme.commonStyles[pluginType]
+   * @returns Merged configuration with theme styles applied
+   * @protected
+   */
+  protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
+    if (!this.theme || typeof this.theme !== 'object' || !('commonStyles' in this.theme)) {
+      console.warn(`[BasePresentationPlugin] ⚠️ No theme available for ${pluginType}`);
+      return pluginConfig;
+    }
+    
+    const themeStyles = (this.theme as any).commonStyles?.[pluginType];
+    if (!themeStyles || Object.keys(themeStyles).length === 0) {
+      console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${pluginType} found`);
+      return pluginConfig;
+    }
+    
+    // DEBUG: Log theme styles being merged
+    console.log(`[BasePresentationPlugin] 🎨 Merging theme styles for ${pluginType}:`, {
+      themeStyles: {
+        striped: themeStyles.striped,
+        compact: themeStyles.compact,
+        backgroundColor: themeStyles.backgroundColor,
+        hasHeaderStyle: !!themeStyles.headerStyle,
+        headerStyle: themeStyles.headerStyle,
+        hasRowStyle: !!themeStyles.rowStyle,
+        rowStyle: themeStyles.rowStyle
+      },
+      pluginConfig: {
+        striped: pluginConfig.striped,
+        hasHeaderStyle: !!pluginConfig.headerStyle,
+        headerStyle: pluginConfig.headerStyle
+      }
+    });
+    
+    // Start with theme styles as base (theme provides defaults)
+    const merged: any = { ...themeStyles };
+    
+    // Deep merge style objects (headerStyle, rowStyle, etc.)
+    const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
+    
+    // List of keys that should not be merged from theme (plugin-specific)
+    const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type'];
+    
+    // Override with plugin config (plugin config takes precedence)
+    Object.keys(pluginConfig).forEach(key => {
+      if (excludeKeys.includes(key)) {
+        // Preserve plugin-specific keys from plugin config
+        merged[key] = pluginConfig[key];
+        return;
+      }
+      
+      if (styleKeys.includes(key)) {
+        // Deep merge style objects - theme as base, plugin config overrides
+        merged[key] = {
+          ...(themeStyles[key] || {}),
+          ...(pluginConfig[key] || {})
+        };
+      } else if (key === 'styles') {
+        // Deep merge styles object - theme as base, plugin config overrides
+        merged.styles = {
+          ...(themeStyles.styles || {}),
+          ...(themeStyles), // Also merge top-level theme properties into styles
+          ...(pluginConfig.styles || {}),
+          ...(pluginConfig) // Also merge top-level plugin properties into styles
+        };
+      } else {
+        // Simple override for other properties - plugin config overrides theme
+        merged[key] = pluginConfig[key];
+      }
+    });
+    
+    // Ensure styles object exists
+    if (!merged.styles) {
+      merged.styles = {};
+    }
+    
+    // Merge top-level theme properties into styles object for compatibility
+    // This allows accessing both config.striped and config.styles.striped
+    Object.keys(themeStyles).forEach(key => {
+      if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
+        // Only add to styles if not already explicitly set in plugin config
+        if (merged.styles[key] === undefined) {
+          merged.styles[key] = themeStyles[key];
+        }
+      }
+    });
+    
+    // Also merge top-level plugin properties into styles for consistency
+    Object.keys(merged).forEach(key => {
+      if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
+        merged.styles[key] = merged[key];
+      }
+    });
+    
+    // DEBUG: Log final merged result with full details
+    console.log(`[BasePresentationPlugin] ✅ Final merged config for ${pluginType}:`, {
+      striped: merged.striped,
+      compact: merged.compact,
+      backgroundColor: merged.backgroundColor,
+      hasHeaderStyle: !!merged.headerStyle,
+      headerStyle: merged.headerStyle ? {
+        backgroundColor: merged.headerStyle.backgroundColor,
+        color: merged.headerStyle.color,
+        fontSize: merged.headerStyle.fontSize,
+        fontWeight: merged.headerStyle.fontWeight,
+        letterSpacing: merged.headerStyle.letterSpacing,
+        borderBottom: merged.headerStyle.borderBottom
+      } : null,
+      hasRowStyle: !!merged.rowStyle,
+      rowStyle: merged.rowStyle ? {
+        color: merged.rowStyle.color,
+        fontSize: merged.rowStyle.fontSize,
+        backgroundColor: merged.rowStyle.backgroundColor
+      } : null,
+      hoverBackgroundColor: merged.hoverBackgroundColor,
+      stripedBackgroundColor: merged.stripedBackgroundColor,
+      scrollbarThumbColor: merged.scrollbarThumbColor
+    });
+    
+    return merged;
+  }
   
   /**
    * Handle container resize
@@ -102,16 +237,33 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   }
 
   /**
-   * Merge config with data source defaults
+   * Merge config with data source defaults and theme styles
    * 
-   * Handles merging plugin config with data source defaults automatically.
+   * Handles merging plugin config with:
+   * 1. Data source defaults (from data source dataMapping)
+   * 2. Theme common styles (from theme.commonStyles[pluginType])
+   * 3. Plugin-specific config (from dashboard JSON pages)
    * 
-   * @param config - Plugin configuration
-   * @returns Merged configuration
+   * Priority: Data source defaults < Theme styles < Plugin config
+   * 
+   * This is fully abstracted - plugins don't need to think about theme merging.
+   * 
+   * @param config - Plugin configuration from dashboard JSON
+   * @returns Merged configuration with all defaults and theme styles applied
    * @protected
    */
   protected mergeConfig(config?: any): any {
-    return ConfigManager.mergeWithDataSourceDefaults(config || {});
+    // Step 1: Merge with data source defaults
+    const mergedWithDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
+    
+    // Step 2: Automatically merge theme styles if theme is available
+    // Use metadata.id as the plugin type (e.g., 'table', 'panel', 'card')
+    // This maps to theme.commonStyles[pluginType]
+    if (this.theme && this.metadata?.id) {
+      return this.mergeThemeStyles(mergedWithDefaults, this.metadata.id);
+    }
+    
+    return mergedWithDefaults;
   }
 
   /**

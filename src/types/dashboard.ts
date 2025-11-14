@@ -373,6 +373,7 @@ export interface DataSourceConfig {
   scope?: 'global' | 'page' | 'session';
   endpoint?: string;
   authentication?: Record<string, any>;
+  enableRefresh?: boolean;
   refreshInterval?: number;
   cache?: CacheConfig;
   pageSpecific?: Record<string, PageSpecificConfig>;

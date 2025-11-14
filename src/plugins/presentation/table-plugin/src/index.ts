@@ -104,9 +104,32 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     this.container = container;
     
-    // Merge config with data source defaults (simplified approach)
-    const mergedConfigWithDefaults = this.mergeConfig(config);
-    this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    // Merge config with data source defaults and theme styles (fully abstracted)
+    // mergeConfig() automatically merges:
+    // 1. Data source defaults
+    // 2. Theme.commonStyles.table (from theme.json)
+    // 3. Plugin-specific config (from pages JSON)
+    const finalConfig = this.mergeConfig(config);
+    // Set the merged config directly (don't merge with old config to avoid conflicts)
+    this.setConfig(finalConfig);
+    
+    // DEBUG: Log merged config to verify theme styles are applied
+    console.log(`[TablePlugin] ✅ Merged config for ${this.metadata.id}:`, {
+      hasTheme: !!this.theme,
+      themeCommonStyles: this.theme?.commonStyles?.table ? Object.keys(this.theme.commonStyles.table) : [],
+      finalConfig: {
+        striped: finalConfig.striped,
+        compact: finalConfig.compact,
+        backgroundColor: finalConfig.backgroundColor,
+        hasHeaderStyle: !!finalConfig.headerStyle,
+        headerStyle: finalConfig.headerStyle,
+        hasRowStyle: !!finalConfig.rowStyle,
+        rowStyle: finalConfig.rowStyle,
+        hoverBackgroundColor: finalConfig.hoverBackgroundColor,
+        stripedBackgroundColor: finalConfig.stripedBackgroundColor,
+        scrollbarThumbColor: finalConfig.scrollbarThumbColor
+      }
+    });
     
     if (data) {
       this.setData(data);
@@ -124,9 +147,22 @@ export default class TablePlugin extends BasePresentationPlugin {
       this.state.isLoading = false;
 
       // Create reactive state for Vue (with correct loading state)
+      // CRITICAL: Use finalConfig directly, not this.config (which might be stale)
       this.reactiveState = reactive({
         state: { ...this.state },
-        config: { ...this.config }
+        config: { ...finalConfig }
+      });
+      
+      // DEBUG: Verify reactive state has correct config
+      const reactiveConfig = this.reactiveState.config as any;
+      console.log(`[TablePlugin] ✅ Reactive state created:`, {
+        reactiveConfig: {
+          striped: reactiveConfig.striped,
+          hasHeaderStyle: !!reactiveConfig.headerStyle,
+          headerBg: reactiveConfig.headerStyle?.backgroundColor,
+          hasRowStyle: !!reactiveConfig.rowStyle,
+          rowColor: reactiveConfig.rowStyle?.color
+        }
       });
 
       // Create Vue app with reactive state
@@ -147,11 +183,13 @@ export default class TablePlugin extends BasePresentationPlugin {
       return;
     }
 
-    // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
+    // Only update config if explicitly provided - preserve existing styling during data-only refreshes
     if (!this.shouldPreserveConfig(config)) {
-      // Merge config with data source defaults (simplified approach)
-      const mergedConfigWithDefaults = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+      // Merge config with data source defaults and theme styles (fully abstracted)
+      // mergeConfig() automatically merges theme styles
+      const finalConfig = this.mergeConfig(config);
+      // Set the merged config directly (don't merge with old config to avoid conflicts)
+      this.setConfig(finalConfig);
     }
     
     // Only update data if new data is provided - preserve existing data if data is undefined/null
@@ -223,8 +261,19 @@ export default class TablePlugin extends BasePresentationPlugin {
     this.state.isInitialized = false;
   }
 
-  setTheme(_theme: string | object): void {
-    // Table plugin doesn't support themes, but we need to implement the abstract method
+  setTheme(theme: string | object): void {
+    // Store theme in base class
+    this.theme = theme;
+    
+    // If already rendered, update the reactive state with merged theme config
+    if (this.reactiveState && this.config) {
+      // Use mergeConfig() which automatically merges theme styles
+      // This ensures theme is properly merged with existing config
+      const mergedConfig = this.mergeConfig(this.config);
+      
+      // Update reactive state - Vue will reactively update the component
+      this.reactiveState.config = { ...mergedConfig };
+    }
   }
 
   getContainer(): HTMLElement | null {
@@ -1194,4 +1243,5 @@ export default class TablePlugin extends BasePresentationPlugin {
     // Delegate to base class helper
     return this.mergeConfig(_pluginConfig);
   }
+
 }

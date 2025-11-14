@@ -1,10 +1,6 @@
 <template>
   <div 
     class="table-container"
-    :class="{
-      'has-custom-bg': hasCustomBackground,
-      'has-custom-row-bg': hasCustomRowBackground
-    }"
     :style="[containerStyle, customContainerStyle]"
   >
     <n-data-table
@@ -21,6 +17,10 @@
       :scroll-x="scrollX"
       :scroll-y="scrollY"
       :row-class-name="getRowClassName"
+      :row-props="getRowProps"
+      :header-cell-style="getHeaderCellStyle"
+      :class-name="tableClassName"
+      :style="tableStyle"
       @update:sorter="handleSort"
       @update:filters="handleFilter"
       @update:page="handlePageChange"
@@ -118,73 +118,75 @@ const paginationConfig = computed(() => {
   };
 });
 
-const styles = computed(() => props.config.styles || {});
-
-// Check if custom backgrounds are set - for conditional class application
-const hasCustomBackground = computed(() => {
+// Normalize styles - handle both top-level and nested styles properties
+const styles = computed(() => {
   const config = props.config as any;
-  return !!config.backgroundColor;
+  const baseStyles = config.styles || {};
+  
+  // Map top-level properties to styles object for compatibility
+  // This handles cases where config has striped: true at top level instead of styles.striped
+  // Access all theme properties for reactivity
+  const striped = baseStyles.striped !== undefined ? baseStyles.striped : config.striped;
+  const bordered = baseStyles.bordered !== undefined ? baseStyles.bordered : config.bordered;
+  const compact = baseStyles.compact !== undefined ? baseStyles.compact : config.compact;
+  
+  // Map compact to size for Naive UI (compact = small size)
+  let size = baseStyles.size || config.size;
+  if (!size && compact) {
+    size = 'small';
+  } else if (!size) {
+    size = 'medium';
+  }
+  
+  return {
+    ...baseStyles,
+    striped,
+    bordered,
+    compact,
+    size,
+    loading: baseStyles.loading !== undefined ? baseStyles.loading : config.loading,
+    height: baseStyles.height || config.height,
+    maxHeight: baseStyles.maxHeight || config.maxHeight
+  };
 });
 
-const hasCustomRowBackground = computed(() => {
-  const config = props.config as any;
-  return !!(config.rowStyle && config.rowStyle.backgroundColor);
-});
 
-// Custom container style with CSS variables for custom styling - ALWAYS computed for reactivity
-// Access all config properties to ensure Vue tracks them for reactivity
+// Custom container style with CSS variables - ONLY for things that cannot be done via Naive UI props
+// This includes: scrollbar styling, sticky header positioning, hover states
 const customContainerStyle = computed(() => {
   const style: Record<string, any> = {};
   const config = props.config as any;
   
-  // Access all styling properties to ensure Vue tracks them
-  // Always set CSS variables (even with defaults) to ensure reactivity
-  // This ensures Vue tracks changes to these properties
-  const headerStyle = config.headerStyle || {};
-  const rowStyle = config.rowStyle || {};
+  // Access all styling properties from both top-level and nested locations for reactivity
+  const headerStyle = config.headerStyle || config.styles?.headerStyle || {};
+  const hoverBgColor = config.hoverBackgroundColor || config.styles?.hoverBackgroundColor;
+  const scrollbarTrackColor = config.scrollbarTrackColor || config.styles?.scrollbarTrackColor;
+  const scrollbarThumbColor = config.scrollbarThumbColor || config.styles?.scrollbarThumbColor;
+  const scrollbarThumbHoverColor = config.scrollbarThumbHoverColor || config.styles?.scrollbarThumbHoverColor;
   
-  // Table and container styling
-  // Only set background color variables when explicitly provided to preserve Naive UI defaults
-  if (config.backgroundColor) {
-    style['--table-bg-color'] = config.backgroundColor;
-    style['--table-body-bg-color'] = config.backgroundColor;
-  } else {
-    // Use 'unset' to reset the property and let Naive UI defaults show through
-    style['--table-bg-color'] = 'unset';
-    style['--table-body-bg-color'] = 'unset';
+  // Only set CSS variables for things that cannot be done via Naive UI props:
+  // 1. Hover effects (cannot be set via row-props)
+  if (hoverBgColor) {
+    style['--hover-bg-color'] = hoverBgColor;
   }
   
-  // Header styling
-  style['--header-bg-color'] = headerStyle.backgroundColor || '#f5f5f5';
-  style['--header-color'] = headerStyle.color || 'inherit';
-  style['--header-font-size'] = headerStyle.fontSize || 'inherit';
-  style['--header-font-weight'] = headerStyle.fontWeight || 'inherit';
-  style['--header-padding'] = headerStyle.padding || '8px';
-  
-  // Row styling
-  // Only set background color variable when explicitly provided to preserve Naive UI defaults
-  if (rowStyle.backgroundColor) {
-    style['--row-bg-color'] = rowStyle.backgroundColor;
-  } else {
-    // Use 'unset' to reset the property and let Naive UI defaults show through
-    style['--row-bg-color'] = 'unset';
+  // 2. Scrollbar styling (cannot be set via Naive UI props)
+  if (scrollbarTrackColor) {
+    style['--scrollbar-track-color'] = scrollbarTrackColor;
   }
-  style['--row-color'] = rowStyle.color || 'inherit';
-  style['--row-font-size'] = rowStyle.fontSize || 'inherit';
+  if (scrollbarThumbColor) {
+    style['--scrollbar-thumb-color'] = scrollbarThumbColor;
+  }
+  if (scrollbarThumbHoverColor) {
+    style['--scrollbar-thumb-hover-color'] = scrollbarThumbHoverColor;
+  }
   
-  // Table body cell styling (can be different from row styling)
-  style['--cell-padding'] = rowStyle.padding || '8px';
-  style['--cell-color'] = rowStyle.color || 'inherit';
-  style['--cell-font-size'] = rowStyle.fontSize || 'inherit';
-  
-  // Striped and hover effects
-  style['--striped-bg-color'] = config.stripedBackgroundColor || '#f9f9f9';
-  style['--hover-bg-color'] = config.hoverBackgroundColor || 'rgba(0, 0, 0, 0.05)';
-  
-  // Scrollbar styling
-  style['--scrollbar-track-color'] = config.scrollbarTrackColor || 'rgba(255, 255, 255, 0.1)';
-  style['--scrollbar-thumb-color'] = config.scrollbarThumbColor || 'rgba(255, 255, 255, 0.3)';
-  style['--scrollbar-thumb-hover-color'] = config.scrollbarThumbHoverColor || 'rgba(255, 255, 255, 0.5)';
+  // 3. Header background for sticky positioning (needs to be in CSS for sticky to work)
+  // This is a fallback - the actual header styles are applied via :header-cell-style prop
+  // But we need this for sticky header background when scrolling
+  if (headerStyle.backgroundColor) {
+    style['--header-bg-color'] = headerStyle.backgroundColor;
+  }
   
   return style;
 });
@@ -208,21 +210,176 @@ const containerStyle = computed(() => {
   return style;
 });
 
-// Get row class name for custom styling - always computed for reactivity
+// Get row class name for custom styling - computed property that returns a reactive function
+// This ensures Vue tracks all config changes and re-renders when styles change
 const getRowClassName = computed(() => {
   const config = props.config as any;
+  // Access all reactive properties to ensure Vue tracks them
+  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  const striped = styles.value.striped;
   
-  return (_row: any, index: number) => {
+  // Return a function that Naive UI will call
+  return (_row: any, index: number): string => {
     const classes: string[] = [];
     
     // Apply striped styling - always check for reactivity
-    // Access config.stripedBackgroundColor and styles.value.striped to ensure Vue tracks them
-    if (config.stripedBackgroundColor && styles.value.striped && index % 2 === 1) {
+    if (stripedBgColor && striped && index % 2 === 1) {
       classes.push('custom-striped-row');
     }
     
     return classes.length > 0 ? classes.join(' ') : '';
   };
+});
+
+// Get row props using Naive UI's native row-props prop - computed property that returns a reactive function
+// This ensures Vue tracks all config changes and re-renders when styles change
+const getRowProps = computed(() => {
+  const config = props.config as any;
+  // Access all reactive properties to ensure Vue tracks them
+  const rowStyle = config.rowStyle || config.styles?.rowStyle || {};
+  const hoverBgColor = config.hoverBackgroundColor || config.styles?.hoverBackgroundColor;
+  const stripedBgColor = config.stripedBackgroundColor || config.styles?.stripedBackgroundColor;
+  const striped = styles.value.striped;
+  
+  // Return a function that Naive UI will call
+  return (_row: any, index: number) => {
+    const style: Record<string, any> = {};
+    
+    // Apply row style properties using Naive UI's native prop
+    if (rowStyle.color) {
+      style.color = rowStyle.color;
+    }
+    if (rowStyle.fontSize) {
+      style.fontSize = rowStyle.fontSize;
+    }
+    if (rowStyle.backgroundColor) {
+      style.backgroundColor = rowStyle.backgroundColor;
+    }
+    
+    // Apply striped background if configured
+    if (stripedBgColor && striped && index % 2 === 1) {
+      style.backgroundColor = stripedBgColor;
+    }
+    
+    // Apply hover background via CSS variable (will be handled by :deep for hover state)
+    if (hoverBgColor) {
+      style['--hover-bg-color'] = hoverBgColor;
+    }
+    
+    // DEBUG: Log when function is called and what styles are applied
+    if (Object.keys(style).length > 0) {
+      console.log(`[DataTable.vue] 🎨 getRowProps called for row ${index}:`, style);
+    }
+    
+    return {
+      style: Object.keys(style).length > 0 ? style : undefined
+    };
+  };
+});
+
+// Get header cell style using Naive UI's native header-cell-style prop - computed property that returns a reactive function
+// This ensures Vue tracks all config changes and re-renders when styles change
+// Naive UI expects: (column: TableColumn, index: number) => CSSProperties | string | undefined
+// This applies styles from theme.json commonStyles.table.headerStyle and plugin config headerStyle
+const getHeaderCellStyle = computed(() => {
+  const config = props.config as any;
+  // Access all reactive properties to ensure Vue tracks them
+  // Priority: plugin config headerStyle > config.styles.headerStyle > theme headerStyle
+  const headerStyle = config.headerStyle || config.styles?.headerStyle || {};
+  
+  // DEBUG: Log header style being used
+  console.log(`[DataTable.vue] 🎨 getHeaderCellStyle computed - headerStyle:`, headerStyle);
+  
+  // Return a function that Naive UI will call for each header cell
+  return (_column: any, _index: number) => {
+    const style: Record<string, any> = {};
+    
+    // Apply ALL header style properties from theme.json and plugin config
+    // These are applied as inline styles via Naive UI's :header-cell-style prop
+    // This ensures they take precedence over CSS deep selectors
+    // All properties from theme.commonStyles.table.headerStyle are applied here
+    
+    // Background properties (background takes precedence over backgroundColor for gradients)
+    if (headerStyle.background) {
+      style.background = headerStyle.background;
+    } else if (headerStyle.backgroundColor) {
+      style.backgroundColor = headerStyle.backgroundColor;
+    }
+    
+    // Text properties
+    if (headerStyle.color) {
+      style.color = headerStyle.color;
+    }
+    if (headerStyle.fontSize) {
+      style.fontSize = headerStyle.fontSize;
+    }
+    if (headerStyle.fontWeight !== undefined) {
+      style.fontWeight = headerStyle.fontWeight;
+    }
+    if (headerStyle.textAlign) {
+      style.textAlign = headerStyle.textAlign;
+    }
+    if (headerStyle.letterSpacing) {
+      style.letterSpacing = headerStyle.letterSpacing;
+    }
+    if (headerStyle.textShadow) {
+      style.textShadow = headerStyle.textShadow;
+    }
+    
+    // Spacing properties
+    if (headerStyle.padding) {
+      style.padding = headerStyle.padding;
+    }
+    
+    // Border properties
+    if (headerStyle.borderBottom) {
+      style.borderBottom = headerStyle.borderBottom;
+    }
+    if (headerStyle.borderImage) {
+      style.borderImage = headerStyle.borderImage;
+    }
+    if (headerStyle.borderRadius) {
+      style.borderRadius = headerStyle.borderRadius;
+    }
+    
+    // DEBUG: Log when function is called and what styles are applied
+    if (Object.keys(style).length > 0) {
+      console.log(`[DataTable.vue] 🎨 getHeaderCellStyle called for column ${_index}:`, {
+        columnKey: _column?.key,
+        style: style
+      });
+    }
+    
+    return Object.keys(style).length > 0 ? style : undefined;
+  };
+});
+
+// Table class name - computed for reactivity
+const tableClassName = computed(() => {
+  const classes: string[] = [];
+  const config = props.config as any;
+  // Access backgroundColor from both top-level and nested locations
+  const backgroundColor = config.backgroundColor || config.styles?.backgroundColor;
+  
+  if (backgroundColor) {
+    classes.push('has-custom-bg');
+  }
+  
+  return classes.length > 0 ? classes.join(' ') : undefined;
+});
+
+// Table style - computed for reactivity (for table container background)
+const tableStyle = computed(() => {
+  const style: Record<string, any> = {};
+  const config = props.config as any;
+  // Access backgroundColor from both top-level and nested locations
+  const backgroundColor = config.backgroundColor || config.styles?.backgroundColor;
+  
+  if (backgroundColor) {
+    style.backgroundColor = backgroundColor;
+  }
+  
+  return Object.keys(style).length > 0 ? style : undefined;
 });
 
 const scrollX = computed(() => {
@@ -342,14 +499,56 @@ watch(() => props.config, (newConfig) => {
   if (newConfig.pagination?.pageSize !== pageSize.value) {
     pageSize.value = newConfig.pagination?.pageSize || 10;
   }
-  // Access custom styling properties to ensure Vue tracks them
+  // Access custom styling properties to ensure Vue tracks them for reactivity
   const config = newConfig as any;
+  
+  // DEBUG: Log config received by Vue component with expanded objects
+  const headerStyle = config.headerStyle || {};
+  const rowStyle = config.rowStyle || {};
+  console.log(`[DataTable.vue] 📥 Config received:`, {
+    striped: config.striped,
+    compact: config.compact,
+    backgroundColor: config.backgroundColor,
+    hasHeaderStyle: !!config.headerStyle,
+    headerStyle: {
+      backgroundColor: headerStyle.backgroundColor,
+      color: headerStyle.color,
+      fontSize: headerStyle.fontSize,
+      fontWeight: headerStyle.fontWeight,
+      letterSpacing: headerStyle.letterSpacing,
+      borderBottom: headerStyle.borderBottom
+    },
+    hasRowStyle: !!config.rowStyle,
+    rowStyle: {
+      color: rowStyle.color,
+      fontSize: rowStyle.fontSize,
+      backgroundColor: rowStyle.backgroundColor
+    },
+    hoverBackgroundColor: config.hoverBackgroundColor,
+    stripedBackgroundColor: config.stripedBackgroundColor
+  });
+  
+  // Access all style objects
   void config.headerStyle;
   void config.rowStyle;
+  void config.styles;
+  
+  // Access all top-level style properties (from theme and plugin config)
+  void config.striped;
+  void config.bordered;
+  void config.compact;
   void config.backgroundColor;
   void config.stripedBackgroundColor;
   void config.hoverBackgroundColor;
   void config.scrollbarTrackColor;
+  void config.scrollbarThumbColor;
+  void config.scrollbarThumbHoverColor;
+  
+  // Also access nested styles properties
+  void config.styles?.striped;
+  void config.styles?.bordered;
+  void config.styles?.compact;
+  void config.styles?.backgroundColor;
 }, { deep: true, immediate: true });
 
 // Watch for data changes - only reset pagination if data structure significantly changed
@@ -393,11 +592,14 @@ watch(() => props.data, (newData, oldData) => {
 }
 
 /* Fixed header - sticky positioning */
+/* Note: Background color is applied via :header-cell-style prop (inline styles) */
+/* This CSS variable is only a fallback for sticky positioning */
 .table-container :deep(.n-data-table .n-data-table-thead) {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--header-bg-color, #f5f5f5);
+  /* Fallback background - actual color comes from :header-cell-style prop */
+  background-color: var(--header-bg-color, transparent);
 }
 
 /* Ensure header stays fixed when scrolling */
@@ -405,7 +607,8 @@ watch(() => props.data, (newData, oldData) => {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--header-bg-color, #f5f5f5);
+  /* Fallback background - actual color comes from :header-cell-style prop */
+  background-color: var(--header-bg-color, transparent);
 }
 
 .table-container :deep(.n-data-table .n-data-table-td) {
@@ -419,8 +622,6 @@ watch(() => props.data, (newData, oldData) => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* Ensure header cells have background for sticky effect */
-  background-color: var(--header-bg-color, #f5f5f5);
 }
 
 /* Smooth transitions for row updates */
@@ -444,57 +645,31 @@ watch(() => props.data, (newData, oldData) => {
   overflow-x: auto;
 }
 
-/* Custom styling support using CSS variables - ALWAYS applied for reactivity */
-/* Only apply background-color when custom background is explicitly set */
-.table-container.has-custom-bg {
-  background-color: var(--table-bg-color);
+/* Custom styling - ONLY for things that cannot be done via Naive UI props */
+/* 1. Sticky header background - fallback only, actual styles come from :header-cell-style prop */
+/* The :header-cell-style prop applies inline styles which take precedence */
+.table-container :deep(.n-data-table .n-data-table-thead) {
+  /* Fallback - actual background comes from inline styles via :header-cell-style */
+  background-color: var(--header-bg-color, transparent);
 }
 
-.table-container.has-custom-bg :deep(.n-data-table) {
-  background-color: var(--table-bg-color);
+.table-container :deep(.n-data-table .n-data-table-base-table-header) {
+  /* Fallback - actual background comes from inline styles via :header-cell-style */
+  background-color: var(--header-bg-color, transparent);
 }
 
-/* Custom header styling - ALWAYS applied */
-.table-container :deep(.n-data-table .n-data-table-thead .n-data-table-th) {
-  background-color: var(--header-bg-color, #f5f5f5) !important;
-  color: var(--header-color, inherit);
-  font-size: var(--header-font-size, inherit);
-  font-weight: var(--header-font-weight, inherit);
-  padding: var(--header-padding, 8px);
+/* Ensure header cell inline styles from :header-cell-style prop are not overridden */
+.table-container :deep(.n-data-table .n-data-table-th) {
+  /* Don't override inline styles - they come from :header-cell-style prop */
+  /* Only apply styles that cannot be set via props */
 }
 
-/* Table body styling - Only apply when custom background is set */
-.table-container.has-custom-bg :deep(.n-data-table .n-data-table-tbody) {
-  background-color: var(--table-body-bg-color);
-}
-
-/* Custom row styling - ALWAYS applied for color and font-size, but background only when set */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr) {
-  color: var(--row-color, inherit);
-  font-size: var(--row-font-size, inherit);
-}
-
-/* Row background color - only apply when custom row background is set */
-.table-container.has-custom-row-bg :deep(.n-data-table .n-data-table-tbody .n-data-table-tr) {
-  background-color: var(--row-bg-color);
-}
-
-/* Table body cell styling - ALWAYS applied and Vue reactive */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-td) {
-  color: var(--cell-color, inherit);
-  font-size: var(--cell-font-size, inherit);
-  padding: var(--cell-padding, 8px);
-}
-
-/* Striped row styling */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr.custom-striped-row) {
-  background-color: var(--striped-bg-color, #f9f9f9) !important;
-}
-
-/* Hover effect */
+/* 2. Hover effects - cannot be set via row-props */
 .table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover) {
   background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
 }
+
+/* Striped row styling - background color is set via row-props */
 
 /* Custom scrollbar styling - applied to table wrapper (scrollable area) */
 .table-container :deep(.n-data-table-wrapper)::-webkit-scrollbar {

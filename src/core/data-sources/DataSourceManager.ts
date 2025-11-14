@@ -194,9 +194,15 @@ export class DataSourceManager {
       };
     }
     
-    // Always enable polling if refreshInterval is set
-    // refreshInterval defaults to 10000 if not specified (from schema)
-    const refreshInterval = config.refreshInterval ?? 10000;
+    // Check if refresh is enabled (defaults to false)
+    const enableRefresh = config.enableRefresh === true;
+    
+    if (enableRefresh) {
+      // Refresh is enabled - apply refresh interval
+      // If refreshInterval is not explicitly set, use default of 5000ms
+      const refreshInterval = (config.refreshInterval !== undefined && config.refreshInterval !== null)
+        ? config.refreshInterval
+        : 5000; // Default to 5000ms (5 seconds) when enableRefresh is true but refreshInterval is not set
     
     // Only enable polling if refreshInterval is > 0
     if (refreshInterval > 0) {
@@ -204,8 +210,17 @@ export class DataSourceManager {
         enabled: true,
         interval: refreshInterval
       };
-      pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
+        pluginConfig.pollingInterval = refreshInterval; // Also set the direct property the plugin expects
+      } else {
+        // refreshInterval is explicitly set to 0, disable polling
+        pluginConfig.polling = {
+          enabled: false,
+          interval: 0
+        };
+        pluginConfig.pollingInterval = 0;
+      }
     } else {
+      // Refresh is disabled (default) - no polling
       pluginConfig.polling = {
         enabled: false,
         interval: 0

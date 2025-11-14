@@ -262,7 +262,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
   // Plugin state
   private childPlugins: ChildPluginInstance[] = [];
-  private theme: any = null;
   
   // ResizeObserver for panel container size changes
   private resizeObserver: ResizeObserver | null = null;

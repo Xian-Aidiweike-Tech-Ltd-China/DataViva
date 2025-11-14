@@ -457,11 +457,16 @@
               "format": "uri",
               "description": "Data source endpoint URL"
             },
+            "enableRefresh": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable automatic data refreshing. If true, data will be refreshed at the specified refreshInterval"
+            },
             "refreshInterval": {
               "type": "integer",
               "minimum": 0,
-              "default": 10000,
-              "description": "Refresh interval in milliseconds"
+              "default": 5000,
+              "description": "Refresh interval in milliseconds. Only used when enableRefresh is true. Defaults to 5000ms if enableRefresh is true but refreshInterval is not set"
             },
             "scope": {
               "type": "string",

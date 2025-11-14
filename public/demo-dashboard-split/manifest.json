@@ -5,7 +5,11 @@
   "files": {
     "metadata": "metadata.json",
     "dataSources": "dataSources.json",
-    "theme": "theme.json",
+    "theme": [
+      "theme/theme-tokens.json",
+      "theme/theme-common-styles.json",
+      "theme/theme-backgrounds.json"
+    ],
     "navigation": "navigation.json",
     "globalBackground": "globalBackground.json",
     "header": "header.json",

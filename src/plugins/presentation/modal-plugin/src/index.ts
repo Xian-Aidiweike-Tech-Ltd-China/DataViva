@@ -201,7 +201,6 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private dragHandlers: { onPointerDown?: (e: PointerEvent) => void; onPointerMove?: (e: PointerEvent) => void; onPointerUp?: () => void } | null = null;
   private lastActiveEl: Element | null = null;
   private childPlugins: ChildPluginInstance[] = [];
-  private theme: any = null;
 
   async initialize(config?: any): Promise<void> {
     this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };

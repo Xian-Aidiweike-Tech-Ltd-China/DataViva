@@ -103,14 +103,20 @@ export interface TablePluginConfig {
   styles?: TableStyles;
   export?: TableExport;
   events?: Record<string, string>;
-  // Additional styling properties
+  // Additional styling properties aligned with Naive UI DataTable props
   headerStyle?: {
     color?: string;
     backgroundColor?: string;
+    background?: string; // For gradients: "linear-gradient(...)"
     padding?: string;
     fontSize?: string;
-    fontWeight?: string;
-    textAlign?: string;
+    fontWeight?: string | number;
+    textAlign?: 'left' | 'center' | 'right';
+    letterSpacing?: string;
+    borderBottom?: string;
+    borderImage?: string;
+    borderRadius?: string;
+    textShadow?: string;
   };
   rowStyle?: {
     color?: string;
