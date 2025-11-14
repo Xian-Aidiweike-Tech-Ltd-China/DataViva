@@ -205,7 +205,7 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       );
     } else {
       // Single theme file
-      loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
     }
     fileKeys.push('theme');
   }

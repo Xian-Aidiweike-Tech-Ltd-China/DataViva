@@ -2,7 +2,10 @@
   <div 
     ref="containerRef"
     class="table-container"
-    :class="{ 'has-striped': styles.striped }"
+    :class="{ 
+      'has-striped': styles.striped,
+      'has-custom-scrollbar': hasCustomScrollbar
+    }"
     :style="[containerStyle, customContainerStyle]"
   >
     <n-data-table
@@ -194,6 +197,17 @@ const styles = computed(() => {
 });
 
 
+// Check if custom scrollbar styles are explicitly set
+const hasCustomScrollbar = computed(() => {
+  const config = props.config as any;
+  const scrollbarTrackColor = config.scrollbarTrackColor || config.styles?.scrollbarTrackColor;
+  const scrollbarThumbColor = config.scrollbarThumbColor || config.styles?.scrollbarThumbColor;
+  const scrollbarThumbHoverColor = config.scrollbarThumbHoverColor || config.styles?.scrollbarThumbHoverColor;
+  
+  // Return true if at least one scrollbar style is explicitly set
+  return !!(scrollbarTrackColor || scrollbarThumbColor || scrollbarThumbHoverColor);
+});
+
 // Custom container style with CSS variables - ONLY for things that cannot be done via Naive UI props
 // This includes: scrollbar styling, sticky header positioning, hover states
 const customContainerStyle = computed(() => {
@@ -213,15 +227,17 @@ const customContainerStyle = computed(() => {
     style['--hover-bg-color'] = hoverBgColor;
   }
   
-  // 2. Scrollbar styling (cannot be set via Naive UI props)
-  if (scrollbarTrackColor) {
-    style['--scrollbar-track-color'] = scrollbarTrackColor;
-  }
-  if (scrollbarThumbColor) {
-    style['--scrollbar-thumb-color'] = scrollbarThumbColor;
-  }
-  if (scrollbarThumbHoverColor) {
-    style['--scrollbar-thumb-hover-color'] = scrollbarThumbHoverColor;
+  // 2. Scrollbar styling (only if explicitly set - otherwise use Naive UI default)
+  if (hasCustomScrollbar.value) {
+    if (scrollbarTrackColor) {
+      style['--scrollbar-track-color'] = scrollbarTrackColor;
+    }
+    if (scrollbarThumbColor) {
+      style['--scrollbar-thumb-color'] = scrollbarThumbColor;
+    }
+    if (scrollbarThumbHoverColor) {
+      style['--scrollbar-thumb-hover-color'] = scrollbarThumbHoverColor;
+    }
   }
   
   // 3. Header styles - apply all header style properties as CSS variables
@@ -823,30 +839,46 @@ onMounted(() => {
   background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
 }
 
-/* Custom scrollbar styling - applied to Naive UI's scrollbar container */
-/* When scroll-x/scroll-y props are set, Naive UI creates n-scrollbar-container for body-only scrolling */
-/* This is the actual scrollable element - style it here */
+/* Custom scrollbar styling - only applied when scrollbar styles are explicitly set */
+/* When scrollbar styles are NOT set, Naive UI's default scrollbar will be shown */
+/* When scrollbar styles ARE set, custom scrollbar is shown only on hover */
 
-/* Firefox scrollbar - applied to Naive UI's scrollbar container */
-.table-container :deep(.n-data-table .n-scrollbar-container) {
-  scrollbar-width: thin;
+/* When custom scrollbar is active: Hide Naive UI's scrollbar rail and show native scrollbar */
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-rail) {
+  display: none !important; /* Hide Naive UI's custom scrollbar component */
+}
+
+/* Custom scrollbar - Firefox */
+/* Hide scrollbar by default, show on hover */
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container) {
+  scrollbar-width: none; /* Hide by default */
+}
+
+.table-container.has-custom-scrollbar:hover :deep(.n-data-table .n-scrollbar-container) {
+  scrollbar-width: thin; /* Show on hover */
   scrollbar-color: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.4)) var(--scrollbar-track-color, rgba(255, 255, 255, 0.15));
 }
 
-/* Webkit scrollbar styling (Chrome, Safari, Edge) - applied to Naive UI's scrollbar container */
-.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
+/* Custom scrollbar - Webkit (Chrome, Safari, Edge) */
+/* Override Naive UI's default scrollbar hiding to show custom scrollbar */
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
   width: 10px;
   height: 10px;
+  display: none; /* Hide by default */
+}
+
+/* Show scrollbar on container hover */
+.table-container.has-custom-scrollbar:hover :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
   display: block;
 }
 
-.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-track {
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-track {
   background: var(--scrollbar-track-color, rgba(255, 255, 255, 0.15));
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb {
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb-color, rgba(255, 255, 255, 0.4));
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -854,13 +886,28 @@ onMounted(() => {
   min-width: 20px;
 }
 
-.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:hover {
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover-color, rgba(255, 255, 255, 0.6));
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-.table-container :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:active {
+.table-container.has-custom-scrollbar :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar-thumb:active {
   background: var(--scrollbar-thumb-hover-color, rgba(255, 255, 255, 0.7));
+}
+
+/* When custom scrollbar is NOT active: Ensure Naive UI's default scrollbar is shown */
+/* Naive UI hides native scrollbar by default, so we just need to ensure its rail is visible */
+.table-container:not(.has-custom-scrollbar) :deep(.n-data-table .n-scrollbar-rail) {
+  display: block; /* Show Naive UI's default scrollbar */
+}
+
+/* Ensure native scrollbar stays hidden when using Naive UI's default scrollbar */
+.table-container:not(.has-custom-scrollbar) :deep(.n-data-table .n-scrollbar-container) {
+  scrollbar-width: none; /* Keep native scrollbar hidden */
+}
+
+.table-container:not(.has-custom-scrollbar) :deep(.n-data-table .n-scrollbar-container)::-webkit-scrollbar {
+  display: none !important; /* Keep native scrollbar hidden */
 }
 </style>
 
