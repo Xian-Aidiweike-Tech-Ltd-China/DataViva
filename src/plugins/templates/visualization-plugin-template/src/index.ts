@@ -25,7 +25,7 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
     description: 'A template visualization plugin for the data visualization platform',
     author: 'Your Name',
     capabilities: ['render', 'update', 'resize', 'interactive'], // Add your plugin's capabilities
-    category: 'visualization', // Plugin category
+    category: 'presentation', // Plugin category - supports visual, audial, haptic, and other presentation modalities
     configSchema: {
       type: 'object',
       properties: {

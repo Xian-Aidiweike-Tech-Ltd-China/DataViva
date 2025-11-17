@@ -200,7 +200,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
     description: 'Container panel plugin for organizing and managing child plugins',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: {
       type: 'object',
       properties: {

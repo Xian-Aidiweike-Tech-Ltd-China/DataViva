@@ -14,7 +14,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     description: 'Highly customizable card visualization plugin',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
-    category: 'visualization'
+    category: 'presentation'
   };
 
   private app: any = null;

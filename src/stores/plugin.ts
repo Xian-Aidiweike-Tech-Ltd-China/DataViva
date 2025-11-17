@@ -43,10 +43,10 @@ export const usePluginStore = defineStore('plugin', () => {
         id: 'echarts',
         name: 'ECharts',
         description: 'Powerful charting and visualization library',
-        type: 'visualization' as const,
+        type: 'chart' as const,
         version: '5.4.0',
         author: 'Apache ECharts',
-        category: 'visualization' as const,
+        category: 'presentation' as const,
         // entry: 'echarts.plugin',
         capabilities: ['chart', 'map'],
         // platformVersion: '1.0.0'
@@ -55,10 +55,10 @@ export const usePluginStore = defineStore('plugin', () => {
         id: 'table',
         name: 'Table Plugin',
         description: 'Data table with sorting and filtering',
-        type: 'visualization' as const,
+        type: 'chart' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        category: 'visualization' as const,
+        category: 'presentation' as const,
         // entry: 'table.plugin',
         capabilities: ['table', 'data-display'],
         // platformVersion: '1.0.0'
@@ -67,10 +67,10 @@ export const usePluginStore = defineStore('plugin', () => {
         id: 'panel',
         name: 'Panel Plugin',
         description: 'Custom content panels',
-        type: 'visualization' as const,
+        type: 'chart' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        category: 'visualization' as const,
+        category: 'presentation' as const,
         // entry: 'panel.plugin',
         capabilities: ['panel', 'content-display'],
         // platformVersion: '1.0.0'
@@ -79,10 +79,10 @@ export const usePluginStore = defineStore('plugin', () => {
         id: 'gis',
         name: 'GIS Plugin',
         description: 'Advanced GIS and 3D mapping visualization with CesiumJS',
-        type: 'visualization' as const,
+        type: 'chart' as const,
         version: '1.0.0',
         author: 'Visualization Platform Team',
-        category: 'visualization' as const,
+        category: 'presentation' as const,
         // entry: 'gis-plugin.plugin',
         capabilities: ['render', 'update', 'resize', '3d', 'geospatial', 'interactive'],
         // platformVersion: '1.0.0'
@@ -119,7 +119,7 @@ export const usePluginStore = defineStore('plugin', () => {
           ...pluginMeta,
           entry: `${pluginId}.plugin`, // Add required entry field
           platformVersion: '1.0.0', // Add required platformVersion field
-          category: pluginMeta.category || 'visualization' as const, // Ensure category is defined
+          category: pluginMeta.category || 'presentation' as const, // Ensure category is defined
           dependencies: pluginMeta.dependencies ? 
             Object.fromEntries(pluginMeta.dependencies.map(dep => [dep, 'latest'])) : 
             undefined

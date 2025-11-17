@@ -8,7 +8,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'panel',
   name: 'Panel Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'container',
   description: 'Container panel for grouping other plugins',
   capabilities: ['render', 'update', 'resize', 'layout'],

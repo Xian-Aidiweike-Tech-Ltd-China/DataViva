@@ -3,7 +3,7 @@
   "name": "My Visualization Plugin",
   "version": "1.0.0",
   "type": "chart",
-  "category": "visualization",
+  "category": "presentation",
   "description": "A template visualization plugin for the data visualization platform",
   "author": "Your Name",
   "entry": "src/index.ts",

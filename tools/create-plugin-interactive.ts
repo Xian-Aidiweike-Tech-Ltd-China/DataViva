@@ -13,7 +13,7 @@ import * as readline from 'readline';
 
 interface PluginConfig {
   name: string;
-  type: 'presentation' | 'data-source';
+  type: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
   pluginType: string;
   description: string;
   author: string;
@@ -105,11 +105,23 @@ class InteractivePluginCreator {
       }
 
       // Check if plugin already exists
+      let pluginTypeDir: string;
+      if (this.config.type === 'data-source') {
+        pluginTypeDir = 'data-source';
+      } else if (this.config.type === 'utility') {
+        pluginTypeDir = 'utility';
+      } else if (this.config.type === 'theme') {
+        pluginTypeDir = 'theme';
+      } else if (this.config.type === 'extension') {
+        pluginTypeDir = 'extension';
+      } else {
+        pluginTypeDir = 'presentation';
+      }
       const pluginDir = path.join(
         process.cwd(),
         'src',
         'plugins',
-        this.config.type === 'data-source' ? 'data-source' : 'presentation',
+        pluginTypeDir,
         `${name}-plugin`
       );
 
@@ -129,16 +141,25 @@ class InteractivePluginCreator {
 
   private async askPluginType(): Promise<void> {
     console.log('📦 Plugin type:');
-    console.log('   1. Presentation (visualization plugins - charts, tables, maps, etc.)');
+    console.log('   1. Presentation (visual, audial, haptic, and other presentation modalities - charts, tables, maps, audio alerts, etc.)');
     console.log('   2. Data Source (plugins that fetch/transform data)');
+    console.log('   3. Utility (background services, input handlers, utilities)');
+    console.log('   4. Theme (styling, colors, fonts, visual themes)');
+    console.log('   5. Extension (platform extensions, middleware, hooks)');
     
-    const answer = await this.question('   Choose (1 or 2) [1]: ');
+    const answer = await this.question('   Choose (1-5) [1]: ');
     const choice = answer.trim() || '1';
 
     if (choice === '1') {
       this.config.type = 'presentation';
     } else if (choice === '2') {
       this.config.type = 'data-source';
+    } else if (choice === '3') {
+      this.config.type = 'utility';
+    } else if (choice === '4') {
+      this.config.type = 'theme';
+    } else if (choice === '5') {
+      this.config.type = 'extension';
     } else {
       console.log('❌ Invalid choice, defaulting to presentation');
       this.config.type = 'presentation';
@@ -148,7 +169,67 @@ class InteractivePluginCreator {
   }
 
   private async askPluginSubtype(): Promise<void> {
-    if (this.config.type === 'presentation') {
+    if (this.config.type === 'utility') {
+      console.log('🔧 Utility plugin subtype:');
+      console.log('   1. input - Input handlers (voice, keyboard, etc.)');
+      console.log('   2. service - Background services');
+      console.log('   3. processor - Data processors');
+      console.log('   4. custom - Custom utility type');
+      
+      const answer = await this.question('   Choose (1-4) [1]: ');
+      const choice = answer.trim() || '1';
+
+      const types: Record<string, string> = {
+        '1': 'input',
+        '2': 'service',
+        '3': 'processor',
+        '4': 'custom'
+      };
+
+      this.config.pluginType = types[choice] || 'input';
+    } else if (this.config.type === 'theme') {
+      console.log('🎨 Theme plugin subtype:');
+      console.log('   1. color - Color themes');
+      console.log('   2. font - Font themes');
+      console.log('   3. style - Style themes');
+      console.log('   4. complete - Complete theme packages');
+      console.log('   5. custom - Custom theme type');
+      
+      const answer = await this.question('   Choose (1-5) [1]: ');
+      const choice = answer.trim() || '1';
+
+      const types: Record<string, string> = {
+        '1': 'color',
+        '2': 'font',
+        '3': 'style',
+        '4': 'complete',
+        '5': 'custom'
+      };
+
+      this.config.pluginType = types[choice] || 'color';
+    } else if (this.config.type === 'extension') {
+      console.log('🔌 Extension plugin subtype:');
+      console.log('   1. middleware - Middleware/interceptors');
+      console.log('   2. auth - Authentication providers');
+      console.log('   3. export - Export handlers');
+      console.log('   4. import - Import handlers');
+      console.log('   5. hook - Platform hooks');
+      console.log('   6. custom - Custom extension type');
+      
+      const answer = await this.question('   Choose (1-6) [1]: ');
+      const choice = answer.trim() || '1';
+
+      const types: Record<string, string> = {
+        '1': 'middleware',
+        '2': 'auth',
+        '3': 'export',
+        '4': 'import',
+        '5': 'hook',
+        '6': 'custom'
+      };
+
+      this.config.pluginType = types[choice] || 'middleware';
+    } else if (this.config.type === 'presentation') {
       console.log('🎨 Plugin subtype:');
       console.log('   1. chart - Charts and graphs');
       console.log('   2. map - Maps and geographic visualizations');
@@ -278,7 +359,18 @@ class PluginCreator {
 
   constructor(config: PluginConfig) {
     this.config = config;
-    const pluginTypeDir = config.type === 'data-source' ? 'data-source' : 'presentation';
+    let pluginTypeDir: string;
+    if (config.type === 'data-source') {
+      pluginTypeDir = 'data-source';
+    } else if (config.type === 'utility') {
+      pluginTypeDir = 'utility';
+    } else if (config.type === 'theme') {
+      pluginTypeDir = 'theme';
+    } else if (config.type === 'extension') {
+      pluginTypeDir = 'extension';
+    } else {
+      pluginTypeDir = 'presentation';
+    }
     this.pluginDir = path.join(process.cwd(), 'src', 'plugins', pluginTypeDir, `${config.name}-plugin`);
     this.templateDir = path.join(process.cwd(), 'src', 'plugins', 'templates');
   }
@@ -330,9 +422,18 @@ class PluginCreator {
   }
 
   private async copyTemplateFiles(): Promise<void> {
-    const templateName = this.config.type === 'data-source'
-      ? 'data-source-plugin-template'
-      : 'presentation-plugin-template';
+    let templateName: string;
+    if (this.config.type === 'data-source') {
+      templateName = 'data-source-plugin-template';
+    } else if (this.config.type === 'utility') {
+      templateName = 'utility-plugin-template';
+    } else if (this.config.type === 'theme') {
+      templateName = 'theme-plugin-template';
+    } else if (this.config.type === 'extension') {
+      templateName = 'extension-plugin-template';
+    } else {
+      templateName = 'presentation-plugin-template';
+    }
     
     const templatePath = path.join(this.templateDir, templateName);
     
@@ -674,7 +775,18 @@ describe('${className}', () => {
     }
 
     let content = fs.readFileSync(pluginIndexPath, 'utf8');
-    const pluginTypeDir = this.config.type === 'data-source' ? 'data-source' : 'presentation';
+    let pluginTypeDir: string;
+    if (this.config.type === 'data-source') {
+      pluginTypeDir = 'data-source';
+    } else if (this.config.type === 'utility') {
+      pluginTypeDir = 'utility';
+    } else if (this.config.type === 'theme') {
+      pluginTypeDir = 'theme';
+    } else if (this.config.type === 'extension') {
+      pluginTypeDir = 'extension';
+    } else {
+      pluginTypeDir = 'presentation';
+    }
     const importPath = `./${pluginTypeDir}/${this.config.name}-plugin/plugin-list`;
     
     // Generate import name (e.g., myChartPluginList from my-chart)
@@ -706,6 +818,60 @@ describe('${className}', () => {
         // Fallback: add before export
         const exportIndex = content.indexOf('export const pluginLists');
         content = content.slice(0, exportIndex) + importStatement + '\n\n' + content.slice(exportIndex);
+      }
+    } else if (this.config.type === 'utility') {
+      // Add after last utility import, or create utility section
+      const utilityImports = content.match(/(\/\/ Utility plugins[\s\S]*?)(?=\/\/|export)/);
+      if (utilityImports) {
+        const insertPos = utilityImports.index! + utilityImports[1].length;
+        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
+      } else {
+        // Add utility section after data source plugins
+        const dataSourceSection = content.match(/(\/\/ Data source plugins[\s\S]*?)(?=\/\/|export)/);
+        if (dataSourceSection) {
+          const insertPos = dataSourceSection.index! + dataSourceSection[1].length;
+          content = content.slice(0, insertPos) + '\n// Utility plugins\n' + importStatement + '\n' + content.slice(insertPos);
+        } else {
+          // Fallback: add before export
+          const exportIndex = content.indexOf('export const pluginLists');
+          content = content.slice(0, exportIndex) + '// Utility plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
+        }
+      }
+    } else if (this.config.type === 'theme') {
+      // Add after last theme import, or create theme section
+      const themeImports = content.match(/(\/\/ Theme plugins[\s\S]*?)(?=\/\/|export)/);
+      if (themeImports) {
+        const insertPos = themeImports.index! + themeImports[1].length;
+        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
+      } else {
+        // Add theme section after utility plugins
+        const utilitySection = content.match(/(\/\/ Utility plugins[\s\S]*?)(?=\/\/|export)/);
+        if (utilitySection) {
+          const insertPos = utilitySection.index! + utilitySection[1].length;
+          content = content.slice(0, insertPos) + '\n// Theme plugins\n' + importStatement + '\n' + content.slice(insertPos);
+        } else {
+          // Fallback: add before export
+          const exportIndex = content.indexOf('export const pluginLists');
+          content = content.slice(0, exportIndex) + '// Theme plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
+        }
+      }
+    } else if (this.config.type === 'extension') {
+      // Add after last extension import, or create extension section
+      const extensionImports = content.match(/(\/\/ Extension plugins[\s\S]*?)(?=\/\/|export)/);
+      if (extensionImports) {
+        const insertPos = extensionImports.index! + extensionImports[1].length;
+        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
+      } else {
+        // Add extension section after theme plugins
+        const themeSection = content.match(/(\/\/ Theme plugins[\s\S]*?)(?=\/\/|export)/);
+        if (themeSection) {
+          const insertPos = themeSection.index! + themeSection[1].length;
+          content = content.slice(0, insertPos) + '\n// Extension plugins\n' + importStatement + '\n' + content.slice(insertPos);
+        } else {
+          // Fallback: add before export
+          const exportIndex = content.indexOf('export const pluginLists');
+          content = content.slice(0, exportIndex) + '// Extension plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
+        }
       }
     } else {
       // Add after last presentation import

@@ -18,7 +18,7 @@ This guide provides comprehensive instructions for third-party developers to cre
 
 The platform uses a plugin-based architecture that allows third-party developers to extend functionality through:
 
-- **Visualization Plugins**: Render charts, maps, tables, and other visual components
+- **Presentation Plugins**: Render visual (charts, maps, tables), audial (text-to-speech, audio alerts), haptic (vibration, tactile feedback), and other presentation modalities
 - **Data Source Plugins**: Fetch and transform data from various sources
 - **Utility Plugins**: Provide helper functions and utilities
 
@@ -49,9 +49,9 @@ setTheme(theme: string | object): void
 
 ## Plugin Types
 
-### Visualization Plugins
+### Presentation Plugins
 
-Visualization plugins render visual components in the dashboard. They extend `BasePresentationPlugin` and must implement all required methods.
+Presentation plugins render data in various modalities (visual, audial, haptic, etc.) in the dashboard. They extend `BasePresentationPlugin` and must implement all required methods.
 
 **Supported Types:**
 - `chart`: Charts and graphs
@@ -65,7 +65,7 @@ Visualization plugins render visual components in the dashboard. They extend `Ba
 
 ### Data Source Plugins
 
-Data source plugins fetch and provide data to visualization plugins. They extend `BasePlugin` and typically don't render UI.
+Data source plugins fetch and provide data to presentation plugins. They extend `BasePlugin` and typically don't render UI.
 
 **Common Capabilities:**
 - `fetch-data`: Retrieve data from external sources
@@ -150,7 +150,7 @@ readonly metadata: PluginMetadata = {
   type: 'chart' as PluginType,
   description: 'Plugin description',
   author: 'Your Name',
-  category: 'visualization' as const,
+  category: 'presentation' as const,
   capabilities: ['render', 'update', 'resize'],
   platformVersion: '1.0.0',
   configSchema: {
@@ -514,7 +514,7 @@ export default class MyGisPlugin extends BasePresentationPlugin {
     type: 'map' as PluginType,
     description: 'A GIS plugin with CesiumJS',
     author: 'Developer',
-    category: 'visualization' as const,
+    category: 'presentation' as const,
     capabilities: ['render', 'update', 'resize'],
     platformVersion: '1.0.0',
     configSchema: {

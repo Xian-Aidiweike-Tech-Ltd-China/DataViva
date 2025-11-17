@@ -3,7 +3,7 @@
   "name": "Gis Plugin Plugin",
   "version": "1.0.0",
   "type": "map",
-  "category": "visualization",
+  "category": "presentation",
   "entry": "./src/index",
   "description": "Gis Plugin Plugin plugin for visualization platform",
   "author": "Visualization Platform Team",

@@ -18,7 +18,7 @@
 
 平台采用基于插件的架构，允许第三方开发者通过以下方式扩展功能：
 
-- **可视化插件**：渲染图表、地图、表格和其他视觉组件
+- **展示插件**：渲染视觉（图表、地图、表格）、听觉（文本转语音、音频警报）、触觉（振动、触觉反馈）和其他展示形式
 - **数据源插件**：从各种来源获取和转换数据
 - **工具插件**：提供辅助函数和工具
 
@@ -27,7 +27,7 @@
 所有插件必须继承以下基类之一：
 
 - `BasePlugin`：用于数据源和工具插件
-- `BaseVisualizationPlugin`：用于可视化插件（继承自 BasePlugin）
+- `BasePresentationPlugin`：用于展示插件（继承自 BasePlugin）
 
 ### 必需方法
 
@@ -40,7 +40,7 @@ async update(data: any, config?: any): Promise<void>
 async destroy(): Promise<void>
 ```
 
-可视化插件还必须实现：
+展示插件还必须实现：
 
 ```typescript
 resize(): void
@@ -49,9 +49,9 @@ setTheme(theme: string | object): void
 
 ## 插件类型
 
-### 可视化插件
+### 展示插件
 
-可视化插件在仪表板中渲染视觉组件。它们继承 `BaseVisualizationPlugin` 并必须实现所有必需方法。
+展示插件在仪表板中以各种形式（视觉、听觉、触觉等）渲染数据。它们继承 `BasePresentationPlugin` 并必须实现所有必需方法。
 
 **支持的类型：**
 - `chart`：图表和图形
@@ -65,7 +65,7 @@ setTheme(theme: string | object): void
 
 ### 数据源插件
 
-数据源插件获取数据并提供给可视化插件。它们继承 `BasePlugin` 通常不渲染 UI。
+数据源插件获取数据并提供给展示插件。它们继承 `BasePlugin` 通常不渲染 UI。
 
 **常见功能：**
 - `fetch-data`：从外部源检索数据
@@ -150,7 +150,7 @@ readonly metadata: PluginMetadata = {
   type: 'chart' as PluginType,
   description: '插件描述',
   author: '您的姓名',
-  category: 'visualization' as const,
+  category: 'presentation' as const,
   capabilities: ['render', 'update', 'resize'],
   platformVersion: '1.0.0',
   configSchema: {
@@ -508,7 +508,7 @@ export default class MyGisPlugin extends BaseVisualizationPlugin {
     type: 'map' as PluginType,
     description: '带 CesiumJS 的 GIS 插件',
     author: '开发者',
-    category: 'visualization' as const,
+    category: 'presentation' as const,
     capabilities: ['render', 'update', 'resize'],
     platformVersion: '1.0.0',
     configSchema: {

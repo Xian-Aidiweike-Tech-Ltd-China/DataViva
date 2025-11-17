@@ -8,7 +8,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'gis',
   name: 'GIS Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'map',
   description: 'CesiumJS-based 3D map visualization plugin',
   capabilities: ['render', 'update', 'resize', 'interactive', '3d'],

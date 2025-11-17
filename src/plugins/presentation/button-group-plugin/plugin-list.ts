@@ -14,7 +14,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'button-group',
   name: 'Button Group Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'control',
   description: 'Customizable button group plugin with event handling and full style customization',
   capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],

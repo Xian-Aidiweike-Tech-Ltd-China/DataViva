@@ -3,7 +3,7 @@
   "name": "Card Plugin",
   "version": "1.0.0",
   "type": "control",
-  "category": "visualization",
+  "category": "presentation",
   "entry": "./src/index",
   "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options",
   "author": "Visualization Platform Team",

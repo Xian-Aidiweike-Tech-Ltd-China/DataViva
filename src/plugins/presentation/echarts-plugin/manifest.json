@@ -3,7 +3,7 @@
   "name": "Echarts Plugin Plugin",
   "version": "1.0.0",
   "type": "chart",
-  "category": "visualization",
+  "category": "presentation",
   "entry": "./src/index",
   "description": "Echarts Plugin Plugin plugin for visualization platform",
   "author": "Visualization Platform Team",

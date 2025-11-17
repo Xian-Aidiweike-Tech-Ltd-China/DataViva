@@ -8,7 +8,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'echarts',
   name: 'ECharts Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'chart',
   description: 'ECharts-based chart visualization plugin',
   capabilities: ['render', 'update', 'resize', 'interactive', 'export'],

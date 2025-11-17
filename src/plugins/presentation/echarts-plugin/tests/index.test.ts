@@ -36,7 +36,7 @@ describe('EchartsPlugin', () => {
   test('should initialize with correct metadata', () => {
     expect(plugin.id).toBe('echarts');
     expect(plugin.name).toBe('ECharts Plugin');
-    expect(plugin.category).toBe('visualization');
+    expect(plugin.category).toBe('presentation');
   });
 
   test('should validate configuration correctly', () => {

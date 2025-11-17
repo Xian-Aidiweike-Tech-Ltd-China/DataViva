@@ -7,7 +7,7 @@
 export interface PluginConfig {
   id: string;
   name: string;
-  category: 'visualization' | 'data-source' | 'utility';
+  category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
   importPath: string;
   type: 'chart' | 'table' | 'map' | 'container' | 'data-source' | 'utility' | 'control';
   description: string;

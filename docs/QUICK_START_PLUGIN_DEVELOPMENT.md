@@ -75,9 +75,10 @@ Your plugin is:
 
 ## 📚 Need More Help?
 
-- See [PLUGIN_DEVELOPMENT.md](./PLUGIN_DEVELOPMENT.md) for detailed documentation
-- Check existing plugins in `src/plugins/presentation/` for examples
-- Read the template file comments for detailed explanations
+- 📖 [Plugin Structure Guide](./PLUGIN_STRUCTURE_GUIDE.md) - Visual guide to plugin structure
+- 📘 [PLUGIN_DEVELOPMENT.md](./PLUGIN_DEVELOPMENT.md) - Detailed documentation
+- 🔍 Check existing plugins in `src/plugins/presentation/` for examples
+- 💬 Read the template file comments for detailed explanations
 
 ## 💡 Tips
 

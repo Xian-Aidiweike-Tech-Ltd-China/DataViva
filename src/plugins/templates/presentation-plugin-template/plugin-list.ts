@@ -15,7 +15,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'my-visualization-plugin', // Unique plugin ID (lowercase, hyphens only)
   name: 'My Visualization Plugin', // Display name
-  category: 'visualization', // Plugin category: 'visualization' | 'data-source' | 'utility'
+  category: 'presentation', // Plugin category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension'
   type: 'chart', // Plugin type: 'chart' | 'map' | 'table' | 'kpi' | 'control' | 'navigation' | etc.
   description: 'A template visualization plugin for the data visualization platform',
   capabilities: ['render', 'update', 'resize', 'interactive'], // Your plugin's capabilities

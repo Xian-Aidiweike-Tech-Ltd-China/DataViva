@@ -16,7 +16,7 @@ import { pluginRegistry } from '@/config/plugin-registry';
 const newChartPlugin = {
   id: 'd3-chart',
   name: 'D3.js Chart Plugin',
-  category: 'visualization' as const,
+  category: 'presentation' as const,
   importPath: '@/plugins/visualization/d3-chart-plugin/src/index',
   type: 'chart' as const,
   description: 'D3.js-based custom chart visualization plugin',

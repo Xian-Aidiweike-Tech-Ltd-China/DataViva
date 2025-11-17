@@ -14,7 +14,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     description: 'Customizable button group plugin with event handling and full style customization',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: BUTTON_GROUP_PLUGIN_SCHEMA
   };
 

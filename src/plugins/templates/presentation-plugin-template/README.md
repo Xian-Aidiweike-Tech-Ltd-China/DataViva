@@ -52,7 +52,7 @@ Update the `pluginList` object with your plugin information:
 export const pluginList: PluginListConfig = {
   id: 'my-new-plugin',
   name: 'My New Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'chart',
   // ... rest of config
 };

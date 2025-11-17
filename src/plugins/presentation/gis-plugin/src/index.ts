@@ -36,7 +36,7 @@ export default class GisPlugin extends BasePresentationPlugin {
     description: '3D GIS visualization plugin using Cesium with Three.js integration for extended 3D model support',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis', 'hybrid-models'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: GIS_PLUGIN_SCHEMA
   };
   

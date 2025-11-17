@@ -7,7 +7,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'modal',
   name: 'Modal Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'control',
   description: 'Highly customizable modal with fixed and draggable modes',
   capabilities: ['render', 'update', 'resize', 'interactive'],

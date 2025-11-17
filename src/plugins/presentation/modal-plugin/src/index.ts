@@ -165,7 +165,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
     description: 'Highly customizable modal with fixed and draggable modes',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: {
       type: 'object',
       properties: {

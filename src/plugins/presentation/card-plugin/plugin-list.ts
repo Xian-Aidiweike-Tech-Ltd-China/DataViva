@@ -8,7 +8,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'card',
   name: 'Card Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'control',
   description: 'Highly customizable card visualization plugin with icons, text, values, and flexible alignment options',
   capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],

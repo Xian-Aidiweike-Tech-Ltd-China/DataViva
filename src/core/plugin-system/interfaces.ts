@@ -69,9 +69,9 @@ export interface IDataSourcePlugin extends IPlugin {
   offDataUpdate(callback: (data: any) => void): void;
 }
 
-// Visualization plugins handle data presentation
+// Presentation plugins handle data presentation (visual, audial, haptic, etc.)
 export interface IVisualizationPlugin extends IPlugin {
-  readonly category: 'visualization'; // Fixed category
+  readonly category: 'presentation'; // Fixed category - supports visual, audial, haptic, and other modalities
   
   render(container: HTMLElement, data: any, config?: any): Promise<void>;
   update(data: any, config?: any): Promise<void>;

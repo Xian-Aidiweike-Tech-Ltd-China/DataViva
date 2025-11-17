@@ -45,7 +45,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     description: 'ECharts-based chart visualization plugin with organized structure',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: ECHARTS_PLUGIN_SCHEMA
   };
 

@@ -10,7 +10,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'simple-counter',
   name: 'Simple Counter',
-  category: 'visualization',
+  category: 'presentation',
   type: 'control',
   description: 'A simple counter plugin example demonstrating the simplified plugin development approach',
   capabilities: ['render', 'update', 'resize', 'interactive'],

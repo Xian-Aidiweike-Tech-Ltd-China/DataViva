@@ -39,7 +39,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'your-new-plugin',  // Plugin ID (used in dashboard JSON)
   name: 'Your New Plugin',
-  category: 'visualization',  // or 'data-source', 'utility'
+  category: 'presentation',  // or 'data-source', 'utility', 'theme', 'extension'
   type: 'chart',  // or 'table', 'map', 'container', 'data-source', 'utility'
   description: 'Description of your plugin',
   capabilities: ['render', 'update', 'resize'],
@@ -106,7 +106,7 @@ Use your plugin in the dashboard configuration:
 
 - `id`: Unique plugin identifier (used in dashboard JSON `pluginId` field)
 - `name`: Human-readable plugin name
-- `category`: Plugin category (`visualization`, `data-source`, `utility`)
+- `category`: Plugin category (`presentation`, `data-source`, `utility`, `theme`, `extension`)
 - `type`: Plugin type (`chart`, `table`, `map`, `container`, `data-source`, `utility`)
 - `description`: Plugin description
 - `capabilities`: Array of plugin capabilities
@@ -132,7 +132,7 @@ import { pluginRegistry } from '@/config/plugin-registry';
 const plugin = pluginRegistry.getPlugin('echarts');
 
 // Get all plugins by category
-const visualizationPlugins = pluginRegistry.getPluginsByCategory('visualization');
+const presentationPlugins = pluginRegistry.getPluginsByCategory('presentation');
 
 // Get all plugin IDs
 const pluginIds = pluginRegistry.getPluginIds();
@@ -149,8 +149,11 @@ pluginRegistry.removePlugin('plugin-id');
 
 ## Plugin Categories
 
-### Visualization Plugins
-- Charts, tables, maps, containers
+### Presentation Plugins
+- Visual (charts, tables, maps, containers)
+- Audial (text-to-speech, audio alerts)
+- Haptic (vibration, tactile feedback)
+- Other presentation modalities
 - Must extend `BasePresentationPlugin`
 - Capabilities: `render`, `update`, `resize`, `interactive`, `export`
 - Location: `src/plugins/presentation/`

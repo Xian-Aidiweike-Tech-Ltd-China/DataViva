@@ -26,7 +26,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     description: 'Data table visualization plugin with sorting, filtering, and pagination using Naive UI',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: TABLE_PLUGIN_SCHEMA
   };
 

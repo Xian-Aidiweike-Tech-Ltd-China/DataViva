@@ -24,7 +24,7 @@ export default class SimpleCounterPlugin extends BasePresentationPlugin {
     description: 'A simple counter plugin example',
     author: 'Example Developer',
     capabilities: ['render', 'update', 'resize', 'interactive'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: {
       type: 'object',
       properties: {

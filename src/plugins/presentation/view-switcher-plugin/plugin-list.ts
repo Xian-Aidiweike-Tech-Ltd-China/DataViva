@@ -15,7 +15,7 @@ export const pluginList: PluginListConfig = {
   description: 'Container plugin for switching between multiple views with configurable button group and layout',
   version: '1.0.0',
   author: 'Visualization Platform Team',
-  category: 'visualization',
+  category: 'presentation',
   type: 'control',
   icon: '🔄',
   tags: ['container', 'view', 'switch', 'tab', 'navigation'],

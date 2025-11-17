@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "main": "./src/index.ts",
   "scripts": {
-    "dev": "cross-env SASS_SILENCE_DEPRECATIONS=legacy-js-api vite",
+    "dev": "cross-env SASS_SILENCE_DEPRECATIONS=legacy-js-api vite --host",
     "build": "cross-env SASS_SILENCE_DEPRECATIONS=legacy-js-api vue-tsc --noEmit && cross-env SASS_SILENCE_DEPRECATIONS=legacy-js-api vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",

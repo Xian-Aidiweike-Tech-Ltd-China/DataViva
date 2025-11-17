@@ -8,7 +8,7 @@ import type { PluginListConfig } from '@/types/plugin-list';
 export const pluginList: PluginListConfig = {
   id: 'table',
   name: 'Table Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'table',
   description: 'Data table visualization plugin',
   capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],

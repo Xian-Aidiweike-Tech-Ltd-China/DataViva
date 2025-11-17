@@ -65,7 +65,7 @@ export abstract class BasePlugin {
       name: this.metadata.name,
       version: this.metadata.version,
       type: this.metadata.type,
-      category: this.metadata.category || 'visualization',
+      category: this.metadata.category || 'presentation',
       entry: `src/index.ts`,
       description: this.metadata.description,
       author: this.metadata.author,

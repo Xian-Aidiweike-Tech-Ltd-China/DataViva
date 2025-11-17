@@ -97,7 +97,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     description: 'Container plugin for switching between multiple views with configurable button group and layout',
     author: 'Visualization Platform Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'interactive'],
-    category: 'visualization',
+    category: 'presentation',
     configSchema: VIEW_SWITCHER_PLUGIN_SCHEMA
   };
 
