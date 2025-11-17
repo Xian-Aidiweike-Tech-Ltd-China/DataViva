@@ -549,9 +549,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     this.eventUnsubscribers = [];
     
     // Cleanup masking before destroying viewer
-    if (this.viewer) {
+    if (this.viewer && this.cesium) {
       try {
-        removeMasking(this.viewer.scene);
+        removeMasking(this.cesium, this.viewer, this.viewer.scene);
       } catch (error) {
         console.warn('[GisPlugin] Error removing masking during destroy:', error);
       }
@@ -2008,8 +2008,10 @@ export default class GisPlugin extends BasePresentationPlugin {
    * @param config Masking configuration with polygon coordinates
    * @example
    * ```typescript
+   * // Clip masking (default) - hides areas outside polygon
    * plugin.applyMasking({
    *   enabled: true,
+   *   type: 'clip',
    *   polygon: [
    *     { longitude: 108.9398, latitude: 34.3416 },
    *     { longitude: 108.9498, latitude: 34.3416 },
@@ -2020,6 +2022,21 @@ export default class GisPlugin extends BasePresentationPlugin {
    *   edgeColor: "#ffffff",
    *   edgeWidth: 1.0
    * });
+   * 
+   * // Background masking - dims areas outside polygon with semi-transparent overlay
+   * plugin.applyMasking({
+   *   enabled: true,
+   *   type: 'background',
+   *   polygon: [
+   *     { longitude: 108.9398, latitude: 34.3416 },
+   *     { longitude: 108.9498, latitude: 34.3416 },
+   *     { longitude: 108.9498, latitude: 34.3516 },
+   *     { longitude: 108.9398, latitude: 34.3516 }
+   *   ],
+   *   backgroundColor: '#000000', // Black overlay
+   *   backgroundAlpha: 0.4, // 40% opacity
+   *   extrudedHeight: 800 // Optional: extrude polygon to this height
+   * });
    * ```
    */
   applyMasking(config: MaskingConfig): void {
@@ -2029,8 +2046,14 @@ export default class GisPlugin extends BasePresentationPlugin {
     }
 
     try {
+      // Get global coordinateSystem
+      const globalCoordSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
       // CoordinateTransformer is a static utility class
-      applyMasking(this.cesium, this.viewer.scene, config, CoordinateTransformer);
+      // Pass viewer for background masking support
+      applyMasking(this.cesium, this.viewer, this.viewer.scene, config, CoordinateTransformer, globalCoordSystem);
       
       // Update config
       this.config.masking = config;
@@ -2050,7 +2073,12 @@ export default class GisPlugin extends BasePresentationPlugin {
     }
 
     try {
-      removeMasking(this.viewer.scene);
+      if (!this.cesium) {
+        console.warn('[GisPlugin] Cannot remove masking: cesium not initialized');
+        return;
+      }
+      // Pass cesium and viewer for background masking cleanup
+      removeMasking(this.cesium, this.viewer, this.viewer.scene);
       
       // Update config
       if (this.config.masking) {
@@ -2074,8 +2102,14 @@ export default class GisPlugin extends BasePresentationPlugin {
     }
 
     try {
+      // Get global coordinateSystem
+      const globalCoordSystem = typeof this.config.coordinateSystem === 'string' 
+        ? this.config.coordinateSystem 
+        : (this.config.coordinateSystem?.input || 'WGS84');
+      
       // CoordinateTransformer is a static utility class
-      updateMasking(this.cesium, this.viewer.scene, config, CoordinateTransformer);
+      // Pass viewer and globalCoordinateSystem for background masking support
+      updateMasking(this.cesium, this.viewer, this.viewer.scene, config, CoordinateTransformer, globalCoordSystem);
       
       // Update config
       this.config.masking = config;

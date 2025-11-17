@@ -15,6 +15,7 @@ import {
   applyMasking, 
   removeMasking, 
   updateMasking,
+  requiresStencilBuffer,
   Cesium3DTilesUtils,
   CesiumMaterialsUtils,
   CesiumPostProcessingUtils,
@@ -239,6 +240,11 @@ const initViewer = async () => {
       console.log('[CesiumMap] Using default Cesium Ion access token from schema');
     }
 
+    // Check if stencil buffer is needed for background masking
+    const needsStencilBuffer = props.config?.options?.masking 
+      ? requiresStencilBuffer(props.config.options.masking)
+      : false;
+
     // Configure default options
     const options: any = {
       baseLayerPicker: false,
@@ -253,6 +259,15 @@ const initViewer = async () => {
       fullscreenButton: false,
       ...props.config?.options,
     };
+    
+    // Enable stencil buffer if needed for background masking
+    if (needsStencilBuffer) {
+      options.contextOptions = {
+        ...options.contextOptions,
+        requestWebgl1: false, // WebGL2 is required for stencil buffer
+        stencil: true // Enable stencil buffer
+      };
+    }
     
     // Remove baseLayer if it's a string to avoid type conflicts
     // But keep it if it's a Promise (ImageryLayer.fromProviderAsync)
@@ -555,7 +570,8 @@ const initViewer = async () => {
         ? (props.config.options as any).coordinateSystem
         : ((props.config?.options as any)?.coordinateSystem?.input || 'WGS84');
       // CoordinateTransformer is a static utility, pass the class itself
-      applyMasking(Cesium, viewer.value.scene, props.config.options.masking, CoordinateTransformer, globalCoordSystem);
+      // Pass viewer for background masking support
+      applyMasking(Cesium, viewer.value, viewer.value.scene, props.config.options.masking, CoordinateTransformer, globalCoordSystem);
     }
 
     // Initialize post-processing manager
@@ -2227,8 +2243,8 @@ onUnmounted(() => {
   }
   
   if (viewer.value) {
-    // Remove masking
-    removeMasking(viewer.value.scene);
+    // Remove masking (pass cesium and viewer for background masking cleanup)
+    removeMasking(Cesium, viewer.value, viewer.value.scene);
     
     // Cleanup post-processing
     if (postProcessingManager) {
@@ -2303,11 +2319,18 @@ onUnmounted(() => {
 watch(() => props.config?.options?.masking, (newMasking, oldMasking) => {
   if (!viewer.value) return;
   
+  // Get global coordinateSystem
+  const globalCoordSystem = typeof (props.config?.options as any)?.coordinateSystem === 'string' 
+    ? (props.config.options as any).coordinateSystem
+    : ((props.config?.options as any)?.coordinateSystem?.input || 'WGS84');
+  
   if (newMasking?.enabled) {
     // CoordinateTransformer is a static utility, pass the class itself
-    updateMasking(Cesium, viewer.value.scene, newMasking, CoordinateTransformer);
+    // Pass viewer and globalCoordinateSystem for background masking support
+    updateMasking(Cesium, viewer.value, viewer.value.scene, newMasking, CoordinateTransformer, globalCoordSystem);
   } else if (oldMasking?.enabled) {
-    removeMasking(viewer.value.scene);
+    // Pass cesium and viewer for background masking cleanup
+    removeMasking(Cesium, viewer.value, viewer.value.scene);
   }
 }, { deep: true });
 

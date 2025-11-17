@@ -215,12 +215,18 @@ export const GIS_PLUGIN_SCHEMA = {
     // Masking configuration - Show only a specified area on the map
     masking: {
       type: "object",
-      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. The mask creates a clipping polygon that reveals only the area inside (or outside) the defined polygon.",
+      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. Supports two types: 'clip' (clipping polygons that hide areas) and 'background' (stencil buffer with semi-transparent overlay outside the polygon).",
       properties: {
         enabled: {
           type: "boolean",
           default: false,
           description: "Enable/disable area masking. When true, the map will only show the area defined by the polygon. When false, masking is disabled and the entire map is visible."
+        },
+        type: {
+          type: "string",
+          enum: ["clip", "background"],
+          default: "clip",
+          description: "Masking type: 'clip' uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions). 'background' uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2). The background type keeps the inside area visible and dims everything outside with a customizable color and opacity."
         },
         polygon: {
           type: "array",
@@ -241,27 +247,46 @@ export const GIS_PLUGIN_SCHEMA = {
         inverse: {
           type: "boolean",
           default: true,
-          description: "Controls which area is visible. When true (default): shows only the area INSIDE the polygon (masks everything outside). When false: shows only the area OUTSIDE the polygon (masks everything inside). Use true for focusing on a specific region, false for excluding a region.",
-          examples: [true, false]
+          description: "Controls which area is visible (only used with 'clip' type). When true (default): shows only the area INSIDE the polygon (masks everything outside). When false: shows only the area OUTSIDE the polygon (masks everything inside). Use true for focusing on a specific region, false for excluding a region."
         },
         edgeColor: {
           type: "string",
           default: "#ffffff",
-          description: "Color of the boundary edge line that marks the clipping polygon. Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
+          description: "Color of the boundary edge line that marks the clipping polygon (only used with 'clip' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
           examples: ["#ffffff", "#00ff00", "#ff0000", "rgb(255, 255, 255)", "white"]
         },
         edgeWidth: {
           type: "number",
           minimum: 0,
           default: 1.0,
-          description: "Width of the boundary edge line in pixels. Controls how thick the clipping polygon border appears. Use 0 to hide the edge completely, or larger values (e.g., 2.0, 3.0) for more visible boundaries.",
+          description: "Width of the boundary edge line in pixels (only used with 'clip' type). Controls how thick the clipping polygon border appears. Use 0 to hide the edge completely, or larger values (e.g., 2.0, 3.0) for more visible boundaries.",
           examples: [0, 1.0, 2.0, 3.0]
+        },
+        backgroundColor: {
+          type: "string",
+          default: "#000000",
+          description: "Background color for the overlay outside the polygon (only used with 'background' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#000000' (black), '#333333' (dark gray), 'rgb(0, 0, 0)' (black). This color is applied to areas outside the polygon with the specified alpha transparency.",
+          examples: ["#000000", "#333333", "rgb(0, 0, 0)", "black"]
+        },
+        backgroundAlpha: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 0.4,
+          description: "Alpha transparency value for the background overlay (only used with 'background' type). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
+          examples: [0.2, 0.4, 0.6, 0.8]
+        },
+        extrudedHeight: {
+          type: "number",
+          description: "Optional extruded height for the polygon in background masking (only used with 'background' type). If specified, the polygon will be extruded to this height, creating a 3D mask. If not specified, the polygon will be flat at the height of the first coordinate point.",
+          examples: [100, 500, 1000, 800]
         }
       },
       required: ["enabled", "polygon"],
       examples: [
         {
           "enabled": true,
+          "type": "clip",
           "polygon": [
             { "longitude": 108.93, "latitude": 34.25 },
             { "longitude": 108.95, "latitude": 34.25 },
@@ -271,6 +296,19 @@ export const GIS_PLUGIN_SCHEMA = {
           "inverse": true,
           "edgeColor": "#ffffff",
           "edgeWidth": 1.0
+        },
+        {
+          "enabled": true,
+          "type": "background",
+          "polygon": [
+            { "longitude": 108.93, "latitude": 34.25 },
+            { "longitude": 108.95, "latitude": 34.25 },
+            { "longitude": 108.95, "latitude": 34.27 },
+            { "longitude": 108.93, "latitude": 34.27 }
+          ],
+          "backgroundColor": "#000000",
+          "backgroundAlpha": 0.4,
+          "extrudedHeight": 800
         }
       ]
     },
