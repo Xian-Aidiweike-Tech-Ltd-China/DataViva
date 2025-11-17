@@ -127,7 +127,12 @@ const pluginData = computed(() => {
 });
 
 // Combined loading state
+// For modal plugins, don't show loading state since they're teleported and hidden initially
+// The modal itself handles its own loading state for child plugins
 const isLoading = computed(() => {
+  if (props.pluginId === 'modal') {
+    return false; // Modals handle their own loading state
+  }
   return loading.value || (dataSourceConfig.value ? dataSourceLoading.value : false);
 });
 

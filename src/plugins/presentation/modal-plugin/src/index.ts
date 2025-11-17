@@ -474,7 +474,13 @@ export default class ModalPlugin extends BasePresentationPlugin {
     if (this.config.mode === 'draggable') this.enableDragging();
 
     // Initial open/close state
-    if (this.config.open) this.open(); else this.hide();
+    if (this.config.open) {
+      this.open().catch(err => {
+        console.error(`[${this.metadata.id}] Error opening modal:`, err);
+      });
+    } else {
+      this.hide();
+    }
   }
 
   async update(_data: any, config?: any): Promise<void> {
@@ -512,7 +518,13 @@ export default class ModalPlugin extends BasePresentationPlugin {
     
     this.applyOverlayStyle();
     this.applyModalStyleAndPosition();
-    if (this.config.open) this.open(); else this.hide();
+    if (this.config.open) {
+      this.open().catch(err => {
+        console.error(`[${this.metadata.id}] Error opening modal:`, err);
+      });
+    } else {
+      this.hide();
+    }
   }
 
   resize(): void {
@@ -572,8 +584,21 @@ export default class ModalPlugin extends BasePresentationPlugin {
   }
 
   // --- Internal helpers ---
-  private open(): void {
+  private async open(): Promise<void> {
     if (!this.overlayEl || !this.modalEl) return;
+    
+    // Ensure child plugins are rendered before showing modal
+    // This prevents showing "Loading plugin" when modal opens for the first time
+    if (this.config.children && this.config.children.length > 0 && this.childPlugins.length === 0 && this.container) {
+      try {
+        // Child plugins not rendered yet, render them now before opening
+        await this.renderChildPlugins(this.container);
+      } catch (err) {
+        console.error(`[${this.metadata.id}] Error rendering child plugins before opening modal:`, err);
+        // Still show modal even if child plugins fail
+      }
+    }
+    
     this.lastActiveEl = document.activeElement;
     this.overlayEl.style.display = 'flex';
     // Recalculate position when opening to ensure proper centering
@@ -983,7 +1008,9 @@ export default class ModalPlugin extends BasePresentationPlugin {
         this.updateChildPluginsWithData(payload.entity);
       }
       
-      this.open();
+      this.open().catch(err => {
+        console.error(`[${this.metadata.id}] Error opening modal from event:`, err);
+      });
       
       // Reset flag and unregister from opening registry after modal is actually opened
       setTimeout(() => {
