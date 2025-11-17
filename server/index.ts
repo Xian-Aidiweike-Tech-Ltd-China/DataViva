@@ -11,8 +11,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Create API Gateway
+// Use port 3003 for dev server to avoid conflict with mock-api on 3001
 const apiGateway = new ApiGateway({
-  port: parseInt(process.env.PORT || '3001'),
+  port: parseInt(process.env.PORT || '3003'),
   cors: {
     origin: process.env.CORS_ORIGIN || '*',
     credentials: true
@@ -74,9 +75,15 @@ async function startServer() {
     console.log(`🚀 API Gateway running on port ${apiGateway.getConfig().port}`);
     console.log(`📊 Health Check: http://localhost:${apiGateway.getConfig().port}/api/health`);
     console.log(`📈 Metrics: http://localhost:${apiGateway.getConfig().port}/api/metrics`);
-  } catch (error) {
+  } catch (error: any) {
+    // If port is in use (likely mock-api is running), just warn and continue
+    // The vite dev server will proxy to mock-api on 3001
+    if (error?.code === 'EADDRINUSE') {
+      console.warn(`⚠️  Port ${apiGateway.getConfig().port} is already in use. Skipping API Gateway (using mock-api on 3001 instead).`);
+      return;
+    }
     console.error('❌ Failed to start API Gateway:', error);
-    process.exit(1);
+    // Don't exit - let vite dev server continue running
   }
 }
 

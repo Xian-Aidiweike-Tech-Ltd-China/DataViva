@@ -2,7 +2,7 @@
   "runway-usage-source": {
     "id": "runway-usage-source",
     "type": "http",
-    "endpoint": "/api/runway-usage",
+    "endpoint": "http://192.168.40.32:3001/api/runway-usage",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -47,7 +47,7 @@
   "runway-status-source": {
     "id": "runway-status-source",
     "type": "http",
-    "endpoint": "/api/runway-status",
+    "endpoint": "http://192.168.40.32:3001/api/runway-status",
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -92,7 +92,7 @@
   "maintenance-data-source": {
     "id": "maintenance-data-source",
     "type": "http",
-    "endpoint": "/api/maintenance-data",
+    "endpoint": "http://192.168.40.32:3001/api/maintenance-data",
     "dataSchema": {
       "type": "object",
       "properties": {
@@ -136,7 +136,7 @@
   "material-consumption-source": {
     "id": "material-consumption-source",
     "type": "http",
-    "endpoint": "/api/material-consumption",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -186,7 +186,7 @@
   "material-consumption-source-2": {
     "id": "material-consumption-source-2",
     "type": "http",
-    "endpoint": "/api/material-consumption-2",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption-2",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -236,7 +236,7 @@
   "material-consumption-source-3": {
     "id": "material-consumption-source-3",
     "type": "http",
-    "endpoint": "/api/material-consumption-3",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption-3",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -286,7 +286,7 @@
   "environmental-metrics-source": {
     "id": "environmental-metrics-source",
     "type": "http",
-    "endpoint": "/api/environmental-metrics",
+    "endpoint": "http://192.168.40.32:3001/api/environmental-metrics",
     "enableRefresh": true,
     "refreshInterval": 5000,
     "dataSchema": {
@@ -345,7 +345,7 @@
   "alarm-data-source": {
     "id": "alarm-data-source",
     "type": "http",
-    "endpoint": "/api/alarm-data",
+    "endpoint": "http://192.168.40.32:3001/api/alarm-data",
     "dataSchema": {
       "type": "array",
       "description": "Alarm data as object array",
@@ -381,7 +381,7 @@
   "production-data-source": {
     "id": "production-data-source",
     "type": "http",
-    "endpoint": "/api/production-data",
+    "endpoint": "http://192.168.40.32:3001/api/production-data",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -421,7 +421,7 @@
   "temperature-trend-source": {
     "id": "temperature-trend-source",
     "type": "http",
-    "endpoint": "/api/temperature-trend",
+    "endpoint": "http://192.168.40.32:3001/api/temperature-trend",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -462,7 +462,7 @@
   "quality-data-source": {
     "id": "quality-data-source",
     "type": "http",
-    "endpoint": "/api/quality-data",
+    "endpoint": "http://192.168.40.32:3001/api/quality-data",
     "dataSchema": {
       "type": "array",
       "description": "Quality data points as coordinate array",
@@ -487,7 +487,7 @@
   "safety-data-source": {
     "id": "safety-data-source",
     "type": "http",
-    "endpoint": "/api/safety-data",
+    "endpoint": "http://192.168.40.32:3001/api/safety-data",
     "dataSchema": {
       "type": "array",
       "description": "Safety monitoring data as object array",
@@ -519,7 +519,7 @@
   "performance-data-source": {
     "id": "performance-data-source",
     "type": "http",
-    "endpoint": "/api/performance-data",
+    "endpoint": "http://192.168.40.32:3001/api/performance-data",
     "dataSchema": {
       "type": "array",
       "description": "Performance metrics data as object array",
@@ -551,7 +551,7 @@
   "test-card-data-source": {
     "id": "test-card-data-source",
     "type": "http",
-    "endpoint": "/api/test-card-data",
+    "endpoint": "http://192.168.40.32:3001/api/test-card-data",
     "dataSchema": {
       "type": "object",
       "properties": {
