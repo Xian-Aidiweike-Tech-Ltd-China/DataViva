@@ -893,13 +893,10 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private setupEventSubscriptions(): void {
     // Prevent duplicate subscription setup
     // Check BEFORE teardown to preserve the flag
-    const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
-    const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
-    
-    // Check if subscriptions are already set up for this exact event name
-    if (this.subscriptionsSetup && this.lastOpenEventName === openName && this.eventUnsubscribers.length > 0) {
-      // Subscriptions already set up for this event name, skip
-      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up for ${openName}, skipping duplicate setup`);
+    if (this.subscriptionsSetup && this.eventUnsubscribers.length > 0) {
+      // Subscriptions already set up, skip
+      const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
+      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up, skipping duplicate setup`);
       return;
     }
     
@@ -914,7 +911,11 @@ export default class ModalPlugin extends BasePresentationPlugin {
     this.eventUnsubscribers = [];
     // Don't reset subscriptionsSetup here - only reset it in teardownEventSubscriptions when explicitly called
     
+    const openName = this.config.openEventName || `open-modal-${this.config.modalId}`;
     const closeName = this.config.closeEventName || `close-modal-${this.config.modalId}`;
+    
+    // Get unique instance identifier
+    const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
     console.log(`[ModalPlugin ${instanceId}] Setting up event subscriptions:`, {
       openEventName: openName,
       closeEventName: closeName,

@@ -179,7 +179,9 @@ const updatePluginData = async (data: any): Promise<void> => {
         })
       : dataToUpdate;
     
-    await renderEngine.update(enginePluginId.value, transformedData, props.config);
+    // CRITICAL: Pass undefined for config during data-only updates to prevent full re-render
+    // This ensures the plugin knows it's a data-only update and preserves existing styling
+    await renderEngine.update(enginePluginId.value, transformedData, undefined);
   } catch (err) {
     console.error(`[PluginRenderer] Error updating plugin ${props.pluginId} with new data:`, err);
   }

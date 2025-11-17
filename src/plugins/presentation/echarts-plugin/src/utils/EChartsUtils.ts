@@ -153,13 +153,13 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
         const matchingSeries = existingSeries.find((s: any) => s.id === seriesUpdate.id);
         updateOption.series[0].id = seriesUpdate.id;
         updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.[index]?.type || 'line';
-        chart.setOption(updateOption, true); // Use merge mode
+        chart.setOption(updateOption, false); // Use merge mode (false = merge, true = replace)
       } else if (seriesUpdate.name !== undefined) {
         // Update by series name
         const matchingSeries = existingSeries.find((s: any) => s.name === seriesUpdate.name);
         updateOption.series[0].name = seriesUpdate.name;
         updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.find((s: any) => s.name === seriesUpdate.name)?.type || 'line';
-        chart.setOption(updateOption, true); // Use merge mode
+        chart.setOption(updateOption, false); // Use merge mode (false = merge, true = replace)
       }
     });
   } else if (data.dataset) {
@@ -169,7 +169,7 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
       updateOption.animationDuration = animationDuration;
       updateOption.animationEasing = animationEasing;
     }
-    chart.setOption(updateOption, true); // Use merge mode for smooth transitions
+    chart.setOption(updateOption, false); // Use merge mode for smooth transitions (false = merge, true = replace)
   } else if (data.option) {
     // Update entire option - preserve animation if not explicitly set
     const updateOption = { ...data.option };
@@ -177,7 +177,8 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
       updateOption.animationDuration = animationDuration;
       updateOption.animationEasing = animationEasing;
     }
-    chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : true, data.lazyUpdate);
+    // Use merge mode by default for smooth transitions (false = merge, true = replace)
+    chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : false, data.lazyUpdate);
   } else {
     // Handle legacy data formats (backward compatibility)
     updateChartWithLegacyData(chart, data);
@@ -303,8 +304,23 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       
       if (hasExistingSeries) {
         // UPDATE MODE: Only update series data to enable smooth animation
+        // CRITICAL: Preserve series IDs and names from existing series to ensure proper matching
+        // This prevents ECharts from replacing series instead of updating them
+        const updatedSeries = chartOptions.series.map((newSeries: any, index: number) => {
+          const existingSeriesItem = existingSeries[index];
+          if (existingSeriesItem) {
+            // Preserve ID and name from existing series to ensure proper matching
+            return {
+              ...newSeries,
+              id: existingSeriesItem.id || newSeries.id,
+              name: existingSeriesItem.name || newSeries.name
+            };
+          }
+          return newSeries;
+        });
+        
         updateOption = {
-          series: chartOptions.series
+          series: updatedSeries
         };
         
         // Also update xAxis data if it changed (for category axes)
@@ -410,7 +426,7 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
       chartOptions.animationDuration = 750;
       chartOptions.animationEasing = 'cubicOut';
       
-      chart.setOption(chartOptions, true); // Use merge mode for smooth transitions
+      chart.setOption(chartOptions, false); // Use merge mode for smooth transitions (false = merge, true = replace)
     } else {
       console.warn(`[EChartsUtils] Could not identify x-axis and y-axis data from:`, keys);
     }

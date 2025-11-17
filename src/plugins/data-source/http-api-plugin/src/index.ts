@@ -465,6 +465,11 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
     
     if (hasPollingConfig || intervalChanged || pollingStateChanged) {
+      // Check if polling was already running before stopping
+      // If it was running, we should skip the initial fetch to avoid duplicate fetches
+      // (data was likely just fetched by the existing polling interval)
+      const wasPollingActive = this.pollingIntervals.size > 0;
+      
       // Stop existing polling FIRST to prevent multiple intervals
       this.stopAllPolling();
       
@@ -489,7 +494,9 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         super.setConfig(updatedConfig);
         
         console.log(`[${this.metadata.id}] ✅ Starting polling for ${dataSourceId} with interval: ${newInterval}ms`);
-        await this.startPolling(false); // Don't skip - fetch immediately when restarting
+        // Skip initial fetch if polling was already active (to avoid duplicate fetch)
+        // Only fetch immediately if this is a new polling setup (wasn't running before)
+        await this.startPolling(wasPollingActive);
       } else {
         console.log(`[${this.metadata.id}] ⏸️ Polling disabled for ${dataSourceId} (enabled: ${pollingEnabled}, interval: ${newInterval})`);
       }

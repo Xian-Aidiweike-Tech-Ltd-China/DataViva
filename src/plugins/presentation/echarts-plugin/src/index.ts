@@ -550,7 +550,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         
         // Use merge mode to preserve existing series types during updates
         // Grid and legend are included in chartOptions so they will be merged properly
-        this.chart.setOption(chartOptions, true);
+        // CRITICAL: Use merge mode (false) to prevent full re-render and blinking
+        this.chart.setOption(chartOptions, false);
       }
       // If no config provided, skip chart option updates (preserve existing styling)
 
@@ -576,9 +577,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         }
       }
 
-      // CRITICAL: Do NOT call resize() on data updates - it can cause re-render
+      // CRITICAL: Do NOT call resize() on data-only updates - it can cause re-render and blinking
       // Only resize if config was explicitly provided (layout changes)
-      if (mergedConfigWithDefaults && mergedConfigWithDefaults?.resize !== false) {
+      // For data-only updates (no config), skip resize to prevent blinking
+      if (mergedConfigWithDefaults && mergedConfigWithDefaults?.resize !== false && config !== undefined) {
         this.chart.resize();
       }
 
