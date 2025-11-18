@@ -3,11 +3,16 @@
  * Plugin Build Tool
  * 
  * Builds a plugin for production distribution.
+ * Supports building single plugins or all plugins at once.
+ * Can create archives (tar.gz or zip) for distribution.
  * 
  * Usage:
  *   yarn build:plugin [plugin-id]
  *   yarn build:plugin [plugin-id] --standalone
+ *   yarn build:plugin [plugin-id] --archive
+ *   yarn build:plugin [plugin-id] --zip
  *   yarn build:plugin --all
+ *   yarn build:plugin --all --archive
  */
 
 import * as fs from 'fs';
@@ -119,7 +124,20 @@ function buildPlugin(pluginId: string, options: BuildOptions): void {
     generateStandaloneManifest(pluginPath, outputDir, pluginId, category);
   }
 
-  console.log(`✅ Plugin built successfully: ${outputDir}`);
+  // Read manifest to get version info
+  const manifestPath = path.join(outputDir, 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+      console.log(`✅ Plugin built successfully: ${outputDir}`);
+      console.log(`   Version: ${manifest.version || 'unknown'}`);
+      console.log(`   Category: ${manifest.category || category}`);
+    } catch (err) {
+      console.log(`✅ Plugin built successfully: ${outputDir}`);
+    }
+  } else {
+    console.log(`✅ Plugin built successfully: ${outputDir}`);
+  }
   
   // Create archive if requested
   if (options.archive) {
@@ -347,11 +365,18 @@ function buildAllPlugins(options: BuildOptions): void {
   }
 
   console.log(`\n✅ All plugins built successfully!`);
-  console.log(`   Total: ${allPlugins.length} plugins (${pluginsByCategory['presentation'].length} presentation, ${pluginsByCategory['data-source'].length} data-source, ${pluginsByCategory['utility'].length} utility)`);
+  console.log(`   Total: ${allPlugins.length} plugins`);
+  console.log(`   - Presentation: ${pluginsByCategory['presentation'].length}`);
+  console.log(`   - Data Source: ${pluginsByCategory['data-source'].length}`);
+  console.log(`   - Utility: ${pluginsByCategory['utility'].length}`);
+  console.log(`\n📦 Output directory: ${path.join(process.cwd(), 'dist', 'plugins')}`);
   
   // Create archive if requested
   if (options.archive) {
     createArchive(options.archiveFormat || 'tar');
+  } else {
+    console.log(`\n💡 Tip: Use --archive or --zip flag to create distribution archive`);
+    console.log(`   Example: yarn build:plugins --archive`);
   }
 }
 
@@ -373,11 +398,21 @@ function main(): void {
     buildAllPlugins(options);
   } else if (args.length === 0 || args[0].startsWith('--')) {
     console.error('❌ Please specify a plugin ID or use --all');
-    console.error('Usage: yarn build:plugin [plugin-id]');
-    console.error('       yarn build:plugin [plugin-id] --standalone');
-    console.error('       yarn build:plugin [plugin-id] --compile  # Enable TypeScript compilation');
-    console.error('       yarn build:plugin [plugin-id] --skip-type-check  # Skip type checking');
-    console.error('       yarn build:plugin --all');
+    console.error('');
+    console.error('Usage:');
+    console.error('  yarn build:plugin [plugin-id]');
+    console.error('  yarn build:plugin [plugin-id] --standalone');
+    console.error('  yarn build:plugin [plugin-id] --compile          # Enable TypeScript compilation');
+    console.error('  yarn build:plugin [plugin-id] --skip-type-check  # Skip type checking');
+    console.error('  yarn build:plugin [plugin-id] --archive          # Create tar.gz archive');
+    console.error('  yarn build:plugin [plugin-id] --zip              # Create zip archive');
+    console.error('  yarn build:plugin --all                          # Build all plugins');
+    console.error('  yarn build:plugin --all --archive                # Build all and create archive');
+    console.error('');
+    console.error('Examples:');
+    console.error('  yarn build:plugin echarts');
+    console.error('  yarn build:plugin echarts --archive');
+    console.error('  yarn build:plugins --all --zip');
     process.exit(1);
   } else {
     options.pluginId = args[0];

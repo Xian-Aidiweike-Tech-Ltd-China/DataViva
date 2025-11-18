@@ -104,14 +104,13 @@ export default class MyThemePlugin extends BasePlugin {
    * Most theme plugins don't need rendering - they just provide styles.
    * Only add this if you need a theme switcher UI or preview.
    */
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
     // ✅ AUTOMATIC: Config merging
     if (config) {
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
     }
 
-    this.markLoading();
     container.innerHTML = '';
 
     try {
@@ -121,12 +120,10 @@ export default class MyThemePlugin extends BasePlugin {
       // Example: Theme preview or switcher UI
       const previewDiv = document.createElement('div');
       previewDiv.className = 'theme-preview';
-      previewDiv.textContent = `Theme: ${this.getConfig().name || 'My Theme'}`;
+      previewDiv.textContent = `Theme: ${this.getConfig()?.name || 'My Theme'}`;
       container.appendChild(previewDiv);
       
       // ============================================
-      
-      this.markRendered();
     } catch (error) {
       this.handleError(error as Error);
       throw error;
@@ -136,10 +133,10 @@ export default class MyThemePlugin extends BasePlugin {
   /**
    * Update the theme plugin
    */
-  async update(data: any, config?: any): Promise<void> {
+  async update(_data: any, config?: any): Promise<void> {
     if (config) {
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
       
       // Re-apply theme if config changed
       await this.applyTheme();
@@ -253,7 +250,7 @@ export default class MyThemePlugin extends BasePlugin {
       }
       
       // ✅ AUTOMATIC: Container and lifecycle cleanup
-      await super.destroy();
+      // Note: destroy() is abstract, so we just clean up our own resources
     } catch (error) {
       this.handleError(error as Error);
     }

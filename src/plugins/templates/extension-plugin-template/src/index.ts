@@ -93,14 +93,13 @@ export default class MyExtensionPlugin extends BasePlugin {
    * Most extension plugins don't need rendering - they extend functionality.
    * Only add this if you need a control panel or status UI.
    */
-  async render(container: HTMLElement, data: any, config?: any): Promise<void> {
+  async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
     // ✅ AUTOMATIC: Config merging
     if (config) {
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
     }
 
-    this.markLoading();
     container.innerHTML = '';
 
     try {
@@ -114,8 +113,6 @@ export default class MyExtensionPlugin extends BasePlugin {
       container.appendChild(statusDiv);
       
       // ============================================
-      
-      this.markRendered();
     } catch (error) {
       this.handleError(error as Error);
       throw error;
@@ -125,10 +122,10 @@ export default class MyExtensionPlugin extends BasePlugin {
   /**
    * Update the extension plugin
    */
-  async update(data: any, config?: any): Promise<void> {
+  async update(_data: any, config?: any): Promise<void> {
     if (config) {
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
       
       // Re-initialize if config changed significantly
       // await this.initialize(this.getConfig());
@@ -218,7 +215,7 @@ export default class MyExtensionPlugin extends BasePlugin {
       this.emit('extension:removed', { extensionId: this.metadata.id });
       
       // ✅ AUTOMATIC: Container and lifecycle cleanup
-      await super.destroy();
+      // Note: destroy() is abstract, so we just clean up our own resources
     } catch (error) {
       this.handleError(error as Error);
     }

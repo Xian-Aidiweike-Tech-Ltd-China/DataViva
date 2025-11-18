@@ -1987,7 +1987,7 @@ const pickEntity = async (position: Cesium.Cartesian2): Promise<Cesium.Entity | 
             }
 
             if (!foundEntity && dataSources && dataSources.size > 0) {
-              for (const [dsId, ds] of dataSources.entries()) {
+              for (const [, ds] of dataSources.entries()) {
                 foundEntity = ds.entities.getById(modelId);
                 if (foundEntity) {
                   break;

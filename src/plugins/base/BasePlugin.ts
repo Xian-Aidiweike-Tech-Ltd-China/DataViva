@@ -56,7 +56,7 @@ export abstract class BasePlugin {
   }
 
   get category(): PluginCategory {
-    return this.metadata.category || 'visualization';
+    return (this.metadata.category || 'presentation') as PluginCategory;
   }
 
   get manifest(): PluginManifest {

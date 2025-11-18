@@ -29,7 +29,18 @@ describe('CesiumManualAnimationUtils - Automated Tests', () => {
   let updateIntervalId: any;
 
   beforeEach(() => {
-    // Create a more complete mock animation
+    // Create mock event objects
+    const mockStartEvent = {
+      addEventListener: jest.fn(),
+    };
+    const mockStopEvent = {
+      addEventListener: jest.fn(),
+    };
+    const mockUpdateEvent = {
+      addEventListener: jest.fn(),
+    };
+
+    // Create a more complete mock animation with both function and event object
     mockAnimation = {
       name: 'TestAnimation',
       duration: 5.0,
@@ -37,17 +48,10 @@ describe('CesiumManualAnimationUtils - Automated Tests', () => {
       loop: mockCesium.ModelAnimationLoop.REPEAT,
       reverse: false,
       model: null,
-      start: jest.fn(),
-      stop: jest.fn(),
-      startEvent: {
-        addEventListener: jest.fn(),
-      },
-      stopEvent: {
-        addEventListener: jest.fn(),
-      },
-      updateEvent: {
-        addEventListener: jest.fn(),
-      },
+      start: Object.assign(jest.fn(), mockStartEvent), // Both function and event object
+      stop: Object.assign(jest.fn(), mockStopEvent), // Both function and event object
+      update: mockUpdateEvent, // Event object
+      _time: 0, // Internal time property
     };
 
     // Create mock active animations collection
@@ -77,10 +81,10 @@ describe('CesiumManualAnimationUtils - Automated Tests', () => {
 
     // Mock setTimeout/clearTimeout for update loop
     updateIntervalId = 1;
-    global.setTimeout = jest.fn((fn: any, delay: number) => {
+    global.setTimeout = jest.fn((_fn: unknown, _delay: number) => {
       return updateIntervalId++ as any;
-    });
-    global.clearTimeout = jest.fn();
+    }) as unknown as typeof setTimeout;
+    global.clearTimeout = jest.fn() as unknown as typeof clearTimeout;
 
     // Mock performance.now
     global.performance = {
@@ -301,7 +305,10 @@ describe('CesiumManualAnimationUtils - Automated Tests', () => {
       );
 
       const controller = controllers.get('TestAnimation');
-      expect(controller.isPlaying).toBe(true);
+      expect(controller).toBeDefined();
+      if (controller) {
+        expect(controller.isPlaying).toBe(true);
+      }
     });
   });
 

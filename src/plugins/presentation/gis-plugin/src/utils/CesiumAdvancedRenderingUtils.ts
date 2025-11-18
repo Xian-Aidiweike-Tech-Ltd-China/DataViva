@@ -296,8 +296,10 @@ export class CesiumAdvancedRenderingUtils {
 
     // Set luminance at zenith
     if (luminanceAtZenith !== undefined) {
+      // @ts-ignore - luminanceAtZenith may not be in type definitions
       ibl.luminanceAtZenith = luminanceAtZenith;
     } else {
+      // @ts-ignore - luminanceAtZenith may not be in type definitions
       ibl.luminanceAtZenith = 0.2; // Default value
     }
 
@@ -339,7 +341,8 @@ export class CesiumAdvancedRenderingUtils {
       if (existingIbl) {
         // Update existing IBL properties
         existingIbl.imageBasedLightingFactor = ibl.imageBasedLightingFactor;
-        existingIbl.luminanceAtZenith = ibl.luminanceAtZenith;
+        // @ts-ignore - luminanceAtZenith may not be in type definitions
+        existingIbl.luminanceAtZenith = (ibl as any).luminanceAtZenith;
         if (ibl.sphericalHarmonicCoefficients) {
           existingIbl.sphericalHarmonicCoefficients = ibl.sphericalHarmonicCoefficients;
         }

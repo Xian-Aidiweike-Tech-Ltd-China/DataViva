@@ -9,7 +9,6 @@
       "id": "gis-view-switcher",
       "type": "control",
       "pluginId": "button-group",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 5,
@@ -18,13 +17,9 @@
         "gridRow": {
           "start": 3,
           "end": 4
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "buttons": [
           {
@@ -126,7 +121,6 @@
       "id": "energy-consumption-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -135,13 +129,9 @@
         "gridRow": {
           "start": 3,
           "end": 9
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道使用统计",
         "showHeader": true,
@@ -384,7 +374,6 @@
       "id": "equipment-status-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -393,13 +382,9 @@
         "gridRow": {
           "start": 9,
           "end": 17
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道状态监测",
         "showHeader": true,
@@ -501,7 +486,12 @@
                   "dataField": "materials[0].data",
                   "itemStyle": {
                     "color": "#3b82f6",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -517,7 +507,12 @@
                   "dataField": "materials[1].data",
                   "itemStyle": {
                     "color": "#10b981",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -533,7 +528,12 @@
                   "dataField": "materials[2].data",
                   "itemStyle": {
                     "color": "#f59e0b",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -582,7 +582,6 @@
       "id": "material-consumption-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -591,13 +590,9 @@
         "gridRow": {
           "start": 17,
           "end": 25
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道维护计划",
         "showHeader": true,
@@ -843,7 +838,6 @@
       "id": "environmental-monitoring-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -852,13 +846,9 @@
         "gridRow": {
           "start": 3,
           "end": 9
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道气象监测",
         "showHeader": true,
@@ -926,6 +916,23 @@
               "dataFormat": {
                 "valueField": "temperature.value"
               },
+              "valueFormat": {
+                "type": "number",
+                "unit": "°C",
+                "unitPosition": "suffix",
+                "numberFormat": {
+                  "minimumFractionDigits": 1,
+                  "maximumFractionDigits": 1,
+                  "useGrouping": false
+                }
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 600,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -974,6 +981,24 @@
               "title": "噪声",
               "dataFormat": {
                 "valueField": "noise.value"
+              },
+              "valueFormat": {
+                "type": "number",
+                "unit": "dB",
+                "unitPosition": "suffix",
+                "numberFormat": {
+                  "minimumFractionDigits": 1,
+                  "maximumFractionDigits": 1,
+                  "useGrouping": false
+                }
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "highlight",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value",
+                "highlightColor": "rgba(16, 185, 129, 0.3)"
               },
               "layout": "vertical",
               "alignment": {
@@ -1024,6 +1049,13 @@
               "dataFormat": {
                 "valueField": "dust.value"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1073,6 +1105,13 @@
               "dataFormat": {
                 "valueField": "airQuality.value"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "slide",
+                "duration": 600,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1113,7 +1152,6 @@
       "id": "equipment-alarm-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -1122,13 +1160,9 @@
         "gridRow": {
           "start": 9,
           "end": 17
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道告警列表",
         "showHeader": true,
@@ -1219,7 +1253,6 @@
       "id": "daily-production-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -1228,13 +1261,9 @@
         "gridRow": {
           "start": 17,
           "end": 25
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "当日航班统计",
         "showHeader": true,
@@ -1386,7 +1415,6 @@
       "id": "demo-modal-1",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1442,7 +1470,6 @@
       "id": "demo-modal-2",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1591,7 +1618,7 @@
                       "id": "chart-view-plugin",
                       "pluginId": "echarts",
                       "config": {
-                        "title": "Sample Chart",
+                        "title": "",
                         "chartType": "line",
                         "xAxis": {
                           "type": "category",
@@ -1685,7 +1712,6 @@
       "id": "demo-modal-3",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1707,7 +1733,6 @@
       "id": "antenna-info-modal",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 2000
       },
@@ -1741,6 +1766,13 @@
               "dataFormat": {
                 "valueField": "properties.name"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1772,6 +1804,13 @@
               "title": "描述",
               "dataFormat": {
                 "valueField": "properties.description"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
@@ -1805,6 +1844,13 @@
               "dataFormat": {
                 "valueField": "properties.category"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1836,6 +1882,13 @@
               "title": "格式",
               "dataFormat": {
                 "valueField": "properties.format"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
@@ -1869,6 +1922,13 @@
               "dataFormat": {
                 "valueField": "position.longitude"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1900,6 +1960,13 @@
               "title": "纬度",
               "dataFormat": {
                 "valueField": "position.latitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {

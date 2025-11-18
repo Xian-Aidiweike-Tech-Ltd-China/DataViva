@@ -85,18 +85,16 @@ export default class MyUtilityPlugin extends BasePlugin {
    */
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     // ✅ AUTOMATIC: Config merging
-    const mergedConfig = this.mergeConfig(config);
-    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    if (config) {
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
+    }
     
-    // ✅ AUTOMATIC: Data extraction
+    // ✅ AUTOMATIC: Data storage
     if (data) {
-      const extractedData = this.extractData(data);
-      if (extractedData) {
-        this.setData(extractedData);
-      }
+      this.setData(data);
     }
 
-    this.markLoading();
     container.innerHTML = '';
 
     try {
@@ -115,8 +113,6 @@ export default class MyUtilityPlugin extends BasePlugin {
       // ============================================
       // 🎯 YOUR UI LOGIC ENDS HERE
       // ============================================
-      
-      this.markRendered();
     } catch (error) {
       this.handleError(error as Error);
       throw error;
@@ -131,16 +127,13 @@ export default class MyUtilityPlugin extends BasePlugin {
   async update(data: any, config?: any): Promise<void> {
     // ✅ AUTOMATIC: Config preservation
     if (config) {
-      const mergedConfig = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      const currentConfig = this.getConfig() || {};
+      this.setConfig({ ...currentConfig, ...config });
     }
     
-    // ✅ AUTOMATIC: Data extraction
+    // ✅ AUTOMATIC: Data storage
     if (data) {
-      const extractedData = this.extractData(data);
-      if (extractedData) {
-        this.setData(extractedData);
-      }
+      this.setData(data);
     }
 
     try {
@@ -194,7 +187,7 @@ export default class MyUtilityPlugin extends BasePlugin {
       // }
       
       // ✅ AUTOMATIC: Container and lifecycle cleanup
-      await super.destroy();
+      // Note: destroy() is abstract, so we just clean up our own resources
     } catch (error) {
       this.handleError(error as Error);
     }
@@ -224,13 +217,14 @@ export default class MyUtilityPlugin extends BasePlugin {
    * Example: Emit events to other plugins
    * 
    * Utility plugins often emit events that other plugins can listen to.
+   * This is an example method - uncomment and use if needed.
    */
-  private emitEvent(eventName: string, data: any): void {
-    // Emit typed event (platform-wide)
-    this.handleInteraction(eventName, null, data);
-    
-    // Or broadcast to specific plugins
-    // this.broadcastToPlugins(eventName, data, { scope: 'dashboard' });
-  }
+  // private emitEvent(eventName: 'click' | 'hover' | 'select' | 'drag' | 'zoom' | 'pan' | 'input-change' | 'button-click', data: any): void {
+  //   // Emit typed event (platform-wide)
+  //   this.handleInteraction(eventName, undefined, data);
+  //   
+  //   // Or broadcast to specific plugins
+  //   // this.broadcastToPlugins(eventName, data, { scope: 'dashboard' });
+  // }
 }
 

@@ -3,7 +3,6 @@
  * Tests the CesiumManualAnimationUtils functionality
  */
 
-import * as Cesium from 'cesium';
 import { CesiumManualAnimationUtils, ManualAnimationConfig } from '../src/utils/CesiumManualAnimationUtils';
 
 // Mock Cesium
@@ -21,19 +20,32 @@ jest.mock('cesium', () => ({
 
 describe('CesiumManualAnimationUtils', () => {
   let mockModel: any;
-  let mockAnimations: any;
   let mockActiveAnimations: any;
 
   beforeEach(() => {
-    // Create mock animation
+    // Create mock event objects for start/stop
+    const mockStartEvent = {
+      addEventListener: jest.fn(),
+    };
+    const mockStopEvent = {
+      addEventListener: jest.fn(),
+    };
+    const mockUpdateEvent = {
+      addEventListener: jest.fn(),
+    };
+
+    // Create mock animation with both event objects and methods
     const mockAnimation = {
       name: 'TestAnimation',
       duration: 5.0,
       speedup: 1.0,
       loop: 1, // REPEAT
       reverse: false,
-      start: jest.fn(),
-      stop: jest.fn(),
+      start: Object.assign(() => {}, mockStartEvent), // Both function and event object
+      stop: Object.assign(() => {}, mockStopEvent), // Both function and event object
+      update: mockUpdateEvent, // Event object
+      _time: 0, // Internal time property
+      model: mockModel, // Reference to model
     };
 
     // Create mock active animations collection
@@ -44,7 +56,7 @@ describe('CesiumManualAnimationUtils', () => {
       get: jest.fn().mockReturnValue(mockAnimation),
     };
 
-    // Create mock model
+    // Create mock model with proper structure
     mockModel = {
       readyPromise: Promise.resolve(mockModel),
       activeAnimations: mockActiveAnimations,
@@ -54,6 +66,13 @@ describe('CesiumManualAnimationUtils', () => {
           duration: 5.0,
         },
       ],
+      primitive: {
+        scene: {
+          clock: {
+            shouldAnimate: true
+          }
+        }
+      }
     };
 
     // Reset all mocks
@@ -135,10 +154,12 @@ describe('CesiumManualAnimationUtils', () => {
 
       const controller = controllers.values().next().value;
       expect(controller).toBeDefined();
-      expect(controller.name).toBe('TestAnimation');
-      expect(controller.duration).toBe(5.0);
-      expect(controller.isPlaying).toBe(false);
-      expect(controller.isPaused).toBe(false);
+      if (controller) {
+        expect(controller.name).toBe('TestAnimation');
+        expect(controller.duration).toBe(5.0);
+        expect(controller.isPlaying).toBe(false);
+        expect(controller.isPaused).toBe(false);
+      }
     });
 
     it('should start animation', async () => {
@@ -154,10 +175,12 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.start();
-
-      expect(controller.isPlaying).toBe(true);
-      expect(controller.isPaused).toBe(false);
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.start();
+        expect(controller.isPlaying).toBe(true);
+        expect(controller.isPaused).toBe(false);
+      }
     });
 
     it('should stop animation', async () => {
@@ -173,10 +196,12 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.stop();
-
-      expect(controller.isPlaying).toBe(false);
-      expect(controller.currentTime).toBe(0);
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.stop();
+        expect(controller.isPlaying).toBe(false);
+        expect(controller.currentTime).toBe(0);
+      }
     });
 
     it('should pause and resume animation', async () => {
@@ -192,14 +217,15 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.pause();
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.pause();
+        expect(controller.isPaused).toBe(true);
+        expect(controller.isPlaying).toBe(true);
 
-      expect(controller.isPaused).toBe(true);
-      expect(controller.isPlaying).toBe(true);
-
-      controller.resume();
-
-      expect(controller.isPaused).toBe(false);
+        controller.resume();
+        expect(controller.isPaused).toBe(false);
+      }
     });
 
     it('should seek to specific time', async () => {
@@ -215,9 +241,11 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.seek(2.5);
-
-      expect(controller.currentTime).toBe(2.5);
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.seek(2.5);
+        expect(controller.currentTime).toBe(2.5);
+      }
     });
 
     it('should clamp seek time to duration', async () => {
@@ -233,9 +261,11 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.seek(10.0); // Beyond duration
-
-      expect(controller.currentTime).toBeLessThanOrEqual(controller.duration);
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.seek(10.0); // Beyond duration
+        expect(controller.currentTime).toBeLessThanOrEqual(controller.duration);
+      }
     });
 
     it('should set animation speed', async () => {
@@ -251,9 +281,12 @@ describe('CesiumManualAnimationUtils', () => {
       );
 
       const controller = controllers.values().next().value;
-      controller.setSpeed(2.0);
-
-      expect(controller.animation.speedup).toBe(2.0);
+      expect(controller).toBeDefined();
+      if (controller) {
+        controller.setSpeed(2.0);
+        // @ts-ignore - speedup may not be in type definitions
+        expect((controller.animation as any).speedup).toBe(2.0);
+      }
     });
   });
 

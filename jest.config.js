@@ -10,15 +10,25 @@ module.exports = {
     '**/?(*.)+(spec|test).tsx'
   ],
   transform: {
-    '^.+\\.tsx?$': 'ts-jest',
+    '^.+\\.tsx?$': ['ts-jest', {
+      tsconfig: 'tsconfig.json',
+      isolatedModules: true
+    }],
     '^.+\\.vue$': '@vue/vue3-jest',
     '^.+\\.jsx?$': 'babel-jest'
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'vue'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
-    '^\\.(css|less|scss|sass)$': 'identity-obj-proxy'
+    '^\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+    // Map Three.js ES modules to CommonJS mocks
+    '^three/examples/jsm/(.*)$': '<rootDir>/node_modules/three/examples/jsm/$1',
+    '^three$': '<rootDir>/node_modules/three/build/three.cjs'
   },
+  // Transform Three.js ES modules
+  transformIgnorePatterns: [
+    'node_modules/(?!(three|@react-three|three/examples/jsm)/)'
+  ],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx,js,jsx,vue}',
     '!src/**/*.d.ts',
@@ -33,11 +43,5 @@ module.exports = {
   testEnvironmentOptions: {
     url: 'http://localhost/',
     customExportConditions: ['node', 'node-addons']
-  },
-  globals: {
-    'ts-jest': {
-      tsconfig: 'tsconfig.json',
-      isolatedModules: true
-    }
   }
 };

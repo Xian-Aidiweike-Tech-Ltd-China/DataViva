@@ -88,12 +88,12 @@ describe('Unified 3D Model Animation Settings', () => {
     ];
 
     test.each(modelTypes)('should inherit unified animation from BaseModelTypeSettings for %s', (modelType) => {
-      const modelSettings = GIS_PLUGIN_SCHEMA.definitions[`ModelTypeSettings_${modelType}`];
+      const modelSettings = (GIS_PLUGIN_SCHEMA.definitions as Record<string, any>)[`ModelTypeSettings_${modelType}`];
       expect(modelSettings).toBeDefined();
       expect(modelSettings.allOf).toBeDefined();
       
       // Should extend BaseModelTypeSettings
-      const baseRef = modelSettings.allOf.find((ref) => 
+      const baseRef = modelSettings.allOf.find((ref: any) => 
         ref.$ref === '#/definitions/BaseModelTypeSettings'
       );
       expect(baseRef).toBeDefined();

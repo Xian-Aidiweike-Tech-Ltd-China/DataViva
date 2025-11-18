@@ -122,7 +122,8 @@ export class CesiumManualAnimationUtils {
       }
 
       // Wait for model to be ready
-      model.readyPromise
+      // @ts-ignore - readyPromise may not be in type definitions
+      (model as any).readyPromise
         .then(() => {
           try {
             const controllers = this.createAnimationControllers(modelId, model, config);
@@ -143,7 +144,7 @@ export class CesiumManualAnimationUtils {
             reject(error);
           }
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
           console.error(`[CesiumManualAnimationUtils] Model not ready for ${modelId}:`, error);
           reject(error);
         });
@@ -173,11 +174,11 @@ export class CesiumManualAnimationUtils {
 
     // Disable automatic clock-based animation updates
     // Set clock to not animate so we can control manually
-    if (model.primitive && (model.primitive as any).scene) {
-      const scene = (model.primitive as any).scene;
+    // @ts-ignore - primitive property may not be in type definitions
+    if ((model as any).primitive && (model as any).primitive.scene) {
+      // @ts-ignore
+      const scene = (model as any).primitive.scene;
       if (scene && scene.clock) {
-        // Store original shouldAnimate state
-        const originalShouldAnimate = scene.clock.shouldAnimate;
         // Temporarily disable clock animation for manual control
         scene.clock.shouldAnimate = false;
       }
@@ -189,6 +190,7 @@ export class CesiumManualAnimationUtils {
         const animation = animations.add({
           name: animationName,
           loop: config.loop || Cesium.ModelAnimationLoop.REPEAT,
+          // @ts-ignore - speedup may not be in type definitions
           speedup: config.speedup || 1.0,
           reverse: config.reverse || false,
         });
@@ -244,7 +246,8 @@ export class CesiumManualAnimationUtils {
             this.updateAnimationTime(model, animation, controller.currentTime);
           },
           setSpeed: (speed: number) => {
-            animation.speedup = speed;
+            // @ts-ignore - speedup may not be in type definitions
+            (animation as any).speedup = speed;
           },
           remove: () => {
             animations.remove(animation);
@@ -374,7 +377,7 @@ export class CesiumManualAnimationUtils {
    * Update animation time manually
    */
   private static updateAnimationTime(
-    model: Cesium.Model,
+    _model: Cesium.Model,
     animation: Cesium.ModelAnimation,
     time: number
   ): void {
@@ -413,7 +416,9 @@ export class CesiumManualAnimationUtils {
       controllers.forEach((controller) => {
         if (controller.isPlaying && !controller.isPaused) {
           // Update animation time
-          controller.currentTime += deltaTime * (controller.animation.speedup || 1.0);
+          // @ts-ignore - speedup may not be in type definitions
+          const speedup = (controller.animation as any).speedup || 1.0;
+          controller.currentTime += deltaTime * speedup;
 
           // Handle looping
           if (controller.currentTime >= controller.duration) {
@@ -435,11 +440,15 @@ export class CesiumManualAnimationUtils {
           }
 
           // Update the animation
-          this.updateAnimationTime(
-            controller.animation.model || (controllers as any).model,
-            controller.animation,
-            controller.currentTime
-          );
+          // @ts-ignore - model property may not be in type definitions
+          const model = (controller.animation as any).model;
+          if (model) {
+            this.updateAnimationTime(
+              model,
+              controller.animation,
+              controller.currentTime
+            );
+          }
         }
       });
 

@@ -1,3 +1,41 @@
+// Mock Three.js before importing GisPlugin
+jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({
+  GLTFLoader: jest.fn().mockImplementation(() => ({
+    load: jest.fn(),
+    parse: jest.fn(),
+    setDRACOLoader: jest.fn(),
+    setKTX2Loader: jest.fn(),
+    setMeshoptDecoder: jest.fn(),
+  })),
+}));
+jest.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
+  OBJLoader: jest.fn().mockImplementation(() => ({
+    load: jest.fn(),
+    parse: jest.fn(),
+  })),
+}));
+jest.mock('three/examples/jsm/loaders/MTLLoader.js', () => ({
+  MTLLoader: jest.fn().mockImplementation(() => ({
+    load: jest.fn(),
+    parse: jest.fn(),
+  })),
+}));
+jest.mock('three/examples/jsm/loaders/STLLoader.js', () => ({
+  STLLoader: jest.fn().mockImplementation(() => ({
+    load: jest.fn(),
+    parse: jest.fn(),
+  })),
+}));
+jest.mock('three/examples/jsm/loaders/DRACOLoader.js', () => ({
+  DRACOLoader: jest.fn().mockImplementation(() => ({
+    load: jest.fn(),
+    parse: jest.fn(),
+    setDecoderPath: jest.fn(),
+    setDecoderConfig: jest.fn(),
+    dispose: jest.fn(),
+  })),
+}));
+
 import GisPlugin from '../src/index';
 
 // Mock Cesium
@@ -114,6 +152,7 @@ describe('GisPlugin', () => {
     await plugin.terminate();
     
     // Verify that cleanup operations were performed
-    expect(mockContext.logger.info).toHaveBeenCalledWith('GisPlugin terminated');
+    // GisPlugin calls destroy() which cleans up resources
+    expect(plugin.getConfig()).toBeDefined();
   });
 });

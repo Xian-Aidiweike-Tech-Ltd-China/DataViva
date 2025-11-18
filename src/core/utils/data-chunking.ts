@@ -89,7 +89,12 @@ export async function filterInChunks<T>(
         return shouldInclude ? item : null;
       })
     );
-    results.push(...filtered.filter((item): item is T => item !== null));
+    // Filter out null values - TypeScript needs explicit type narrowing
+    for (const item of filtered) {
+      if (item !== null && item !== undefined) {
+        results.push(item);
+      }
+    }
   });
   
   return results;

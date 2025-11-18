@@ -1,0 +1,26 @@
+#!/bin/bash
+#
+# Cross-platform Plugin Installation Script
+# Automatically detects OS and runs the appropriate script
+#
+
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+
+# Detect OS
+case "$(uname -s)" in
+    Linux*|Darwin*)
+        # Linux or macOS
+        exec "$SCRIPT_DIR/install-plugin.sh" "$@"
+        ;;
+    MINGW*|MSYS*|CYGWIN*)
+        # Windows (Git Bash, MSYS2, Cygwin)
+        exec "$SCRIPT_DIR/install-plugin.sh" "$@"
+        ;;
+    *)
+        echo "Unsupported operating system. Please use the appropriate script:"
+        echo "  Linux/macOS: scripts/install-plugin.sh"
+        echo "  Windows: scripts/install-plugin.bat or scripts/install-plugin.ps1"
+        exit 1
+        ;;
+esac
+
