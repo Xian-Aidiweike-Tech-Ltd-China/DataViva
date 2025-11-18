@@ -916,6 +916,16 @@
               "dataFormat": {
                 "valueField": "temperature.value"
               },
+              "valueFormat": {
+                "type": "number",
+                "unit": "°C",
+                "unitPosition": "suffix",
+                "numberFormat": {
+                  "minimumFractionDigits": 1,
+                  "maximumFractionDigits": 1,
+                  "useGrouping": false
+                }
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -964,6 +974,16 @@
               "title": "噪声",
               "dataFormat": {
                 "valueField": "noise.value"
+              },
+              "valueFormat": {
+                "type": "number",
+                "unit": "dB",
+                "unitPosition": "suffix",
+                "numberFormat": {
+                  "minimumFractionDigits": 1,
+                  "maximumFractionDigits": 1,
+                  "useGrouping": false
+                }
               },
               "layout": "vertical",
               "alignment": {

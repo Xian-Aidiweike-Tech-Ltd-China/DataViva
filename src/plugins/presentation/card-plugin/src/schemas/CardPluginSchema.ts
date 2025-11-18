@@ -38,6 +38,56 @@ export const CardPluginSchema = {
         animation: { type: 'object' },
         arrow: { type: 'object' }
       }
+    },
+    valueFormat: {
+      type: 'object',
+      description: 'Value formatting configuration for the card value',
+      properties: {
+        type: {
+          type: 'string',
+          enum: ['number', 'currency', 'percent', 'date', 'custom'],
+          description: 'Format type: number, currency, percent, date, or custom'
+        },
+        numberFormat: {
+          type: 'object',
+          properties: {
+            minimumFractionDigits: { type: 'number', description: 'Minimum number of fraction digits' },
+            maximumFractionDigits: { type: 'number', description: 'Maximum number of fraction digits' },
+            useGrouping: { type: 'boolean', description: 'Use thousands separator' },
+            locale: { type: 'string', description: 'Locale for number formatting (e.g., "en-US", "zh-CN")' }
+          }
+        },
+        currencyFormat: {
+          type: 'object',
+          properties: {
+            currency: { type: 'string', description: 'Currency code (e.g., "USD", "EUR", "CNY")' },
+            minimumFractionDigits: { type: 'number' },
+            maximumFractionDigits: { type: 'number' },
+            locale: { type: 'string' }
+          }
+        },
+        percentFormat: {
+          type: 'object',
+          properties: {
+            minimumFractionDigits: { type: 'number' },
+            maximumFractionDigits: { type: 'number' },
+            locale: { type: 'string' }
+          }
+        },
+        dateFormat: {
+          type: 'object',
+          properties: {
+            format: { type: 'string', description: 'Date format string (e.g., "YYYY-MM-DD", "MM/DD/YYYY")' },
+            locale: { type: 'string' },
+            timezone: { type: 'string' }
+          }
+        },
+        customFormat: { type: 'string', description: 'Custom format string' },
+        unit: { type: 'string', description: 'Unit to append to value (e.g., "°C", "km/h", "kg")' },
+        unitPosition: { type: 'string', enum: ['prefix', 'suffix'], default: 'suffix', description: 'Position of unit relative to value' },
+        decimalSeparator: { type: 'string', description: 'Custom decimal separator' },
+        thousandsSeparator: { type: 'string', description: 'Custom thousands separator' }
+      }
     }
   }
 };

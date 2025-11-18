@@ -136,6 +136,38 @@ export interface CardConfig {
     target?: 'value' | 'all'; // For cards: 'value' animates only the value field, 'all' animates all fields
     highlightColor?: string; // Highlight color for highlight animation type
   };
+  
+  // Value formatting configuration
+  valueFormat?: {
+    type?: 'number' | 'currency' | 'percent' | 'date' | 'custom';
+    numberFormat?: {
+      minimumFractionDigits?: number;
+      maximumFractionDigits?: number;
+      useGrouping?: boolean;
+      locale?: string;
+    };
+    currencyFormat?: {
+      currency?: string;
+      minimumFractionDigits?: number;
+      maximumFractionDigits?: number;
+      locale?: string;
+    };
+    percentFormat?: {
+      minimumFractionDigits?: number;
+      maximumFractionDigits?: number;
+      locale?: string;
+    };
+    dateFormat?: {
+      format?: string;
+      locale?: string;
+      timezone?: string;
+    };
+    customFormat?: string;
+    unit?: string;
+    unitPosition?: 'prefix' | 'suffix';
+    decimalSeparator?: string;
+    thousandsSeparator?: string;
+  };
 }
 
 export default CardConfig;

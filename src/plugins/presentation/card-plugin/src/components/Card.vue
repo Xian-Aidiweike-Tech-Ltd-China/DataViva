@@ -24,7 +24,7 @@
       @focus="handleValueFocus"
       @blur="handleValueBlur"
     >
-      {{ cardData.value || 'N/A' }}
+      {{ formattedValue }}
     </div>
     
     <!-- Description -->
@@ -55,6 +55,8 @@ const props = defineProps<{ config: CardConfig; parent?: any; data?: any; }>();
 
 // Import shared utility for nested value access
 import { getNestedValue } from '../../../helpers/DataAccessUtils';
+// Import value formatter
+import { formatValue } from '../utils/valueFormatter';
 
 // CRITICAL: Store a persistent copy of cardStyle to prevent it from being lost
 // This acts as a fallback if props.config.cardStyle is temporarily empty
@@ -180,6 +182,21 @@ const cardData = computed(() => {
   return result;
 });
 
+// Format the value using valueFormat configuration if provided
+const formattedValue = computed(() => {
+  const rawValue = cardData.value.value;
+  
+  // If no value format is configured, return the value as-is (with fallback to 'N/A')
+  if (!props.config.valueFormat) {
+    return rawValue !== undefined && rawValue !== null && rawValue !== '' 
+      ? String(rawValue) 
+      : 'N/A';
+  }
+  
+  // Apply formatting using the value formatter
+  return formatValue(rawValue, props.config.valueFormat);
+});
+
 // Tooltip state and references
 const valueElement = ref<HTMLElement | null>(null);
 const tooltipElement = ref<HTMLElement | null>(null);
@@ -211,9 +228,9 @@ const tooltipConfig = computed(() => {
 const getTooltipContent = (): string => {
   if (!tooltipConfig.value.enabled) return '';
   
-  // If showing tooltip for truncated value, always show the full value
+  // If showing tooltip for truncated value, always show the full formatted value
   if (tooltipConfig.value.target === 'value' && isValueTruncated.value) {
-    return String(cardData.value.value || 'N/A');
+    return formattedValue.value;
   }
   
   // Static content
@@ -233,9 +250,9 @@ const getTooltipContent = (): string => {
     }
   }
   
-  // Default: use value if target is value
+  // Default: use formatted value if target is value
   if (tooltipConfig.value.target === 'value' || tooltipConfig.value.target === 'all') {
-    return String(cardData.value.value || 'N/A');
+    return formattedValue.value;
   }
   
   return '';
