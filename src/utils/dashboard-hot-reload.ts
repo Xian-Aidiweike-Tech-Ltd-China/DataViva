@@ -488,22 +488,31 @@ export class DashboardHotReloader {
 // Create and export a singleton instance
 // Hot reload is enabled by default (works in both dev and production)
 // Can be disabled by setting VITE_DASHBOARD_HOT_RELOAD=false
+const isProduction = import.meta.env.PROD;
 const hotReloadEnabled = import.meta.env.VITE_DASHBOARD_HOT_RELOAD !== 'false';
-const hotReloadInterval = parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_INTERVAL || '3000', 10); // Increased default to 3s
+// Use longer interval in production to reduce server load (default: 5s in prod, 3s in dev)
+const defaultInterval = isProduction ? 5000 : 3000;
+const hotReloadInterval = parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_INTERVAL || String(defaultInterval), 10);
 const hotReloadDebounce = parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE || '1000', 10); // Increased default to 1s
 
-console.log('[DashboardHotReload] Module loaded. Hot reload enabled:', hotReloadEnabled);
+console.log('[DashboardHotReload] Module loaded.', {
+  enabled: hotReloadEnabled,
+  mode: isProduction ? 'production' : 'development',
+  interval: hotReloadInterval,
+  debounceMs: hotReloadDebounce
+});
 
 export const dashboardHotReloader = new DashboardHotReloader({
   enabled: hotReloadEnabled, // Enabled by default, can be disabled via env var
-  interval: hotReloadInterval, // Configurable via VITE_DASHBOARD_HOT_RELOAD_INTERVAL (default: 2000ms)
-  debounceMs: hotReloadDebounce, // Configurable via VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE (default: 500ms)
+  interval: hotReloadInterval, // Configurable via VITE_DASHBOARD_HOT_RELOAD_INTERVAL (default: 5s in prod, 3s in dev)
+  debounceMs: hotReloadDebounce, // Configurable via VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE (default: 1000ms)
   useETag: true, // Use ETag headers when available
 });
 
 console.log('[DashboardHotReload] Hot reloader instance created:', {
   enabled: hotReloadEnabled,
   interval: hotReloadInterval,
-  debounceMs: hotReloadDebounce
+  debounceMs: hotReloadDebounce,
+  useETag: true
 });
 

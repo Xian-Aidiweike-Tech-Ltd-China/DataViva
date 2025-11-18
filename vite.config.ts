@@ -78,5 +78,9 @@ export default defineConfig({
     // Only include core dependencies that must be pre-bundled
     // Plugins can add their own dependencies without config changes
     include: ['vue']
-  }
+  },
+  // Environment variables for dashboard hot reload in production
+  // VITE_DASHBOARD_HOT_RELOAD: set to 'false' to disable (default: enabled)
+  // VITE_DASHBOARD_HOT_RELOAD_INTERVAL: polling interval in ms (default: 5000 in prod, 3000 in dev)
+  // VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE: debounce delay in ms (default: 1000)
 });

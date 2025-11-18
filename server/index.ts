@@ -60,7 +60,21 @@ app.use('/api', mockDataRouter);
 // In production, serve static files from dist
 if (process.env.NODE_ENV === 'production') {
   const clientBuildPath = path.join(__dirname, '../../dist');
-  app.use(express.static(clientBuildPath));
+  
+  // Serve static files with ETag support for hot reload
+  app.use(express.static(clientBuildPath, {
+    etag: true, // Enable ETag generation
+    lastModified: true, // Enable Last-Modified headers
+    setHeaders: (res, filePath) => {
+      // For JSON files, ensure no caching to allow hot reload
+      if (filePath.endsWith('.json')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        // ETag and Last-Modified are set by express.static automatically
+      }
+    }
+  }));
   
   // Handle SPA routing
   app.get('*', (req, res) => {
