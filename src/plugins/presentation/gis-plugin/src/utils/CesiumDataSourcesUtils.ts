@@ -5,13 +5,56 @@ import * as Cesium from 'cesium';
  * Supports CZML, GeoJSON, KML, TopoJSON
  */
 
+/**
+ * CZML-specific configuration options
+ */
+export interface CZMLOptions {
+  /**
+   * Whether to automatically configure the viewer's clock based on CZML clock settings
+   * @default true
+   */
+  configureClock?: boolean;
+  
+  /**
+   * Whether to start the clock automatically when CZML is loaded
+   * @default false
+   */
+  startClock?: boolean;
+  
+  /**
+   * Clock multiplier (speed of time animation)
+   * @default 1.0
+   */
+  clockMultiplier?: number;
+  
+  /**
+   * Whether to loop the animation
+   * @default false
+   */
+  loop?: boolean;
+  
+  /**
+   * Custom clock range (start and stop times)
+   */
+  clockRange?: {
+    start?: string | Date;
+    stop?: string | Date;
+    current?: string | Date;
+  };
+  
+  /**
+   * Additional Cesium.CzmlDataSource.load options
+   */
+  [key: string]: any;
+}
+
 export interface DataSourceConfig {
   type: 'czml' | 'geojson' | 'kml' | 'topojson' | 'custom';
   url?: string;
   data?: any;
   name?: string;
   show?: boolean;
-  options?: any;
+  options?: CZMLOptions | any;
 }
 
 /**
@@ -19,17 +62,434 @@ export interface DataSourceConfig {
  */
 export class CesiumDataSourcesUtils {
   /**
-   * Load a CZML data source
+   * Load a CZML data source with enhanced options
+   * @param config - CZML data source configuration
+   * @param viewer - Optional Cesium viewer for clock configuration
+   * @returns Promise resolving to the loaded CZML data source
    */
-  static async loadCZML(config: DataSourceConfig): Promise<Cesium.CzmlDataSource> {
-    const { url, data, name: _name, show: _show = true, options = {} } = config;
+  static async loadCZML(
+    config: DataSourceConfig,
+    viewer?: Cesium.Viewer
+  ): Promise<Cesium.CzmlDataSource> {
+    const { url, data, name, show = true, options = {} } = config;
+    const czmlOptions = options as CZMLOptions;
 
-    if (url) {
-      return Cesium.CzmlDataSource.load(url, options);
-    } else if (data) {
-      return Cesium.CzmlDataSource.load(data, options);
+    // Extract CZML-specific options
+    const {
+      configureClock = true,
+      startClock = false,
+      clockMultiplier = 1.0,
+      loop = false,
+      clockRange,
+      ...cesiumOptions
+    } = czmlOptions;
+
+    let dataSource: Cesium.CzmlDataSource;
+
+    try {
+      // Load CZML data source
+      if (url) {
+        dataSource = await Cesium.CzmlDataSource.load(url, cesiumOptions);
+      } else if (data) {
+        // Handle both array and single object CZML data
+        const czmlData = Array.isArray(data) ? data : [data];
+        dataSource = await Cesium.CzmlDataSource.load(czmlData, cesiumOptions);
+      } else {
+        throw new Error('CZML data source requires either url or data');
+      }
+
+      // Set name if provided
+      if (name) {
+        dataSource.name = name;
+      }
+
+      // Set visibility
+      dataSource.show = show;
+
+      // Configure viewer clock if viewer is provided and configureClock is true
+      if (viewer && configureClock) {
+        this.configureViewerClockForCZML(viewer, dataSource, {
+          startClock,
+          clockMultiplier,
+          loop,
+          clockRange,
+        });
+      }
+
+      return dataSource;
+    } catch (error) {
+      console.error('[CesiumDataSourcesUtils] Failed to load CZML:', error);
+      throw new Error(`Failed to load CZML data source: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * Configure the viewer's clock based on CZML data source clock settings
+   * @param viewer - Cesium viewer instance
+   * @param dataSource - CZML data source
+   * @param options - Clock configuration options
+   */
+  static configureViewerClockForCZML(
+    viewer: Cesium.Viewer,
+    dataSource: Cesium.CzmlDataSource,
+    options: {
+      startClock?: boolean;
+      clockMultiplier?: number;
+      loop?: boolean;
+      clockRange?: {
+        start?: string | Date;
+        stop?: string | Date;
+        current?: string | Date;
+      };
+    } = {}
+  ): void {
+    const {
+      startClock = false,
+      clockMultiplier = 1.0,
+      loop = false,
+      clockRange,
+    } = options;
+
+    // Get clock settings from CZML packet if available
+    const clock = dataSource.clock;
+    if (clock) {
+      // Use CZML clock settings
+      viewer.clock = clock.clone();
+    } else if (clockRange) {
+      // Use provided clock range
+      const start = clockRange.start
+        ? Cesium.JulianDate.fromIso8601(
+            typeof clockRange.start === 'string' ? clockRange.start : clockRange.start.toISOString()
+          )
+        : Cesium.JulianDate.now();
+      const stop = clockRange.stop
+        ? Cesium.JulianDate.fromIso8601(
+            typeof clockRange.stop === 'string' ? clockRange.stop : clockRange.stop.toISOString()
+          )
+        : Cesium.JulianDate.addSeconds(start, 3600, new Cesium.JulianDate());
+      const current = clockRange.current
+        ? Cesium.JulianDate.fromIso8601(
+            typeof clockRange.current === 'string' ? clockRange.current : clockRange.current.toISOString()
+          )
+        : start;
+
+      viewer.clock = new Cesium.Clock({
+        startTime: start,
+        stopTime: stop,
+        currentTime: current,
+        clockRange: Cesium.ClockRange.LOOP_STOP,
+        clockStep: Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER,
+        multiplier: clockMultiplier,
+        shouldAnimate: startClock,
+      });
     } else {
-      throw new Error('CZML data source requires either url or data');
+      // Try to infer clock from entities
+      const entities = dataSource.entities.values;
+      let minTime: Cesium.JulianDate | undefined;
+      let maxTime: Cesium.JulianDate | undefined;
+
+      for (const entity of entities) {
+        if (entity.availability) {
+          const availability = entity.availability;
+          const start = availability.start;
+          const stop = availability.stop;
+
+          if (start && (!minTime || Cesium.JulianDate.lessThan(start, minTime))) {
+            minTime = start;
+          }
+          if (stop && (!maxTime || Cesium.JulianDate.greaterThan(stop, maxTime))) {
+            maxTime = stop;
+          }
+        }
+      }
+
+      if (minTime && maxTime) {
+        viewer.clock = new Cesium.Clock({
+          startTime: minTime,
+          stopTime: maxTime,
+          currentTime: minTime,
+          clockRange: loop ? Cesium.ClockRange.LOOP_STOP : Cesium.ClockRange.CLAMPED,
+          clockStep: Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER,
+          multiplier: clockMultiplier,
+          shouldAnimate: startClock,
+        });
+      }
+    }
+
+    // Apply multiplier if specified
+    if (clockMultiplier !== 1.0) {
+      viewer.clock.multiplier = clockMultiplier;
+    }
+
+    // Set loop behavior
+    if (loop) {
+      viewer.clock.clockRange = Cesium.ClockRange.LOOP_STOP;
+    }
+  }
+
+  /**
+   * Update CZML data source with new data
+   * @param dataSource - Existing CZML data source
+   * @param data - New CZML data (array or single object)
+   * @returns Promise resolving when update is complete
+   */
+  static async updateCZML(
+    dataSource: Cesium.CzmlDataSource,
+    data: any
+  ): Promise<void> {
+    try {
+      const czmlData = Array.isArray(data) ? data : [data];
+      await dataSource.process(czmlData);
+    } catch (error) {
+      console.error('[CesiumDataSourcesUtils] Failed to update CZML:', error);
+      throw new Error(`Failed to update CZML data source: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * Reload CZML data source from URL
+   * @param dataSource - Existing CZML data source
+   * @param url - URL to reload from
+   * @returns Promise resolving to the reloaded data source
+   */
+  static async reloadCZML(
+    dataSource: Cesium.CzmlDataSource,
+    url: string
+  ): Promise<Cesium.CzmlDataSource> {
+    try {
+      // Clear existing entities
+      dataSource.entities.removeAll();
+      
+      // Reload from URL
+      await dataSource.load(url);
+      
+      return dataSource;
+    } catch (error) {
+      console.error('[CesiumDataSourcesUtils] Failed to reload CZML:', error);
+      throw new Error(`Failed to reload CZML data source: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * Get clock information from CZML data source
+   * @param dataSource - CZML data source
+   * @returns Clock information or null if not available
+   */
+  static getCZMLClockInfo(dataSource: Cesium.CzmlDataSource): {
+    start?: Cesium.JulianDate;
+    stop?: Cesium.JulianDate;
+    current?: Cesium.JulianDate;
+    multiplier?: number;
+  } | null {
+    const clock = dataSource.clock;
+    if (!clock) {
+      return null;
+    }
+
+    return {
+      start: clock.startTime,
+      stop: clock.stopTime,
+      current: clock.currentTime,
+      multiplier: clock.multiplier,
+    };
+  }
+
+  /**
+   * Get time range from CZML entities
+   * @param dataSource - CZML data source
+   * @returns Time range or null if not available
+   */
+  static getCZMLTimeRange(dataSource: Cesium.CzmlDataSource): {
+    start: Cesium.JulianDate;
+    stop: Cesium.JulianDate;
+  } | null {
+    const entities = dataSource.entities.values;
+    let minTime: Cesium.JulianDate | undefined;
+    let maxTime: Cesium.JulianDate | undefined;
+
+    for (const entity of entities) {
+      if (entity.availability) {
+        const availability = entity.availability;
+        const start = availability.start;
+        const stop = availability.stop;
+
+        if (start && (!minTime || Cesium.JulianDate.lessThan(start, minTime))) {
+          minTime = start;
+        }
+        if (stop && (!maxTime || Cesium.JulianDate.greaterThan(stop, maxTime))) {
+          maxTime = stop;
+        }
+      }
+    }
+
+    if (minTime && maxTime) {
+      return { start: minTime, stop: maxTime };
+    }
+
+    return null;
+  }
+
+  /**
+   * Resolve nested property path (supports PropertyBag and plain objects)
+   */
+  private static resolvePropertyPath(
+    container: any,
+    path: string | string[]
+  ): any {
+    if (!container) return undefined;
+    const segments = Array.isArray(path) ? path : path.split('.');
+    let current = container;
+    for (const segment of segments) {
+      if (!current) {
+        return undefined;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+
+  /**
+   * Bind a custom property to a polygon's extruded height using a scaling factor
+   */
+  static bindCustomPropertyToPolygonExtrusion(options: {
+    dataSource: Cesium.DataSource;
+    targetEntityId: string;
+    sourceEntityId: string;
+    propertyPath: string | string[];
+    scaleFactor?: number;
+    fallbackValue?: number;
+  }): void {
+    const {
+      dataSource,
+      targetEntityId,
+      sourceEntityId,
+      propertyPath,
+      scaleFactor = 1,
+      fallbackValue = 0
+    } = options;
+
+    const target = dataSource.entities.getById(targetEntityId);
+    if (!target?.polygon) {
+      console.warn('[CesiumDataSourcesUtils] Target entity missing polygon:', targetEntityId);
+      return;
+    }
+
+    const source = dataSource.entities.getById(sourceEntityId);
+    if (!source?.properties) {
+      console.warn('[CesiumDataSourcesUtils] Source entity missing properties:', sourceEntityId);
+      return;
+    }
+
+    const property = this.resolvePropertyPath(source.properties, propertyPath);
+    if (!property) {
+      console.warn('[CesiumDataSourcesUtils] Property path not found:', propertyPath);
+      return;
+    }
+
+    const callback = new Cesium.CallbackProperty((time: Cesium.JulianDate, result?: any) => {
+      let value: any;
+      if (property && typeof property.getValue === 'function') {
+        value = property.getValue(time, result);
+      } else {
+        value = property;
+      }
+
+      if (value === undefined || value === null) {
+        return fallbackValue;
+      }
+
+      if (typeof value === 'number') {
+        return value * scaleFactor;
+      }
+
+      if (typeof value === 'object' && 'number' in value) {
+        return (value.number as number) * scaleFactor;
+      }
+
+      return fallbackValue;
+    }, (property && typeof property === 'object' && 'isConstant' in property) ? (property as any).isConstant : false);
+
+    (target.polygon as Cesium.PolygonGraphics).extrudedHeight = callback as any;
+  }
+
+  /**
+   * Convenience helper for toggling between different property paths (interval vs sampled)
+   */
+  static switchExtrudedHeightProperty(options: {
+    dataSource: Cesium.DataSource;
+    targetEntityId: string;
+    sourceEntityId: string;
+    propertyPath: string | string[];
+    scaleFactor?: number;
+    fallbackValue?: number;
+  }): void {
+    this.bindCustomPropertyToPolygonExtrusion(options);
+  }
+
+  /**
+   * Extract 3D Tiles references from CZML data
+   * CZML packets can contain tileset references using the tileset property
+   * @param czmlData - CZML data (array or single object)
+   * @returns Array of tileset references found in CZML
+   */
+  static extractTilesetReferencesFromCZML(czmlData: any): Array<{
+    id: string;
+    name?: string;
+    uri: string;
+  }> {
+    const tilesetRefs: Array<{ id: string; name?: string; uri: string }> = [];
+    const czmlArray = Array.isArray(czmlData) ? czmlData : [czmlData];
+
+    for (const packet of czmlArray) {
+      // Skip document packet
+      if (packet.id === 'document') {
+        continue;
+      }
+
+      // Check if packet has a tileset property
+      if (packet.tileset && packet.tileset.uri) {
+        tilesetRefs.push({
+          id: packet.id || 'unknown',
+          name: packet.name,
+          uri: packet.tileset.uri,
+        });
+      }
+    }
+
+    return tilesetRefs;
+  }
+
+  /**
+   * Check if CZML data contains tileset references
+   * @param czmlData - CZML data (array or single object)
+   * @returns True if CZML contains tileset references
+   */
+  static hasTilesetReferences(czmlData: any): boolean {
+    return this.extractTilesetReferencesFromCZML(czmlData).length > 0;
+  }
+
+  /**
+   * Zoom to a specific entity in a CZML data source
+   * Useful for zooming to tileset entities after loading
+   * @param viewer - Cesium viewer instance
+   * @param dataSource - CZML data source
+   * @param entityId - ID of the entity to zoom to
+   * @param duration - Animation duration in seconds (default: 2.0)
+   * @returns Promise resolving when zoom completes
+   */
+  static async zoomToCZMLEntity(
+    viewer: Cesium.Viewer,
+    dataSource: Cesium.CzmlDataSource,
+    entityId: string,
+    duration: number = 2.0
+  ): Promise<void> {
+    const entity = dataSource.entities.getById(entityId);
+    if (entity) {
+      await viewer.zoomTo(entity, {
+        duration,
+      });
+    } else {
+      console.warn(`[CesiumDataSourcesUtils] Entity with id "${entityId}" not found in CZML data source`);
     }
   }
 
@@ -148,13 +608,19 @@ export class CesiumDataSourcesUtils {
 
   /**
    * Load data source from configuration
+   * @param config - Data source configuration
+   * @param viewer - Optional Cesium viewer (required for CZML clock configuration)
+   * @returns Promise resolving to the loaded data source
    */
-  static async loadDataSource(config: DataSourceConfig): Promise<Cesium.DataSource> {
+  static async loadDataSource(
+    config: DataSourceConfig,
+    viewer?: Cesium.Viewer
+  ): Promise<Cesium.DataSource> {
     const { type } = config;
 
     switch (type) {
       case 'czml':
-        return await this.loadCZML(config);
+        return await this.loadCZML(config, viewer);
 
       case 'geojson':
         return await this.loadGeoJSON(config);

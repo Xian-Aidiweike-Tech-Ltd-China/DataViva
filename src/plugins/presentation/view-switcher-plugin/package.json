@@ -4,7 +4,7 @@
   "description": "View Switcher Plugin - Container plugin for switching between multiple views",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {},
   "devDependencies": {}

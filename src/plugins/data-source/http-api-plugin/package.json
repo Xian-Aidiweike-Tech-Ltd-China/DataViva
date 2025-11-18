@@ -1,7 +1,7 @@
 {
   "name": "http-api-plugin",
   "version": "1.0.0",
-  "description": "HTTP API data source plugin for visualization platform",
+  "description": "HTTP API data source plugin for Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -11,10 +11,10 @@
     "pack": "npm run build && node scripts/pack.js"
   },
   "keywords": ["visualization", "data", "api", "http", "plugin"],
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0"
+    "kinevo": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^4.0.0",

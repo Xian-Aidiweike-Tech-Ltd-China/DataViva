@@ -22,7 +22,7 @@ export type { MaterialConfig } from './CesiumMaterialsUtils';
 export { CesiumPostProcessingUtils } from './CesiumPostProcessingUtils';
 export type { PostProcessingConfig } from './CesiumPostProcessingUtils';
 export { CesiumDataSourcesUtils } from './CesiumDataSourcesUtils';
-export type { DataSourceConfig } from './CesiumDataSourcesUtils';
+export type { DataSourceConfig, CZMLOptions } from './CesiumDataSourcesUtils';
 export { CesiumTimeUtils } from './CesiumTimeUtils';
 export type { ClockConfig, TimeIntervalConfig } from './CesiumTimeUtils';
 export { CesiumAdvancedRenderingUtils } from './CesiumAdvancedRenderingUtils';

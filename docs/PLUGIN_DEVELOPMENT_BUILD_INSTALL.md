@@ -1,6 +1,6 @@
 # Plugin Development, Build, and Installation Guide
 
-This guide covers the complete workflow for developing, building, and installing plugins in the visualization platform.
+This guide covers the complete workflow for developing, building, and installing plugins in the Kinevo platform.
 
 ## Table of Contents
 

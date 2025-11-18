@@ -12,7 +12,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Highly customizable card visualization plugin',
-    author: 'Visualization Platform Team',
+    author: 'Kinevo Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
     category: 'presentation'
   };

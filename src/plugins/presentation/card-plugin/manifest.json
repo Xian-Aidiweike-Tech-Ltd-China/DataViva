@@ -6,7 +6,7 @@
   "category": "presentation",
   "entry": "./src/index",
   "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options",
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "capabilities": ["render","update","resize","interactive","customizable"],
   "platformVersion": "1.0.0"
 }

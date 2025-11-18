@@ -225,6 +225,37 @@ let modelLoader: HybridModelLoader | null = null;
 let threeJSIntegrator: CesiumThreeJSIntegrator | null = null;
 let postProcessingManager: CesiumPostProcessingUtils | null = null;
 let dataSources: Map<string, Cesium.DataSource> = new Map();
+
+const getTrackedEntityId = (): string | undefined => {
+  return (props.config?.options as any)?.trackedEntityId;
+};
+
+const setTrackedEntity = () => {
+  const trackedId = getTrackedEntityId();
+  if (!trackedId || !viewer.value) {
+    return;
+  }
+
+  const trySet = (entity?: Cesium.Entity | null) => {
+    if (entity) {
+      viewer.value!.trackedEntity = entity;
+      return true;
+    }
+    return false;
+  };
+
+  if (dataSource && trySet(dataSource.entities.getById(trackedId))) {
+    return;
+  }
+
+  for (const ds of dataSources.values()) {
+    if (trySet(ds.entities.getById(trackedId))) {
+      return;
+    }
+  }
+
+  trySet(viewer.value.entities.getById(trackedId));
+};
 let tilesets: Map<string, Cesium.Cesium3DTileset> = new Map();
 let i3sProviders: Map<string, Cesium.I3SDataProvider> = new Map();
 let particleSystems: Map<string, Cesium.ParticleSystem> = new Map();
@@ -539,6 +570,7 @@ const initViewer = async () => {
     // Add data source for dynamic entities
     dataSource = new Cesium.CustomDataSource('custom-data');
     viewer.value.dataSources.add(dataSource);
+    setTrackedEntity();
 
     // Initialize hybrid geometry renderer
     geometryRenderer = new HybridGeometryRenderer(Cesium);
@@ -662,11 +694,13 @@ const initViewer = async () => {
     if (props.config?.options?.dataSources && Array.isArray(props.config.options.dataSources)) {
       props.config.options.dataSources.forEach(async (dataSourceConfig: DataSourceConfig & { id?: string }) => {
         try {
-          const ds = await CesiumDataSourcesUtils.loadDataSource(dataSourceConfig);
+          // Pass viewer for CZML clock configuration
+          const ds = await CesiumDataSourcesUtils.loadDataSource(dataSourceConfig, viewer.value || undefined);
           viewer.value?.dataSources.add(ds);
           if (dataSourceConfig.id) {
             dataSources.set(dataSourceConfig.id, ds);
           }
+          setTrackedEntity();
           
           // Apply clustering if configured
           if (props.config?.options?.clustering) {
@@ -999,6 +1033,7 @@ const initViewer = async () => {
 
     // Emit ready event
     emit('map-ready', viewer.value);
+    setTrackedEntity();
     
   } catch (error) {
     console.error('[CesiumMap] Failed to initialize Cesium viewer:', error);
@@ -2519,6 +2554,10 @@ watch(() => props.config?.options?.showLookAtMarker, async (show) => {
   }
 });
 
+watch(() => (props.config?.options as any)?.trackedEntityId, () => {
+  setTrackedEntity();
+});
+
 // Expose methods to parent component
 const flyTo = (options: any) => {
   if (viewer.value) {
@@ -2566,11 +2605,13 @@ const removeTileset = (id: string) => {
 const addDataSource = async (config: DataSourceConfig & { id?: string }) => {
   if (!viewer.value) return null;
   try {
-    const ds = await CesiumDataSourcesUtils.loadDataSource(config);
+    // Pass viewer for CZML clock configuration
+    const ds = await CesiumDataSourcesUtils.loadDataSource(config, viewer.value);
     viewer.value.dataSources.add(ds);
     if (config.id) {
       dataSources.set(config.id, ds);
     }
+    setTrackedEntity();
     return ds;
   } catch (error) {
     console.error('[CesiumMap] Failed to add data source:', error);

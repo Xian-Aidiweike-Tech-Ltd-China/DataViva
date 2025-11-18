@@ -15,7 +15,7 @@ export const pluginList: PluginListConfig = {
   importPath: './src/index',
   icon: '📦',
   tags: ['container', 'panel', 'layout'],
-  author: 'Visualization Platform Team',
+  author: 'Kinevo Team',
   version: '1.0.0',
   configSchema: {
     type: 'object',

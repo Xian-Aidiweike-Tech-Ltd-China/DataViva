@@ -1,6 +1,6 @@
 # Plugin Management Guide
 
-Complete guide to managing plugins in the visualization platform.
+Complete guide to managing plugins in the Kinevo platform.
 
 ## Overview
 

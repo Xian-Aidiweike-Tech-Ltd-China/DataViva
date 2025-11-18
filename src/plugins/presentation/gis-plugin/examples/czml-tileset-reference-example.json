@@ -1,0 +1,36 @@
+{
+  "description": "Example showing CZML packets that directly reference 3D Tiles using the tileset property",
+  "config": {
+    "accessToken": "your-cesium-ion-access-token",
+    "options": {
+      "dataSources": [
+        {
+          "id": "czml-with-tileset",
+          "type": "czml",
+          "name": "CZML with 3D Tiles Reference",
+          "data": [
+            {
+              "id": "document",
+              "version": "1.0"
+            },
+            {
+              "id": "BatchedColors",
+              "name": "BatchedColors",
+              "tileset": {
+                "uri": "../../SampleData/Cesium3DTiles/Batched/BatchedColors/tileset.json"
+              }
+            }
+          ],
+          "show": true,
+          "options": {
+            "configureClock": true,
+            "startClock": false,
+            "zoomToEntity": "BatchedColors",
+            "zoomDuration": 2.0
+          }
+        }
+      ]
+    }
+  }
+}
+

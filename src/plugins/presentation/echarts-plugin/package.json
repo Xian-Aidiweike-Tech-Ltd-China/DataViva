@@ -1,7 +1,7 @@
 {
   "name": "echarts-plugin",
   "version": "1.0.0",
-  "description": "ECharts chart visualization plugin for visualization platform",
+  "description": "ECharts chart visualization plugin for Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -17,10 +17,10 @@
     "graph",
     "plugin"
   ],
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0",
+    "kinevo": "^1.0.0",
     "echarts": "^5.4.0"
   },
   "devDependencies": {

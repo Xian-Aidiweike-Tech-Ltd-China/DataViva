@@ -3,7 +3,7 @@ import { PluginEvent, TypedEventCallback, EventTypeMap, EventFilter } from './ty
 type EventCallback = (data?: any) => void | Promise<void>;
 
 /**
- * Central event bus for the visualization platform
+ * Central event bus for the Kinevo platform
  * 
  * Provides a pub-sub mechanism for plugins and components to communicate
  * through typed and untyped events. Maintains event history for debugging

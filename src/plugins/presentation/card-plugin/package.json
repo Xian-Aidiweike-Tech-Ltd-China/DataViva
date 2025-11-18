@@ -1,7 +1,7 @@
 {
   "name": "card-plugin",
   "version": "1.0.0",
-  "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options for visualization platform",
+  "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options for Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -18,10 +18,10 @@
     "ui",
     "plugin"
   ],
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0",
+    "kinevo": "^1.0.0",
     "vue": "^3.0.0"
   },
   "devDependencies": {

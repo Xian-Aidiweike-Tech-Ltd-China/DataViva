@@ -1,7 +1,7 @@
 {
   "name": "gis-plugin",
   "version": "1.0.0",
-  "description": "GIS and 3D mapping visualization plugin for visualization platform",
+  "description": "GIS and 3D mapping visualization plugin for Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -11,10 +11,10 @@
     "pack": "npm run build && node scripts/pack.js"
   },
   "keywords": ["visualization", "gis", "mapping", "3d", "cesium", "plugin"],
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0",
+    "kinevo": "^1.0.0",
     "cesium": "^1.107.0",
     "three": "^0.158.0",
     "@types/three": "^0.158.0"

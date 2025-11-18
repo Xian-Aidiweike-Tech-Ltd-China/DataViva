@@ -43,7 +43,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'chart' as PluginType,
     description: 'ECharts-based chart visualization plugin with organized structure',
-    author: 'Visualization Platform Team',
+    author: 'Kinevo Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
     category: 'presentation',
     configSchema: ECHARTS_PLUGIN_SCHEMA

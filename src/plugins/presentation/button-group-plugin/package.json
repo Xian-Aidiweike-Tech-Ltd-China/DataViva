@@ -1,7 +1,7 @@
 {
   "name": "button-group-plugin",
   "version": "1.0.0",
-  "description": "Customizable button group plugin with event handling for visualization platform",
+  "description": "Customizable button group plugin with event handling for Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -16,10 +16,10 @@
     "ui",
     "plugin"
   ],
-  "author": "Visualization Platform Team",
+  "author": "Kinevo Team",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0",
+    "kinevo": "^1.0.0",
     "naive-ui": "^2.0.0",
     "vue": "^3.0.0"
   },

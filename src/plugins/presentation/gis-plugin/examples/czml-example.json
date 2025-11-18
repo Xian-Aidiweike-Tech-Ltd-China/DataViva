@@ -1,0 +1,100 @@
+{
+  "description": "Example configuration for loading CZML data sources with time-based animations",
+  "config": {
+    "accessToken": "your-cesium-ion-access-token",
+    "options": {
+      "dataSources": [
+        {
+          "id": "satellite-track",
+          "type": "czml",
+          "url": "https://example.com/path/to/satellite.czml",
+          "name": "Satellite Track",
+          "show": true,
+          "options": {
+            "configureClock": true,
+            "startClock": false,
+            "clockMultiplier": 1.0,
+            "loop": true
+          }
+        },
+        {
+          "id": "aircraft-path",
+          "type": "czml",
+          "url": "https://example.com/path/to/aircraft.czml",
+          "name": "Aircraft Path",
+          "show": true,
+          "options": {
+            "configureClock": true,
+            "startClock": true,
+            "clockMultiplier": 2.0,
+            "loop": false,
+            "clockRange": {
+              "start": "2024-01-01T00:00:00Z",
+              "stop": "2024-01-01T12:00:00Z",
+              "current": "2024-01-01T00:00:00Z"
+            }
+          }
+        },
+        {
+          "id": "inline-czml",
+          "type": "czml",
+          "name": "Inline CZML Example",
+          "show": true,
+          "data": [
+            {
+              "id": "document",
+              "name": "CZML Example",
+              "version": "1.0",
+              "clock": {
+                "interval": "2024-01-01T00:00:00Z/2024-01-01T12:00:00Z",
+                "currentTime": "2024-01-01T00:00:00Z",
+                "multiplier": 1.0
+              }
+            },
+            {
+              "id": "satellite",
+              "name": "Satellite",
+              "availability": "2024-01-01T00:00:00Z/2024-01-01T12:00:00Z",
+              "position": {
+                "epoch": "2024-01-01T00:00:00Z",
+                "cartographicDegrees": [
+                  0, -100, 0, 0,
+                  3600, -90, 0, 100000,
+                  7200, -80, 0, 200000
+                ]
+              },
+              "point": {
+                "pixelSize": 10,
+                "color": {
+                  "rgba": [255, 255, 0, 255]
+                }
+              },
+              "path": {
+                "resolution": 120,
+                "material": {
+                  "polylineOutline": {
+                    "color": {
+                      "rgba": [255, 255, 0, 255]
+                    },
+                    "outlineColor": {
+                      "rgba": [0, 0, 0, 255]
+                    },
+                    "outlineWidth": 2
+                  }
+                },
+                "width": 2
+              }
+            }
+          ],
+          "options": {
+            "configureClock": true,
+            "startClock": true,
+            "clockMultiplier": 1.0,
+            "loop": true
+          }
+        }
+      ]
+    }
+  }
+}
+

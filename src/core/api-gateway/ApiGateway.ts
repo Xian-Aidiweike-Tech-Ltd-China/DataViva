@@ -2,7 +2,7 @@
  * API Gateway Service
  * 
  * Centralized API gateway providing routing, authentication, rate limiting,
- * and request/response transformation for the visualization platform.
+ * and request/response transformation for the Kinevo platform.
  */
 
 import express, { Request, Response, NextFunction } from 'express';

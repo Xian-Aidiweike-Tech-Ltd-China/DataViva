@@ -15,7 +15,7 @@ export const pluginList: PluginListConfig = {
   importPath: './src/index',
   icon: '🗺️',
   tags: ['map', 'gis', '3d', 'cesium', 'geographic'],
-  author: 'Visualization Platform Team',
+  author: 'Kinevo Team',
   version: '1.0.0',
   configSchema: {
     type: 'object',

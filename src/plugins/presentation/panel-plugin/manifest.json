@@ -5,8 +5,8 @@
   "type": "container",
   "category": "presentation",
   "entry": "./src/index",
-  "description": "Panel Plugin Plugin plugin for visualization platform",
-  "author": "Visualization Platform Team",
+  "description": "Panel Plugin Plugin plugin for Kinevo platform",
+  "author": "Kinevo Team",
   "capabilities": ["render","update","resize","layout"],
   "platformVersion": "1.0.0"
 }

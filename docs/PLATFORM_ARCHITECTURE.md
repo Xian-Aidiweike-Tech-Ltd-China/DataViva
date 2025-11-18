@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document provides a comprehensive overview of the Data Visualization Platform's architecture, components, and how they work together to provide a flexible, extensible, and powerful visualization system.
+This document provides a comprehensive overview of the Kinevo platform's architecture, components, and how they work together to provide a flexible, extensible, and powerful visualization system.
 
 ## Table of Contents
 

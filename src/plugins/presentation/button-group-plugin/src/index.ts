@@ -12,7 +12,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Customizable button group plugin with event handling and full style customization',
-    author: 'Visualization Platform Team',
+    author: 'Kinevo Team',
     capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
     category: 'presentation',
     configSchema: BUTTON_GROUP_PLUGIN_SCHEMA

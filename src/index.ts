@@ -1,4 +1,4 @@
-// Main exports for visualization-platform package
+// Main exports for Kinevo package
 export * from './core/plugin-system';
 export * from './core/event-bus';
 export * from './core/platform/CorePlatform';

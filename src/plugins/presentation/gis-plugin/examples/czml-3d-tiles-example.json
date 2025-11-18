@@ -1,0 +1,212 @@
+{
+  "description": "Example configuration for CZML data sources with 3D Tiles integration",
+  "config": {
+    "accessToken": "your-cesium-ion-access-token",
+    "initialView": {
+      "longitude": -75.59777,
+      "latitude": 40.03883,
+      "height": 20000000
+    },
+    "options": {
+      "tilesets": [
+        {
+          "id": "buildings-tileset",
+          "url": "https://tile.googleapis.com/v1/3dtiles/root.json?key=YOUR_GOOGLE_MAPS_API_KEY",
+          "options": {
+            "maximumScreenSpaceError": 16,
+            "show": true,
+            "shadows": "ENABLED"
+          }
+        },
+        {
+          "id": "terrain-tileset",
+          "url": "https://assets.cesium.com/1/",
+          "options": {
+            "maximumScreenSpaceError": 16,
+            "show": true
+          }
+        }
+      ],
+      "dataSources": [
+        {
+          "id": "satellite-track-czml",
+          "type": "czml",
+          "url": "https://example.com/path/to/satellite-track.czml",
+          "name": "Satellite Track",
+          "show": true,
+          "options": {
+            "configureClock": true,
+            "startClock": true,
+            "clockMultiplier": 1.0,
+            "loop": true
+          }
+        },
+        {
+          "id": "aircraft-path-czml",
+          "type": "czml",
+          "name": "Aircraft Path with 3D Model",
+          "data": [
+            {
+              "id": "document",
+              "name": "Aircraft Path",
+              "version": "1.0",
+              "clock": {
+                "interval": "2024-01-01T00:00:00Z/2024-01-01T12:00:00Z",
+                "currentTime": "2024-01-01T00:00:00Z",
+                "multiplier": 1.0
+              }
+            },
+            {
+              "id": "aircraft",
+              "name": "Aircraft",
+              "availability": "2024-01-01T00:00:00Z/2024-01-01T12:00:00Z",
+              "position": {
+                "epoch": "2024-01-01T00:00:00Z",
+                "cartographicDegrees": [
+                  0, -75.59777, 40.03883, 10000,
+                  3600, -75.5, 40.1, 12000,
+                  7200, -75.4, 40.15, 15000
+                ]
+              },
+              "model": {
+                "gltf": "https://example.com/models/aircraft.glb",
+                "scale": 1.0,
+                "minimumPixelSize": 64,
+                "maximumScale": 20000,
+                "runAnimations": true
+              },
+              "orientation": {
+                "velocityReference": "#position"
+              },
+              "path": {
+                "resolution": 120,
+                "material": {
+                  "polylineOutline": {
+                    "color": {
+                      "rgba": [255, 255, 0, 255]
+                    },
+                    "outlineColor": {
+                      "rgba": [0, 0, 0, 255]
+                    },
+                    "outlineWidth": 2
+                  }
+                },
+                "width": 2,
+                "leadTime": 3600,
+                "trailTime": 3600
+              },
+              "label": {
+                "text": "Aircraft",
+                "font": "14pt sans-serif",
+                "fillColor": {
+                  "rgba": [255, 255, 255, 255]
+                },
+                "outlineColor": {
+                  "rgba": [0, 0, 0, 255]
+                },
+                "outlineWidth": 2,
+                "style": "FILL_AND_OUTLINE",
+                "verticalOrigin": "BOTTOM",
+                "pixelOffset": {
+                  "cartesian2": [0, -32]
+                }
+              }
+            }
+          ],
+          "options": {
+            "configureClock": true,
+            "startClock": true,
+            "clockMultiplier": 1.0,
+            "loop": true
+          }
+        },
+        {
+          "id": "satellite-with-tileset-reference",
+          "type": "czml",
+          "name": "Satellite with 3D Tiles Reference",
+          "data": [
+            {
+              "id": "document",
+              "name": "Satellite Track",
+              "version": "1.0",
+              "clock": {
+                "interval": "2024-01-01T00:00:00Z/2024-01-01T24:00:00Z",
+                "currentTime": "2024-01-01T00:00:00Z",
+                "multiplier": 1.0
+              }
+            },
+            {
+              "id": "satellite",
+              "name": "Satellite",
+              "availability": "2024-01-01T00:00:00Z/2024-01-01T24:00:00Z",
+              "position": {
+                "epoch": "2024-01-01T00:00:00Z",
+                "cartographicDegrees": [
+                  0, -75.59777, 40.03883, 500000,
+                  3600, -75.0, 40.5, 550000,
+                  7200, -74.5, 41.0, 600000,
+                  10800, -74.0, 41.5, 650000
+                ]
+              },
+              "point": {
+                "pixelSize": 10,
+                "color": {
+                  "rgba": [255, 0, 0, 255]
+                },
+                "outlineColor": {
+                  "rgba": [255, 255, 255, 255]
+                },
+                "outlineWidth": 2,
+                "heightReference": "CLAMP_TO_GROUND"
+              },
+              "path": {
+                "resolution": 120,
+                "material": {
+                  "polylineGlow": {
+                    "color": {
+                      "rgba": [255, 0, 0, 255]
+                    },
+                    "glowPower": 0.25
+                  }
+                },
+                "width": 3,
+                "leadTime": 7200,
+                "trailTime": 7200
+              },
+              "label": {
+                "text": "Satellite",
+                "font": "12pt sans-serif",
+                "fillColor": {
+                  "rgba": [255, 255, 255, 255]
+                },
+                "outlineColor": {
+                  "rgba": [0, 0, 0, 255]
+                },
+                "outlineWidth": 2,
+                "style": "FILL_AND_OUTLINE",
+                "verticalOrigin": "BOTTOM",
+                "pixelOffset": {
+                  "cartesian2": [0, -32]
+                }
+              },
+              "billboard": {
+                "image": "https://example.com/images/satellite-icon.png",
+                "scale": 1.0,
+                "pixelOffset": {
+                  "cartesian2": [0, 0]
+                }
+              }
+            }
+          ],
+          "options": {
+            "configureClock": true,
+            "startClock": true,
+            "clockMultiplier": 1.0,
+            "loop": true
+          }
+        }
+      ]
+    }
+  }
+}
+

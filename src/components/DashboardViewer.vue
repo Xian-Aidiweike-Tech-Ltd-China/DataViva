@@ -1297,7 +1297,7 @@ const loadExampleDashboard = async () => {
       version: '1.0.0',
       metadata: {
         title: 'Example Dashboard',
-        description: 'A sample dashboard to demonstrate the visualization platform',
+        description: 'A sample dashboard to demonstrate the Kinevo platform',
         createdAt: new Date().toISOString(),
         author: 'System'
       },

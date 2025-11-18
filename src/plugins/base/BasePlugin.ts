@@ -6,7 +6,7 @@ import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
 import { PluginEvent } from '@/core/event-bus/typed-events';
 
 /**
- * Base class for all plugins in the visualization platform
+ * Base class for all plugins in the Kinevo platform
  * 
  * Provides core functionality for plugin lifecycle management, data handling,
  * event communication, and utility methods. All plugins should extend this class.

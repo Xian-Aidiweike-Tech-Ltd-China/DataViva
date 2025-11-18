@@ -36,7 +36,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Fetches data from HTTP APIs for visualization components',
-    author: 'Visualization Platform Team',
+    author: 'Kinevo Team',
     capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
     category: 'data-source',
     configSchema: {

@@ -19,7 +19,7 @@
 
 ### What is This Platform?
 
-This is a **micro-kernel, plugin-first data visualization platform** designed for building flexible, extensible dashboard applications. The platform provides a robust foundation for creating data visualization dashboards through a modular plugin architecture.
+This is a **micro-kernel, plugin-first data visualization platform (Kinevo)** designed for building flexible, extensible dashboard applications. The platform provides a robust foundation for creating data visualization dashboards through a modular plugin architecture.
 
 ### Key Characteristics
 

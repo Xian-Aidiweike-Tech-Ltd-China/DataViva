@@ -198,7 +198,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'panel' as PluginType,
     description: 'Container panel plugin for organizing and managing child plugins',
-    author: 'Visualization Platform Team',
+    author: 'Kinevo Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
     category: 'presentation',
     configSchema: {

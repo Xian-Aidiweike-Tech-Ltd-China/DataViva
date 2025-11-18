@@ -600,6 +600,10 @@ export const GIS_PLUGIN_SCHEMA = {
       default: false,
       description: "Show a marker at the camera look-at position"
     },
+    trackedEntityId: {
+      type: "string",
+      description: "ID of an entity to track (sets viewer.trackedEntity when found)"
+    },
 
     // Entities array
     entities: {
@@ -2575,10 +2579,80 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Data source type"
         },
         url: { type: "string", format: "uri", description: "URL to data source file" },
-        data: { type: "object", description: "Inline data (alternative to URL)" },
+        data: {
+          description: "Inline data (alternative to URL); accepts objects (GeoJSON/KML), arrays (CZML), or raw text",
+          oneOf: [
+            { type: "object" },
+            { type: "array" },
+            { type: "string" }
+          ]
+        },
         name: { type: "string", description: "Display name" },
         show: { type: "boolean", default: true, description: "Show entities from this data source" },
-        options: { type: "object", description: "Data source specific options" }
+        options: {
+          type: "object",
+          description: "Data source specific options",
+          oneOf: [
+            {
+              title: "CZML Options",
+              description: "CZML-specific configuration options",
+              properties: {
+                configureClock: {
+                  type: "boolean",
+                  default: true,
+                  description: "Whether to automatically configure the viewer's clock based on CZML clock settings"
+                },
+                startClock: {
+                  type: "boolean",
+                  default: false,
+                  description: "Whether to start the clock automatically when CZML is loaded"
+                },
+                clockMultiplier: {
+                  type: "number",
+                  default: 1.0,
+                  description: "Clock multiplier (speed of time animation)"
+                },
+                loop: {
+                  type: "boolean",
+                  default: false,
+                  description: "Whether to loop the animation"
+                },
+                clockRange: {
+                  type: "object",
+                  description: "Custom clock range (start and stop times)",
+                  properties: {
+                    start: {
+                      oneOf: [
+                        { type: "string", format: "date-time" },
+                        { type: "string", format: "date" }
+                      ],
+                      description: "Start time (ISO 8601 format)"
+                    },
+                    stop: {
+                      oneOf: [
+                        { type: "string", format: "date-time" },
+                        { type: "string", format: "date" }
+                      ],
+                      description: "Stop time (ISO 8601 format)"
+                    },
+                    current: {
+                      oneOf: [
+                        { type: "string", format: "date-time" },
+                        { type: "string", format: "date" }
+                      ],
+                      description: "Current time (ISO 8601 format)"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              title: "Generic Options",
+              description: "Generic data source options",
+              type: "object"
+            }
+          ]
+        }
       },
       required: ["type"]
     },
