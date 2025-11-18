@@ -188,3 +188,35 @@ export const complexPolygonMasking = {
   }
 };
 
+/**
+ * Example 6: CZML-style inverse background masking
+ */
+export const czmlMaskingExample = {
+  initialView: {
+    longitude: -108.0,
+    latitude: 34.0,
+    height: 2500
+  },
+  masking: {
+    enabled: true,
+    type: 'czml',
+    polygon: [
+      { longitude: -115.0, latitude: 37.0 },
+      { longitude: -115.0, latitude: 32.0 },
+      { longitude: -107.0, latitude: 33.0 },
+      { longitude: -102.0, latitude: 31.0 },
+      { longitude: -102.0, latitude: 35.0 }
+    ],
+    backgroundColor: '#000000',
+    backgroundAlpha: 0.45,
+    edgeColor: '#ff00ff',
+    edgeWidth: 2,
+    outerBoundary: [
+      { longitude: -180, latitude: 85 },
+      { longitude: -180, latitude: -85 },
+      { longitude: 180, latitude: -85 },
+      { longitude: 180, latitude: 85 }
+    ]
+  }
+};
+

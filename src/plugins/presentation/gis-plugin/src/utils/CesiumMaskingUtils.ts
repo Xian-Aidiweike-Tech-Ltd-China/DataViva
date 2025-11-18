@@ -2,9 +2,12 @@ import type * as Cesium from 'cesium';
 import { CoordinateTransformer } from './CoordinateTransformer';
 
 /**
- * Masking type: 'clip' uses clipping polygons, 'background' uses stencil buffer with semi-transparent overlay
+ * Masking type:
+ * - 'clip' uses clipping polygons
+ * - 'background' uses stencil buffer with semi-transparent overlay
+ * - 'czml' renders an inverse polygon overlay (outer region with hole)
  */
-export type MaskingType = 'clip' | 'background';
+export type MaskingType = 'clip' | 'background' | 'czml';
 
 /**
  * Masking configuration
@@ -17,10 +20,16 @@ export interface MaskingConfig {
     height?: number;
     coordinateSystem?: 'WGS84' | 'GCJ02' | 'BD09';
   }>;
-  type?: MaskingType; // 'clip' (default) or 'background'
+  type?: MaskingType; // 'clip' (default), 'background', or 'czml'
   inverse?: boolean;
   edgeColor?: string;
   edgeWidth?: number;
+  outerBoundary?: Array<{
+    longitude: number;
+    latitude: number;
+    height?: number;
+    coordinateSystem?: 'WGS84' | 'GCJ02' | 'BD09';
+  }>;
   // Background masking properties (only used when type === 'background')
   backgroundColor?: string; // CSS color string (e.g., '#000000', 'rgb(0,0,0)')
   backgroundAlpha?: number; // Alpha value 0-1 (default: 0.4)
@@ -137,6 +146,89 @@ function transformPolygonCoordinates(
 
     return cesium.Cartesian3.fromDegrees(longitude, latitude, flatHeight);
   });
+}
+
+/**
+ * Provide a default outer boundary that covers the entire globe
+ */
+function getDefaultOuterBoundary(height: number = 0): MaskingConfig['polygon'] {
+  return [
+    { longitude: -179.999, latitude: 89.999, height },
+    { longitude: -179.999, latitude: -89.999, height },
+    { longitude: 179.999, latitude: -89.999, height },
+    { longitude: 179.999, latitude: 89.999, height }
+  ];
+}
+
+/**
+ * Apply CZML-style masking by drawing an inverse polygon (outer boundary minus inner polygon)
+ */
+function applyCzmlMasking(
+  cesium: typeof Cesium,
+  viewer: Cesium.Viewer,
+  scene: Cesium.Scene,
+  config: MaskingConfig,
+  coordinateTransformer?: any,
+  globalCoordinateSystem?: string
+): void {
+  const polygonCoordinateSystem = globalCoordinateSystem || 'WGS84';
+  const baseHeight = config.polygon[0]?.height ?? 0;
+
+  const outerBoundary =
+    (config.outerBoundary && config.outerBoundary.length >= 3
+      ? config.outerBoundary
+      : getDefaultOuterBoundary(baseHeight)
+    ).map(point => ({
+      ...point,
+      height: point.height ?? baseHeight
+    }));
+
+  const hasCustomCoordinateSystem = outerBoundary.some(point => point.coordinateSystem && point.coordinateSystem !== 'WGS84');
+  const outerCoordinateSystem = hasCustomCoordinateSystem ? polygonCoordinateSystem : 'WGS84';
+
+  const holePositions = transformPolygonCoordinates(
+    cesium,
+    config.polygon,
+    polygonCoordinateSystem,
+    coordinateTransformer
+  );
+
+  const outerPositions = transformPolygonCoordinates(
+    cesium,
+    outerBoundary,
+    outerCoordinateSystem,
+    coordinateTransformer
+  );
+
+  const hierarchy = new cesium.PolygonHierarchy(
+    outerPositions,
+    [new cesium.PolygonHierarchy(holePositions)]
+  );
+
+  const fillColor = parseColor(
+    cesium,
+    config.backgroundColor || '#000000',
+    config.backgroundAlpha !== undefined ? config.backgroundAlpha : 0.4
+  );
+  const outlineColor = parseColor(cesium, config.edgeColor || '#ffffff', 1.0);
+
+  const polygonEntity = viewer.entities.add({
+    name: 'czml-mask',
+    polygon: {
+      hierarchy,
+      material: fillColor,
+      perPositionHeight: true,
+      outline: true,
+      outlineColor,
+      outlineWidth: config.edgeWidth ?? 1.0,
+      classificationType: cesium.ClassificationType.BOTH,
+      heightReference: cesium.HeightReference.CLAMP_TO_GROUND
+    }
+  });
+
+  const existingEntities = maskEntities.get(scene) || [];
+  existingEntities.push(polygonEntity);
+  maskEntities.set(scene, existingEntities);
 }
 
 /**
@@ -257,6 +349,12 @@ export function applyMasking(
         return;
       }
       applyBackgroundMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
+    } else if (maskingType === 'czml') {
+      if (!viewer) {
+        console.error('[CesiumMaskingUtils] Viewer is required for CZML masking');
+        return;
+      }
+      applyCzmlMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
     } else {
       applyClipMasking(cesium, scene, config, coordinateTransformer, globalCoordinateSystem);
     }

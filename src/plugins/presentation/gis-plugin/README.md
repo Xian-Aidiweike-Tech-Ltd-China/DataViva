@@ -305,6 +305,10 @@ const maskingConfig = plugin.getMaskingConfig();
 - **inverse**: Boolean - `true` masks outside (shows only inside), `false` masks inside (shows only outside)
 - **edgeColor**: CSS color string for the clipping edge (default: "#ffffff")
 - **edgeWidth**: Number for edge width in pixels (default: 1.0)
+- **type**:
+  - `clip` (default): Uses Cesium clipping polygons to hide everything outside
+  - `background`: Uses the stencil buffer plus `backgroundColor/backgroundAlpha` to dim areas outside the polygon
+  - `czml`: Creates an inverse polygon overlay (outer boundary minus inner polygon) similar to the CZML “background mapping” Sandcastle example
 
 #### Coordinate System Support
 
@@ -320,6 +324,37 @@ masking: {
   ]
 }
 ```
+
+#### CZML Masking Type (Inverse Polygon Overlay)
+
+When you need a CZML-style “background mapping” effect, set `type: 'czml'`. The plugin automatically generates a world-sized outer polygon with your target area as the inner hole (or you can supply `outerBoundary` to limit the extent). Everything outside the polygon is tinted using `backgroundColor`/`backgroundAlpha`, while the interior stays clear.
+
+```typescript
+masking: {
+  enabled: true,
+  type: 'czml',
+  polygon: [
+    { longitude: -115.0, latitude: 37.0 },
+    { longitude: -115.0, latitude: 32.0 },
+    { longitude: -107.0, latitude: 33.0 },
+    { longitude: -102.0, latitude: 31.0 },
+    { longitude: -102.0, latitude: 35.0 }
+  ],
+  backgroundColor: '#000000',
+  backgroundAlpha: 0.45,
+  edgeColor: '#ff00ff',
+  edgeWidth: 2,
+  // Optional custom outer boundary (otherwise a global boundary is used)
+  outerBoundary: [
+    { longitude: -180, latitude: 85 },
+    { longitude: -180, latitude: -85 },
+    { longitude: 180, latitude: -85 },
+    { longitude: 180, latitude: 85 }
+  ]
+}
+```
+
+This mirrors composing a CZML polygon with a massive outer ring and a hole—without forcing you to maintain the CZML yourself.
 
 ## Architecture
 

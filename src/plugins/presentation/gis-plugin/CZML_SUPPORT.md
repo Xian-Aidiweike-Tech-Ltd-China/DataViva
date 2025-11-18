@@ -1011,6 +1011,36 @@ const packet = {
 - Higher zIndex renders above lower ones when overlapping
 - Useful for layering clamped geometries with different styles
 
+### Example: CZML Masking (Inverse Background)
+
+Recreate the Sandcastle “CZML zIndex / background mapping” demo without hand-writing CZML by using the GIS plugin's masking configuration:
+
+```typescript
+masking: {
+  enabled: true,
+  type: 'czml',
+  polygon: [
+    { longitude: -115.0, latitude: 37.0 },
+    { longitude: -115.0, latitude: 32.0 },
+    { longitude: -107.0, latitude: 33.0 },
+    { longitude: -102.0, latitude: 31.0 },
+    { longitude: -102.0, latitude: 35.0 }
+  ],
+  backgroundColor: '#000000',
+  backgroundAlpha: 0.45,
+  edgeColor: '#ff00ff',
+  edgeWidth: 2,
+  outerBoundary: [
+    { longitude: -180, latitude: 85 },
+    { longitude: -180, latitude: -85 },
+    { longitude: 180, latitude: -85 },
+    { longitude: 180, latitude: 85 }
+  ]
+}
+```
+
+Under the hood the plugin generates a CZML-style inverse polygon: a world-sized outer ring with the supplied polygon as the hole. Everything outside the hole is tinted using `backgroundColor/backgroundAlpha`, giving you the classic “background mapping” effect.
+
 ### Example: Multi-Part CZML Streams
 
 ```typescript

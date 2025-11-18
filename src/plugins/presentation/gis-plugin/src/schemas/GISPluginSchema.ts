@@ -202,9 +202,9 @@ export const GIS_PLUGIN_SCHEMA = {
         },
         type: {
           type: "string",
-          enum: ["clip", "background"],
+          enum: ["clip", "background", "czml"],
           default: "clip",
-          description: "Masking type: 'clip' uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions). 'background' uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2). The background type keeps the inside area visible and dims everything outside with a customizable color and opacity."
+          description: "Masking type: 'clip' uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions). 'background' uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2). 'czml' renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon."
         },
         polygon: {
           type: "array",
@@ -227,10 +227,18 @@ export const GIS_PLUGIN_SCHEMA = {
           default: true,
           description: "Controls which area is visible (only used with 'clip' type). When true (default): shows only the area INSIDE the polygon (masks everything outside). When false: shows only the area OUTSIDE the polygon (masks everything inside). Use true for focusing on a specific region, false for excluding a region."
         },
+        outerBoundary: {
+          type: "array",
+          description: "Optional outer boundary coordinates (only used when type === 'czml'). When provided, the CZML mask will use this boundary as the outside polygon; otherwise, a default world-sized boundary is used. Useful when you want the mask to cover only a subset of the globe while still excluding the inner polygon.",
+          items: {
+            $ref: "#/definitions/Coordinate"
+          },
+          minItems: 3
+        },
         edgeColor: {
           type: "string",
           default: "#ffffff",
-          description: "Color of the boundary edge line that marks the clipping polygon (only used with 'clip' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
+          description: "Color of the boundary edge line that marks the clipping polygon (used with 'clip' type) or CZML inverse polygon outline (when type === 'czml'). Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
           examples: ["#ffffff", "#00ff00", "#ff0000", "rgb(255, 255, 255)", "white"]
         },
         edgeWidth: {
@@ -243,7 +251,7 @@ export const GIS_PLUGIN_SCHEMA = {
         backgroundColor: {
           type: "string",
           default: "#000000",
-          description: "Background color for the overlay outside the polygon (only used with 'background' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#000000' (black), '#333333' (dark gray), 'rgb(0, 0, 0)' (black). This color is applied to areas outside the polygon with the specified alpha transparency.",
+          description: "Background color for the overlay outside the polygon (used with 'background' and 'czml' types). Accepts CSS color values (hex, rgb, named colors). Examples: '#000000' (black), '#333333' (dark gray), 'rgb(0, 0, 0)' (black). This color is applied to areas outside the polygon with the specified alpha transparency.",
           examples: ["#000000", "#333333", "rgb(0, 0, 0)", "black"]
         },
         backgroundAlpha: {
@@ -251,7 +259,7 @@ export const GIS_PLUGIN_SCHEMA = {
           minimum: 0,
           maximum: 1,
           default: 0.4,
-          description: "Alpha transparency value for the background overlay (only used with 'background' type). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
+          description: "Alpha transparency value for the background overlay (used with 'background' and 'czml' types). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
           examples: [0.2, 0.4, 0.6, 0.8]
         },
         extrudedHeight: {
@@ -287,6 +295,21 @@ export const GIS_PLUGIN_SCHEMA = {
           "backgroundColor": "#000000",
           "backgroundAlpha": 0.4,
           "extrudedHeight": 800
+        },
+        {
+          "enabled": true,
+          "type": "czml",
+          "polygon": [
+            { "longitude": -115.0, "latitude": 37.0 },
+            { "longitude": -115.0, "latitude": 32.0 },
+            { "longitude": -107.0, "latitude": 33.0 },
+            { "longitude": -102.0, "latitude": 31.0 },
+            { "longitude": -102.0, "latitude": 35.0 }
+          ],
+          "backgroundColor": "#000000",
+          "backgroundAlpha": 0.45,
+          "edgeColor": "#ff00ff",
+          "edgeWidth": 2.0
         }
       ]
     },
