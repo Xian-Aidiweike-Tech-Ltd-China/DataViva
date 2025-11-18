@@ -926,6 +926,13 @@
                   "useGrouping": false
                 }
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 600,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -985,6 +992,14 @@
                   "useGrouping": false
                 }
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "highlight",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value",
+                "highlightColor": "rgba(16, 185, 129, 0.3)"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1034,6 +1049,13 @@
               "dataFormat": {
                 "valueField": "dust.value"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1082,6 +1104,13 @@
               "title": "空气质量",
               "dataFormat": {
                 "valueField": "airQuality.value"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "slide",
+                "duration": 600,
+                "easing": "ease-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
@@ -1737,6 +1766,13 @@
               "dataFormat": {
                 "valueField": "properties.name"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1768,6 +1804,13 @@
               "title": "描述",
               "dataFormat": {
                 "valueField": "properties.description"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
@@ -1801,6 +1844,13 @@
               "dataFormat": {
                 "valueField": "properties.category"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1832,6 +1882,13 @@
               "title": "格式",
               "dataFormat": {
                 "valueField": "properties.format"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
@@ -1865,6 +1922,13 @@
               "dataFormat": {
                 "valueField": "position.longitude"
               },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
               "layout": "vertical",
               "alignment": {
                 "horizontal": "center",
@@ -1896,6 +1960,13 @@
               "title": "纬度",
               "dataFormat": {
                 "valueField": "position.latitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
               },
               "layout": "vertical",
               "alignment": {
