@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how to develop new plugins for the Visualization Platform. The platform uses an **auto-discovery plugin system** where plugins are automatically registered without modifying core code.
+This guide explains how to develop new plugins for the Kinevo platform. The platform uses an **auto-discovery plugin system** where plugins are automatically registered without modifying core code.
 
 ## Quick Start: Creating a New Plugin
 
@@ -36,7 +36,7 @@ export default class MyNewPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-new-plugin',
     name: 'My New Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'My plugin description',
     author: 'Your Name',

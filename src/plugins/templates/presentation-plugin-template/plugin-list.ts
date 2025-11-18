@@ -17,13 +17,13 @@ export const pluginList: PluginListConfig = {
   name: 'My Visualization Plugin', // Display name
   category: 'presentation', // Plugin category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension'
   type: 'chart', // Plugin type: 'chart' | 'map' | 'table' | 'kpi' | 'control' | 'navigation' | etc.
-  description: 'A template visualization plugin for the data visualization platform',
+  description: 'A template visualization plugin for the Kinevo platform',
   capabilities: ['render', 'update', 'resize', 'interactive'], // Your plugin's capabilities
   importPath: './src/index', // Path to your main plugin file (relative to this file)
   icon: '📊', // Icon emoji or character
   tags: ['chart', 'visualization', 'template'], // Tags for categorization
   author: 'Your Name', // Plugin author
-  version: '1.0.0', // Plugin version
+  version: '0.1.0', // Plugin version
   configSchema: {
     type: 'object',
     properties: {

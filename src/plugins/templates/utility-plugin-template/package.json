@@ -1,6 +1,6 @@
 {
   "name": "my-utility-plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A template utility plugin",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

@@ -20,9 +20,9 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-visualization-plugin',
     name: 'My Visualization Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType, // Change to appropriate type: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
-    description: 'A template visualization plugin for the data visualization platform',
+    description: 'A template visualization plugin for the Kinevo platform',
     author: 'Your Name',
     capabilities: ['render', 'update', 'resize', 'interactive'], // Add your plugin's capabilities
     category: 'presentation', // Plugin category - supports visual, audial, haptic, and other presentation modalities

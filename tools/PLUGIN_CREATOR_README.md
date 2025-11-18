@@ -1,6 +1,6 @@
 # Plugin Creator Tool
 
-The Plugin Creator is a command-line tool that helps developers quickly scaffold new plugins for the data visualization platform.
+The Plugin Creator is a command-line tool that helps developers quickly scaffold new plugins for the Kinevo platform.
 
 ## Quick Start
 
@@ -9,7 +9,7 @@ The Plugin Creator is a command-line tool that helps developers quickly scaffold
 npm run create-plugin --name my-chart --type visualization --plugin-type chart
 
 # Create a comprehensive plugin with all features
-npm run create-plugin --name my-plugin --type visualization --plugin-type chart --vue-component --utils --types --schema --description "My awesome chart plugin" --author "John Doe"
+npm run create-plugin --name my-plugin --type visualization --plugin-type chart --vue-component --utils --types --schema --description "My awesome chart plugin" --author "Your Name"
 ```
 
 ## Usage
@@ -28,8 +28,8 @@ npm run create-plugin [options]
 | `--type <type>` | Plugin type: `visualization`, `data-source`, `utility` | No | `visualization` |
 | `--plugin-type <type>` | Plugin subtype: `chart`, `map`, `table`, `kpi`, `ai-insight`, `vr-scene`, `control`, `navigation`, `custom` | No | `chart` |
 | `--description <desc>` | Plugin description | No | `"A plugin"` |
-| `--author <author>` | Plugin author | No | `"Developer"` |
-| `--version <version>` | Plugin version | No | `"1.0.0"` |
+| `--author <author>` | Plugin author | No | `"Your Name"` |
+| `--version <version>` | Plugin version | No | `"0.1.0"` |
 | `--vue-component` | Include Vue component | No | `false` |
 | `--utils` | Include utility functions | No | `false` |
 | `--types` | Include TypeScript types | No | `false` |
@@ -155,13 +155,13 @@ export default class MyPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-plugin',
     name: 'My Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'A plugin',
-    author: 'Developer',
+    author: 'Your Name',
     category: 'visualization' as const,
     capabilities: ['render', 'update', 'resize'],
-    platformVersion: '1.0.0',
+    platformVersion: '0.1.0',
     configSchema: {
       // Generated schema
     }

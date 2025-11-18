@@ -128,7 +128,7 @@ async function runTests(): Promise<void> {
       pluginType: 'chart',
       description: 'Test plugin for creator',
       author: 'Test Author',
-      version: '1.0.0',
+      version: '0.1.0',
       hasVueComponent: false,
       hasUtils: false,
       hasTypes: true,

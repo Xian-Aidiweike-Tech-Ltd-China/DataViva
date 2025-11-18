@@ -1,6 +1,8 @@
 {
-  "name": "visualization-platform",
+  "name": "kinevo",
   "version": "0.1.0",
+  "description": "Kinevo (凯诺) - A comprehensive real-time monitoring dashboard platform",
+  "author": "Aliaksandr Kuzmiankou 元实",
   "main": "./src/index.ts",
   "scripts": {
     "dev": "cross-env SASS_SILENCE_DEPRECATIONS=legacy-js-api vite --host",

@@ -146,13 +146,13 @@ my-plugin/
 readonly metadata: PluginMetadata = {
   id: 'my-plugin',
   name: '我的插件',
-  version: '1.0.0',
+  version: '0.1.0',
   type: 'chart' as PluginType,
   description: '插件描述',
   author: '您的姓名',
   category: 'presentation' as const,
   capabilities: ['render', 'update', 'resize'],
-  platformVersion: '1.0.0',
+  platformVersion: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {
@@ -165,7 +165,7 @@ readonly metadata: PluginMetadata = {
 **必需字段：**
 - `id`：唯一插件标识符（小写，仅使用连字符）
 - `name`：显示名称
-- `version`：语义版本（例如 "1.0.0"）
+- `version`：语义版本（例如 "0.1.0"）
 - `type`：插件类型（chart、map、table 等）
 - `description`：插件描述
 - `author`：插件作者
@@ -379,11 +379,11 @@ describe('MyPlugin', () => {
 ```json
 {
   "name": "my-visualization-plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "visualization-platform": "^1.0.0"
+    "kinevo": "^1.0.0"
   }
 }
 ```
@@ -504,13 +504,13 @@ export default class MyGisPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-gis-plugin',
     name: '我的 GIS 插件',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'map' as PluginType,
     description: '带 CesiumJS 的 GIS 插件',
-    author: '开发者',
+    author: '您的姓名',
     category: 'presentation' as const,
     capabilities: ['render', 'update', 'resize'],
-    platformVersion: '1.0.0',
+    platformVersion: '0.1.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -728,10 +728,10 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-chart',
     name: '简单图表',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: '一个简单的图表插件',
-    author: '开发者',
+    author: '您的姓名',
     capabilities: ['render', 'update', 'resize'],
     configSchema: {
       type: 'object',
@@ -765,10 +765,10 @@ export default class ApiDataSourcePlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'api-data-source',
     name: 'API 数据源',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: '从 REST API 获取数据',
-    author: '开发者',
+    author: '您的姓名',
     capabilities: ['fetch-data', 'transform-data'],
     configSchema: {
       type: 'object',

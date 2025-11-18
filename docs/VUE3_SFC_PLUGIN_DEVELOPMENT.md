@@ -123,7 +123,7 @@ export default class MyVueSFCPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-vue-sfc-plugin',
     name: 'My Vue SFC Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'A Vue 3 SFC plugin example',
     author: 'Your Name',

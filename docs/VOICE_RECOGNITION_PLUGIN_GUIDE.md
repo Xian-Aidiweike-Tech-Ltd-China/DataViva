@@ -75,7 +75,7 @@ export default class VoiceRecognitionPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'voice-recognition',
     name: 'Voice Recognition Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control',
     description: 'Recognizes voice and emits dashboard events',
     author: 'Your Name',

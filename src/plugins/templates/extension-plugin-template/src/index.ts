@@ -32,9 +32,9 @@ export default class MyExtensionPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-extension-plugin',
     name: 'My Extension Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType, // Extension plugins typically use 'control' type
-    description: 'A template extension plugin for the data visualization platform',
+    description: 'A template extension plugin for the Kinevo platform',
     author: 'Your Name',
     capabilities: ['extend', 'intercept', 'hook'], // Add your plugin's capabilities
     category: 'extension', // Must be 'extension' for extension plugins

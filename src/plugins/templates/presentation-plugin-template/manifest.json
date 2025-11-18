@@ -1,13 +1,13 @@
 {
   "id": "my-visualization-plugin",
   "name": "My Visualization Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "chart",
   "category": "presentation",
-  "description": "A template visualization plugin for the data visualization platform",
+  "description": "A template visualization plugin for the Kinevo platform",
   "author": "Your Name",
   "entry": "src/index.ts",
   "capabilities": ["render", "update", "resize", "interactive"],
-  "platformVersion": "1.0.0"
+  "platformVersion": "0.1.0"
 }
 

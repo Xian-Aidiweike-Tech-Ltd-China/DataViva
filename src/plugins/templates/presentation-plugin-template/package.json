@@ -1,7 +1,7 @@
 {
   "name": "my-visualization-plugin",
-  "version": "1.0.0",
-  "description": "A template visualization plugin for the data visualization platform",
+  "version": "0.1.0",
+  "description": "A template visualization plugin for the Kinevo platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -19,7 +19,7 @@
   "author": "Your Name",
   "license": "MIT",
   "dependencies": {
-    "visualization-platform": "^1.0.0"
+    "kinevo": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^4.0.0",

@@ -1,6 +1,6 @@
 # Presentation Plugin Template
 
-This is a template for creating new visualization/presentation plugins for the data visualization platform.
+This is a template for creating new visualization/presentation plugins for the Kinevo platform.
 
 ## 🎯 Quick Start
 

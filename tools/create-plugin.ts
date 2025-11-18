@@ -128,9 +128,9 @@ class PluginCreator {
     packageJson.author = this.config.author;
     packageJson.version = this.config.version;
     
-    // Remove the visualization-platform dependency since it's a local project
-    if (packageJson.dependencies && packageJson.dependencies['visualization-platform']) {
-      delete packageJson.dependencies['visualization-platform'];
+    // Remove the kinevo dependency since it's a local project
+    if (packageJson.dependencies && packageJson.dependencies['kinevo']) {
+      delete packageJson.dependencies['kinevo'];
     }
     
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
@@ -412,8 +412,8 @@ Options:
   --type <type>              Plugin type: visualization, data-source, utility (default: visualization)
   --plugin-type <type>       Plugin subtype: chart, map, table, kpi, ai-insight, vr-scene, control, navigation, custom (default: chart)
   --description <desc>       Plugin description (default: "A plugin")
-  --author <author>          Plugin author (default: "Developer")
-  --version <version>        Plugin version (default: "1.0.0")
+  --author <author>          Plugin author (default: "Your Name")
+  --version <version>        Plugin version (default: "0.1.0")
   --vue-component           Include Vue component
   --utils                   Include utility functions
   --types                   Include TypeScript types
@@ -434,8 +434,8 @@ Examples:
     type: 'visualization',
     pluginType: 'chart',
     description: 'A plugin',
-    author: 'Developer',
-    version: '1.0.0',
+    author: 'Your Name',
+    version: '0.1.0',
     hasVueComponent: false,
     hasUtils: false,
     hasTypes: false,

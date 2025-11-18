@@ -64,7 +64,7 @@ export default class MyVuePlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-vue-plugin',
     name: 'My Vue Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'A Vue 3 plugin example',
     author: 'Your Name',

@@ -1,6 +1,6 @@
 # JSON Schema Parameters Documentation
 
-This document provides a comprehensive reference for all JSON schema parameters used in the Data Visualization platform. It covers dashboard configuration, plugin configurations, and data source schemas.
+This document provides a comprehensive reference for all JSON schema parameters used in the Kinevo platform. It covers dashboard configuration, plugin configurations, and data source schemas.
 
 ## Table of Contents
 
@@ -753,7 +753,7 @@ All schemas support validation. Use the validation functions provided by each pl
   "metadata": {
     "title": "My Dashboard",
     "createdAt": "2024-01-01T00:00:00Z",
-    "author": "John Doe"
+    "author": "Your Name"
   },
   "navigation": {
     "type": "tabs",

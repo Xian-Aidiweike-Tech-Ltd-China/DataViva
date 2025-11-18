@@ -21,9 +21,9 @@ export default class MyDataSourcePlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-data-source-plugin',
     name: 'My Data Source Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType, // Data source plugins typically use 'control' type
-    description: 'A template data source plugin for the data visualization platform',
+    description: 'A template data source plugin for the Kinevo platform',
     author: 'Your Name',
     capabilities: ['fetch-data', 'transform-data', 'cache-data'], // Add your plugin's capabilities
     category: 'data-source', // Plugin category

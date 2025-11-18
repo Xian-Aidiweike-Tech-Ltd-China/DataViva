@@ -127,7 +127,7 @@ export default class MyPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-plugin',
     name: 'My Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'My custom plugin',
     author: 'Your Name',
@@ -978,10 +978,10 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-chart',
     name: 'Simple Chart',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'A simple chart visualization',
-    author: 'Developer',
+    author: 'Your Name',
     capabilities: ['render', 'update', 'resize'],
     category: 'visualization',
     configSchema: {
@@ -1192,7 +1192,7 @@ describe('MyPlugin', () => {
 
 ## Conclusion
 
-This manual provides comprehensive guidance for developing plugins for the visualization platform. Follow the best practices, use the provided base classes, and leverage the platform's communication and data handling capabilities to create powerful, extensible plugins.
+This manual provides comprehensive guidance for developing plugins for the Kinevo platform. Follow the best practices, use the provided base classes, and leverage the platform's communication and data handling capabilities to create powerful, extensible plugins.
 
 For more information, see:
 - [Platform Architecture Documentation](./COMPREHENSIVE_ARCHITECTURE.md)

@@ -324,14 +324,14 @@ class InteractivePluginCreator {
   }
 
   private async askAuthor(): Promise<void> {
-    const defaultAuthor = 'Developer';
+    const defaultAuthor = 'Your Name';
     const answer = await this.question(`👤 Author [${defaultAuthor}]: `);
     this.config.author = answer.trim() || defaultAuthor;
     console.log(`✅ Author: ${this.config.author}\n`);
   }
 
   private async askVersion(): Promise<void> {
-    const defaultVersion = '1.0.0';
+    const defaultVersion = '0.1.0';
     const answer = await this.question(`🔢 Version [${defaultVersion}]: `);
     this.config.version = answer.trim() || defaultVersion;
     console.log(`✅ Version: ${this.config.version}\n`);

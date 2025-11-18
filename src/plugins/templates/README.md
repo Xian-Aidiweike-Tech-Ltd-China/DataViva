@@ -1,6 +1,6 @@
 # Plugin Development Guide
 
-This guide provides comprehensive instructions for third-party developers to create plugins for the data visualization platform.
+This guide provides comprehensive instructions for third-party developers to create plugins for the Kinevo platform.
 
 ## Table of Contents
 
@@ -146,13 +146,13 @@ Define your plugin's metadata with all required fields:
 readonly metadata: PluginMetadata = {
   id: 'my-plugin',
   name: 'My Plugin',
-  version: '1.0.0',
+  version: '0.1.0',
   type: 'chart' as PluginType,
   description: 'Plugin description',
   author: 'Your Name',
   category: 'presentation' as const,
   capabilities: ['render', 'update', 'resize'],
-  platformVersion: '1.0.0',
+  platformVersion: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {
@@ -165,7 +165,7 @@ readonly metadata: PluginMetadata = {
 **Required Fields:**
 - `id`: Unique plugin identifier (lowercase, hyphens only)
 - `name`: Display name
-- `version`: Semantic version (e.g., "1.0.0")
+- `version`: Semantic version (e.g., "0.1.0")
 - `type`: Plugin type (chart, map, table, etc.)
 - `description`: Plugin description
 - `author`: Plugin author
@@ -391,11 +391,11 @@ Package your plugin as an npm package:
 ```json
 {
   "name": "my-visualization-plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "visualization-platform": "^1.0.0"
+    "kinevo": "^1.0.0"
   }
 }
 ```
@@ -510,13 +510,13 @@ export default class MyGisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-gis-plugin',
     name: 'My GIS Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'map' as PluginType,
     description: 'A GIS plugin with CesiumJS',
-    author: 'Developer',
+    author: 'Your Name',
     category: 'presentation' as const,
     capabilities: ['render', 'update', 'resize'],
-    platformVersion: '1.0.0',
+    platformVersion: '0.1.0',
     configSchema: {
       type: 'object',
       properties: {
@@ -734,10 +734,10 @@ export default class SimpleChartPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-chart',
     name: 'Simple Chart',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'A simple chart plugin',
-    author: 'Developer',
+    author: 'Your Name',
     capabilities: ['render', 'update', 'resize'],
     configSchema: {
       type: 'object',
@@ -771,10 +771,10 @@ export default class ApiDataSourcePlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'api-data-source',
     name: 'API Data Source',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Fetches data from REST APIs',
-    author: 'Developer',
+    author: 'Your Name',
     capabilities: ['fetch-data', 'transform-data'],
     configSchema: {
       type: 'object',
@@ -818,6 +818,6 @@ export default class ApiDataSourcePlugin extends BasePlugin {
 
 ## Conclusion
 
-This guide provides everything you need to create plugins for the data visualization platform. Start with the templates, follow the best practices, and don't hesitate to ask for help when needed.
+This guide provides everything you need to create plugins for the Kinevo platform. Start with the templates, follow the best practices, and don't hesitate to ask for help when needed.
 
 Happy plugin development!

@@ -288,10 +288,10 @@ function generateStandaloneManifest(
   const manifest: any = {
     id: pluginId,
     name: pluginId,
-    version: '1.0.0',
+    version: '0.1.0',
     category: category,
     entry: `./dist/index.js`,
-    platformVersion: '1.0.0',
+    platformVersion: '0.1.0',
     description: `Plugin ${pluginId}`,
   };
 

@@ -31,9 +31,9 @@ export default class MyUtilityPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-utility-plugin',
     name: 'My Utility Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType, // Change to appropriate type
-    description: 'A template utility plugin for the data visualization platform',
+    description: 'A template utility plugin for the Kinevo platform',
     author: 'Your Name',
     capabilities: ['process', 'emit-events'], // Add your plugin's capabilities
     category: 'utility', // Must be 'utility' for utility plugins
