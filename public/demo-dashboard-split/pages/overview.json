@@ -9,7 +9,6 @@
       "id": "gis-view-switcher",
       "type": "control",
       "pluginId": "button-group",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 5,
@@ -18,13 +17,9 @@
         "gridRow": {
           "start": 3,
           "end": 4
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "buttons": [
           {
@@ -126,7 +121,6 @@
       "id": "energy-consumption-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -135,13 +129,9 @@
         "gridRow": {
           "start": 3,
           "end": 9
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道使用统计",
         "showHeader": true,
@@ -384,7 +374,6 @@
       "id": "equipment-status-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -393,13 +382,9 @@
         "gridRow": {
           "start": 9,
           "end": 17
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道状态监测",
         "showHeader": true,
@@ -501,7 +486,12 @@
                   "dataField": "materials[0].data",
                   "itemStyle": {
                     "color": "#3b82f6",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -517,7 +507,12 @@
                   "dataField": "materials[1].data",
                   "itemStyle": {
                     "color": "#10b981",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -533,7 +528,12 @@
                   "dataField": "materials[2].data",
                   "itemStyle": {
                     "color": "#f59e0b",
-                    "borderRadius": [4, 4, 0, 0]
+                    "borderRadius": [
+                      4,
+                      4,
+                      0,
+                      0
+                    ]
                   },
                   "emphasis": {
                     "itemStyle": {
@@ -582,7 +582,6 @@
       "id": "material-consumption-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 1,
@@ -591,13 +590,9 @@
         "gridRow": {
           "start": 17,
           "end": 25
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道维护计划",
         "showHeader": true,
@@ -843,7 +838,6 @@
       "id": "environmental-monitoring-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -852,13 +846,9 @@
         "gridRow": {
           "start": 3,
           "end": 9
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道气象监测",
         "showHeader": true,
@@ -1113,7 +1103,6 @@
       "id": "equipment-alarm-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -1122,13 +1111,9 @@
         "gridRow": {
           "start": 9,
           "end": 17
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "跑道告警列表",
         "showHeader": true,
@@ -1219,7 +1204,6 @@
       "id": "daily-production-panel",
       "type": "visualization",
       "pluginId": "panel",
-      "version": "1.0.0",
       "position": {
         "gridColumn": {
           "start": 10,
@@ -1228,13 +1212,9 @@
         "gridRow": {
           "start": 17,
           "end": 25
-        },
-        "zIndex": 10
+        }
       },
-      "styles": {
-        "position": "relative",
-        "zIndex": 10
-      },
+      "styles": {},
       "config": {
         "title": "当日航班统计",
         "showHeader": true,
@@ -1386,7 +1366,6 @@
       "id": "demo-modal-1",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1442,7 +1421,6 @@
       "id": "demo-modal-2",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1685,7 +1663,6 @@
       "id": "demo-modal-3",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 1000
       },
@@ -1707,7 +1684,6 @@
       "id": "antenna-info-modal",
       "type": "visualization",
       "pluginId": "modal",
-      "version": "1.0.0",
       "position": {
         "zIndex": 2000
       },

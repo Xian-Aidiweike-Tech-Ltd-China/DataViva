@@ -18,6 +18,7 @@ interface PluginConfig {
   description: string;
   author: string;
   version: string;
+  complexity: 'simple' | 'medium' | 'complex';
   hasVueComponent: boolean;
   hasUtils: boolean;
   hasTypes: boolean;
@@ -50,88 +51,123 @@ class InteractivePluginCreator {
   }
 
   async start(): Promise<void> {
-    console.log('\n🚀 Welcome to the Interactive Plugin Creator!\n');
-    console.log('This tool will guide you through creating a new plugin step by step.\n');
+    console.log('\n' + '='.repeat(70));
+    console.log('🚀 Welcome to the Interactive Plugin Creator!');
+    console.log('='.repeat(70));
+    console.log('\nThis tool will guide you through creating a new plugin step by step.');
     console.log('Press Enter to use default values (shown in brackets).\n');
 
     try {
-      // Step 1: Plugin name
+      // Step 1: Complexity level (helps guide feature selection)
+      await this.askComplexity();
+
+      // Step 2: Plugin name
       await this.askPluginName();
 
-      // Step 2: Plugin type
+      // Step 3: Plugin type
       await this.askPluginType();
 
-      // Step 3: Plugin subtype
+      // Step 4: Plugin subtype
       await this.askPluginSubtype();
 
-      // Step 4: Description
+      // Step 5: Description
       await this.askDescription();
 
-      // Step 5: Author
+      // Step 6: Author
       await this.askAuthor();
 
-      // Step 6: Version
+      // Step 7: Version
       await this.askVersion();
 
-      // Step 7: Additional features
+      // Step 8: Additional features (with smart defaults based on complexity)
       await this.askAdditionalFeatures();
 
-      // Step 8: Confirm and create
+      // Step 9: Confirm and create
       await this.confirmAndCreate();
 
     } catch (error) {
       console.error('\n❌ Error:', error);
+      if (error instanceof Error) {
+        console.error('   Details:', error.message);
+      }
       process.exit(1);
     } finally {
       this.rl.close();
     }
   }
 
+  private async askComplexity(): Promise<void> {
+    console.log('📊 Plugin Complexity Level:');
+    console.log('   This helps us suggest the right features for your plugin.\n');
+    console.log('   1. Simple   - Basic plugin, single file, ~100 lines of code');
+    console.log('                Example: Counter, simple display widget');
+    console.log('   2. Medium   - Vue component, organized structure, ~400 lines');
+    console.log('                Example: Card, table, chart with interactions');
+    console.log('   3. Complex  - Multiple modules, external libraries, 1000+ lines');
+    console.log('                Example: GIS map, 3D visualizations, complex charts\n');
+    
+    const answer = await this.question('   Choose complexity (1-3) [1]: ');
+    const choice = answer.trim() || '1';
+
+    if (choice === '1') {
+      this.config.complexity = 'simple';
+    } else if (choice === '2') {
+      this.config.complexity = 'medium';
+    } else if (choice === '3') {
+      this.config.complexity = 'complex';
+    } else {
+      console.log('⚠️  Invalid choice, defaulting to simple');
+      this.config.complexity = 'simple';
+    }
+
+    console.log(`✅ Complexity: ${this.config.complexity}\n`);
+  }
+
   private async askPluginName(): Promise<void> {
     let name = '';
     while (!name) {
-      name = await this.question('📝 Plugin name (e.g., my-chart, data-table): ');
+      name = await this.question('📝 Plugin name (e.g., my-chart, data-table, counter): ');
       name = name.trim().toLowerCase();
       
       if (!name) {
-        console.log('❌ Plugin name is required!');
+        console.log('   ❌ Plugin name is required!');
         continue;
       }
 
       if (!/^[a-z][a-z0-9-]*$/.test(name)) {
-        console.log('❌ Name must be lowercase, start with a letter, and contain only letters, numbers, and hyphens');
+        console.log('   ❌ Name must be lowercase, start with a letter, and contain only letters, numbers, and hyphens');
+        console.log('   ✅ Examples: my-chart, data-table, counter-widget');
         name = '';
         continue;
       }
 
-      // Check if plugin already exists
-      let pluginTypeDir: string;
-      if (this.config.type === 'data-source') {
-        pluginTypeDir = 'data-source';
-      } else if (this.config.type === 'utility') {
-        pluginTypeDir = 'utility';
-      } else if (this.config.type === 'theme') {
-        pluginTypeDir = 'theme';
-      } else if (this.config.type === 'extension') {
-        pluginTypeDir = 'extension';
-      } else {
-        pluginTypeDir = 'presentation';
+      // Check if plugin already exists (check all possible directories)
+      // Since we don't know the type yet, check all plugin directories
+      const pluginTypeDirs = ['presentation', 'data-source', 'utility', 'theme', 'extension'];
+      let existingPluginDir: string | null = null;
+      
+      for (const pluginTypeDir of pluginTypeDirs) {
+        const pluginDir = path.join(
+          process.cwd(),
+          'src',
+          'plugins',
+          pluginTypeDir,
+          `${name}-plugin`
+        );
+        if (fs.existsSync(pluginDir)) {
+          existingPluginDir = pluginDir;
+          break;
+        }
       }
-      const pluginDir = path.join(
-        process.cwd(),
-        'src',
-        'plugins',
-        pluginTypeDir,
-        `${name}-plugin`
-      );
 
-      if (fs.existsSync(pluginDir)) {
-        console.log(`❌ Plugin "${name}" already exists at: ${pluginDir}`);
+      if (existingPluginDir) {
+        console.log(`   ⚠️  Plugin "${name}" already exists at: ${existingPluginDir}`);
         const overwrite = await this.askYesNo('   Do you want to overwrite it?', false);
         if (!overwrite) {
           name = '';
           continue;
         }
+        console.log('   ⚠️  Existing plugin will be overwritten!');
       }
     }
 
@@ -140,14 +176,14 @@ class InteractivePluginCreator {
   }
 
   private async askPluginType(): Promise<void> {
-    console.log('📦 Plugin type:');
-    console.log('   1. Presentation (visual, audial, haptic, and other presentation modalities - charts, tables, maps, audio alerts, etc.)');
-    console.log('   2. Data Source (plugins that fetch/transform data)');
-    console.log('   3. Utility (background services, input handlers, utilities)');
-    console.log('   4. Theme (styling, colors, fonts, visual themes)');
-    console.log('   5. Extension (platform extensions, middleware, hooks)');
+    console.log('📦 Plugin Category:');
+    console.log('   1. Presentation - Visual/audial/haptic components (charts, tables, maps, audio alerts)');
+    console.log('   2. Data Source  - Fetch and transform data (HTTP APIs, databases, files)');
+    console.log('   3. Utility      - Background services, input handlers, utilities');
+    console.log('   4. Theme        - Styling, colors, fonts, visual themes');
+    console.log('   5. Extension    - Platform extensions, middleware, hooks\n');
     
-    const answer = await this.question('   Choose (1-5) [1]: ');
+    const answer = await this.question('   Choose category (1-5) [1]: ');
     const choice = answer.trim() || '1';
 
     if (choice === '1') {
@@ -161,11 +197,11 @@ class InteractivePluginCreator {
     } else if (choice === '5') {
       this.config.type = 'extension';
     } else {
-      console.log('❌ Invalid choice, defaulting to presentation');
+      console.log('   ⚠️  Invalid choice, defaulting to presentation');
       this.config.type = 'presentation';
     }
 
-    console.log(`✅ Plugin type: ${this.config.type}\n`);
+    console.log(`✅ Plugin category: ${this.config.type}\n`);
   }
 
   private async askPluginSubtype(): Promise<void> {
@@ -281,7 +317,7 @@ class InteractivePluginCreator {
   }
 
   private async askDescription(): Promise<void> {
-    const defaultDesc = `A ${this.config.pluginType} plugin`;
+    const defaultDesc = `A ${this.config.pluginType || 'plugin'} plugin`;
     const answer = await this.question(`📄 Description [${defaultDesc}]: `);
     this.config.description = answer.trim() || defaultDesc;
     console.log(`✅ Description: ${this.config.description}\n`);
@@ -302,30 +338,78 @@ class InteractivePluginCreator {
   }
 
   private async askAdditionalFeatures(): Promise<void> {
-    console.log('✨ Additional features (you can add these later if needed):\n');
+    console.log('✨ Additional Features:');
+    console.log('   (You can add these later if needed)\n');
 
-    this.config.hasVueComponent = await this.askYesNo('   Include Vue component?', false);
-    this.config.hasUtils = await this.askYesNo('   Include utility functions?', false);
-    this.config.hasTypes = await this.askYesNo('   Include TypeScript types?', true);
-    this.config.hasSchema = await this.askYesNo('   Include configuration schema?', true);
-    this.config.hasTests = await this.askYesNo('   Include test files?', true);
+    // Smart defaults based on complexity
+    const complexity = this.config.complexity || 'simple';
+    const defaultVue = complexity === 'simple' ? false : complexity === 'medium' ? true : true;
+    const defaultUtils = complexity === 'simple' ? false : true;
+    const defaultTypes = true; // Always recommended
+    const defaultSchema = true; // Always recommended
+    const defaultTests = true; // Always recommended
+
+    if (complexity === 'simple') {
+      console.log('   💡 Simple plugin: Recommended to start minimal, add features as needed');
+    } else if (complexity === 'medium') {
+      console.log('   💡 Medium plugin: Recommended to include Vue component and organized structure');
+    } else {
+      console.log('   💡 Complex plugin: Recommended to include all features for better organization');
+    }
+    console.log('');
+
+    this.config.hasVueComponent = await this.askYesNo('   Include Vue component?', defaultVue);
+    this.config.hasUtils = await this.askYesNo('   Include utility functions?', defaultUtils);
+    this.config.hasTypes = await this.askYesNo('   Include TypeScript types?', defaultTypes);
+    this.config.hasSchema = await this.askYesNo('   Include configuration schema?', defaultSchema);
+    this.config.hasTests = await this.askYesNo('   Include test files?', defaultTests);
 
     console.log('');
   }
 
+  private validateConfig(): boolean {
+    const required: (keyof PluginConfig)[] = [
+      'name',
+      'type',
+      'pluginType',
+      'description',
+      'author',
+      'version',
+      'complexity',
+      'hasVueComponent',
+      'hasUtils',
+      'hasTypes',
+      'hasSchema',
+      'hasTests'
+    ];
+
+    for (const key of required) {
+      if (this.config[key] === undefined || this.config[key] === null) {
+        console.error(`   ❌ Missing required configuration: ${key}`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   private async confirmAndCreate(): Promise<void> {
-    console.log('\n📋 Plugin Configuration Summary:\n');
-    console.log(`   Name:        ${this.config.name}`);
-    console.log(`   Type:        ${this.config.type}`);
-    console.log(`   Subtype:     ${this.config.pluginType}`);
-    console.log(`   Description: ${this.config.description}`);
-    console.log(`   Author:      ${this.config.author}`);
-    console.log(`   Version:     ${this.config.version}`);
-    console.log(`   Vue Component: ${this.config.hasVueComponent ? 'Yes' : 'No'}`);
-    console.log(`   Utils:         ${this.config.hasUtils ? 'Yes' : 'No'}`);
-    console.log(`   Types:         ${this.config.hasTypes ? 'Yes' : 'No'}`);
-    console.log(`   Schema:        ${this.config.hasSchema ? 'Yes' : 'No'}`);
-    console.log(`   Tests:         ${this.config.hasTests ? 'Yes' : 'No'}`);
+    console.log('\n' + '='.repeat(70));
+    console.log('📋 Plugin Configuration Summary');
+    console.log('='.repeat(70) + '\n');
+    console.log(`   Name:         ${this.config.name}`);
+    console.log(`   Category:     ${this.config.type}`);
+    console.log(`   Type:         ${this.config.pluginType}`);
+    console.log(`   Complexity:   ${this.config.complexity}`);
+    console.log(`   Description:  ${this.config.description}`);
+    console.log(`   Author:       ${this.config.author}`);
+    console.log(`   Version:      ${this.config.version}`);
+    console.log(`\n   Features:`);
+    console.log(`     Vue Component: ${this.config.hasVueComponent ? '✅ Yes' : '❌ No'}`);
+    console.log(`     Utils:         ${this.config.hasUtils ? '✅ Yes' : '❌ No'}`);
+    console.log(`     Types:         ${this.config.hasTypes ? '✅ Yes' : '❌ No'}`);
+    console.log(`     Schema:        ${this.config.hasSchema ? '✅ Yes' : '❌ No'}`);
+    console.log(`     Tests:         ${this.config.hasTests ? '✅ Yes' : '❌ No'}`);
 
     const proceed = await this.askYesNo('\n   Create plugin with these settings?', true);
     
@@ -339,19 +423,53 @@ class InteractivePluginCreator {
   }
 
   private async createPlugin(): Promise<void> {
+    // Validate all required properties are set
+    if (!this.validateConfig()) {
+      throw new Error('Plugin configuration is incomplete. Please ensure all required fields are set.');
+    }
+    
     const creator = new PluginCreator(this.config as PluginConfig);
     await creator.create();
     
-    console.log('\n✅ Plugin created successfully!\n');
-    console.log('📝 Next steps:');
-    console.log(`   1. Open: src/plugins/${this.config.type}/${this.config.name}-plugin/src/index.ts`);
-    console.log('   2. Add your plugin logic in the render() and update() methods');
-    console.log('   3. Your plugin is already registered and ready to use!');
-    console.log('   4. Run "yarn dev" to test your plugin\n');
+    console.log('\n' + '='.repeat(70));
+    console.log('✅ Plugin Created Successfully!');
+    console.log('='.repeat(70) + '\n');
+    
+    const pluginPath = `src/plugins/${this.config.type}/${this.config.name}-plugin`;
+    
+    console.log('📝 Next Steps:\n');
+    console.log(`   1. Open your plugin file:`);
+    console.log(`      ${pluginPath}/src/index.ts\n`);
+    console.log(`   2. Add your plugin logic:`);
+    console.log(`      - Look for "🎯 YOUR PLUGIN LOGIC STARTS HERE" markers`);
+    console.log(`      - Add your rendering code in the render() method`);
+    console.log(`      - Add your update code in the update() method\n`);
+    console.log(`   3. Test your plugin:`);
+    console.log(`      yarn dev\n`);
+    console.log(`   4. Your plugin is already registered and ready to use!`);
+    console.log(`      It will appear in the plugin registry automatically.\n`);
+    
+    const complexity = this.config.complexity || 'simple';
+    if (complexity === 'simple') {
+      console.log('💡 Tip: Start simple! You can always add Vue components, utils, and');
+      console.log('   other features later as your plugin grows.\n');
+    } else if (complexity === 'medium') {
+      console.log('💡 Tip: Check out the Vue component in src/components/ if you included it.');
+      console.log('   The template includes examples for Vue 3 composition API.\n');
+    } else {
+      console.log('💡 Tip: For complex plugins, organize code into feature modules.');
+      console.log('   See the GIS plugin for an example of advanced organization.\n');
+    }
+    
+    console.log('📚 Documentation:');
+    console.log('   - Template README: src/plugins/templates/README.md');
+    console.log('   - Development Guide: docs/PLUGIN_DEVELOPMENT_MANUAL.md');
+    console.log('   - Quick Start: docs/QUICK_START_PLUGIN_DEVELOPMENT.md\n');
+    console.log('='.repeat(70) + '\n');
   }
 }
 
-// Reuse the existing PluginCreator class but enhance it
+// Enhanced PluginCreator class
 class PluginCreator {
   private config: PluginConfig;
   private pluginDir: string;
@@ -376,49 +494,62 @@ class PluginCreator {
   }
 
   async create(): Promise<void> {
-    // Create plugin directory
-    this.createDirectory();
-    
-    // Copy template files
-    await this.copyTemplateFiles();
-    
-    // Update files with plugin-specific content
-    this.updatePackageJson();
-    this.updateMainPluginFile();
-    this.updatePluginList();
-    
-    // Create additional files based on options
-    if (this.config.hasVueComponent) {
-      this.createVueComponent();
+    try {
+      // Create plugin directory
+      this.createDirectory();
+      
+      // Copy template files
+      await this.copyTemplateFiles();
+      
+      // Update files with plugin-specific content
+      this.updatePackageJson();
+      this.updateMainPluginFile();
+      this.updatePluginList();
+      
+      // Create additional files based on options
+      if (this.config.hasVueComponent) {
+        this.createVueComponent();
+      }
+      
+      if (this.config.hasUtils) {
+        this.createUtils();
+      }
+      
+      if (this.config.hasTypes) {
+        this.createTypes();
+      }
+      
+      if (this.config.hasSchema) {
+        this.createSchema();
+      }
+      
+      if (this.config.hasTests) {
+        this.createTests();
+      }
+      
+      // Create README
+      this.createREADME();
+      
+      // Auto-register plugin
+      this.registerPlugin();
+      
+      // Validate created plugin
+      this.validatePlugin();
+      
+    } catch (error) {
+      console.error('   ❌ Error during plugin creation:', error);
+      throw error;
     }
-    
-    if (this.config.hasUtils) {
-      this.createUtils();
-    }
-    
-    if (this.config.hasTypes) {
-      this.createTypes();
-    }
-    
-    if (this.config.hasSchema) {
-      this.createSchema();
-    }
-    
-    if (this.config.hasTests) {
-      this.createTests();
-    }
-    
-    // Auto-register plugin
-    this.registerPlugin();
   }
 
   private createDirectory(): void {
     if (fs.existsSync(this.pluginDir)) {
       // Remove existing directory if overwriting
       fs.rmSync(this.pluginDir, { recursive: true, force: true });
+      console.log(`   🗑️  Removed existing directory`);
     }
     fs.mkdirSync(this.pluginDir, { recursive: true });
-    console.log(`   📁 Created directory: ${this.pluginDir}`);
+    console.log(`   📁 Created directory: ${path.relative(process.cwd(), this.pluginDir)}`);
   }
 
   private async copyTemplateFiles(): Promise<void> {
@@ -443,6 +574,42 @@ class PluginCreator {
 
     this.copyDirectory(templatePath, this.pluginDir);
     console.log(`   📋 Copied template files from: ${templateName}`);
+    
+    // Remove files that weren't requested
+    if (!this.config.hasVueComponent) {
+      const componentsDir = path.join(this.pluginDir, 'src', 'components');
+      if (fs.existsSync(componentsDir)) {
+        fs.rmSync(componentsDir, { recursive: true, force: true });
+      }
+    }
+    
+    if (!this.config.hasUtils) {
+      const utilsDir = path.join(this.pluginDir, 'src', 'utils');
+      if (fs.existsSync(utilsDir)) {
+        fs.rmSync(utilsDir, { recursive: true, force: true });
+      }
+    }
+    
+    if (!this.config.hasTypes) {
+      const typesDir = path.join(this.pluginDir, 'src', 'types');
+      if (fs.existsSync(typesDir)) {
+        fs.rmSync(typesDir, { recursive: true, force: true });
+      }
+    }
+    
+    if (!this.config.hasSchema) {
+      const schemasDir = path.join(this.pluginDir, 'src', 'schemas');
+      if (fs.existsSync(schemasDir)) {
+        fs.rmSync(schemasDir, { recursive: true, force: true });
+      }
+    }
+    
+    if (!this.config.hasTests) {
+      const testsDir = path.join(this.pluginDir, 'tests');
+      if (fs.existsSync(testsDir)) {
+        fs.rmSync(testsDir, { recursive: true, force: true });
+      }
+    }
   }
 
   private copyDirectory(src: string, dest: string): void {
@@ -528,12 +695,12 @@ export const pluginList: PluginListConfig = {
   name: '${this.toTitleCase(this.config.name)}',
   category: '${this.config.type === 'data-source' ? 'data-source' : 'visualization'}',
   type: '${this.config.pluginType}',
-  description: '${this.config.description}',
+  description: '${this.config.description.replace(/'/g, "\\'")}',
   capabilities: ['render', 'update', 'resize'],
   importPath: './src/index',
   icon: '📊',
   tags: ['${this.config.pluginType}'],
-  author: '${this.config.author}',
+  author: '${this.config.author.replace(/'/g, "\\'")}',
   version: '${this.config.version}'
 };
 
@@ -914,13 +1081,148 @@ describe('${className}', () => {
     console.log(`   ✅ Auto-registered plugin in src/plugins/index.ts`);
   }
 
+  private createREADME(): void {
+    const readmePath = path.join(this.pluginDir, 'README.md');
+    const className = this.toPascalCase(this.config.name);
+    const pluginPath = path.relative(process.cwd(), this.pluginDir);
+    
+    const readmeContent = `# ${this.toTitleCase(this.config.name)} Plugin
+
+${this.config.description}
+
+## 📋 Plugin Information
+
+- **ID**: \`${this.config.name}\`
+- **Type**: \`${this.config.pluginType}\`
+- **Category**: \`${this.config.type}\`
+- **Version**: \`${this.config.version}\`
+- **Author**: ${this.config.author}
+- **Complexity**: ${this.config.complexity}
+
+## 🚀 Quick Start
+
+### 1. Development
+
+\`\`\`bash
+# Start development server
+yarn dev
+\`\`\`
+
+### 2. Add Your Logic
+
+Open \`src/index.ts\` and add your plugin logic in the marked sections:
+
+- **render()**: Add your rendering logic
+- **update()**: Add your update logic
+- **destroy()**: Add cleanup logic if needed
+
+### 3. Test Your Plugin
+
+Your plugin is already registered and ready to use in dashboards!
+
+## 📁 Plugin Structure
+
+\`\`\`
+${pluginPath}/
+├── src/
+│   ├── index.ts          # Main plugin class${this.config.hasVueComponent ? '\n│   ├── components/      # Vue components' : ''}${this.config.hasUtils ? '\n│   ├── utils/           # Utility functions' : ''}${this.config.hasTypes ? '\n│   ├── types/           # TypeScript types' : ''}${this.config.hasSchema ? '\n│   └── schemas/         # Configuration schemas' : ''}${this.config.hasTests ? '\n├── tests/               # Test files' : ''}
+├── plugin-list.ts        # Plugin registration
+├── package.json          # Plugin metadata
+└── README.md            # This file
+\`\`\`
+
+## 🎯 Development Tips
+
+${this.config.complexity === 'simple' 
+  ? '- Start simple! Focus on core functionality first\n- You can add Vue components and utils later as needed\n- Use the helper methods: `setupContainer()`, `mergeConfig()`, `extractData()`'
+  : this.config.complexity === 'medium'
+  ? '- Organize code into components, utils, and types directories\n- Use Vue components for complex UI\n- Leverage base class helpers for common tasks\n- Keep plugin logic focused and modular'
+  : '- Organize code into feature modules for complex functionality\n- Use external libraries as needed (Cesium, Three.js, etc.)\n- Leverage base class helpers to reduce boilerplate\n- Consider creating sub-modules for different features'}
+
+## 📚 Resources
+
+- [Plugin Development Manual](../../../docs/PLUGIN_DEVELOPMENT_MANUAL.md)
+- [Quick Start Guide](../../../docs/QUICK_START_PLUGIN_DEVELOPMENT.md)
+- [Template Documentation](../../templates/README.md)
+
+## 🔧 Helper Methods Available
+
+The plugin extends \`BasePresentationPlugin\` which provides:
+
+- \`setupContainer(container)\` - Automatic container setup
+- \`mergeConfig(config)\` - Config merging with data sources and themes
+- \`extractData(data)\` - UnifiedDataSet format conversion
+- \`shouldPreserveConfig(config)\` - Smart config preservation
+- \`markRendered()\` / \`markLoading()\` - Lifecycle tracking
+- \`handleError(error)\` - Error handling
+- \`super.destroy()\` - Automatic cleanup
+
+## 📝 Example Usage
+
+\`\`\`json
+{
+  "id": "${this.config.name}",
+  "type": "${this.config.pluginType}",
+  "pluginId": "${this.config.name}",
+  "config": {
+    "title": "My ${this.toTitleCase(this.config.name)}",
+    "data": []
+  }
+}
+\`\`\`
+
+---
+
+**Happy Plugin Development! 🎉**
+`;
+
+    fs.writeFileSync(readmePath, readmeContent);
+    console.log(`   📖 Created README.md`);
+  }
+
+  private validatePlugin(): void {
+    const errors: string[] = [];
+    
+    // Check main plugin file exists
+    const pluginFile = path.join(this.pluginDir, 'src', 'index.ts');
+    if (!fs.existsSync(pluginFile)) {
+      errors.push('Main plugin file (src/index.ts) not found');
+    }
+    
+    // Check plugin-list.ts exists
+    const pluginListFile = path.join(this.pluginDir, 'plugin-list.ts');
+    if (!fs.existsSync(pluginListFile)) {
+      errors.push('Plugin list file (plugin-list.ts) not found');
+    }
+    
+    // Check package.json exists
+    const packageJsonFile = path.join(this.pluginDir, 'package.json');
+    if (!fs.existsSync(packageJsonFile)) {
+      errors.push('Package.json not found');
+    }
+    
+    if (errors.length > 0) {
+      console.log(`   ⚠️  Validation warnings:`);
+      errors.forEach(error => console.log(`      - ${error}`));
+    } else {
+      console.log(`   ✅ Plugin validation passed`);
+    }
+  }
+
   private toPascalCase(str: string): string {
     return str.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase());
   }
 
   private toTitleCase(str: string): string {
-    return str.replace(/(^|-)([a-z])/g, (_, __, letter) => 
-      (str.indexOf(letter) === 0 ? '' : ' ') + letter.toUpperCase());
+    return str
+      .split('-')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  }
+
+  private escapeForTemplate(str: string): string {
+    // Escape backticks and ${} in template literals
+    return str.replace(/`/g, '\\`').replace(/\${/g, '\\${');
   }
 }
 
