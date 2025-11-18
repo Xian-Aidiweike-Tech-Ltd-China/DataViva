@@ -1618,7 +1618,7 @@
                       "id": "chart-view-plugin",
                       "pluginId": "echarts",
                       "config": {
-                        "title": "Sample Chart",
+                        "title": "",
                         "chartType": "line",
                         "xAxis": {
                           "type": "category",

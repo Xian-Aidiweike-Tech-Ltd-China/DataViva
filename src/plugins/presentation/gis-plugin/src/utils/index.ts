@@ -56,3 +56,5 @@ export { CesiumCoordinateAxesUtils } from './CesiumCoordinateAxesUtils';
 export type { CoordinateAxesConfig } from './CesiumCoordinateAxesUtils';
 export { CesiumThreeJSIntegrator } from './CesiumThreeJSIntegrator';
 export type { ThreeJSModelConfig } from './CesiumThreeJSIntegrator';
+export { CesiumManualAnimationUtils } from './CesiumManualAnimationUtils';
+export type { ManualAnimationConfig, AnimationController } from './CesiumManualAnimationUtils';

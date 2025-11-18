@@ -227,8 +227,23 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       let chartOptions: any;
       if (mergedConfigWithDefaults?.options) {
         chartOptions = { ...mergedConfigWithDefaults.options };
+        // Handle empty title in options object
+        if (chartOptions.title !== undefined) {
+          if (typeof chartOptions.title === 'string' && chartOptions.title.trim() === '') {
+            chartOptions.title = { show: false };
+          } else if (typeof chartOptions.title === 'object' && (!chartOptions.title.text || chartOptions.title.text.trim() === '')) {
+            chartOptions.title = { ...chartOptions.title, show: false };
+          }
+        }
       } else {
         chartOptions = convertConfigToOptions(mergedConfig);
+      }
+      
+      // Also check if title is set at the top level of config and handle it
+      if (mergedConfig?.title !== undefined && !chartOptions.title) {
+        if (typeof mergedConfig.title === 'string' && mergedConfig.title.trim() === '') {
+          chartOptions.title = { show: false };
+        }
       }
 
       
@@ -266,6 +281,27 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
             chartOptions = { ...chartOptions, ...dataOptions };
+            
+            // Preserve title configuration from config if available (especially for empty titles)
+            if (mergedConfig?.title !== undefined) {
+              if (typeof mergedConfig.title === 'string' && mergedConfig.title.trim() === '') {
+                chartOptions.title = { show: false };
+              } else if (typeof mergedConfig.title === 'string' && mergedConfig.title.trim() !== '') {
+                chartOptions.title = {
+                  text: mergedConfig.title,
+                  left: 'center',
+                  ...chartOptions.title // Merge with any existing title settings
+                };
+              } else if (typeof mergedConfig.title === 'object') {
+                chartOptions.title = {
+                  ...chartOptions.title, // Keep any title settings from adapter
+                  ...mergedConfig.title // Override with user's title config
+                };
+              }
+            } else if (chartOptions.title && typeof chartOptions.title === 'string' && chartOptions.title.trim() === '') {
+              // Handle empty title from adapter
+              chartOptions.title = { show: false };
+            }
             
             // Preserve grid configuration from config if available
             // This is critical because adapters may create default grid settings that override user config

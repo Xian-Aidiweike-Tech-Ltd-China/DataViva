@@ -16,6 +16,33 @@ export interface LightingConfig {
   lightDirection?: Cesium.Cartesian3;
   intensity?: number;
   color?: Cesium.Color;
+  /**
+   * Image-Based Lighting (IBL) configuration
+   * Provides realistic lighting using environment maps
+   */
+  imageBasedLighting?: {
+    /**
+     * Controls the contribution of diffuse and specular IBL
+     * x: diffuse factor (0-1), y: specular factor (0-1)
+     * Default: new Cartesian2(1.0, 1.0)
+     */
+    imageBasedLightingFactor?: { x: number; y: number } | Cesium.Cartesian2;
+    /**
+     * Sun's luminance at zenith in cd/m^2
+     * Default: 0.2
+     */
+    luminanceAtZenith?: number;
+    /**
+     * Spherical harmonic coefficients for diffuse lighting
+     * Array of 9 coefficients, each as [x, y, z] or Cartesian3
+     */
+    sphericalHarmonicCoefficients?: Array<{ x: number; y: number; z: number } | Cesium.Cartesian3> | number[][];
+    /**
+     * URL to a KTX2 file containing a cube map of the specular lighting and its convoluted mipmaps
+     * This enables realistic reflections and specular highlights
+     */
+    specularEnvironmentMaps?: string;
+  };
 }
 
 export interface FogConfig {
@@ -210,7 +237,7 @@ export class CesiumAdvancedRenderingUtils {
    * Configure lighting
    */
   static configureLighting(scene: Cesium.Scene, config: LightingConfig): void {
-    const { enabled = true, lightDirection, intensity, color } = config;
+    const { enabled = true, lightDirection, intensity, color, imageBasedLighting } = config;
 
     if (!enabled) {
       // @ts-ignore - light property may not be directly settable
@@ -227,6 +254,125 @@ export class CesiumAdvancedRenderingUtils {
       intensity: lightIntensity,
       color: lightColor,
     });
+
+    // Configure Image-Based Lighting (IBL) if provided
+    if (imageBasedLighting) {
+      this.configureImageBasedLighting(scene, imageBasedLighting);
+    }
+  }
+
+  /**
+   * Configure Image-Based Lighting (IBL) for the scene
+   * Provides realistic lighting using environment maps
+   */
+  static configureImageBasedLighting(
+    scene: Cesium.Scene,
+    config: NonNullable<LightingConfig['imageBasedLighting']>
+  ): void {
+    const {
+      imageBasedLightingFactor,
+      luminanceAtZenith,
+      sphericalHarmonicCoefficients,
+      specularEnvironmentMaps,
+    } = config;
+
+    // Create ImageBasedLighting object
+    const ibl = new Cesium.ImageBasedLighting();
+
+    // Set image-based lighting factor (diffuse and specular contribution)
+    if (imageBasedLightingFactor) {
+      if (imageBasedLightingFactor instanceof Cesium.Cartesian2) {
+        ibl.imageBasedLightingFactor = imageBasedLightingFactor;
+      } else {
+        ibl.imageBasedLightingFactor = new Cesium.Cartesian2(
+          imageBasedLightingFactor.x,
+          imageBasedLightingFactor.y
+        );
+      }
+    } else {
+      // Default to full contribution
+      ibl.imageBasedLightingFactor = new Cesium.Cartesian2(1.0, 1.0);
+    }
+
+    // Set luminance at zenith
+    if (luminanceAtZenith !== undefined) {
+      ibl.luminanceAtZenith = luminanceAtZenith;
+    } else {
+      ibl.luminanceAtZenith = 0.2; // Default value
+    }
+
+    // Set spherical harmonic coefficients for diffuse lighting
+    if (sphericalHarmonicCoefficients && sphericalHarmonicCoefficients.length > 0) {
+      const coefficients: Cesium.Cartesian3[] = [];
+      
+      for (let i = 0; i < Math.min(9, sphericalHarmonicCoefficients.length); i++) {
+        const coeff = sphericalHarmonicCoefficients[i];
+        
+        if (coeff instanceof Cesium.Cartesian3) {
+          coefficients.push(coeff);
+        } else if (Array.isArray(coeff) && coeff.length >= 3) {
+          // Handle number array format [x, y, z]
+          coefficients.push(new Cesium.Cartesian3(coeff[0], coeff[1], coeff[2]));
+        } else if (typeof coeff === 'object' && 'x' in coeff && 'y' in coeff && 'z' in coeff) {
+          // Handle object format {x, y, z}
+          coefficients.push(new Cesium.Cartesian3(coeff.x, coeff.y, coeff.z));
+        }
+      }
+      
+      if (coefficients.length > 0) {
+        ibl.sphericalHarmonicCoefficients = coefficients;
+      }
+    }
+
+    // Set specular environment maps (KTX2 cube map)
+    if (specularEnvironmentMaps) {
+      ibl.specularEnvironmentMaps = specularEnvironmentMaps;
+    }
+
+    // Apply IBL to the scene
+    // The scene.imageBasedLighting property should be set to the ImageBasedLighting instance
+    // @ts-ignore - imageBasedLighting property may not be in type definitions
+    if (scene.imageBasedLighting !== undefined) {
+      // Use existing imageBasedLighting if available, otherwise create new one
+      // @ts-ignore
+      const existingIbl = scene.imageBasedLighting;
+      if (existingIbl) {
+        // Update existing IBL properties
+        existingIbl.imageBasedLightingFactor = ibl.imageBasedLightingFactor;
+        existingIbl.luminanceAtZenith = ibl.luminanceAtZenith;
+        if (ibl.sphericalHarmonicCoefficients) {
+          existingIbl.sphericalHarmonicCoefficients = ibl.sphericalHarmonicCoefficients;
+        }
+        if (ibl.specularEnvironmentMaps) {
+          existingIbl.specularEnvironmentMaps = ibl.specularEnvironmentMaps;
+        }
+      } else {
+        // @ts-ignore
+        scene.imageBasedLighting = ibl;
+      }
+    } else {
+      // Fallback: set individual properties if imageBasedLighting property doesn't exist
+      // @ts-ignore - these properties may not be in type definitions
+      if (scene.imageBasedLightingFactor !== undefined) {
+        // @ts-ignore
+        scene.imageBasedLightingFactor = ibl.imageBasedLightingFactor;
+      }
+      // @ts-ignore
+      if (scene.luminanceAtZenith !== undefined) {
+        // @ts-ignore
+        scene.luminanceAtZenith = ibl.luminanceAtZenith;
+      }
+      // @ts-ignore
+      if (scene.sphericalHarmonicCoefficients !== undefined && ibl.sphericalHarmonicCoefficients) {
+        // @ts-ignore
+        scene.sphericalHarmonicCoefficients = ibl.sphericalHarmonicCoefficients;
+      }
+      // @ts-ignore
+      if (scene.specularEnvironmentMaps !== undefined && ibl.specularEnvironmentMaps) {
+        // @ts-ignore
+        scene.specularEnvironmentMaps = ibl.specularEnvironmentMaps;
+      }
+    }
   }
 
   /**

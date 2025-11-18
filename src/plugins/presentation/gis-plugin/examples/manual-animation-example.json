@@ -1,0 +1,93 @@
+{
+  "name": "Manually Controlled Animation Example",
+  "description": "Example configuration demonstrating manually controlled animations in Cesium models",
+  "config": {
+    "initialView": {
+      "longitude": 108.94234,
+      "latitude": 34.26101,
+      "height": 1000
+    },
+    "clock": {
+      "shouldAnimate": false,
+      "multiplier": 0
+    },
+    "modelLoader": {
+      "useHybrid": true,
+      "preferCesium": true
+    }
+  },
+  "entities": [
+    {
+      "id": "animated-model-1",
+      "type": "model",
+      "position": {
+        "longitude": 108.94234,
+        "latitude": 34.26101,
+        "height": 0
+      },
+      "modelUrl": "/models/animated-model.glb",
+      "scale": 1.0,
+      "properties": {
+        "name": "Manually Controlled Animation Model",
+        "description": "This model's animation is controlled manually, independent of Cesium clock"
+      },
+      "manualAnimation": {
+        "enabled": true,
+        "animationName": "Animation1",
+        "loop": "REPEAT",
+        "speedup": 1.0,
+        "reverse": false,
+        "autoStart": true,
+        "updateInterval": 16
+      }
+    },
+    {
+      "id": "animated-model-2",
+      "type": "model",
+      "position": {
+        "longitude": 108.94235,
+        "latitude": 34.26102,
+        "height": 0
+      },
+      "modelUrl": "/models/animated-model.glb",
+      "scale": 1.0,
+      "properties": {
+        "name": "Multiple Animations Model",
+        "description": "Model with multiple animations controlled manually"
+      },
+      "manualAnimation": {
+        "enabled": true,
+        "loop": "MIRRORED_REPEAT",
+        "speedup": 2.0,
+        "reverse": false,
+        "autoStart": true,
+        "updateInterval": 16
+      }
+    },
+    {
+      "id": "animated-model-3",
+      "type": "model",
+      "position": {
+        "longitude": 108.94236,
+        "latitude": 34.26103,
+        "height": 0
+      },
+      "modelUrl": "/models/animated-model.glb",
+      "scale": 1.0,
+      "properties": {
+        "name": "Paused Animation Model",
+        "description": "Animation is configured but won't auto-start"
+      },
+      "manualAnimation": {
+        "enabled": true,
+        "animationName": "WalkCycle",
+        "loop": "REPEAT",
+        "speedup": 1.5,
+        "reverse": false,
+        "autoStart": false,
+        "updateInterval": 16
+      }
+    }
+  ]
+}
+

@@ -16,12 +16,27 @@ export function convertConfigToOptions(config: any): any {
   // Convert simplified config structure to ECharts options format
   const options: any = {};
   
-  // Add title if provided
-  if (config.title) {
-    options.title = {
-      text: config.title,
-      left: 'center'
-    };
+  // Add title if provided and not empty
+  // If title is explicitly set to empty string, hide it
+  if (config.title !== undefined && config.title !== null) {
+    if (typeof config.title === 'string' && config.title.trim() === '') {
+      // Explicitly hide title if it's an empty string
+      options.title = {
+        show: false
+      };
+    } else if (typeof config.title === 'string' && config.title.trim() !== '') {
+      // Show title if it's a non-empty string
+      options.title = {
+        text: config.title,
+        left: 'center'
+      };
+    } else if (typeof config.title === 'object') {
+      // If title is an object, use it directly but ensure show is set correctly
+      options.title = {
+        ...config.title,
+        show: config.title.show !== false && (config.title.text || config.title.subtext)
+      };
+    }
   }
   
   // Add tooltip

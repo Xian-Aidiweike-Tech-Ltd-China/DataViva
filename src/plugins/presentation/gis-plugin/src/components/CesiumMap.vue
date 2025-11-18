@@ -34,6 +34,7 @@ import {
   CesiumClusteringUtils,
   CesiumImageryUtils,
   CesiumCoordinateAxesUtils,
+  CesiumManualAnimationUtils,
   CoordinateTransformer
 } from '../utils';
 import type { 
@@ -57,7 +58,8 @@ import type {
   ClusteringConfig,
   ImageryAdjustmentConfig,
   ClippingPlaneConfig,
-  CoordinateAxesConfig
+  CoordinateAxesConfig,
+  ManualAnimationConfig
 } from '../utils';
 import { HybridGeometryRenderer } from '../features/geometry';
 import { HybridModelLoader } from '../features/models';
@@ -151,7 +153,19 @@ const props = defineProps<{
   };
 }>();
 
-const emit = defineEmits(['map-ready', 'entity-selected', 'map-click', 'map-error']);
+const emit = defineEmits([
+  'map-ready', 
+  'entity-selected', 
+  'map-click', 
+  'map-error',
+  'entity-hover',
+  'entity-mousemove',
+  'entity-rightclick',
+  'entity-doubleclick',
+  'entity-mouseenter',
+  'entity-mouseleave',
+  'entity-wheel'
+]);
 
 const cesiumContainer = ref<HTMLElement | null>(null);
 const viewer = ref<Cesium.Viewer | null>(null);
@@ -221,6 +235,7 @@ let primitives: Map<string, Cesium.Primitive> = new Map();
 let cameraLookAtMark: Cesium.Entity | null = null;
 let cameraChangedListener: Cesium.Event.RemoveCallback | null = null;
 let initialViewMarker: Cesium.Entity | null = null;
+let eventHandler: Cesium.ScreenSpaceEventHandler | null = null;
 
 // Initialize Cesium viewer
 const initViewer = async () => {
@@ -833,14 +848,60 @@ const initViewer = async () => {
 
             dataSource?.entities.add(entity);
             
-            // Add model load event handler for debugging
+            // Add model load event handler for debugging and manual animation setup
             if (entityConfig.type === 'model' && entity.model) {
-              // Note: readyPromise is available on the entity, not the model graphics
-              if ((entity as any).readyPromise) {
-                (entity as any).readyPromise.then(() => {
-                }).catch((error: any) => {
-                  console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
-                });
+              // Setup manual animation control if configured
+              const manualAnimationConfig = (entityConfig as any).manualAnimation as ManualAnimationConfig | undefined;
+              
+              // Wait for the model to be ready
+              // The entity's primitive property will contain the actual Model instance after loading
+              const checkModelReady = () => {
+                // @ts-ignore - primitive property may not be in type definitions
+                const primitive = (entity as any).primitive;
+                if (primitive && primitive instanceof Cesium.Model) {
+                  if (manualAnimationConfig?.enabled) {
+                    CesiumManualAnimationUtils.setupManualAnimation(
+                      entityConfig.id,
+                      primitive,
+                      manualAnimationConfig
+                    ).then((controllers) => {
+                      console.log(`[CesiumMap] Manual animation controllers created for ${entityConfig.id}:`, controllers.size);
+                    }).catch((error) => {
+                      console.error(`[CesiumMap] Failed to setup manual animation for ${entityConfig.id}:`, error);
+                    });
+                  }
+                  return true;
+                }
+                return false;
+              };
+
+              // Try immediately (model might already be loaded)
+              if (!checkModelReady()) {
+                // If not ready, wait for the model to load
+                // @ts-ignore - readyPromise may be available on the entity or model graphics
+                const readyPromise = (entity as any).readyPromise || (entity.model as any).readyPromise;
+                if (readyPromise) {
+                  readyPromise.then(() => {
+                    // Model is ready, try again after a short delay to ensure primitive is set
+                    setTimeout(() => {
+                      if (!checkModelReady()) {
+                        console.warn(`[CesiumMap] Model primitive not found for ${entityConfig.id} after ready`);
+                      }
+                    }, 100);
+                  }).catch((error: any) => {
+                    console.error('[CesiumMap] Model failed to load:', entityConfig.id, error);
+                  });
+                } else {
+                  // Fallback: check periodically
+                  let attempts = 0;
+                  const maxAttempts = 50; // 5 seconds max
+                  const checkInterval = setInterval(() => {
+                    attempts++;
+                    if (checkModelReady() || attempts >= maxAttempts) {
+                      clearInterval(checkInterval);
+                    }
+                  }, 100);
+                }
               }
             }
           }
@@ -1768,229 +1829,209 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
   return entity;
 };
 
+/**
+ * Helper function to pick an entity at a given screen position
+ * Works for both Cesium-rendered models and Three.js rendered models
+ * @param position - Screen position (Cesium.Cartesian2)
+ * @returns The picked entity or null
+ */
+const pickEntity = async (position: Cesium.Cartesian2): Promise<Cesium.Entity | null> => {
+  if (!viewer.value) return null;
+
+  // First, try Cesium's native picking (works for Cesium-rendered models like GLTF/GLB)
+  const pickedObject = viewer.value.scene.pick(position);
+  if (Cesium.defined(pickedObject) && pickedObject.id) {
+    return pickedObject.id;
+  }
+
+  // Try drill picking to find entities that might be occluded
+  const pickedObjects = viewer.value.scene.drillPick(position);
+  if (pickedObjects && pickedObjects.length > 0) {
+    const firstPicked = pickedObjects[0];
+    if (firstPicked && firstPicked.id) {
+      return firstPicked.id;
+    }
+  }
+
+  // Try Three.js raycasting for Three.js rendered models
+  if (threeJSIntegrator) {
+    try {
+      const THREE = await import('three');
+      const threeScene = threeJSIntegrator.getScene();
+      const threeCamera = threeJSIntegrator.getCamera();
+      const threeRenderer = threeJSIntegrator.getRenderer();
+
+      if (threeScene && threeCamera && threeRenderer && viewer.value) {
+        // Convert screen coordinates to normalized device coordinates
+        const canvas = viewer.value.scene.canvas;
+        const mouse = new THREE.Vector2();
+
+        const screenX = position.x;
+        const screenY = position.y;
+
+        // Normalize to [-1, 1] range for Three.js
+        mouse.x = (screenX / canvas.width) * 2 - 1;
+        mouse.y = -(screenY / canvas.height) * 2 + 1;
+
+        // Clamp to valid range
+        mouse.x = Math.max(-1, Math.min(1, mouse.x));
+        mouse.y = Math.max(-1, Math.min(1, mouse.y));
+
+        // Perform raycasting
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, threeCamera);
+        raycaster.params.Points = { threshold: 0.1 };
+        raycaster.params.Line = { threshold: 0.1 };
+
+        const intersects = raycaster.intersectObjects(threeScene.children, true);
+
+        // If no intersections, try with offset rays
+        let finalIntersects = intersects;
+        if (intersects.length === 0) {
+          const offsetMouse = mouse.clone();
+          const offsets = [
+            { x: 0.01, y: 0 },
+            { x: -0.01, y: 0 },
+            { x: 0, y: 0.01 },
+            { x: 0, y: -0.01 }
+          ];
+
+          for (const offset of offsets) {
+            offsetMouse.set(mouse.x + offset.x, mouse.y + offset.y);
+            raycaster.setFromCamera(offsetMouse, threeCamera);
+            const offsetIntersects = raycaster.intersectObjects(threeScene.children, true);
+            if (offsetIntersects.length > 0) {
+              finalIntersects = offsetIntersects;
+              break;
+            }
+          }
+        }
+
+        // Find clicked object
+        let modelId: string | null = null;
+        let clickedObject: THREE.Object3D | null = null;
+
+        if (finalIntersects.length > 0) {
+          finalIntersects.sort((a, b) => a.distance - b.distance);
+          clickedObject = finalIntersects[0].object;
+        } else {
+          // Try bounding box/sphere intersection
+          const ray = raycaster.ray;
+          let closestDistance = Infinity;
+          let closestObject: THREE.Object3D | null = null;
+
+          const checkObject = (obj: THREE.Object3D) => {
+            if (!obj.visible) return;
+
+            if (obj.parent) {
+              obj.updateMatrixWorld(true);
+            }
+
+            if (obj instanceof THREE.Mesh || obj instanceof THREE.Group || obj instanceof THREE.Object3D) {
+              const box = new THREE.Box3().setFromObject(obj);
+              if (box.isEmpty() === false) {
+                const intersectionPoint = new THREE.Vector3();
+                const intersection = ray.intersectBox(box, intersectionPoint);
+                if (intersection) {
+                  const distance = ray.origin.distanceTo(intersectionPoint);
+                  if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closestObject = obj;
+                  }
+                }
+              }
+
+              const sphere = new THREE.Sphere();
+              box.getBoundingSphere(sphere);
+              const sphereIntersection = ray.intersectSphere(sphere, new THREE.Vector3());
+              if (sphereIntersection) {
+                const distance = ray.origin.distanceTo(sphereIntersection);
+                if (distance < closestDistance) {
+                  closestDistance = distance;
+                  closestObject = obj;
+                }
+              }
+            }
+
+            obj.children.forEach(child => checkObject(child));
+          };
+
+          threeScene.children.forEach(child => checkObject(child));
+
+          if (closestObject) {
+            clickedObject = closestObject;
+          }
+        }
+
+        // Find the model ID from the clicked object
+        if (clickedObject) {
+          let obj: THREE.Object3D | null = clickedObject;
+          let depth = 0;
+          const maxDepth = 10;
+
+          while (obj && !modelId && depth < maxDepth) {
+            if (obj.userData && obj.userData.modelId) {
+              modelId = obj.userData.modelId;
+              break;
+            }
+            obj = obj.parent as THREE.Object3D | null;
+            depth++;
+          }
+
+          if (modelId) {
+            // Find the entity by ID from dataSource
+            let foundEntity = null;
+
+            if (dataSource) {
+              foundEntity = dataSource.entities.getById(modelId);
+            }
+
+            if (!foundEntity && dataSources && dataSources.size > 0) {
+              for (const [dsId, ds] of dataSources.entries()) {
+                foundEntity = ds.entities.getById(modelId);
+                if (foundEntity) {
+                  break;
+                }
+              }
+            }
+
+            if (foundEntity) {
+              return foundEntity;
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('[CesiumMap] Error during Three.js raycasting:', error);
+    }
+  }
+
+  return null;
+};
+
+// Track the currently hovered entity for mouseenter/mouseleave events
+let hoveredEntity: Cesium.Entity | null = null;
+
 // Set up event handlers
 const setupEventHandlers = () => {
   if (!viewer.value) return;
 
-  // Handle entity selection
-  const handler = new Cesium.ScreenSpaceEventHandler(viewer.value.scene.canvas);
+  // Clean up existing handler if any
+  if (eventHandler) {
+    eventHandler.destroy();
+    eventHandler = null;
+  }
+
+  eventHandler = new Cesium.ScreenSpaceEventHandler(viewer.value.scene.canvas);
+  const handler = eventHandler;
+
+  // Handle left click
   handler.setInputAction(async (movement: any) => {
-    const pickedObject = viewer.value?.scene.pick(movement.position);
-    console.log('[CesiumMap] Click detected, picked object:', pickedObject);
-    if (Cesium.defined(pickedObject) && pickedObject.id) {
-      console.log('[CesiumMap] Entity selected:', pickedObject.id.id || pickedObject.id);
-      emit('entity-selected', pickedObject.id);
+    const entity = await pickEntity(movement.position);
+    if (entity) {
+      console.log('[CesiumMap] Entity clicked:', entity.id || entity);
+      emit('entity-selected', entity);
     } else {
-      // Try driling down to find entity
-      const pickedObjects = viewer.value?.scene.drillPick(movement.position);
-      console.log('[CesiumMap] Drill pick results:', pickedObjects);
-      if (pickedObjects && pickedObjects.length > 0) {
-        const firstPicked = pickedObjects[0];
-        if (firstPicked && firstPicked.id) {
-          console.log('[CesiumMap] Entity selected via drill pick:', firstPicked.id.id || firstPicked.id);
-          emit('entity-selected', firstPicked.id);
-          return;
-        }
-      }
-      
-      // Try Three.js raycasting for Three.js rendered models
-      if (threeJSIntegrator) {
-        try {
-          const THREE = await import('three');
-          const threeScene = threeJSIntegrator.getScene();
-          const threeCamera = threeJSIntegrator.getCamera();
-          const threeRenderer = threeJSIntegrator.getRenderer();
-          
-          if (threeScene && threeCamera && threeRenderer && viewer.value) {
-            // Convert screen coordinates to normalized device coordinates
-            // Use the actual canvas element for accurate coordinate conversion
-            const canvas = viewer.value.scene.canvas;
-            const mouse = new THREE.Vector2();
-            
-            // Convert Cesium screen position to normalized device coordinates
-            // movement.position is a Cesium.Cartesian2 (x, y in canvas coordinates)
-            // Cesium coordinates are already relative to the canvas, not the page
-            const screenX = movement.position.x;
-            const screenY = movement.position.y;
-            
-            // Normalize to [-1, 1] range for Three.js
-            // Note: Three.js uses Y-up, but screen coordinates use Y-down, so we negate Y
-            mouse.x = (screenX / canvas.width) * 2 - 1;
-            mouse.y = -(screenY / canvas.height) * 2 + 1;
-            
-            // Clamp to valid range to avoid issues at edges
-            mouse.x = Math.max(-1, Math.min(1, mouse.x));
-            mouse.y = Math.max(-1, Math.min(1, mouse.y));
-            
-            // Perform raycasting - models are in groups within the scene
-            const raycaster = new THREE.Raycaster();
-            raycaster.setFromCamera(mouse, threeCamera);
-            
-            // Intersect all objects in the scene recursively (including groups)
-            // Use a larger threshold for better hit detection
-            raycaster.params.Points = { threshold: 0.1 };
-            raycaster.params.Line = { threshold: 0.1 };
-            
-            const intersects = raycaster.intersectObjects(threeScene.children, true);
-            
-            // If no intersections, try with a slightly larger ray (for edge cases)
-            let finalIntersects = intersects;
-            if (intersects.length === 0) {
-              // Try with a slightly offset ray to catch edge cases
-              const offsetMouse = mouse.clone();
-              const offsets = [
-                { x: 0.01, y: 0 },
-                { x: -0.01, y: 0 },
-                { x: 0, y: 0.01 },
-                { x: 0, y: -0.01 }
-              ];
-              
-              for (const offset of offsets) {
-                offsetMouse.set(mouse.x + offset.x, mouse.y + offset.y);
-                raycaster.setFromCamera(offsetMouse, threeCamera);
-                const offsetIntersects = raycaster.intersectObjects(threeScene.children, true);
-                if (offsetIntersects.length > 0) {
-                  finalIntersects = offsetIntersects;
-                  break;
-                }
-              }
-            }
-            
-            // If no geometry intersections, try bounding box/sphere intersection
-            // This allows clicking anywhere on the model, not just on the exact geometry
-            let modelId: string | null = null;
-            let clickedObject: THREE.Object3D | null = null;
-            
-            if (finalIntersects.length > 0) {
-              // Geometry intersection found - use it
-              finalIntersects.sort((a, b) => a.distance - b.distance);
-              clickedObject = finalIntersects[0].object;
-            } else {
-              // No geometry intersection - try bounding box/sphere intersection
-              const ray = raycaster.ray;
-              let closestDistance = Infinity;
-              let closestObject: THREE.Object3D | null = null;
-              
-              // Recursively check all objects in the scene for bounding box/sphere intersection
-              const checkObject = (obj: THREE.Object3D) => {
-                // Skip if object is not visible
-                if (!obj.visible) return;
-                
-                // Update world matrix if needed
-                if (obj.parent) {
-                  obj.updateMatrixWorld(true);
-                }
-                
-                // Check bounding box intersection
-                if (obj instanceof THREE.Mesh || obj instanceof THREE.Group || obj instanceof THREE.Object3D) {
-                  const box = new THREE.Box3().setFromObject(obj);
-                  if (box.isEmpty() === false) {
-                    // Check if ray intersects the bounding box
-                    const intersectionPoint = new THREE.Vector3();
-                    const intersection = ray.intersectBox(box, intersectionPoint);
-                    if (intersection) {
-                      const distance = ray.origin.distanceTo(intersectionPoint);
-                      if (distance < closestDistance) {
-                        closestDistance = distance;
-                        closestObject = obj;
-                      }
-                    }
-                  }
-                  
-                  // Also check bounding sphere as a fallback
-                  const sphere = new THREE.Sphere();
-                  box.getBoundingSphere(sphere);
-                  const sphereIntersection = ray.intersectSphere(sphere, new THREE.Vector3());
-                  if (sphereIntersection) {
-                    const distance = ray.origin.distanceTo(sphereIntersection);
-                    if (distance < closestDistance) {
-                      closestDistance = distance;
-                      closestObject = obj;
-                    }
-                  }
-                }
-                
-                // Recursively check children
-                obj.children.forEach(child => checkObject(child));
-              };
-              
-              // Check all objects in the scene
-              threeScene.children.forEach(child => checkObject(child));
-              
-              if (closestObject) {
-                clickedObject = closestObject;
-                console.log('[CesiumMap] Bounding box/sphere intersection found for object at distance:', closestDistance);
-              }
-            }
-            
-            // Find the model ID from the clicked object
-            if (clickedObject) {
-              let obj: THREE.Object3D | null = clickedObject;
-              
-              // Traverse up the object hierarchy to find the model root
-              let depth = 0;
-              const maxDepth = 10; // Prevent infinite loops
-              while (obj && !modelId && depth < maxDepth) {
-                if (obj.userData && obj.userData.modelId) {
-                  modelId = obj.userData.modelId;
-                  break;
-                }
-                obj = obj.parent as THREE.Object3D | null;
-                depth++;
-              }
-              
-              if (modelId) {
-                console.log('[CesiumMap] Three.js model clicked:', modelId, 'at depth:', depth);
-                
-                // Find the entity by ID from dataSource
-                let foundEntity = null;
-                
-                // Try main dataSource first
-                if (dataSource) {
-                  foundEntity = dataSource.entities.getById(modelId);
-                }
-                
-                // If not found, try all dataSources
-                if (!foundEntity && dataSources && dataSources.size > 0) {
-                  for (const [dsId, ds] of dataSources.entries()) {
-                    foundEntity = ds.entities.getById(modelId);
-                    if (foundEntity) {
-                      console.log('[CesiumMap] Entity found in dataSource:', dsId);
-                      break;
-                    }
-                  }
-                }
-                
-                if (foundEntity) {
-                  console.log('[CesiumMap] Entity found for Three.js model:', modelId);
-                  emit('entity-selected', foundEntity);
-                  return;
-                } else {
-                  let entityIds: string[] = [];
-                  if (dataSource) {
-                    const entities = dataSource.entities;
-                    const entityArray: any[] = [];
-                    entities.values.forEach((entity: any) => {
-                      entityArray.push(entity);
-                    });
-                    entityIds = entityArray.map((e: any) => e.id).slice(0, 10);
-                  }
-                  console.warn('[CesiumMap] Entity not found in any dataSource for model:', modelId, {
-                    hasDataSource: !!dataSource,
-                    dataSourcesCount: dataSources?.size || 0,
-                    availableEntityIds: entityIds
-                  });
-                }
-              } else {
-                console.warn('[CesiumMap] No modelId found in intersected object userData after traversing', depth, 'levels');
-              }
-            }
-          }
-        } catch (error) {
-          console.error('[CesiumMap] Error during Three.js raycasting:', error);
-        }
-      }
-      
       const cartesian = viewer.value?.camera.pickEllipsoid(
         movement.position,
         viewer.value.scene.globe.ellipsoid
@@ -1999,11 +2040,89 @@ const setupEventHandlers = () => {
         const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
-        console.log('[CesiumMap] Map clicked (no entity):', { lng, lat });
         emit('map-click', { lng, lat, position: cartesian });
       }
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+  // Handle right click
+  handler.setInputAction(async (movement: any) => {
+    const entity = await pickEntity(movement.position);
+    if (entity) {
+      console.log('[CesiumMap] Entity right-clicked:', entity.id || entity);
+      emit('entity-rightclick', {
+        entity,
+        position: movement.position,
+        button: 2
+      });
+    }
+  }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+
+  // Handle double click
+  handler.setInputAction(async (movement: any) => {
+    const entity = await pickEntity(movement.position);
+    if (entity) {
+      console.log('[CesiumMap] Entity double-clicked:', entity.id || entity);
+      emit('entity-doubleclick', {
+        entity,
+        position: movement.position
+      });
+    }
+  }, Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
+
+  // Handle mouse move (for hover and mousemove events)
+  handler.setInputAction(async (movement: any) => {
+    const entity = await pickEntity(movement.endPosition);
+    
+    // Emit mousemove event if entity is found
+    if (entity) {
+      emit('entity-mousemove', {
+        entity,
+        position: movement.endPosition
+      });
+    }
+
+    // Handle mouseenter/mouseleave events
+    if (entity !== hoveredEntity) {
+      // Mouse leave previous entity
+      if (hoveredEntity) {
+        emit('entity-mouseleave', {
+          entity: hoveredEntity,
+          position: movement.endPosition
+        });
+      }
+
+      // Mouse enter new entity
+      if (entity) {
+        emit('entity-mouseenter', {
+          entity,
+          position: movement.endPosition
+        });
+      }
+
+      hoveredEntity = entity;
+    }
+
+    // Emit hover event (alias for mousemove when entity is present)
+    if (entity) {
+      emit('entity-hover', {
+        entity,
+        position: movement.endPosition
+      });
+    }
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+  // Handle mouse wheel
+  handler.setInputAction(async (movement: any) => {
+    const entity = await pickEntity(movement.position);
+    if (entity) {
+      emit('entity-wheel', {
+        entity,
+        position: movement.position,
+        delta: movement.delta
+      });
+    }
+  }, Cesium.ScreenSpaceEventType.WHEEL);
 };
 
 /**
@@ -2242,6 +2361,15 @@ onUnmounted(() => {
     initialViewMarker = null;
   }
   
+  // Clean up event handler
+  if (eventHandler) {
+    eventHandler.destroy();
+    eventHandler = null;
+  }
+  
+  // Reset hovered entity
+  hoveredEntity = null;
+  
   if (viewer.value) {
     // Remove masking (pass cesium and viewer for background masking cleanup)
     removeMasking(Cesium, viewer.value, viewer.value.scene);
@@ -2292,6 +2420,16 @@ onUnmounted(() => {
     if (multiViewportManager) {
       multiViewportManager.clearAll();
       multiViewportManager = null;
+    }
+
+    // Cleanup manual animations
+    // Remove all manual animation controllers for all entities
+    if (dataSource) {
+      dataSource.entities.values.forEach((entity) => {
+        if (entity.id) {
+          CesiumManualAnimationUtils.removeModelAnimations(entity.id);
+        }
+      });
     }
 
     // Cleanup custom primitives

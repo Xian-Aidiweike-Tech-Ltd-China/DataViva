@@ -145,20 +145,12 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Prefer Cesium for supported formats"
         },
         threejsOptions: {
-          type: "object",
-          description: "Three.js specific options",
-          properties: {
-            castShadow: { 
-              type: "boolean", 
-              default: false,
-              description: "Enable shadow casting"
-            },
-            receiveShadow: { 
-              type: "boolean", 
-              default: false,
-              description: "Enable shadow receiving"
-            }
-          }
+          $ref: "#/definitions/RendererOptions",
+          description: "[DEPRECATED] Use 'rendererOptions' property instead. Three.js specific options. Kept for backward compatibility."
+        },
+        rendererOptions: {
+          $ref: "#/definitions/RendererOptions",
+          description: "Unified renderer options for hybrid rendering. Consolidates Three.js specific options that can be applied when using Three.js renderer for models."
         }
       }
     },
@@ -188,26 +180,12 @@ export const GIS_PLUGIN_SCHEMA = {
           default: ["circle", "ellipse", "bezier", "spline", "arc"]
         },
         threejsOptions: {
-          type: "object",
-          description: "Three.js specific options for geometric rendering",
-          properties: {
-            lineWidth: {
-              type: "number",
-              minimum: 1,
-              default: 2,
-              description: "Line width for Three.js rendered geometries"
-            },
-            antialias: {
-              type: "boolean",
-              default: true,
-              description: "Enable antialiasing for Three.js geometries"
-            },
-            depthTest: {
-              type: "boolean",
-              default: true,
-              description: "Enable depth testing"
-            }
-          }
+          $ref: "#/definitions/RendererOptions",
+          description: "[DEPRECATED] Use 'rendererOptions' property instead. Three.js specific options for geometric rendering. Kept for backward compatibility."
+        },
+        rendererOptions: {
+          $ref: "#/definitions/RendererOptions",
+          description: "Unified renderer options for hybrid rendering. Consolidates Three.js specific options that can be applied when using Three.js renderer for geometries."
         }
       }
     },
@@ -311,6 +289,316 @@ export const GIS_PLUGIN_SCHEMA = {
           "extrudedHeight": 800
         }
       ]
+    },
+
+    // Clock configuration for time-based animations
+    clock: {
+      $ref: "#/definitions/ClockConfig",
+      description: "Cesium clock configuration for time-based animations, entity availability, and time-varying properties. Controls the timeline and animation playback."
+    },
+
+    // Terrain configuration
+    terrain: {
+      $ref: "#/definitions/Terrain",
+      description: "Terrain provider configuration. Controls the terrain rendering (elevation data, terrain provider type, etc.)."
+    },
+
+    // Camera configuration
+    camera: {
+      type: "object",
+      description: "Camera position and orientation configuration",
+      properties: {
+        position: {
+          type: "object",
+          description: "Camera position",
+          properties: {
+            lng: { type: "number", minimum: -180, maximum: 180, description: "Longitude in decimal degrees" },
+            lat: { type: "number", minimum: -90, maximum: 90, description: "Latitude in decimal degrees" },
+            height: { type: "number", minimum: 0, description: "Height in meters" }
+          },
+          required: ["lng", "lat", "height"]
+        },
+        heading: { type: "number", minimum: 0, maximum: 360, description: "Camera heading in degrees (0 = North)" },
+        pitch: { type: "number", minimum: -90, maximum: 90, description: "Camera pitch in degrees" },
+        roll: { type: "number", description: "Camera roll in degrees" },
+        range: { type: "number", minimum: 0, description: "Camera distance from target in meters" }
+      }
+    },
+
+    // Viewer UI controls
+    scene3DOnly: {
+      type: "boolean",
+      default: false,
+      description: "Force 3D scene mode only (disable 2D and Columbus View)"
+    },
+    baseLayerPicker: {
+      type: "boolean",
+      default: false,
+      description: "Show base layer picker widget"
+    },
+    geocoder: {
+      type: "boolean",
+      default: false,
+      description: "Show geocoder widget"
+    },
+    homeButton: {
+      type: "boolean",
+      default: false,
+      description: "Show home button widget"
+    },
+    sceneModePicker: {
+      type: "boolean",
+      default: false,
+      description: "Show scene mode picker widget (2D/3D/Columbus View)"
+    },
+    selectionIndicator: {
+      type: "boolean",
+      default: false,
+      description: "Show selection indicator widget"
+    },
+    timeline: {
+      type: "boolean",
+      default: false,
+      description: "Show timeline widget (for time-based animations)"
+    },
+    navigationHelpButton: {
+      type: "boolean",
+      default: false,
+      description: "Show navigation help button widget"
+    },
+    animation: {
+      type: "boolean",
+      default: false,
+      description: "Show animation widget (play/pause controls)"
+    },
+    shouldAnimate: {
+      type: "boolean",
+      default: true,
+      description: "Whether animations should start automatically"
+    },
+    fullscreenButton: {
+      type: "boolean",
+      default: false,
+      description: "Show fullscreen button widget"
+    },
+    baseLayer: {
+      type: "string",
+      enum: ["bing", "mapbox", "openstreetmap", "arcgis", "custom"],
+      description: "Base imagery layer type"
+    },
+
+    // 3D Tiles configuration
+    tilesets: {
+      type: "array",
+      description: "3D Tiles tilesets to load and display",
+      items: {
+        $ref: "#/definitions/Tileset3DConfig"
+      }
+    },
+
+    // Data sources configuration
+    dataSources: {
+      type: "array",
+      description: "Data sources to load (CZML, GeoJSON, KML, TopoJSON, etc.)",
+      items: {
+        $ref: "#/definitions/DataSourceConfig"
+      }
+    },
+
+    // Post-processing effects
+    postProcessing: {
+      type: "array",
+      description: "Post-processing effects to apply (bloom, ambient occlusion, etc.)",
+      items: {
+        $ref: "#/definitions/PostProcessingConfig"
+      }
+    },
+
+    // Lighting configuration
+    lighting: {
+      $ref: "#/definitions/LightingConfig",
+      description: "Lighting configuration including directional lighting and Image-Based Lighting (IBL)"
+    },
+
+    // Fog configuration
+    fog: {
+      $ref: "#/definitions/FogConfig",
+      description: "Fog effect configuration for atmospheric rendering"
+    },
+
+    // Atmosphere configuration
+    atmosphere: {
+      $ref: "#/definitions/AtmosphereConfig",
+      description: "Atmosphere rendering configuration (ground atmosphere, brightness, hue, saturation, etc.)"
+    },
+
+    // Shadows configuration
+    shadows: {
+      oneOf: [
+        {
+          type: "boolean",
+          description: "Enable/disable shadows globally"
+        },
+        {
+          type: "object",
+          description: "Detailed shadow configuration",
+          properties: {
+            enabled: { type: "boolean", default: true, description: "Enable shadows" },
+            cast: { type: "boolean", default: false, description: "Cast shadows" },
+            receive: { type: "boolean", default: false, description: "Receive shadows" },
+            softShadows: { type: "boolean", default: false, description: "Enable soft shadows" },
+            size: { type: "number", minimum: 512, default: 2048, description: "Shadow map size" }
+          }
+        }
+      ]
+    },
+
+    // I3S (Indexed 3D Scene Layers) configuration
+    i3sProviders: {
+      type: "array",
+      description: "I3S providers for ArcGIS Scene Layers",
+      items: {
+        $ref: "#/definitions/I3SConfig"
+      }
+    },
+
+    // Particle systems configuration
+    particleSystems: {
+      type: "array",
+      description: "Particle systems (fireworks, tails, weather effects, etc.)",
+      items: {
+        $ref: "#/definitions/ParticleSystemConfig"
+      }
+    },
+
+    // Inspector configuration
+    inspector: {
+      $ref: "#/definitions/InspectorConfig",
+      description: "Cesium Inspector configuration for debugging and performance monitoring"
+    },
+
+    // HTML overlays configuration
+    htmlOverlays: {
+      type: "array",
+      description: "HTML/CSS overlays positioned on the globe",
+      items: {
+        $ref: "#/definitions/HTMLOverlayConfig"
+      }
+    },
+
+    // Custom geocoder configuration
+    customGeocoder: {
+      type: "object",
+      description: "Custom geocoder service configuration (Nominatim, Mapbox, Google, Pelias, etc.)",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["nominatim", "mapbox", "google", "pelias", "custom"],
+          description: "Geocoder service type"
+        },
+        url: {
+          type: "string",
+          format: "uri",
+          description: "Custom geocoder service URL (required for custom type)"
+        },
+        apiKey: {
+          type: "string",
+          description: "API key for geocoder service (required for Mapbox, Google)"
+        },
+        placeholder: {
+          type: "string",
+          default: "Search for a place...",
+          description: "Placeholder text for geocoder input"
+        }
+      },
+      required: ["type"]
+    },
+
+    // Entity clamping configuration
+    entityClamping: {
+      $ref: "#/definitions/EntityClampingConfig",
+      description: "Entity clamping configuration (clamp entities to terrain or 3D Tiles)"
+    },
+
+    // Terrain clipping planes
+    terrainClippingPlanes: {
+      type: "array",
+      description: "Clipping planes for terrain",
+      items: {
+        $ref: "#/definitions/ClippingPlaneConfig"
+      }
+    },
+
+    // Scene transition configuration
+    sceneTransition: {
+      $ref: "#/definitions/SceneTransitionConfig",
+      description: "Scene transition configuration (smooth morphing between 2D/3D/Columbus View)"
+    },
+
+    // Multi-viewport configuration
+    viewports: {
+      type: "array",
+      description: "Multiple viewport configuration for split-screen views",
+      items: {
+        $ref: "#/definitions/ViewportConfig"
+      }
+    },
+
+    // Custom primitives configuration
+    customPrimitives: {
+      type: "array",
+      description: "Custom primitives beyond standard entities",
+      items: {
+        $ref: "#/definitions/CustomPrimitiveConfig"
+      }
+    },
+
+    // Entity clustering configuration
+    clustering: {
+      $ref: "#/definitions/ClusteringConfig",
+      description: "Entity clustering configuration for performance optimization"
+    },
+
+    // Imagery adjustments
+    imageryAdjustments: {
+      type: "array",
+      description: "Imagery layer adjustments (brightness, contrast, saturation, gamma, hue)",
+      items: {
+        type: "object",
+        properties: {
+          layerId: {
+            type: "string",
+            description: "ID of the imagery layer to adjust (optional, applies to all layers if not specified)"
+          },
+          adjustment: {
+            $ref: "#/definitions/ImageryAdjustmentConfig"
+          }
+        },
+        required: ["adjustment"]
+      }
+    },
+
+    // Coordinate axes display
+    showCoordinateAxes: {
+      type: "boolean",
+      default: false,
+      description: "Show coordinate axes (East-North-Up frame) on the globe"
+    },
+    coordinateAxes: {
+      $ref: "#/definitions/CoordinateAxesConfig",
+      description: "Coordinate axes configuration (origin, length, labels, etc.)"
+    },
+
+    // Marker visibility
+    showInitialViewMarker: {
+      type: "boolean",
+      default: false,
+      description: "Show a marker at the initial view position"
+    },
+    showLookAtMarker: {
+      type: "boolean",
+      default: false,
+      description: "Show a marker at the camera look-at position"
     },
 
     // Entities array
@@ -519,13 +807,8 @@ export const GIS_PLUGIN_SCHEMA = {
             size: { type: "number", minimum: 0, description: "Size" },
             width: { type: "number", minimum: 0, description: "Width for lines" },
             material: {
-              type: "object",
-              description: "Material properties",
-              properties: {
-                color: { type: "string", description: "Material color" },
-                metallic: { type: "number", minimum: 0, maximum: 1 },
-                roughness: { type: "number", minimum: 0, maximum: 1 }
-              }
+              $ref: "#/definitions/ModelMaterialSettings",
+              description: "Unified material settings for entity styling. Supports both Cesium and Three.js material capabilities. The plugin automatically applies the appropriate settings based on the renderer."
             }
           }
         },
@@ -557,6 +840,10 @@ export const GIS_PLUGIN_SCHEMA = {
         path: {
           $ref: "#/definitions/PathAnimation",
           description: "Path animation configuration for moving entities along a path"
+        },
+        manualAnimation: {
+          $ref: "#/definitions/ManualAnimation",
+          description: "Manually controlled animation settings for Cesium model entities (GLTF/GLB). Allows animations to run independently of Cesium clock."
         },
         velocity: {
           $ref: "#/definitions/VelocityConfig",
@@ -1026,6 +1313,307 @@ export const GIS_PLUGIN_SCHEMA = {
       required: ["type", "property"]
     },
 
+    ClockConfig: {
+      type: "object",
+      description: "Cesium clock configuration for time-based animations and time-varying properties. Controls the timeline, animation playback speed, and time range.",
+      properties: {
+        startTime: {
+          type: "string",
+          format: "date-time",
+          description: "Start time for the clock in ISO 8601 format (e.g., '2024-01-01T00:00:00Z'). Defines when the timeline begins."
+        },
+        stopTime: {
+          type: "string",
+          format: "date-time",
+          description: "Stop time for the clock in ISO 8601 format (e.g., '2024-12-31T23:59:59Z'). Defines when the timeline ends."
+        },
+        currentTime: {
+          type: "string",
+          format: "date-time",
+          description: "Current time position in ISO 8601 format. Sets the initial time when the viewer loads."
+        },
+        clockRange: {
+          type: "string",
+          enum: ["LOOP_STOP", "CLAMPED", "UNBOUNDED"],
+          default: "LOOP_STOP",
+          description: "Clock range behavior. LOOP_STOP: loop between startTime and stopTime. CLAMPED: stop at boundaries. UNBOUNDED: continue beyond boundaries."
+        },
+        clockStep: {
+          type: "string",
+          enum: ["SYSTEM_CLOCK_MULTIPLIER", "TICK_DEPENDENT"],
+          default: "SYSTEM_CLOCK_MULTIPLIER",
+          description: "Clock step mode. SYSTEM_CLOCK_MULTIPLIER: advance based on system time. TICK_DEPENDENT: advance each frame."
+        },
+        multiplier: {
+          type: "number",
+          default: 1.0,
+          description: "Time speed multiplier. 1.0 = real-time, 2.0 = 2x speed, 0.5 = half speed, 0 = paused."
+        },
+        shouldAnimate: {
+          type: "boolean",
+          default: true,
+          description: "Whether the clock should animate automatically. When false, clock is paused and must be advanced manually. Note: Manual animations can still run independently when shouldAnimate is false."
+        }
+      }
+    },
+
+    // Unified animation settings for all 3D models (Cesium and Three.js)
+    ModelAnimationSettings: {
+      type: "object",
+      description: "Unified animation settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) animation capabilities. The plugin automatically applies the appropriate settings based on the model format.",
+      properties: {
+        // Common animation properties (work for both Cesium and Three.js)
+        enabled: {
+          type: "boolean",
+          default: true,
+          description: "Enable animations. When true, animations will be loaded and can be played. Applies to both Cesium and Three.js models."
+        },
+        loop: {
+          oneOf: [
+            {
+              type: "boolean",
+              description: "Loop animations (for Three.js models). When true, animations repeat continuously. When false, animations play once and stop."
+            },
+            {
+              type: "string",
+              enum: ["NONE", "REPEAT", "MIRRORED_REPEAT"],
+              description: "Loop mode for Cesium models. NONE: play once and stop. REPEAT: loop continuously. MIRRORED_REPEAT: ping-pong (forward then backward)."
+            }
+          ],
+          default: true,
+          description: "Animation loop mode. Boolean for Three.js models, string enum for Cesium models."
+        },
+        speed: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Animation playback speed multiplier. 1.0 = normal speed, 2.0 = 2x speed, 0.5 = half speed. Works for both Cesium and Three.js models. For Cesium manual animations, this is also called 'speedup'."
+        },
+        autoPlay: {
+          type: "boolean",
+          default: true,
+          description: "Automatically play animation when model loads. When false, animation must be started manually. Works for both Cesium and Three.js models. For Cesium manual animations, this is also called 'autoStart'."
+        },
+        animationName: {
+          type: "string",
+          description: "Name of specific animation clip to play. For Cesium models, controls which animation to use. For Three.js models, this is also called 'clipName' or 'selectedAnimation'."
+        },
+        clipIndex: {
+          type: "number",
+          minimum: 0,
+          description: "Index of animation clip to play (0-based). Only used for Three.js models when loadAll is true. Default: 0 (first animation)."
+        },
+        reverse: {
+          type: "boolean",
+          default: false,
+          description: "Play animation in reverse. When true, animation plays backward. Primarily for Cesium models, but can be applied to Three.js models."
+        },
+        
+        // Three.js specific properties
+        loadAll: {
+          type: "boolean",
+          default: true,
+          description: "Load all animations from the model (Three.js only). When false, only the selected animation will be loaded. Ignored for Cesium models."
+        },
+        selectedAnimation: {
+          type: "string",
+          description: "Name of specific animation to load (Three.js only, only used when loadAll is false). If not specified and loadAll is false, the first animation will be loaded. Ignored for Cesium models."
+        },
+        clipName: {
+          type: "string",
+          description: "Name of specific animation clip to play (Three.js only). Overrides clipIndex if specified. Ignored for Cesium models."
+        },
+        timeScale: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Time scale for animation (Three.js only, same as speed, for compatibility with Three.js AnimationMixer). Ignored for Cesium models."
+        },
+        startTime: {
+          type: "number",
+          minimum: 0,
+          default: 0,
+          description: "Animation start time offset in seconds (Three.js only). Animation will start from this time position. Ignored for Cesium models."
+        },
+        startFrame: {
+          type: "number",
+          minimum: 0,
+          description: "Animation start frame (Three.js only, for frame-based animations like BVH, MD2). Overrides startTime if specified. Ignored for Cesium models."
+        },
+        endFrame: {
+          type: "number",
+          minimum: 0,
+          description: "Animation end frame (Three.js only, for frame-based animations). If not specified, uses the animation's total frame count. Ignored for Cesium models."
+        },
+        interpolation: {
+          type: "string",
+          enum: ["linear", "smooth", "step"],
+          default: "linear",
+          description: "Interpolation method for animation keyframes (Three.js only). linear: linear interpolation. smooth: smooth interpolation. step: step interpolation (no interpolation). Ignored for Cesium models."
+        },
+        blendMode: {
+          type: "string",
+          enum: ["normal", "additive", "multiply"],
+          default: "normal",
+          description: "Animation blending mode when multiple animations are active (Three.js only). normal: standard blending. additive: additive blending. multiply: multiplicative blending. Ignored for Cesium models."
+        },
+        weight: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 1.0,
+          description: "Animation weight (0-1) (Three.js only). Controls the influence of this animation when blended with others. 1.0 = full influence, 0.0 = no influence. Ignored for Cesium models."
+        },
+        
+        // Cesium manual animation specific properties
+        manualControl: {
+          type: "boolean",
+          default: false,
+          description: "Enable manual animation control for Cesium models (GLTF/GLB). When true, animations are controlled manually via start/stop/seek methods, independent of Cesium clock. Ignored for Three.js models."
+        },
+        updateInterval: {
+          type: "number",
+          minimum: 1,
+          default: 16,
+          description: "Update interval in milliseconds for manual animation control (Cesium only). Lower values = smoother animation but higher CPU usage. Default 16ms (~60fps). Ignored for Three.js models."
+        }
+      }
+    },
+
+    // Legacy: ThreeJSAnimationSettings (kept for backward compatibility)
+    ThreeJSAnimationSettings: {
+      type: "object",
+      description: "[DEPRECATED] Use ModelAnimationSettings instead. Comprehensive Three.js animation settings for models loaded via Three.js (FBX, DAE, 3DS, etc.). Controls animation loading, playback, and behavior.",
+      properties: {
+        enabled: {
+          type: "boolean",
+          default: true,
+          description: "Enable animations. When true, animations will be loaded and can be played."
+        },
+        loadAll: {
+          type: "boolean",
+          default: true,
+          description: "Load all animations from the model. When false, only the selected animation will be loaded."
+        },
+        selectedAnimation: {
+          type: "string",
+          description: "Name of specific animation to load (only used when loadAll is false). If not specified and loadAll is false, the first animation will be loaded."
+        },
+        clipIndex: {
+          type: "number",
+          minimum: 0,
+          description: "Index of animation clip to play (0-based). Only used when loadAll is true. Default: 0 (first animation)."
+        },
+        clipName: {
+          type: "string",
+          description: "Name of specific animation clip to play. Overrides clipIndex if specified."
+        },
+        loop: {
+          type: "boolean",
+          default: true,
+          description: "Loop animations. When true, animations will repeat continuously. When false, animations play once and stop."
+        },
+        speed: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Animation playback speed multiplier. 1.0 = normal speed, 2.0 = 2x speed, 0.5 = half speed."
+        },
+        timeScale: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Time scale for animation (same as speed, for compatibility with Three.js AnimationMixer)."
+        },
+        startTime: {
+          type: "number",
+          minimum: 0,
+          default: 0,
+          description: "Animation start time offset in seconds. Animation will start from this time position."
+        },
+        startFrame: {
+          type: "number",
+          minimum: 0,
+          description: "Animation start frame (for frame-based animations like BVH, MD2). Overrides startTime if specified."
+        },
+        endFrame: {
+          type: "number",
+          minimum: 0,
+          description: "Animation end frame (for frame-based animations). If not specified, uses the animation's total frame count."
+        },
+        interpolation: {
+          type: "string",
+          enum: ["linear", "smooth", "step"],
+          default: "linear",
+          description: "Interpolation method for animation keyframes. linear: linear interpolation. smooth: smooth interpolation. step: step interpolation (no interpolation)."
+        },
+        autoPlay: {
+          type: "boolean",
+          default: true,
+          description: "Automatically play animation when model loads. When false, animation must be started manually."
+        },
+        blendMode: {
+          type: "string",
+          enum: ["normal", "additive", "multiply"],
+          default: "normal",
+          description: "Animation blending mode when multiple animations are active. normal: standard blending. additive: additive blending. multiply: multiplicative blending."
+        },
+        weight: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 1.0,
+          description: "Animation weight (0-1). Controls the influence of this animation when blended with others. 1.0 = full influence, 0.0 = no influence."
+        }
+      }
+    },
+
+    // Legacy: ManualAnimation (kept for backward compatibility)
+    ManualAnimation: {
+      type: "object",
+      description: "[DEPRECATED] Use ModelAnimationSettings with manualControl: true instead. Manually controlled animation configuration for Cesium models. Allows animations to run independently of the Cesium clock/timeline, enabling precise control via start/stop/seek operations.",
+      properties: {
+        enabled: {
+          type: "boolean",
+          default: false,
+          description: "Enable manual animation control. When true, animations are controlled manually via start/stop/seek methods, independent of Cesium clock."
+        },
+        animationName: {
+          type: "string",
+          description: "Name of specific animation to control. If not specified, all animations in the model will be controlled. Use this to control a specific animation clip."
+        },
+        loop: {
+          type: "string",
+          enum: ["NONE", "REPEAT", "MIRRORED_REPEAT"],
+          default: "REPEAT",
+          description: "Animation loop mode. NONE: play once and stop. REPEAT: loop continuously. MIRRORED_REPEAT: ping-pong (forward then backward)."
+        },
+        speedup: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Animation playback speed multiplier. 1.0 = normal speed, 2.0 = 2x speed, 0.5 = half speed."
+        },
+        reverse: {
+          type: "boolean",
+          default: false,
+          description: "Play animation in reverse. When true, animation plays backward."
+        },
+        autoStart: {
+          type: "boolean",
+          default: true,
+          description: "Automatically start animation when model loads. When false, animation must be started manually via API."
+        },
+        updateInterval: {
+          type: "number",
+          minimum: 1,
+          default: 16,
+          description: "Update interval in milliseconds for manual animation control. Lower values = smoother animation but higher CPU usage. Default 16ms (~60fps)."
+        }
+      },
+      required: ["enabled"]
+    },
+
     EntityAvailability: {
       type: "object",
       description: "Time-based visibility configuration",
@@ -1043,36 +1631,313 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
+    // Unified material settings for all 3D models (Cesium and Three.js)
+    ModelMaterialSettings: {
+      type: "object",
+      description: "Unified material settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) material capabilities. The plugin automatically applies the appropriate settings based on the model format.",
+      properties: {
+        // Common material properties (work for both Cesium and Three.js)
+        color: {
+          type: "string",
+          description: "Material color in CSS format (hex, rgb, named colors). Applies to both Cesium and Three.js models."
+        },
+        opacity: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 1.0,
+          description: "Material opacity (0 = transparent, 1 = opaque). Applies to both Cesium and Three.js models."
+        },
+        metallic: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 0.5,
+          description: "Metallic factor for PBR materials (0 = dielectric, 1 = metal). Applies to both Cesium and Three.js models. For Three.js, this is also called 'metalness'."
+        },
+        roughness: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 0.5,
+          description: "Roughness factor for PBR materials (0 = smooth, 1 = rough). Applies to both Cesium and Three.js models."
+        },
+        emissive: {
+          type: "string",
+          description: "Emissive color in CSS format. Applies to both Cesium and Three.js models."
+        },
+        emissiveIntensity: {
+          type: "number",
+          minimum: 0,
+          default: 0,
+          description: "Emissive intensity (0 = no emission, higher = brighter). Applies to both Cesium and Three.js models."
+        },
+        transparent: {
+          type: "boolean",
+          default: false,
+          description: "Enable transparency (Three.js only). When true, opacity < 1.0 will render as transparent. Ignored for Cesium models (opacity is always respected)."
+        },
+        
+        // Three.js specific properties
+        type: {
+          type: "string",
+          enum: ["basic", "standard", "phong", "lambert", "physical", "toon", "normal", "points", "line", "lineBasic", "lineDashed", "sprite", "shadow", "meshDepth", "meshDistance", "meshNormal", "meshPhong", "meshPhysical", "meshStandard", "meshToon"],
+          default: "standard",
+          description: "Material type (Three.js only). Determines the material shader and properties. Ignored for Cesium models (uses PBR materials)."
+        },
+        metalness: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          default: 0.5,
+          description: "Metalness factor (Three.js only, same as metallic, for compatibility). Ignored for Cesium models."
+        },
+        shininess: {
+          type: "number",
+          minimum: 0,
+          default: 30,
+          description: "Shininess factor for Phong material (Three.js only). Ignored for Cesium models."
+        },
+        specular: {
+          type: "string",
+          description: "Specular color for Phong material (Three.js only). Ignored for Cesium models."
+        },
+        side: {
+          type: "string",
+          enum: ["FrontSide", "BackSide", "DoubleSide"],
+          default: "FrontSide",
+          description: "Which side of faces to render (Three.js only). Ignored for Cesium models."
+        },
+        wireframe: {
+          type: "boolean",
+          default: false,
+          description: "Render as wireframe (Three.js only). Ignored for Cesium models."
+        },
+        flatShading: {
+          type: "boolean",
+          default: false,
+          description: "Use flat shading instead of smooth (Three.js only). Ignored for Cesium models."
+        },
+        
+        // Texture maps (Three.js)
+        map: {
+          type: "string",
+          format: "uri",
+          description: "Diffuse texture map URL (Three.js only). Ignored for Cesium models."
+        },
+        normalMap: {
+          type: "string",
+          format: "uri",
+          description: "Normal map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        bumpMap: {
+          type: "string",
+          format: "uri",
+          description: "Bump map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        specularMap: {
+          type: "string",
+          format: "uri",
+          description: "Specular map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        roughnessMap: {
+          type: "string",
+          format: "uri",
+          description: "Roughness map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        metalnessMap: {
+          type: "string",
+          format: "uri",
+          description: "Metalness map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        aoMap: {
+          type: "string",
+          format: "uri",
+          description: "Ambient occlusion map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        emissiveMap: {
+          type: "string",
+          format: "uri",
+          description: "Emissive map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        alphaMap: {
+          type: "string",
+          format: "uri",
+          description: "Alpha map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        displacementMap: {
+          type: "string",
+          format: "uri",
+          description: "Displacement map texture URL (Three.js only). Ignored for Cesium models."
+        },
+        lightMap: {
+          type: "string",
+          format: "uri",
+          description: "Light map texture URL (Three.js only). Ignored for Cesium models."
+        }
+      }
+    },
+
+    // Unified shadow settings for all 3D models (Cesium and Three.js)
+    ModelShadowSettings: {
+      type: "object",
+      description: "Unified shadow settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) shadow capabilities. The plugin automatically applies the appropriate settings based on the model format.",
+      properties: {
+        // Common shadow properties (work for both Cesium and Three.js)
+        enabled: {
+          type: "boolean",
+          default: false,
+          description: "Enable shadows for this model. Applies to both Cesium and Three.js models."
+        },
+        cast: {
+          type: "boolean",
+          default: false,
+          description: "Cast shadows (model casts shadows on other objects). Applies to both Cesium and Three.js models. For Cesium, this is controlled via ShadowMode enum."
+        },
+        receive: {
+          type: "boolean",
+          default: false,
+          description: "Receive shadows (model receives shadows from other objects). Applies to both Cesium and Three.js models. For Cesium, this is controlled via ShadowMode enum."
+        },
+        
+        // Cesium specific properties
+        mode: {
+          type: "string",
+          enum: ["ENABLED", "DISABLED", "CAST_ONLY", "RECEIVE_ONLY"],
+          description: "Shadow mode for Cesium models (GLTF/GLB). ENABLED: cast and receive. DISABLED: no shadows. CAST_ONLY: only cast. RECEIVE_ONLY: only receive. Ignored for Three.js models."
+        },
+        
+        // Three.js specific properties
+        castShadow: {
+          type: "boolean",
+          default: false,
+          description: "Cast shadows (Three.js only, same as 'cast' for compatibility). Ignored for Cesium models."
+        },
+        receiveShadow: {
+          type: "boolean",
+          default: false,
+          description: "Receive shadows (Three.js only, same as 'receive' for compatibility). Ignored for Cesium models."
+        },
+        shadowBias: {
+          type: "number",
+          default: 0,
+          description: "Shadow bias to prevent shadow acne (Three.js only). Ignored for Cesium models."
+        },
+        shadowNormalBias: {
+          type: "number",
+          default: 0,
+          description: "Shadow normal bias (Three.js only). Ignored for Cesium models."
+        },
+        shadowRadius: {
+          type: "number",
+          minimum: 0,
+          default: 3,
+          description: "Shadow blur radius (Three.js only). Ignored for Cesium models."
+        },
+        shadowMapSize: {
+          type: "number",
+          minimum: 256,
+          default: 2048,
+          description: "Shadow map resolution (Three.js only). Ignored for Cesium models."
+        }
+      }
+    },
+
+    // Unified renderer options for hybrid rendering (Cesium and Three.js)
+    RendererOptions: {
+      type: "object",
+      description: "Unified renderer options for hybrid rendering. Consolidates Three.js specific options that can be applied when using Three.js renderer for models or geometries.",
+      properties: {
+        // Shadow options
+        castShadow: {
+          type: "boolean",
+          default: false,
+          description: "Enable shadow casting (Three.js only). Consolidated from threejsOptions."
+        },
+        receiveShadow: {
+          type: "boolean",
+          default: false,
+          description: "Enable shadow receiving (Three.js only). Consolidated from threejsOptions."
+        },
+        
+        // Geometry rendering options
+        lineWidth: {
+          type: "number",
+          minimum: 1,
+          default: 2,
+          description: "Line width for Three.js rendered geometries (in pixels). Consolidated from threejsOptions."
+        },
+        antialias: {
+          type: "boolean",
+          default: true,
+          description: "Enable antialiasing for Three.js geometries. Consolidated from threejsOptions."
+        },
+        depthTest: {
+          type: "boolean",
+          default: true,
+          description: "Enable depth testing for Three.js geometries. Consolidated from threejsOptions."
+        },
+        depthWrite: {
+          type: "boolean",
+          default: true,
+          description: "Enable depth writing for Three.js geometries."
+        },
+        transparent: {
+          type: "boolean",
+          default: false,
+          description: "Enable transparency for Three.js geometries."
+        },
+        alphaTest: {
+          type: "number",
+          minimum: 0,
+          maximum: 1,
+          description: "Alpha test threshold for Three.js geometries (pixels with alpha below this are discarded)."
+        },
+        side: {
+          type: "string",
+          enum: ["FrontSide", "BackSide", "DoubleSide"],
+          default: "FrontSide",
+          description: "Which side of faces to render for Three.js geometries."
+        },
+        wireframe: {
+          type: "boolean",
+          default: false,
+          description: "Render Three.js geometries as wireframe."
+        },
+        flatShading: {
+          type: "boolean",
+          default: false,
+          description: "Use flat shading for Three.js geometries."
+        }
+      }
+    },
+
     // Base model type settings (shared properties)
     BaseModelTypeSettings: {
       type: "object",
-      description: "Base settings for all 3D model types (loader is automatically determined by plugin based on format)",
+      description: "Base settings for all 3D model types (loader is automatically determined by plugin based on format). All model types share the same unified structure for materials, animations, performance, and shadows.",
       properties: {
         material: {
-          type: "object",
-          description: "Material override settings",
-          properties: {
-            color: { type: "string", description: "Material color override" },
-            metallic: { type: "number", minimum: 0, maximum: 1, default: 0.5 },
-            roughness: { type: "number", minimum: 0, maximum: 1, default: 0.5 },
-            opacity: { type: "number", minimum: 0, maximum: 1, default: 1.0 },
-            emissive: { type: "string", description: "Emissive color" },
-            emissiveIntensity: { type: "number", minimum: 0, default: 0 }
-          }
+          $ref: "#/definitions/ModelMaterialSettings",
+          description: "Unified material settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) material capabilities. The plugin automatically applies the appropriate settings based on the model format."
         },
         animation: {
-          type: "object",
-          description: "Animation settings",
-          properties: {
-            enabled: { type: "boolean", default: true, description: "Enable animations" },
-            loop: { type: "boolean", default: true, description: "Loop animations" },
-            speed: { type: "number", minimum: 0, default: 1.0, description: "Animation playback speed" },
-            startTime: { type: "number", default: 0, description: "Animation start time in seconds" }
-          }
+          $ref: "#/definitions/ModelAnimationSettings",
+          description: "Unified animation settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) animation capabilities. The plugin automatically applies the appropriate settings based on the model format. For backward compatibility, you can also use 'animations' (Three.js) or 'manualAnimation' (Cesium), but 'animation' is the recommended unified approach."
+        },
+        // Legacy: animations (Three.js) - kept for backward compatibility
+        animations: {
+          $ref: "#/definitions/ThreeJSAnimationSettings",
+          description: "[DEPRECATED] Use 'animation' property instead. Three.js animation settings. Kept for backward compatibility."
+        },
+        // Legacy: manualAnimation (Cesium) - kept for backward compatibility
+        manualAnimation: {
+          $ref: "#/definitions/ManualAnimation",
+          description: "[DEPRECATED] Use 'animation' property with 'manualControl: true' instead. Manually controlled animation settings for Cesium models (GLTF/GLB). Kept for backward compatibility."
         },
         performance: {
           type: "object",
-          description: "Performance optimization settings",
+          description: "Performance optimization settings (applies to all model types)",
           properties: {
             simplify: { type: "boolean", default: false, description: "Simplify geometry" },
             lod: { type: "boolean", default: true, description: "Enable level-of-detail" },
@@ -1081,12 +1946,8 @@ export const GIS_PLUGIN_SCHEMA = {
           }
         },
         shadows: {
-          type: "object",
-          description: "Shadow settings",
-          properties: {
-            cast: { type: "boolean", default: false, description: "Cast shadows" },
-            receive: { type: "boolean", default: false, description: "Receive shadows" }
-          }
+          $ref: "#/definitions/ModelShadowSettings",
+          description: "Unified shadow settings for all 3D model types. Supports both Cesium (GLTF/GLB) and Three.js (FBX, DAE, 3DS, etc.) shadow capabilities. The plugin automatically applies the appropriate settings based on the model format."
         }
       }
     },
@@ -1213,13 +2074,8 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Autodesk FBX specific settings (uses Three.js loader automatically)",
           properties: {
             animations: {
-              type: "object",
-              description: "Animation settings",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true, description: "Load all animations" },
-                selectedAnimation: { type: "string", description: "Specific animation name to load" }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for FBX models. Kept for backward compatibility."
             },
             skeletons: {
               type: "object",
@@ -1245,11 +2101,8 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "COLLADA specific settings (uses Three.js loader automatically)",
           properties: {
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             upAxis: { type: "string", enum: ["x", "y", "z"], default: "y" }
           }
@@ -1284,11 +2137,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             materials: { type: "boolean", default: true, description: "Load materials" }
           }
@@ -1306,11 +2156,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             compression: {
               type: "object",
@@ -1334,14 +2181,13 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animation: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loop: { type: "boolean", default: true },
-                speed: { type: "number", minimum: 0, default: 1.0 },
-                startFrame: { type: "number", minimum: 0, default: 0 },
-                endFrame: { type: "number", minimum: 0 }
-              }
+              allOf: [
+                { $ref: "#/definitions/ModelAnimationSettings" },
+                {
+                  type: "object",
+                  description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. BVH motion capture animation settings. Kept for backward compatibility. The unified 'animation' property already supports all BVH features including frame-based animation with start/end frame support."
+                }
+              ]
             },
             skeleton: {
               type: "object",
@@ -1397,11 +2243,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                interpolation: { type: "string", enum: ["linear", "smooth"], default: "linear" }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for MD2 models. Kept for backward compatibility."
             },
             textures: { type: "boolean", default: true, description: "Load textures" }
           }
@@ -1419,11 +2262,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             morphing: {
               type: "object",
@@ -1453,11 +2293,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             morphing: {
               type: "object",
@@ -1557,11 +2394,8 @@ export const GIS_PLUGIN_SCHEMA = {
           properties: {
             
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             compression: {
               type: "object",
@@ -1623,11 +2457,8 @@ export const GIS_PLUGIN_SCHEMA = {
               }
             },
             animations: {
-              type: "object",
-              properties: {
-                enabled: { type: "boolean", default: true },
-                loadAll: { type: "boolean", default: true }
-              }
+              $ref: "#/definitions/ThreeJSAnimationSettings",
+              description: "[DEPRECATED] Use the unified 'animation' property from BaseModelTypeSettings instead. Comprehensive animation settings for this model format. Kept for backward compatibility."
             },
             physics: {
               type: "object",
@@ -1685,6 +2516,447 @@ export const GIS_PLUGIN_SCHEMA = {
           }
         }
       ]
+    },
+
+    // 3D Tiles configuration
+    Tileset3DConfig: {
+      type: "object",
+      description: "3D Tiles tileset configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier for the tileset" },
+        url: { type: "string", format: "uri", description: "URL to tileset.json file" },
+        options: {
+          type: "object",
+          description: "3D Tiles loading and rendering options",
+          properties: {
+            maximumScreenSpaceError: { type: "number", minimum: 0, default: 16, description: "Maximum screen space error" },
+            maximumMemoryUsage: { type: "number", minimum: 0, description: "Maximum memory usage in bytes" },
+            skipLevelOfDetail: { type: "boolean", default: false, description: "Skip level of detail optimization" },
+            show: { type: "boolean", default: true, description: "Show the tileset" },
+            shadows: { type: "string", enum: ["ENABLED", "DISABLED", "CAST_ONLY", "RECEIVE_ONLY"], description: "Shadow mode" },
+            pointCloudShading: {
+              type: "object",
+              description: "Point cloud shading options",
+              properties: {
+                attenuation: { type: "boolean", default: false },
+                geometricErrorScale: { type: "number", default: 1.0 },
+                maximumAttenuation: { type: "number", default: 1.0 },
+                baseResolution: { type: "number", default: 0.0 },
+                eyeDomeLighting: { type: "boolean", default: true },
+                eyeDomeLightingStrength: { type: "number", default: 1.0 },
+                eyeDomeLightingRadius: { type: "number", default: 1.0 }
+              }
+            },
+            imageBasedLightingFactor: {
+              type: "object",
+              properties: {
+                x: { type: "number", default: 1.0 },
+                y: { type: "number", default: 1.0 }
+              }
+            },
+            lightColor: { type: "string", description: "Light color (CSS color)" },
+            luminanceAtZenith: { type: "number", default: 0.2 },
+            specularEnvironmentMaps: { type: "string", format: "uri", description: "URL to specular environment map (KTX2)" }
+          }
+        }
+      },
+      required: ["url"]
+    },
+
+    // Data source configuration
+    DataSourceConfig: {
+      type: "object",
+      description: "Data source configuration (CZML, GeoJSON, KML, TopoJSON, etc.)",
+      properties: {
+        id: { type: "string", description: "Unique identifier for the data source" },
+        type: {
+          type: "string",
+          enum: ["czml", "geojson", "kml", "topojson", "custom"],
+          description: "Data source type"
+        },
+        url: { type: "string", format: "uri", description: "URL to data source file" },
+        data: { type: "object", description: "Inline data (alternative to URL)" },
+        name: { type: "string", description: "Display name" },
+        show: { type: "boolean", default: true, description: "Show entities from this data source" },
+        options: { type: "object", description: "Data source specific options" }
+      },
+      required: ["type"]
+    },
+
+    // Post-processing configuration
+    PostProcessingConfig: {
+      type: "object",
+      description: "Post-processing effect configuration",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["bloom", "ambientOcclusion", "silhouette", "edgeDetection", "motionBlur", "depthOfField", "fxaa", "taa", "smaa", "chromaticAberration", "vignette", "colorCorrection", "lensFlare", "godRays"],
+          description: "Post-processing effect type"
+        },
+        enabled: { type: "boolean", default: true, description: "Enable the effect" },
+        options: { type: "object", description: "Effect-specific options" }
+      },
+      required: ["type"]
+    },
+
+    // Lighting configuration
+    LightingConfig: {
+      type: "object",
+      description: "Lighting configuration including directional lighting and Image-Based Lighting (IBL)",
+      properties: {
+        enabled: { type: "boolean", default: true, description: "Enable lighting" },
+        lightDirection: {
+          type: "object",
+          description: "Light direction vector",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            z: { type: "number" }
+          }
+        },
+        intensity: { type: "number", minimum: 0, default: 1.0, description: "Light intensity" },
+        color: { type: "string", description: "Light color (CSS color)" },
+        imageBasedLighting: {
+          type: "object",
+          description: "Image-Based Lighting (IBL) configuration",
+          properties: {
+            imageBasedLightingFactor: {
+              type: "object",
+              properties: {
+                x: { type: "number", default: 1.0, description: "Diffuse factor (0-1)" },
+                y: { type: "number", default: 1.0, description: "Specular factor (0-1)" }
+              }
+            },
+            luminanceAtZenith: { type: "number", default: 0.2, description: "Sun's luminance at zenith in cd/m^2" },
+            sphericalHarmonicCoefficients: {
+              type: "array",
+              description: "Spherical harmonic coefficients for diffuse lighting (9 coefficients)",
+              items: {
+                type: "object",
+                properties: {
+                  x: { type: "number" },
+                  y: { type: "number" },
+                  z: { type: "number" }
+                }
+              },
+              minItems: 0,
+              maxItems: 9
+            },
+            specularEnvironmentMaps: { type: "string", format: "uri", description: "URL to specular environment map (KTX2)" }
+          }
+        }
+      }
+    },
+
+    // Fog configuration
+    FogConfig: {
+      type: "object",
+      description: "Fog effect configuration",
+      properties: {
+        enabled: { type: "boolean", default: false, description: "Enable fog" },
+        density: { type: "number", minimum: 0, default: 0.0002, description: "Fog density" },
+        screenSpaceErrorFactor: { type: "number", minimum: 0, default: 2.0, description: "Screen space error factor" }
+      }
+    },
+
+    // Atmosphere configuration
+    AtmosphereConfig: {
+      type: "object",
+      description: "Atmosphere rendering configuration",
+      properties: {
+        showGroundAtmosphere: { type: "boolean", default: true, description: "Show ground atmosphere" },
+        brightnessShift: { type: "number", default: 0.0, description: "Brightness shift (-1 to 1)" },
+        hueShift: { type: "number", default: 0.0, description: "Hue shift (-1 to 1)" },
+        saturationShift: { type: "number", default: 0.0, description: "Saturation shift (-1 to 1)" },
+        dynamicAtmosphereLighting: { type: "boolean", default: true, description: "Dynamic atmosphere lighting" },
+        dynamicAtmosphereLightingFromSun: { type: "boolean", default: false, description: "Use sun for dynamic lighting" },
+        fogDensity: { type: "number", minimum: 0, default: 0.0002, description: "Fog density" },
+        fogEnabled: { type: "boolean", default: false, description: "Enable fog" }
+      }
+    },
+
+    // I3S configuration
+    I3SConfig: {
+      type: "object",
+      description: "I3S (Indexed 3D Scene Layers) provider configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier" },
+        url: { type: "string", format: "uri", description: "URL to I3S service" },
+        options: {
+          type: "object",
+          properties: {
+            token: { type: "string", description: "Access token" },
+            show: { type: "boolean", default: true },
+            name: { type: "string" }
+          }
+        },
+        transform: {
+          type: "object",
+          description: "Transform configuration",
+          properties: {
+            position: { $ref: "#/definitions/Coordinate" },
+            heading: { type: "number" },
+            pitch: { type: "number" },
+            roll: { type: "number" }
+          }
+        }
+      },
+      required: ["url"]
+    },
+
+    // Particle system configuration
+    ParticleSystemConfig: {
+      type: "object",
+      description: "Particle system configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier" },
+        type: {
+          type: "string",
+          enum: ["fireworks", "tails", "weather", "custom"],
+          description: "Particle system type"
+        },
+        position: { $ref: "#/definitions/Coordinate", description: "Particle system position" },
+        options: {
+          type: "object",
+          description: "Particle system options",
+          properties: {
+            image: { type: "string", format: "uri", description: "Particle texture image URL" },
+            imageSize: {
+              type: "object",
+              properties: {
+                x: { type: "number" },
+                y: { type: "number" }
+              }
+            },
+            minimumParticleLife: { type: "number", minimum: 0 },
+            maximumParticleLife: { type: "number", minimum: 0 },
+            minimumSpeed: { type: "number", minimum: 0 },
+            maximumSpeed: { type: "number", minimum: 0 },
+            emissionRate: { type: "number", minimum: 0 },
+            lifetime: { type: "number", minimum: 0 },
+            gravity: { type: "number" },
+            startScale: { type: "number", minimum: 0 },
+            endScale: { type: "number", minimum: 0 },
+            minimumWidth: { type: "number", minimum: 0 },
+            maximumWidth: { type: "number", minimum: 0 },
+            minimumHeight: { type: "number", minimum: 0 },
+            maximumHeight: { type: "number", minimum: 0 },
+            color: { type: "string", description: "Particle color (CSS color)" },
+            startColor: { type: "string", description: "Start color (CSS color)" },
+            endColor: { type: "string", description: "End color (CSS color)" }
+          }
+        }
+      },
+      required: ["type", "position"]
+    },
+
+    // Inspector configuration
+    InspectorConfig: {
+      type: "object",
+      description: "Cesium Inspector configuration for debugging",
+      properties: {
+        enabled: { type: "boolean", default: false, description: "Enable inspector" },
+        showFrustums: { type: "boolean", default: false, description: "Show camera frustums" },
+        showFrustumPlanes: { type: "boolean", default: false, description: "Show frustum planes" },
+        performanceDisplay: { type: "boolean", default: false, description: "Show performance statistics" },
+        showBoundingSpheres: { type: "boolean", default: false, description: "Show bounding spheres" },
+        showReferenceFrames: { type: "boolean", default: false, description: "Show reference frames" },
+        showOnlySelected: { type: "boolean", default: false, description: "Show only selected entities" },
+        showTerrainBoundingVolumes: { type: "boolean", default: false, description: "Show terrain bounding volumes" },
+        terrainWireframe: { type: "boolean", default: false, description: "Show terrain wireframe" },
+        suspendLODUpdate: { type: "boolean", default: false, description: "Suspend level-of-detail updates" },
+        showTileCoordinates: { type: "boolean", default: false, description: "Show tile coordinates" }
+      }
+    },
+
+    // HTML overlay configuration
+    HTMLOverlayConfig: {
+      type: "object",
+      description: "HTML overlay configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier" },
+        position: { $ref: "#/definitions/Coordinate", description: "Overlay position" },
+        html: { type: "string", description: "HTML content" },
+        options: {
+          type: "object",
+          properties: {
+            className: { type: "string", description: "CSS class name" },
+            style: { type: "object", description: "Inline CSS styles" },
+            pixelOffset: {
+              type: "object",
+              properties: {
+                x: { type: "number" },
+                y: { type: "number" }
+              }
+            },
+            verticalOrigin: { type: "string", enum: ["top", "center", "bottom"] },
+            horizontalOrigin: { type: "string", enum: ["left", "center", "right"] },
+            scale: { type: "number", minimum: 0, default: 1.0 },
+            show: { type: "boolean", default: true },
+            disableDepthTestDistance: { type: "number", minimum: 0 },
+            distanceDisplayCondition: {
+              type: "object",
+              properties: {
+                near: { type: "number", minimum: 0 },
+                far: { type: "number", minimum: 0 }
+              }
+            }
+          }
+        }
+      },
+      required: ["position", "html"]
+    },
+
+    // Entity clamping configuration
+    EntityClampingConfig: {
+      type: "object",
+      description: "Entity clamping configuration",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["terrain", "3dtiles", "both", "none"],
+          description: "Clamping type"
+        },
+        offset: { type: "number", default: 0, description: "Height offset in meters" }
+      },
+      required: ["type"]
+    },
+
+    // Clipping plane configuration
+    ClippingPlaneConfig: {
+      type: "object",
+      description: "Clipping plane configuration",
+      properties: {
+        position: { $ref: "#/definitions/Coordinate", description: "Plane position" },
+        normal: {
+          type: "object",
+          description: "Plane normal vector",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            z: { type: "number" }
+          },
+          required: ["x", "y", "z"]
+        },
+        distance: { type: "number", default: 0.0, description: "Distance from origin" }
+      },
+      required: ["position", "normal"]
+    },
+
+    // Scene transition configuration
+    SceneTransitionConfig: {
+      type: "object",
+      description: "Scene transition configuration",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["SCENE2D", "SCENE3D", "COLUMBUS_VIEW"],
+          description: "Target scene mode"
+        },
+        duration: { type: "number", minimum: 0, default: 2.0, description: "Transition duration in seconds" }
+      },
+      required: ["mode"]
+    },
+
+    // Viewport configuration
+    ViewportConfig: {
+      type: "object",
+      description: "Multi-viewport configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier" },
+        position: {
+          type: "object",
+          description: "Viewport position and size",
+          properties: {
+            x: { type: "number", minimum: 0, description: "X position in pixels" },
+            y: { type: "number", minimum: 0, description: "Y position in pixels" },
+            width: { type: "number", minimum: 0, description: "Width in pixels" },
+            height: { type: "number", minimum: 0, description: "Height in pixels" }
+          },
+          required: ["x", "y", "width", "height"]
+        },
+        camera: {
+          type: "object",
+          properties: {
+            position: { $ref: "#/definitions/Coordinate" },
+            heading: { type: "number" },
+            pitch: { type: "number" },
+            roll: { type: "number" }
+          }
+        },
+        show: { type: "boolean", default: true }
+      },
+      required: ["id", "position"]
+    },
+
+    // Custom primitive configuration
+    CustomPrimitiveConfig: {
+      type: "object",
+      description: "Custom primitive configuration",
+      properties: {
+        id: { type: "string", description: "Unique identifier" },
+        geometry: { type: "object", description: "Geometry definition (complex object)" },
+        appearance: { type: "object", description: "Appearance definition (complex object)" },
+        modelMatrix: { type: "array", items: { type: "number" }, minItems: 16, maxItems: 16, description: "4x4 transformation matrix" },
+        attributes: { type: "object", description: "Geometry attributes" },
+        indices: { type: "array", items: { type: "number" }, description: "Index array" },
+        primitiveType: { type: "string", enum: ["POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_STRIP", "TRIANGLE_FAN"], description: "Primitive type" },
+        boundingSphere: {
+          type: "object",
+          properties: {
+            center: {
+              type: "object",
+              properties: {
+                x: { type: "number" },
+                y: { type: "number" },
+                z: { type: "number" }
+              }
+            },
+            radius: { type: "number", minimum: 0 }
+          }
+        }
+      }
+    },
+
+    // Clustering configuration
+    ClusteringConfig: {
+      type: "object",
+      description: "Entity clustering configuration",
+      properties: {
+        enabled: { type: "boolean", default: false, description: "Enable clustering" },
+        pixelRange: { type: "number", minimum: 0, default: 15, description: "Pixel range for clustering" },
+        minimumClusterSize: { type: "number", minimum: 0, default: 2, description: "Minimum cluster size" },
+        clusterBillboards: { type: "boolean", default: true, description: "Cluster billboards" },
+        clusterLabels: { type: "boolean", default: true, description: "Cluster labels" },
+        clusterPoints: { type: "boolean", default: true, description: "Cluster points" }
+      }
+    },
+
+    // Imagery adjustment configuration
+    ImageryAdjustmentConfig: {
+      type: "object",
+      description: "Imagery layer adjustment configuration",
+      properties: {
+        brightness: { type: "number", default: 0.0, description: "Brightness adjustment (-1 to 1)" },
+        contrast: { type: "number", minimum: 0, default: 1.0, description: "Contrast multiplier" },
+        hue: { type: "number", default: 0.0, description: "Hue shift in radians" },
+        saturation: { type: "number", minimum: 0, default: 1.0, description: "Saturation multiplier" },
+        gamma: { type: "number", minimum: 0, default: 1.0, description: "Gamma correction" }
+      }
+    },
+
+    // Coordinate axes configuration
+    CoordinateAxesConfig: {
+      type: "object",
+      description: "Coordinate axes display configuration",
+      properties: {
+        enabled: { type: "boolean", default: true, description: "Show coordinate axes" },
+        origin: { $ref: "#/definitions/Coordinate", description: "Origin position of the coordinate system" },
+        axisLength: { type: "number", minimum: 0, default: 500, description: "Length of each axis in meters" },
+        lineWidth: { type: "number", minimum: 1, default: 3, description: "Width of axis lines in pixels" },
+        showLabels: { type: "boolean", default: true, description: "Show axis labels (X, Y, Z)" },
+        labelFontSize: { type: "number", minimum: 1, default: 16, description: "Font size for labels in pixels" }
+      }
     }
   },
 
