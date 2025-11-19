@@ -1,0 +1,14 @@
+{
+  "backgrounds": {
+    "monitoring-pattern": {
+      "type": "pattern",
+      "pattern": {
+        "type": "grid",
+        "color": "rgba(255,255,255,0.05)",
+        "size": 30
+      },
+      "opacity": 0.9
+    }
+  }
+}
+

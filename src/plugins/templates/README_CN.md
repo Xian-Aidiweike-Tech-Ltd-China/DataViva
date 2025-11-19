@@ -500,7 +500,7 @@ const emit = defineEmits<{
 
 ```typescript
 // GIS 插件结构示例
-export default class MyGisPlugin extends BaseVisualizationPlugin {
+export default class MyGisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-gis-plugin',
     name: '我的 GIS 插件',
@@ -724,7 +724,7 @@ console.log(`[${this.metadata.id}] 调试消息`);
 ### 简单图表插件
 
 ```typescript
-export default class SimpleChartPlugin extends BaseVisualizationPlugin {
+export default class SimpleChartPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-chart',
     name: '简单图表',

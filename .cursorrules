@@ -4,14 +4,14 @@
 
 1. **Plugin Consistency Check**
    - Verify all plugins in `src/plugins/` follow the established architecture
-   - Ensure all visualization plugins extend `BaseVisualizationPlugin`
-   - Ensure all data source plugins extend `BasePlugin`
+   - Ensure all presentation/visualization plugins extend `BasePresentationPlugin`
+   - Ensure all data source plugins extend `BaseDataSourcePlugin`
    - Check that each plugin has proper `plugin-list.ts` with `pluginClass` export
    - Verify plugin is registered in `src/plugins/index.ts`
 
 2. **Three-Layer Architecture Verification**
    - **Core Layer** (`src/core/`): Verify no UI rendering, pure service layer
-   - **Presentation Layer** (`src/plugins/visualization/`): Only UI components
+   - **Presentation Layer** (`src/plugins/presentation/`): Only UI components
    - **Data Source Layer** (`src/plugins/data-source/`): Only data fetching/transformation
    - Ensure clear separation: Core provides services, plugins consume them
 

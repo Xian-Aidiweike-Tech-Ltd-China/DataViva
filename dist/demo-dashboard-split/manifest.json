@@ -6,9 +6,9 @@
     "metadata": "metadata.json",
     "dataSources": "dataSources.json",
     "theme": [
-      "theme/theme-tokens.json",
-      "theme/theme-common-styles.json",
-      "theme/theme-backgrounds.json"
+      "/themes/factory-dark/theme-tokens.json",
+      "/themes/factory-dark/theme-common-styles.json",
+      "/themes/factory-dark/theme-backgrounds.json"
     ],
     "navigation": "navigation.json",
     "globalBackground": "globalBackground.json",

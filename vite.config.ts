@@ -2,6 +2,52 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import cesium from 'vite-plugin-cesium';
 import { fileURLToPath, URL } from 'node:url';
+import { copyFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'fs';
+import { join } from 'path';
+
+// Plugin to copy built-in themes from src/config/themes to public/themes
+const copyThemesPlugin = () => {
+  return {
+    name: 'copy-built-in-themes',
+    buildStart() {
+      const themesSource = fileURLToPath(new URL('./src/config/themes', import.meta.url));
+      const themesDest = fileURLToPath(new URL('./public/themes', import.meta.url));
+      
+      // Ensure destination directory exists
+      if (!existsSync(themesDest)) {
+        mkdirSync(themesDest, { recursive: true });
+      }
+      
+      // Copy themes directory recursively
+      const copyRecursive = (src: string, dest: string) => {
+        if (!existsSync(src)) return;
+        
+        const entries = readdirSync(src, { withFileTypes: true });
+        
+        for (const entry of entries) {
+          const srcPath = join(src, entry.name);
+          const destPath = join(dest, entry.name);
+          
+          if (entry.isDirectory()) {
+            if (!existsSync(destPath)) {
+              mkdirSync(destPath, { recursive: true });
+            }
+            copyRecursive(srcPath, destPath);
+          } else {
+            copyFileSync(srcPath, destPath);
+          }
+        }
+      };
+      
+      try {
+        copyRecursive(themesSource, themesDest);
+        console.log('✅ Built-in themes copied to public/themes');
+      } catch (error) {
+        console.warn('⚠️  Failed to copy built-in themes:', error);
+      }
+    }
+  };
+};
 
 export default defineConfig({
   plugins: [
@@ -12,7 +58,8 @@ export default defineConfig({
         }
       }
     }), 
-    cesium()
+    cesium(),
+    copyThemesPlugin()
   ],
   css: {
     preprocessorOptions: {

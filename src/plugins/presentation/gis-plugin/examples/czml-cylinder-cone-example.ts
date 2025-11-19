@@ -2,7 +2,7 @@
  * CZML Cylinders and Cones Example
  */
 
-import GisPlugin from '../src/index';
+// import GisPlugin from '../src/index'; // Unused import
 import type { DataSourceConfig, CZMLOptions } from '../src/utils';
 
 const cylindersAndConesCZML: DataSourceConfig = {

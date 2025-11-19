@@ -8,6 +8,7 @@
  * Based on Cesium Sandcastle example: https://sandcastle.cesium.com/?id=czml-3d-tiles
  */
 
+import * as Cesium from 'cesium';
 import GisPlugin from '../src/index';
 import type { DataSourceConfig, CZMLOptions } from '../src/utils';
 import type { Tileset3DConfig } from '../src/utils/Cesium3DTilesUtils';
@@ -29,7 +30,7 @@ const satelliteWithBuildingsConfig = {
         options: {
           maximumScreenSpaceError: 16,
           show: true,
-          shadows: 'ENABLED' as const,
+          shadows: Cesium.ShadowMode.ENABLED,
         },
       } as Tileset3DConfig,
     ],

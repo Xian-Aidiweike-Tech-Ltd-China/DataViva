@@ -49,6 +49,7 @@ export interface CZMLOptions {
 }
 
 export interface DataSourceConfig {
+  id?: string;
   type: 'czml' | 'geojson' | 'kml' | 'topojson' | 'custom';
   url?: string;
   data?: any;
@@ -152,9 +153,20 @@ export class CesiumDataSourcesUtils {
 
     // Get clock settings from CZML packet if available
     const clock = dataSource.clock;
-    if (clock) {
-      // Use CZML clock settings
-      viewer.clock = clock.clone();
+    if (clock && viewer) {
+      // Use CZML clock settings - update clock properties instead of replacing
+      const clonedClock = clock.clone();
+      if (viewer.clock) {
+        viewer.clock.startTime = clonedClock.startTime;
+        viewer.clock.stopTime = clonedClock.stopTime;
+        viewer.clock.currentTime = clonedClock.currentTime;
+        viewer.clock.clockRange = clonedClock.clockRange;
+        viewer.clock.clockStep = clonedClock.clockStep;
+        viewer.clock.multiplier = clonedClock.multiplier;
+        if ('shouldAnimate' in clonedClock) {
+          (viewer.clock as any).shouldAnimate = (clonedClock as any).shouldAnimate;
+        }
+      }
     } else if (clockRange) {
       // Use provided clock range
       const start = clockRange.start
@@ -173,15 +185,15 @@ export class CesiumDataSourcesUtils {
           )
         : start;
 
-      viewer.clock = new Cesium.Clock({
-        startTime: start,
-        stopTime: stop,
-        currentTime: current,
-        clockRange: Cesium.ClockRange.LOOP_STOP,
-        clockStep: Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER,
-        multiplier: clockMultiplier,
-        shouldAnimate: startClock,
-      });
+      if (viewer && viewer.clock) {
+        viewer.clock.startTime = start;
+        viewer.clock.stopTime = stop;
+        viewer.clock.currentTime = current;
+        viewer.clock.clockRange = loop ? Cesium.ClockRange.LOOP_STOP : Cesium.ClockRange.CLAMPED;
+        viewer.clock.clockStep = Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER;
+        viewer.clock.multiplier = clockMultiplier;
+        viewer.clock.shouldAnimate = startClock;
+      }
     } else {
       // Try to infer clock from entities
       const entities = dataSource.entities.values;
@@ -203,16 +215,16 @@ export class CesiumDataSourcesUtils {
         }
       }
 
-      if (minTime && maxTime) {
-        viewer.clock = new Cesium.Clock({
-          startTime: minTime,
-          stopTime: maxTime,
-          currentTime: minTime,
-          clockRange: loop ? Cesium.ClockRange.LOOP_STOP : Cesium.ClockRange.CLAMPED,
-          clockStep: Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER,
-          multiplier: clockMultiplier,
-          shouldAnimate: startClock,
-        });
+      if (minTime && maxTime && viewer && viewer.clock) {
+        viewer.clock.startTime = minTime;
+        viewer.clock.stopTime = maxTime;
+        viewer.clock.currentTime = minTime;
+        viewer.clock.clockRange = loop ? Cesium.ClockRange.LOOP_STOP : Cesium.ClockRange.CLAMPED;
+        viewer.clock.clockStep = Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER;
+        viewer.clock.multiplier = clockMultiplier;
+        if ('shouldAnimate' in viewer.clock) {
+          (viewer.clock as any).shouldAnimate = startClock;
+        }
       }
     }
 
@@ -386,7 +398,10 @@ export class CesiumDataSourcesUtils {
       return;
     }
 
-    const callback = new Cesium.CallbackProperty((time: Cesium.JulianDate, result?: any) => {
+    const callback = new Cesium.CallbackProperty((time?: Cesium.JulianDate, result?: any) => {
+      if (!time) {
+        return fallbackValue;
+      }
       let value: any;
       if (property && typeof property.getValue === 'function') {
         value = property.getValue(time, result);
@@ -485,9 +500,15 @@ export class CesiumDataSourcesUtils {
   ): Promise<void> {
     const entity = dataSource.entities.getById(entityId);
     if (entity) {
-      await viewer.zoomTo(entity, {
-        duration,
-      });
+      // Use camera.flyTo for duration support, or zoomTo without duration
+      if (duration > 0) {
+        viewer.camera.flyTo({
+          destination: entity.position?.getValue(Cesium.JulianDate.now()) || viewer.camera.position,
+          duration: duration,
+        });
+      } else {
+        await viewer.zoomTo(entity);
+      }
     } else {
       console.warn(`[CesiumDataSourcesUtils] Entity with id "${entityId}" not found in CZML data source`);
     }

@@ -96,13 +96,13 @@ The main `index.ts` should only contain:
 
 ```typescript
 // index.ts
-import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { YourComponent } from './components';
 import { helperFunction } from './utils';
 import { PluginConfig } from './types';
 import { CONFIG_SCHEMA } from './schemas';
 
-export default class YourPlugin extends BaseVisualizationPlugin {
+export default class YourPlugin extends BasePresentationPlugin {
   // Plugin implementation
 }
 

@@ -28,7 +28,7 @@ This document verifies that the GIS plugin conforms to the project's architectur
 - ✅ Follows directory structure: `src/`, `manifest.json`, `package.json`, `README.md`
 
 ### 2. Base Class Extension ✅
-- ✅ Extends `BaseVisualizationPlugin`
+- ✅ Extends `BasePresentationPlugin`
 - ✅ Implements all required lifecycle methods:
   - `initialize()`
   - `render()`

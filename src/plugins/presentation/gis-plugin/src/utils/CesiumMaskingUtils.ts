@@ -112,33 +112,15 @@ function transformPolygonCoordinates(
     // Apply coordinate transformation if needed
     if (coordinateSystem !== 'WGS84') {
       try {
-        if (coordinateTransformer) {
-          const transformed = CoordinateTransformer.transform(
-            { longitude, latitude },
-            coordinateSystem as any,
-            'WGS84'
-          );
-          longitude = transformed.longitude;
-          latitude = transformed.latitude;
-        } else {
-          // Fallback to direct coordtransform usage
-          let coordtransform: any;
-          try {
-            coordtransform = require('coordtransform');
-          } catch (e) {
-            coordtransform = eval('require')('coordtransform');
-          }
-          
-          if (coordinateSystem === 'GCJ02') {
-            const [wgs84Lng, wgs84Lat] = coordtransform.gcj02towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          } else if (coordinateSystem === 'BD09') {
-            const [wgs84Lng, wgs84Lat] = coordtransform.bd09towgs84(longitude, latitude);
-            longitude = wgs84Lng;
-            latitude = wgs84Lat;
-          }
-        }
+        // Use CoordinateTransformer (already imported) or the provided transformer
+        const transformer = coordinateTransformer || CoordinateTransformer;
+        const transformed = transformer.transform(
+          { longitude, latitude },
+          coordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
       } catch (error) {
         console.warn(`[CesiumMaskingUtils] Failed to transform coordinates from ${coordinateSystem}:`, error);
       }
