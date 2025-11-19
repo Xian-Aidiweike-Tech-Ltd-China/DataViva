@@ -245,7 +245,12 @@ export const czmlMaskingExample = {
       { longitude: -180, latitude: -85 },
       { longitude: 180, latitude: -85 },
       { longitude: 180, latitude: 85 }
-    ]
+    ],
+    cameraConstraints: {
+      minZoomScale: 0.05, // Allow zooming in tighter than default
+      maxZoomScale: 15,   // Prevent zooming out too far
+      movementScale: 2    // Keep the hole firmly centered in view
+    }
   }
 };
 

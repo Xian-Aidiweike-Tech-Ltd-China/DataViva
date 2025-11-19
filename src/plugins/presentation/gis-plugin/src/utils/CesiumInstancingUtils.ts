@@ -68,6 +68,7 @@ export class CesiumInstancingUtils {
         closed: true,
       }),
       releaseGeometryInstances: false,
+      asynchronous: false,
     });
   }
 
@@ -115,6 +116,7 @@ export class CesiumInstancingUtils {
       geometryInstances,
       appearance,
       releaseGeometryInstances: false,
+      asynchronous: false,
     });
   }
 }

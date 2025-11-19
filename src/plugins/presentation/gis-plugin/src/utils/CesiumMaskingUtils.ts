@@ -32,6 +32,23 @@ export interface MaskingConfig {
   // Inverse masking properties (only used when type === 'inverse')
   backgroundColor?: string; // CSS color string (e.g., '#000000', 'rgb(0,0,0)')
   backgroundAlpha?: number; // Alpha value 0-1 (default: 0.4)
+  cameraConstraints?: {
+    /**
+     * Scale factor (relative to polygon span) for the minimum zoom distance.
+     * Default: 0.1 (allows zooming in so the unmasked area can shrink to ~1/15 of its size)
+     */
+    minZoomScale?: number;
+    /**
+     * Scale factor (relative to polygon span) for the maximum zoom distance.
+     * Default: 25 (allows zooming out up to ~25x the polygon size)
+     */
+    maxZoomScale?: number;
+    /**
+     * Movement scale factor to shrink the allowed camera rectangle.
+     * Values > 1 tighten movement; default 1.7 to keep the polygon centered.
+     */
+    movementScale?: number;
+  };
 }
 
 /**
@@ -395,7 +412,7 @@ function applyInverseMasking(
   maskEntities.set(scene, existingEntities);
   
   // Apply zoom restriction based on polygon size
-  applyZoomRestriction(cesium, viewer, normalizedHolePositions);
+  applyZoomRestriction(cesium, viewer, normalizedHolePositions, config.cameraConstraints);
 }
 
 /**
@@ -404,7 +421,8 @@ function applyInverseMasking(
 function applyZoomRestriction(
   cesium: typeof Cesium,
   viewer: Cesium.Viewer,
-  polygonPositions: Cesium.Cartesian3[]
+  polygonPositions: Cesium.Cartesian3[],
+  cameraConstraints?: MaskingConfig['cameraConstraints']
 ): void {
   // Calculate polygon bounds
   let minLon = Infinity, maxLon = -Infinity;
@@ -424,14 +442,16 @@ function applyZoomRestriction(
   const latSpan = maxLat - minLat;
   const maxSpan = Math.max(lonSpan, latSpan);
   
-  // Calculate minimum height (maximum zoom in) - allow 15x zoom in (unmasked area can be 15x smaller)
+  const minZoomScale = cameraConstraints?.minZoomScale ?? 0.1;
+  const maxZoomScale = cameraConstraints?.maxZoomScale ?? 25;
+  const movementScale = cameraConstraints?.movementScale ?? 1.7;
+  
+  // Calculate minimum height (maximum zoom in) - user configurable (default 15x zoom in)
   // Convert degrees to meters: 1 degree ≈ 111,000 meters
-  const minHeight = maxSpan * 111000 * 0.1;
+  const minHeight = maxSpan * 111000 * Math.max(minZoomScale, 0.0001);
   
   // Calculate maximum height (minimum zoom out) - prevent zooming out too far
-  // The polygon should remain visible, so set a reasonable maximum distance
-  // Use a factor to allow zooming out but not too far (reduced by 2x from original)
-  const maxHeight = maxSpan * 111000 * 25; // Allow zooming out up to 25x the polygon size
+  const maxHeight = maxSpan * 111000 * Math.max(maxZoomScale, minZoomScale + 0.0001);
   
   const controller = viewer.scene.screenSpaceCameraController;
   
@@ -450,8 +470,9 @@ function applyZoomRestriction(
   // Shrink movement restriction rectangle by 1.7x (make it smaller)
   const centerLon = (minLon + maxLon) / 2;
   const centerLat = (minLat + maxLat) / 2;
-  const shrunkLonSpan = lonSpan / 1.7;
-  const shrunkLatSpan = latSpan / 1.7;
+  const movementFactor = movementScale > 0 ? movementScale : 1;
+  const shrunkLonSpan = lonSpan / movementFactor;
+  const shrunkLatSpan = latSpan / movementFactor;
   const movementBounds = {
     minLon: centerLon - shrunkLonSpan / 2,
     maxLon: centerLon + shrunkLonSpan / 2,

@@ -45,7 +45,12 @@
       "backgroundColor": "#000000",
       "backgroundAlpha": 0.7,
       "edgeColor": "#ffffff",
-      "edgeWidth": 2
+      "edgeWidth": 2,
+      "cameraConstraints": {
+        "minZoomScale": 0.08,
+        "maxZoomScale": 20,
+        "movementScale": 2
+      }
     },
     "geometryRenderer": {
       "useHybrid": true,

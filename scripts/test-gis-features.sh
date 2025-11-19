@@ -105,6 +105,12 @@ if [ -f "src/plugins/presentation/gis-plugin/tests/unified-features-settings.tes
     "Unified features settings (materials, shadows, renderer options)"
 fi
 
+# Rendering Utilities
+echo -e "${BLUE}⚙️  Rendering Utilities${NC}"
+test_feature "Custom Primitive Utilities" \
+  "src/plugins/presentation/gis-plugin/tests/custom-primitive-utils.test.ts" \
+  "Ensures custom primitives run synchronously to avoid worker clone errors"
+
 # Summary
 echo ""
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

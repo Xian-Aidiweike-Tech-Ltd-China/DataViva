@@ -262,6 +262,30 @@ export const GIS_PLUGIN_SCHEMA = {
           description: "Alpha transparency value for the background overlay (used with 'inverse' type). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
           examples: [0.2, 0.4, 0.6, 0.8]
         },
+        cameraConstraints: {
+          type: "object",
+          description: "Optional camera constraint configuration applied when masking.type === 'inverse'. Allows fine-tuning zoom range and the permitted camera movement rectangle around the mask.",
+          properties: {
+            minZoomScale: {
+              type: "number",
+              minimum: 0,
+              default: 0.1,
+              description: "Scale factor (relative to mask size) for the minimum zoom distance. Smaller values allow zooming closer. Default 0.1 (~15x zoom in)."
+            },
+            maxZoomScale: {
+              type: "number",
+              minimum: 0,
+              default: 25,
+              description: "Scale factor (relative to mask size) for the maximum zoom distance. Larger values allow zooming farther away. Default 25 (~25x polygon size)."
+            },
+            movementScale: {
+              type: "number",
+              minimum: 0,
+              default: 1.7,
+              description: "Scale factor used to shrink the allowed camera rectangle. Values > 1 tighten the allowed movement area; default 1.7 keeps the mask hole centered."
+            }
+          }
+        }
       },
       required: ["enabled", "polygon"],
       examples: [
@@ -291,7 +315,12 @@ export const GIS_PLUGIN_SCHEMA = {
           "backgroundColor": "#000000",
           "backgroundAlpha": 0.45,
           "edgeColor": "#ff00ff",
-          "edgeWidth": 2.0
+          "edgeWidth": 2.0,
+          "cameraConstraints": {
+            "minZoomScale": 0.05,
+            "maxZoomScale": 15,
+            "movementScale": 2.0
+          }
         }
       ]
     },

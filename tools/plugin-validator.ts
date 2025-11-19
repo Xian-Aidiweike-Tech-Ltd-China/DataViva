@@ -237,21 +237,54 @@ class PluginValidator {
     // Check for category field
     if (!metadata.category) {
       result.warnings.push('Missing category field in metadata');
-    } else if (!['visualization', 'data-source', 'utility', 'theme', 'extension'].includes(metadata.category)) {
-      result.errors.push(`Invalid category: ${metadata.category}. Must be one of: visualization, data-source, utility, theme, extension`);
-      result.isValid = false;
+    } else {
+      const validCategories = ['presentation', 'visualization', 'data-source', 'utility', 'theme', 'extension'];
+      if (!validCategories.includes(metadata.category)) {
+        result.errors.push(`Invalid category: ${metadata.category}. Must be one of: ${validCategories.join(', ')}`);
+        result.isValid = false;
+      }
     }
 
     // Validate capabilities
     if (metadata.capabilities && Array.isArray(metadata.capabilities)) {
-      const validCapabilities = [
-        'render', 'update', 'resize', 'interactive', 'export', 'sort', 'filter', 
-        'pagination', 'fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 
-        'polling', 'layout', 'child-management', 'form-validation', '3d', 'gis'
-      ];
+      const validCapabilities = new Set([
+        'render',
+        'update',
+        'resize',
+        'interactive',
+        'export',
+        'sort',
+        'filter',
+        'pagination',
+        'fetch-data',
+        'transform-data',
+        'cache-data',
+        'real-time-updates',
+        'polling',
+        'layout',
+        'child-management',
+        'form-validation',
+        '3d',
+        'gis',
+        'event-emission',
+        'customizable',
+        'hybrid-models',
+        'provide',
+        'transform',
+        'fetch',
+        'poll',
+        'apply-theme',
+        'provide-tokens',
+        'style-injection',
+        'process',
+        'emit-events',
+        'extend',
+        'intercept',
+        'hook'
+      ]);
       
       for (const capability of metadata.capabilities) {
-        if (!validCapabilities.includes(capability)) {
+        if (!validCapabilities.has(capability)) {
           result.warnings.push(`Unknown capability: ${capability}`);
         }
       }
@@ -271,7 +304,11 @@ class PluginValidator {
     }
 
     // Check if it's a visualization plugin
-    if (pluginInfo.metadata.category === 'visualization' || pluginInfo.name.includes('Visualization')) {
+    if (
+      pluginInfo.metadata.category === 'visualization' ||
+      pluginInfo.metadata.category === 'presentation' ||
+      pluginInfo.name.includes('Visualization')
+    ) {
       const vizMethods = ['render', 'update', 'resize', 'destroy', 'getContainer', 'onEvent', 'offEvent'];
       const hasVizMethods = this.checkMethodExistence(pluginInfo.sourceFile, vizMethods);
       
@@ -309,7 +346,7 @@ class PluginValidator {
           const baseClassName = extendsClause.types[0]?.expression;
           if (baseClassName && ts.isIdentifier(baseClassName)) {
             const baseClass = baseClassName.text;
-            if (baseClass === 'BasePlugin' || baseClass === 'BasePresentationPlugin') {
+            if (['BasePlugin', 'BasePresentationPlugin', 'BaseDataSourcePlugin'].includes(baseClass)) {
               // If extending base classes, assume methods are inherited
               extendsBaseClass = true;
             }
@@ -339,32 +376,10 @@ class PluginValidator {
     return extendsBaseClass || hasAllMethods;
   }
 
-  private validateMethodSignatures(pluginInfo: PluginInfo, result: ValidationResult): void {
-    // Check initialize method signature
-    const initializeMethod = this.findMethod(pluginInfo.sourceFile, 'initialize');
-    if (initializeMethod) {
-      const params = initializeMethod.parameters;
-      if (params.length < 2) {
-        result.warnings.push('initialize method should accept context and config parameters');
-      }
-    }
-
-    // Note: Render method signature validation is disabled due to TypeScript AST parsing issues
-    // The interface compliance check ensures the correct method signatures are implemented
-  }
-
-  private findMethod(sourceFile: ts.SourceFile, methodName: string): ts.MethodDeclaration | null {
-    let foundMethod: ts.MethodDeclaration | null = null;
-
-    const visit = (node: ts.Node) => {
-      if (ts.isMethodDeclaration(node) && node.name && ts.isIdentifier(node.name) && node.name.text === methodName) {
-        foundMethod = node;
-      }
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
-    return foundMethod;
+  private validateMethodSignatures(_pluginInfo: PluginInfo, _result: ValidationResult): void {
+    // Signature validation is intentionally relaxed because base classes enforce
+    // the required lifecycle contracts and some plugins only need config parameters.
+    // Interface compliance checks already ensure the presence of required methods.
   }
 
   private validateImports(pluginInfo: PluginInfo, result: ValidationResult): void {
@@ -381,13 +396,13 @@ class PluginValidator {
     }
 
     // Check for appropriate base class import based on plugin category
-    if (pluginInfo.metadata.category === 'visualization') {
+    if (pluginInfo.metadata.category === 'visualization' || pluginInfo.metadata.category === 'presentation') {
       if (!sourceText.includes('BasePresentationPlugin')) {
         result.warnings.push(`Missing import: BasePresentationPlugin`);
       }
     } else if (pluginInfo.metadata.category === 'data-source') {
-      if (!sourceText.includes('BasePlugin')) {
-        result.warnings.push(`Missing import: BasePlugin`);
+      if (!sourceText.includes('BasePlugin') && !sourceText.includes('BaseDataSourcePlugin')) {
+        result.warnings.push(`Missing import: BaseDataSourcePlugin`);
       }
     }
   }

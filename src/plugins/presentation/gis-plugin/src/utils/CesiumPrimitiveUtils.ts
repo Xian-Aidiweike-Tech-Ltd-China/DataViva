@@ -36,25 +36,35 @@ export class CesiumPrimitiveUtils {
       throw new Error('Either geometry or attributes must be provided');
     }
 
+    const normalizedAttributes = attributes
+      ? Object.keys(attributes).reduce((acc, key) => {
+          const attribute = attributes[key];
+          acc[key] =
+            attribute instanceof Cesium.GeometryAttribute
+              ? attribute
+              : new Cesium.GeometryAttribute({
+                  componentDatatype: attribute?.componentDatatype ?? Cesium.ComponentDatatype.FLOAT,
+                  componentsPerAttribute: attribute?.componentsPerAttribute ?? 3,
+                  values: attribute?.values ?? [],
+                });
+          return acc;
+        }, {} as Record<string, Cesium.GeometryAttribute>)
+      : undefined;
+
+    const geometryInstance = geometry
+      ? new Cesium.GeometryInstance({
+          geometry,
+          attributes: normalizedAttributes,
+          id: config.id,
+        })
+      : undefined;
+
     const primitive = new Cesium.Primitive({
-      geometryInstances: geometry
-        ? new Cesium.GeometryInstance({
-            geometry,
-            attributes: attributes
-              ? Object.keys(attributes).reduce((acc, key) => {
-                  acc[key] = new Cesium.GeometryAttribute({
-                    componentDatatype: Cesium.ComponentDatatype.FLOAT,
-                    componentsPerAttribute: 3,
-                    values: attributes[key].values || [],
-                  });
-                  return acc;
-                }, {} as Record<string, Cesium.GeometryAttribute>)
-              : undefined,
-            id: config.id,
-          })
-        : undefined,
+      geometryInstances: geometryInstance,
       appearance: appearance || new Cesium.PerInstanceColorAppearance(),
       modelMatrix,
+      releaseGeometryInstances: false,
+      asynchronous: false,
       // primitiveType is not a direct property of Primitive constructor
       // It's determined by the geometry type
     });
@@ -76,6 +86,8 @@ export class CesiumPrimitiveUtils {
       }),
       appearance,
       modelMatrix,
+      releaseGeometryInstances: false,
+      asynchronous: false,
     });
   }
 

@@ -315,6 +315,10 @@ const maskingConfig = plugin.getMaskingConfig();
 - **backgroundColor**: CSS color string for overlay color (used with `type: 'inverse'`, default: "#000000")
 - **backgroundAlpha**: Number 0-1 for overlay opacity (used with `type: 'inverse'`, default: 0.4)
 - **outerBoundary**: Optional array of coordinates for custom outer boundary (only used with `type: 'inverse'`, defaults to world-sized boundary)
+- **cameraConstraints** *(inverse only)*: Object to fine-tune zoom and camera movement restrictions.
+  - `minZoomScale`: Relative scale for minimum zoom distance (default `0.1`)
+  - `maxZoomScale`: Relative scale for maximum zoom distance (default `25`)
+  - `movementScale`: Shrinks the allowed movement rectangle (default `1.7`)
 
 #### Coordinate System Support
 
@@ -356,7 +360,12 @@ masking: {
     { longitude: -180, latitude: -85 },
     { longitude: 180, latitude: -85 },
     { longitude: 180, latitude: 85 }
-  ]
+  ],
+  cameraConstraints: {
+    minZoomScale: 0.05, // Zoom in tighter than default
+    maxZoomScale: 15,   // Prevent zooming out too far
+    movementScale: 2    // Keep the mask hole centered
+  }
 }
 ```
 
