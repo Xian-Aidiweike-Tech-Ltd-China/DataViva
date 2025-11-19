@@ -193,7 +193,7 @@ export const GIS_PLUGIN_SCHEMA = {
     // Masking configuration - Show only a specified area on the map
     masking: {
       type: "object",
-      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. Supports two types: 'clip' (clipping polygons that hide areas) and 'background' (stencil buffer with semi-transparent overlay outside the polygon).",
+      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. Supports three types: 'clip' (clipping polygons that hide areas outside, default), 'background' (stencil buffer with semi-transparent overlay outside the polygon), and 'czml' (inverse polygon overlay that tints everything outside the specified polygon).",
       properties: {
         enabled: {
           type: "boolean",

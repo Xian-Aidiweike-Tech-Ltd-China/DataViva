@@ -237,6 +237,10 @@ const formatInfo = plugin.getFormatInfo('fbx');
 
 The plugin supports masking to show only a specified area on the map. This is useful for focusing on a specific region or hiding areas outside a boundary.
 
+**Two Main Masking Types:**
+1. **Clip Masking** (`type: 'clip'`) - Uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions)
+2. **CZML Inverse Polygon Masking** (`type: 'czml'`) - Renders an inverse polygon overlay that tints everything outside the specified polygon (similar to CZML background mapping)
+
 #### Configuration-Based Masking
 
 ```typescript
@@ -302,13 +306,16 @@ const maskingConfig = plugin.getMaskingConfig();
 
 - **enabled**: Boolean to enable/disable masking
 - **polygon**: Array of coordinate points defining the visible area (minimum 3 points)
-- **inverse**: Boolean - `true` masks outside (shows only inside), `false` masks inside (shows only outside)
-- **edgeColor**: CSS color string for the clipping edge (default: "#ffffff")
+- **type**: Masking type (default: `'clip'`)
+  - `clip` (default): Uses Cesium clipping polygons to hide everything outside the polygon. Works in all Cesium versions. Use `inverse` to control which area is visible.
+  - `czml`: Creates an inverse polygon overlay (outer boundary minus inner polygon) that tints everything outside the specified polygon. Similar to CZML "background mapping" effect. Requires `backgroundColor` and `backgroundAlpha`.
+  - `background`: Uses the stencil buffer plus `backgroundColor/backgroundAlpha` to dim areas outside the polygon (requires Cesium 1.100+ and WebGL2)
+- **inverse**: Boolean (only used with `type: 'clip'`) - `true` masks outside (shows only inside), `false` masks inside (shows only outside)
+- **edgeColor**: CSS color string for the edge outline (default: "#ffffff")
 - **edgeWidth**: Number for edge width in pixels (default: 1.0)
-- **type**:
-  - `clip` (default): Uses Cesium clipping polygons to hide everything outside
-  - `background`: Uses the stencil buffer plus `backgroundColor/backgroundAlpha` to dim areas outside the polygon
-  - `czml`: Creates an inverse polygon overlay (outer boundary minus inner polygon) similar to the CZML “background mapping” Sandcastle example
+- **backgroundColor**: CSS color string for overlay color (used with `type: 'czml'` or `type: 'background'`, default: "#000000")
+- **backgroundAlpha**: Number 0-1 for overlay opacity (used with `type: 'czml'` or `type: 'background'`, default: 0.4)
+- **outerBoundary**: Optional array of coordinates for custom outer boundary (only used with `type: 'czml'`, defaults to world-sized boundary)
 
 #### Coordinate System Support
 

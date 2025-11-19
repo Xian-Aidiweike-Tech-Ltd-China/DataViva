@@ -132,13 +132,58 @@ function transformPolygonCoordinates(
 
 /**
  * Provide a default outer boundary that covers the entire globe
+ * Uses a rectangle that wraps around the globe to ensure full coverage
+ * Note: Using 89.999 instead of 90 to avoid pole coordinate issues
  */
 function getDefaultOuterBoundary(height: number = 0): MaskingConfig['polygon'] {
+  // Create a rectangle that covers the entire globe
+  // Use points that form a rectangle wrapping around the world
+  // Use 89.999/-89.999 instead of 90/-90 to avoid pole coordinate issues
   return [
-    { longitude: -179.999, latitude: 89.999, height },
-    { longitude: -179.999, latitude: -89.999, height },
-    { longitude: 179.999, latitude: -89.999, height },
-    { longitude: 179.999, latitude: 89.999, height }
+    { longitude: -180, latitude: 89.999, height },   // Top-left
+    { longitude: -180, latitude: -89.999, height },  // Bottom-left
+    { longitude: 180, latitude: -89.999, height },   // Bottom-right
+    { longitude: 180, latitude: 89.999, height }     // Top-right
+  ];
+}
+
+/**
+ * Calculate a visible-area outer boundary based on the polygon's bounding box
+ * This creates a boundary that's large enough to cover the visible area but not the entire globe
+ */
+function calculateVisibleOuterBoundary(
+  polygon: MaskingConfig['polygon'],
+  padding: number = 10 // degrees of padding around the polygon
+): MaskingConfig['polygon'] {
+  if (!polygon || polygon.length === 0) {
+    return getDefaultOuterBoundary(0);
+  }
+
+  // Calculate bounding box
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+
+  for (const point of polygon) {
+    minLon = Math.min(minLon, point.longitude);
+    maxLon = Math.max(maxLon, point.longitude);
+    minLat = Math.min(minLat, point.latitude);
+    maxLat = Math.max(maxLat, point.latitude);
+  }
+
+  // Add padding
+  minLon -= padding;
+  maxLon += padding;
+  minLat = Math.max(-89.999, minLat - padding);
+  maxLat = Math.min(89.999, maxLat + padding);
+
+  // Create a rectangle around the polygon
+  return [
+    { longitude: minLon, latitude: maxLat, height: 0 },
+    { longitude: minLon, latitude: minLat, height: 0 },
+    { longitude: maxLon, latitude: minLat, height: 0 },
+    { longitude: maxLon, latitude: maxLat, height: 0 }
   ];
 }
 
@@ -156,10 +201,12 @@ function applyCzmlMasking(
   const polygonCoordinateSystem = globalCoordinateSystem || 'WGS84';
   const baseHeight = config.polygon[0]?.height ?? 0;
 
+  // Approach 1: Use a smaller outer boundary that covers only the visible area
+  // This avoids issues with globe-sized polygons being culled
   const outerBoundary =
     (config.outerBoundary && config.outerBoundary.length >= 3
       ? config.outerBoundary
-      : getDefaultOuterBoundary(baseHeight)
+      : calculateVisibleOuterBoundary(config.polygon, 20) // 20 degrees padding
     ).map(point => ({
       ...point,
       height: point.height ?? baseHeight
@@ -167,7 +214,10 @@ function applyCzmlMasking(
 
   const hasCustomCoordinateSystem = outerBoundary.some(point => point.coordinateSystem && point.coordinateSystem !== 'WGS84');
   const outerCoordinateSystem = hasCustomCoordinateSystem ? polygonCoordinateSystem : 'WGS84';
+  
+  console.log('[CesiumMaskingUtils] Using outer boundary:', outerBoundary);
 
+  // Transform coordinates - ensure consistent height for all positions
   const holePositions = transformPolygonCoordinates(
     cesium,
     config.polygon,
@@ -182,10 +232,74 @@ function applyCzmlMasking(
     coordinateTransformer
   );
 
+  // Ensure all positions use the same height to avoid attribute mismatch errors
+  // Use a flat height for the mask to avoid geometry splitting issues
+  const flatHeight = baseHeight;
+  
+  // For the outer boundary, create positions directly from coordinates to avoid conversion issues
+  // The outer boundary should cover the entire globe
+  const normalizedOuterPositions = outerBoundary.map(point => {
+    let { longitude, latitude } = point;
+    
+    // Apply coordinate transformation if needed
+    if (outerCoordinateSystem !== 'WGS84') {
+      try {
+        const transformer = coordinateTransformer || CoordinateTransformer;
+        const transformed = transformer.transform(
+          { longitude, latitude },
+          outerCoordinateSystem as any,
+          'WGS84'
+        );
+        longitude = transformed.longitude;
+        latitude = transformed.latitude;
+      } catch (error) {
+        console.warn(`[CesiumMaskingUtils] Failed to transform outer boundary coordinates:`, error);
+      }
+    }
+    
+    // Clamp latitude to valid range to avoid pole issues
+    const clampedLatitude = Math.max(-89.999, Math.min(89.999, latitude));
+    
+    return cesium.Cartesian3.fromDegrees(longitude, clampedLatitude, flatHeight);
+  });
+  
+  // For the hole (masking polygon), use the already transformed positions
+  // Just ensure they all use the same height
+  const normalizedHolePositions = holePositions.map(pos => {
+    const cartographic = cesium.Cartographic.fromCartesian(pos);
+    // Validate coordinates to avoid NaN
+    if (isNaN(cartographic.longitude) || isNaN(cartographic.latitude)) {
+      console.error('[CesiumMaskingUtils] Invalid cartographic coordinates:', cartographic);
+      throw new Error('Invalid cartographic coordinates in hole positions');
+    }
+    return cesium.Cartesian3.fromRadians(
+      cartographic.longitude,
+      cartographic.latitude,
+      flatHeight
+    );
+  });
+  
+  // Validate final positions
+  const allPositions = [...normalizedOuterPositions, ...normalizedHolePositions];
+  for (const pos of allPositions) {
+    if (isNaN(pos.x) || isNaN(pos.y) || isNaN(pos.z)) {
+      console.error('[CesiumMaskingUtils] Invalid Cartesian position:', pos);
+      throw new Error('Invalid Cartesian position detected');
+    }
+  }
+
+  // Create polygon hierarchy with outer boundary and hole (like CZML polygon with holes)
+  // The outer boundary covers the entire globe, and the hole is the visible area
   const hierarchy = new cesium.PolygonHierarchy(
-    outerPositions,
-    [new cesium.PolygonHierarchy(holePositions)]
+    normalizedOuterPositions,
+    [new cesium.PolygonHierarchy(normalizedHolePositions)]
   );
+  
+  console.log('[CesiumMaskingUtils] Polygon hierarchy created:', {
+    outerPositionsCount: normalizedOuterPositions.length,
+    holePositionsCount: normalizedHolePositions.length,
+    flatHeight
+  });
 
   const fillColor = parseColor(
     cesium,
@@ -194,19 +308,132 @@ function applyCzmlMasking(
   );
   const outlineColor = parseColor(cesium, config.edgeColor || '#ffffff', 1.0);
 
-  const polygonEntity = viewer.entities.add({
-    name: 'czml-mask',
-    polygon: {
-      hierarchy,
-      material: fillColor,
-      perPositionHeight: true,
-      outline: true,
-      outlineColor,
-      outlineWidth: config.edgeWidth ?? 1.0,
-      classificationType: cesium.ClassificationType.BOTH,
-      heightReference: cesium.HeightReference.CLAMP_TO_GROUND
-    }
+  // For CZML masking, create a flat 2D polygon overlay (like CZML polygon with holes)
+  // The outer polygon covers the entire globe, and the hole is the visible area
+  // Use a small height offset to ensure it renders above terrain
+  const overlayHeight = 1; // 1 meter above ground
+  
+  console.log('[CesiumMaskingUtils] Creating CZML mask polygon (2D overlay):', {
+    outerPositions: normalizedOuterPositions.length,
+    holePositions: normalizedHolePositions.length,
+    fillColor: fillColor.toCssColorString(),
+    overlayHeight,
+    hierarchy: hierarchy
   });
+  
+  // Log first few positions to verify they're valid
+  if (normalizedOuterPositions.length > 0) {
+    console.log('[CesiumMaskingUtils] First outer position:', normalizedOuterPositions[0]);
+    console.log('[CesiumMaskingUtils] Last outer position:', normalizedOuterPositions[normalizedOuterPositions.length - 1]);
+  }
+  if (normalizedHolePositions.length > 0) {
+    console.log('[CesiumMaskingUtils] First hole position:', normalizedHolePositions[0]);
+    console.log('[CesiumMaskingUtils] Last hole position:', normalizedHolePositions[normalizedHolePositions.length - 1]);
+  }
+  
+  // Wrap color in ColorMaterialProperty - Cesium requires MaterialProperty, not Color directly
+  const fillMaterial = new cesium.ColorMaterialProperty(fillColor);
+  
+  // Approach 2: Try multiple rendering approaches
+  // First, try the standard approach with CLAMP_TO_GROUND
+  let polygonEntity: Cesium.Entity;
+  
+  try {
+    polygonEntity = viewer.entities.add({
+      name: 'czml-mask',
+      show: true,
+      polygon: {
+        hierarchy,
+        material: fillMaterial, // Use ColorMaterialProperty instead of Color
+        height: overlayHeight,
+        perPositionHeight: false,
+        outline: config.edgeWidth > 0,
+        outlineColor: config.edgeWidth > 0 ? outlineColor : undefined,
+        outlineWidth: config.edgeWidth ?? 1.0,
+        classificationType: cesium.ClassificationType.BOTH,
+        heightReference: cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY
+      } as any
+    });
+    
+    console.log('[CesiumMaskingUtils] ✅ Approach 1: Standard polygon entity created');
+  } catch (error) {
+    console.error('[CesiumMaskingUtils] ❌ Approach 1 failed, trying alternative:', error);
+    
+    // Approach 2: Try with NONE height reference
+    try {
+      polygonEntity = viewer.entities.add({
+        name: 'czml-mask',
+        show: true,
+        polygon: {
+          hierarchy,
+          material: fillMaterial, // Use ColorMaterialProperty instead of Color
+          height: overlayHeight,
+          perPositionHeight: false,
+          outline: config.edgeWidth > 0,
+          outlineColor: config.edgeWidth > 0 ? outlineColor : undefined,
+          outlineWidth: config.edgeWidth ?? 1.0,
+          classificationType: cesium.ClassificationType.BOTH,
+          heightReference: cesium.HeightReference.NONE,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        } as any
+      });
+      
+      console.log('[CesiumMaskingUtils] ✅ Approach 2: NONE height reference polygon created');
+    } catch (error2) {
+      console.error('[CesiumMaskingUtils] ❌ Approach 2 failed, trying approach 3:', error2);
+      
+      // Approach 3: Try with a simple polygon without holes first to verify rendering works
+      // Create a test polygon to see if the issue is with the hole
+      const testOuterPositions = normalizedOuterPositions.slice(0, 4); // Just use first 4 points
+      const testHierarchy = new cesium.PolygonHierarchy(testOuterPositions);
+      
+      polygonEntity = viewer.entities.add({
+        name: 'czml-mask-test',
+        show: true,
+        polygon: {
+          hierarchy: testHierarchy,
+          material: fillMaterial, // Use ColorMaterialProperty instead of Color
+          height: overlayHeight,
+          perPositionHeight: false,
+          outline: true,
+          outlineColor: outlineColor,
+          outlineWidth: 2.0,
+          classificationType: cesium.ClassificationType.BOTH,
+          heightReference: cesium.HeightReference.CLAMP_TO_GROUND
+        }
+      });
+      
+      console.log('[CesiumMaskingUtils] ⚠️ Approach 3: Created test polygon without hole (should be visible)');
+      console.warn('[CesiumMaskingUtils] If test polygon is visible, the issue is with the polygon hierarchy with holes');
+    }
+  }
+
+  console.log('[CesiumMaskingUtils] CZML mask polygon entity created:', {
+    id: polygonEntity.id,
+    name: polygonEntity.name,
+    show: polygonEntity.show,
+    polygon: polygonEntity.polygon
+  });
+  
+  // Approach 3: Verify the entity was added and is visible
+  const allEntities = viewer.entities.values;
+  const maskEntity = Array.from(allEntities).find(e => e.name === 'czml-mask' || e.name === 'czml-mask-test');
+  if (maskEntity) {
+    console.log('[CesiumMaskingUtils] ✅ Mask entity found in viewer entities:', maskEntity.name);
+    
+    // Try to make it more visible by updating properties
+    setTimeout(() => {
+      if (maskEntity.polygon) {
+        maskEntity.polygon.show = new cesium.ConstantProperty(true);
+        maskEntity.polygon.material = new cesium.ColorMaterialProperty(fillColor);
+        console.log('[CesiumMaskingUtils] Updated polygon properties to ensure visibility');
+      }
+    }, 100);
+  } else {
+    console.error('[CesiumMaskingUtils] ❌ Mask entity NOT found in viewer entities!');
+    console.log('[CesiumMaskingUtils] All entities:', Array.from(allEntities).map(e => e.name));
+  }
 
   const existingEntities = maskEntities.get(scene) || [];
   existingEntities.push(polygonEntity);
@@ -300,10 +527,13 @@ function applyClipMasking(
 
 /**
  * Apply masking to Cesium scene
- * Supports two types: 'clip' (clipping polygons) and 'background' (stencil buffer with overlay)
+ * Supports three types:
+ * - 'clip' (default): Uses clipping polygons to hide areas outside the polygon (works in all Cesium versions)
+ * - 'background': Uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2)
+ * - 'czml': Renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon
  * 
  * @param cesium Cesium namespace
- * @param viewer Cesium viewer (required for background masking)
+ * @param viewer Cesium viewer (required for 'background' and 'czml' masking types)
  * @param scene Cesium scene
  * @param config Masking configuration
  * @param coordinateTransformer Optional coordinate transformer utility
