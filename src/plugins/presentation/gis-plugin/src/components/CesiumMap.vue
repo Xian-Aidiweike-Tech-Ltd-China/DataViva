@@ -15,7 +15,6 @@ import {
   applyMasking, 
   removeMasking, 
   updateMasking,
-  requiresStencilBuffer,
   Cesium3DTilesUtils,
   CesiumMaterialsUtils,
   CesiumPostProcessingUtils,
@@ -219,6 +218,61 @@ const transformCoordinate = (coordinate: any): { longitude: number; latitude: nu
     return coordinate;
   }
 };
+
+/**
+ * Ray casting algorithm to check if a point lies inside a polygon
+ */
+const isPointInsidePolygon = (
+  point: { longitude: number; latitude: number },
+  polygon: Array<{ longitude: number; latitude: number }>
+): boolean => {
+  if (!polygon || polygon.length < 3) {
+    return true;
+  }
+
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].longitude;
+    const yi = polygon[i].latitude;
+    const xj = polygon[j].longitude;
+    const yj = polygon[j].latitude;
+
+    const intersects =
+      yi > point.latitude !== yj > point.latitude &&
+      point.longitude < ((xj - xi) * (point.latitude - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+
+    if (intersects) {
+      inside = !inside;
+    }
+  }
+
+  return inside;
+};
+
+/**
+ * Determine if a location is within the visible mask area (inverse masking hole)
+ */
+const isPointInsideMaskVisibleArea = (longitude: number, latitude: number): boolean => {
+  const masking = props.config?.options?.masking;
+  if (!masking?.enabled || masking.type !== 'inverse') {
+    return true;
+  }
+
+  const polygon = masking.polygon;
+  if (!polygon || polygon.length < 3) {
+    return true;
+  }
+
+  const transformedPolygon = polygon
+    .map(point => transformCoordinate(point))
+    .filter(point => typeof point?.longitude === 'number' && typeof point?.latitude === 'number');
+
+  if (transformedPolygon.length < 3) {
+    return true;
+  }
+
+  return isPointInsidePolygon({ longitude, latitude }, transformedPolygon);
+};
 let dataSource: Cesium.CustomDataSource | null = null;
 let geometryRenderer: HybridGeometryRenderer | null = null;
 let modelLoader: HybridModelLoader | null = null;
@@ -286,11 +340,6 @@ const initViewer = async () => {
       console.log('[CesiumMap] Using default Cesium Ion access token from schema');
     }
 
-    // Check if stencil buffer is needed for background masking
-    const needsStencilBuffer = props.config?.options?.masking 
-      ? requiresStencilBuffer(props.config.options.masking)
-      : false;
-
     // Configure default options
     const options: any = {
       baseLayerPicker: false,
@@ -305,15 +354,6 @@ const initViewer = async () => {
       fullscreenButton: false,
       ...props.config?.options,
     };
-    
-    // Enable stencil buffer if needed for background masking
-    if (needsStencilBuffer) {
-      options.contextOptions = {
-        ...options.contextOptions,
-        requestWebgl1: false, // WebGL2 is required for stencil buffer
-        stencil: true // Enable stencil buffer
-      };
-    }
     
     // Remove baseLayer if it's a string to avoid type conflicts
     // But keep it if it's a Promise (ImageryLayer.fromProviderAsync)
@@ -1876,15 +1916,37 @@ const pickEntity = async (position: Cesium.Cartesian2): Promise<Cesium.Entity | 
   // First, try Cesium's native picking (works for Cesium-rendered models like GLTF/GLB)
   const pickedObject = viewer.value.scene.pick(position);
   if (Cesium.defined(pickedObject) && pickedObject.id) {
-    return pickedObject.id;
+    // Skip mask entities - they should not intercept clicks
+    const entity = pickedObject.id;
+    if (entity && entity.name && (entity.name === 'inverse-mask' || entity.name === 'inverse-mask-test')) {
+      // Mask entity was picked, try to pick something behind it or return null
+      const pickedObjects = viewer.value.scene.drillPick(position);
+      if (pickedObjects && pickedObjects.length > 0) {
+        for (const obj of pickedObjects) {
+          if (obj && obj.id) {
+            const e = obj.id;
+            if (!e.name || (e.name !== 'inverse-mask' && e.name !== 'inverse-mask-test')) {
+              return e;
+            }
+          }
+        }
+      }
+      return null; // Only mask was picked, don't trigger entity click
+    }
+    return entity;
   }
 
   // Try drill picking to find entities that might be occluded
   const pickedObjects = viewer.value.scene.drillPick(position);
   if (pickedObjects && pickedObjects.length > 0) {
-    const firstPicked = pickedObjects[0];
-    if (firstPicked && firstPicked.id) {
-      return firstPicked.id;
+    // Filter out mask entities
+    for (const obj of pickedObjects) {
+      if (obj && obj.id) {
+        const entity = obj.id;
+        if (!entity.name || (entity.name !== 'inverse-mask' && entity.name !== 'inverse-mask-test')) {
+          return entity;
+        }
+      }
     }
   }
 
@@ -2075,7 +2137,11 @@ const setupEventHandlers = () => {
         const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
-        emit('map-click', { lng, lat, position: cartesian });
+        if (isPointInsideMaskVisibleArea(lng, lat)) {
+          emit('map-click', { lng, lat, position: cartesian });
+        } else {
+          console.log('[CesiumMap] Map click ignored because it is outside the mask hole');
+        }
       }
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);

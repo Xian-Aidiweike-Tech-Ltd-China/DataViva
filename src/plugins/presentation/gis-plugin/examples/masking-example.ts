@@ -228,7 +228,7 @@ export const czmlMaskingExample = {
   },
   masking: {
     enabled: true,
-    type: 'czml', // Use CZML inverse polygon masking
+    type: 'inverse', // Use inverse polygon masking
     polygon: [
       { longitude: -115.0, latitude: 37.0 },
       { longitude: -115.0, latitude: 32.0 },
@@ -289,7 +289,7 @@ export async function maskingTypeComparisonExample(container: HTMLElement) {
     console.log('Switching to CZML masking...');
     plugin.updateMasking({
       enabled: true,
-      type: 'czml',
+      type: 'inverse',
       polygon,
       backgroundColor: '#000000',
       backgroundAlpha: 0.5,

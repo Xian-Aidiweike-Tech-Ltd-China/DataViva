@@ -23,7 +23,7 @@
     "coordinateSystem": "GCJ02",
     "masking": {
       "enabled": true,
-      "type": "czml",
+      "type": "inverse",
       "polygon": [
         {
           "longitude": 108.752821,
@@ -43,7 +43,7 @@
         }
       ],
       "backgroundColor": "#000000",
-      "backgroundAlpha": 0.45,
+      "backgroundAlpha": 0.7,
       "edgeColor": "#ffffff",
       "edgeWidth": 2
     },

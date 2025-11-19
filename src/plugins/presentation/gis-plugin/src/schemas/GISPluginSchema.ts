@@ -193,7 +193,7 @@ export const GIS_PLUGIN_SCHEMA = {
     // Masking configuration - Show only a specified area on the map
     masking: {
       type: "object",
-      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. Supports three types: 'clip' (clipping polygons that hide areas outside, default), 'background' (stencil buffer with semi-transparent overlay outside the polygon), and 'czml' (inverse polygon overlay that tints everything outside the specified polygon).",
+      description: "Area masking configuration to show only a specified region. Useful for focusing on a specific area or hiding everything outside a boundary. Supports two types: 'clip' (clipping polygons that hide areas outside, default) and 'inverse' (inverse polygon overlay that tints everything outside the specified polygon).",
       properties: {
         enabled: {
           type: "boolean",
@@ -202,9 +202,9 @@ export const GIS_PLUGIN_SCHEMA = {
         },
         type: {
           type: "string",
-          enum: ["clip", "background", "czml"],
+          enum: ["clip", "inverse"],
           default: "clip",
-          description: "Masking type: 'clip' uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions). 'background' uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2). 'czml' renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon."
+          description: "Masking type: 'clip' uses clipping polygons to hide areas outside the polygon (default, works in all Cesium versions). 'inverse' renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon."
         },
         polygon: {
           type: "array",
@@ -229,7 +229,7 @@ export const GIS_PLUGIN_SCHEMA = {
         },
         outerBoundary: {
           type: "array",
-          description: "Optional outer boundary coordinates (only used when type === 'czml'). When provided, the CZML mask will use this boundary as the outside polygon; otherwise, a default world-sized boundary is used. Useful when you want the mask to cover only a subset of the globe while still excluding the inner polygon.",
+          description: "Optional outer boundary coordinates (only used when type === 'inverse'). When provided, the inverse mask will use this boundary as the outside polygon; otherwise, a default world-sized boundary is used. Useful when you want the mask to cover only a subset of the globe while still excluding the inner polygon.",
           items: {
             $ref: "#/definitions/Coordinate"
           },
@@ -238,7 +238,7 @@ export const GIS_PLUGIN_SCHEMA = {
         edgeColor: {
           type: "string",
           default: "#ffffff",
-          description: "Color of the boundary edge line that marks the clipping polygon (used with 'clip' type) or CZML inverse polygon outline (when type === 'czml'). Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary.",
+          description: "Color of the boundary edge line that marks the clipping polygon (used with 'clip' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#ffffff' (white), '#00ff00' (green), 'rgb(255, 0, 0)' (red). The edge helps visualize the masked boundary when clip masking is used.",
           examples: ["#ffffff", "#00ff00", "#ff0000", "rgb(255, 255, 255)", "white"]
         },
         edgeWidth: {
@@ -251,7 +251,7 @@ export const GIS_PLUGIN_SCHEMA = {
         backgroundColor: {
           type: "string",
           default: "#000000",
-          description: "Background color for the overlay outside the polygon (used with 'background' and 'czml' types). Accepts CSS color values (hex, rgb, named colors). Examples: '#000000' (black), '#333333' (dark gray), 'rgb(0, 0, 0)' (black). This color is applied to areas outside the polygon with the specified alpha transparency.",
+          description: "Background color for the overlay outside the polygon (used with 'inverse' type). Accepts CSS color values (hex, rgb, named colors). Examples: '#000000' (black), '#333333' (dark gray), 'rgb(0, 0, 0)' (black). This color is applied to areas outside the polygon with the specified alpha transparency.",
           examples: ["#000000", "#333333", "rgb(0, 0, 0)", "black"]
         },
         backgroundAlpha: {
@@ -259,14 +259,9 @@ export const GIS_PLUGIN_SCHEMA = {
           minimum: 0,
           maximum: 1,
           default: 0.4,
-          description: "Alpha transparency value for the background overlay (used with 'background' and 'czml' types). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
+          description: "Alpha transparency value for the background overlay (used with 'inverse' type). Range: 0 (fully transparent) to 1 (fully opaque). Default is 0.4 (40% opacity). Higher values create a darker overlay, lower values create a lighter overlay.",
           examples: [0.2, 0.4, 0.6, 0.8]
         },
-        extrudedHeight: {
-          type: "number",
-          description: "Optional extruded height for the polygon in background masking (only used with 'background' type). If specified, the polygon will be extruded to this height, creating a 3D mask. If not specified, the polygon will be flat at the height of the first coordinate point.",
-          examples: [100, 500, 1000, 800]
-        }
       },
       required: ["enabled", "polygon"],
       examples: [
@@ -285,20 +280,7 @@ export const GIS_PLUGIN_SCHEMA = {
         },
         {
           "enabled": true,
-          "type": "background",
-          "polygon": [
-            { "longitude": 108.93, "latitude": 34.25 },
-            { "longitude": 108.95, "latitude": 34.25 },
-            { "longitude": 108.95, "latitude": 34.27 },
-            { "longitude": 108.93, "latitude": 34.27 }
-          ],
-          "backgroundColor": "#000000",
-          "backgroundAlpha": 0.4,
-          "extrudedHeight": 800
-        },
-        {
-          "enabled": true,
-          "type": "czml",
+          "type": "inverse",
           "polygon": [
             { "longitude": -115.0, "latitude": 37.0 },
             { "longitude": -115.0, "latitude": 32.0 },

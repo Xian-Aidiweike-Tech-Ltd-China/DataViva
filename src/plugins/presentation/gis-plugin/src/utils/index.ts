@@ -13,7 +13,7 @@ export { CesiumEntityUtils } from './CesiumEntityUtils';
 export type { EntityConfig } from './CesiumEntityUtils';
 export { CesiumImageryUtils } from './CesiumImageryUtils';
 export { CesiumEventUtils } from './CesiumEventUtils';
-export { applyMasking, removeMasking, updateMasking, requiresStencilBuffer } from './CesiumMaskingUtils';
+export { applyMasking, removeMasking, updateMasking } from './CesiumMaskingUtils';
 export type { MaskingConfig, MaskingType } from './CesiumMaskingUtils';
 export { Cesium3DTilesUtils } from './Cesium3DTilesUtils';
 export type { Tileset3DConfig } from './Cesium3DTilesUtils';

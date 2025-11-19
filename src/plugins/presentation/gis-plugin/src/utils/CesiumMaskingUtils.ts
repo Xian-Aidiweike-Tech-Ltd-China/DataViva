@@ -4,10 +4,9 @@ import { CoordinateTransformer } from './CoordinateTransformer';
 /**
  * Masking type:
  * - 'clip' uses clipping polygons
- * - 'background' uses stencil buffer with semi-transparent overlay
- * - 'czml' renders an inverse polygon overlay (outer region with hole)
+ * - 'inverse' renders an inverse polygon overlay (outer region with hole)
  */
-export type MaskingType = 'clip' | 'background' | 'czml';
+export type MaskingType = 'clip' | 'inverse';
 
 /**
  * Masking configuration
@@ -20,7 +19,7 @@ export interface MaskingConfig {
     height?: number;
     coordinateSystem?: 'WGS84' | 'GCJ02' | 'BD09';
   }>;
-  type?: MaskingType; // 'clip' (default), 'background', or 'czml'
+  type?: MaskingType; // 'clip' (default) or 'inverse'
   inverse?: boolean;
   edgeColor?: string;
   edgeWidth?: number;
@@ -30,16 +29,26 @@ export interface MaskingConfig {
     height?: number;
     coordinateSystem?: 'WGS84' | 'GCJ02' | 'BD09';
   }>;
-  // Background masking properties (only used when type === 'background')
+  // Inverse masking properties (only used when type === 'inverse')
   backgroundColor?: string; // CSS color string (e.g., '#000000', 'rgb(0,0,0)')
   backgroundAlpha?: number; // Alpha value 0-1 (default: 0.4)
-  extrudedHeight?: number; // Optional height for extruded polygon in background masking
 }
 
 /**
- * Store mask entity references for background masking
+ * Store mask entity references for inverse masking
  */
 const maskEntities = new WeakMap<Cesium.Scene, Cesium.Entity[]>();
+
+/**
+ * Store original zoom distances for cleanup
+ */
+const originalMinZoomDistances = new WeakMap<Cesium.Viewer, number>();
+const originalMaxZoomDistances = new WeakMap<Cesium.Viewer, number>();
+
+/**
+ * Store camera movement constraint handlers for cleanup
+ */
+const cameraMovementHandlers = new WeakMap<Cesium.Viewer, () => void>();
 
 /**
  * Parse CSS color string to Cesium.Color
@@ -188,9 +197,9 @@ function calculateVisibleOuterBoundary(
 }
 
 /**
- * Apply CZML-style masking by drawing an inverse polygon (outer boundary minus inner polygon)
+ * Apply inverse masking (CZML-style) by drawing an inverse polygon (outer boundary minus inner polygon)
  */
-function applyCzmlMasking(
+function applyInverseMasking(
   cesium: typeof Cesium,
   viewer: Cesium.Viewer,
   scene: Cesium.Scene,
@@ -222,13 +231,6 @@ function applyCzmlMasking(
     cesium,
     config.polygon,
     polygonCoordinateSystem,
-    coordinateTransformer
-  );
-
-  const outerPositions = transformPolygonCoordinates(
-    cesium,
-    outerBoundary,
-    outerCoordinateSystem,
     coordinateTransformer
   );
 
@@ -306,14 +308,13 @@ function applyCzmlMasking(
     config.backgroundColor || '#000000',
     config.backgroundAlpha !== undefined ? config.backgroundAlpha : 0.4
   );
-  const outlineColor = parseColor(cesium, config.edgeColor || '#ffffff', 1.0);
 
-  // For CZML masking, create a flat 2D polygon overlay (like CZML polygon with holes)
+  // For inverse masking, create a flat 2D polygon overlay (like CZML polygon with holes)
   // The outer polygon covers the entire globe, and the hole is the visible area
   // Use a small height offset to ensure it renders above terrain
   const overlayHeight = 1; // 1 meter above ground
   
-  console.log('[CesiumMaskingUtils] Creating CZML mask polygon (2D overlay):', {
+  console.log('[CesiumMaskingUtils] Creating inverse mask polygon (2D overlay):', {
     outerPositions: normalizedOuterPositions.length,
     holePositions: normalizedHolePositions.length,
     fillColor: fillColor.toCssColorString(),
@@ -334,82 +335,36 @@ function applyCzmlMasking(
   // Wrap color in ColorMaterialProperty - Cesium requires MaterialProperty, not Color directly
   const fillMaterial = new cesium.ColorMaterialProperty(fillColor);
   
-  // Approach 2: Try multiple rendering approaches
-  // First, try the standard approach with CLAMP_TO_GROUND
+  // Use NONE height reference and avoid classificationType to prevent worker serialization issues
+  // PolygonHierarchy with holes can't be serialized to workers when using CLAMP_TO_GROUND + classificationType
   let polygonEntity: Cesium.Entity;
   
   try {
     polygonEntity = viewer.entities.add({
-      name: 'czml-mask',
+      name: 'inverse-mask',
       show: true,
       polygon: {
         hierarchy,
-        material: fillMaterial, // Use ColorMaterialProperty instead of Color
+        material: fillMaterial,
         height: overlayHeight,
         perPositionHeight: false,
-        outline: config.edgeWidth > 0,
-        outlineColor: config.edgeWidth > 0 ? outlineColor : undefined,
-        outlineWidth: config.edgeWidth ?? 1.0,
-        classificationType: cesium.ClassificationType.BOTH,
-        heightReference: cesium.HeightReference.CLAMP_TO_GROUND,
+        outline: false, // Remove white border/outline around the masking polygon
+        outlineColor: undefined,
+        outlineWidth: undefined,
+        // Don't use classificationType - it triggers worker processing that can't serialize PolygonHierarchy
+        // Don't use CLAMP_TO_GROUND - it also triggers worker processing
+        heightReference: cesium.HeightReference.NONE,
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       } as any
     });
     
-    console.log('[CesiumMaskingUtils] ✅ Approach 1: Standard polygon entity created');
+    console.log('[CesiumMaskingUtils] ✅ Inverse mask polygon entity created');
   } catch (error) {
-    console.error('[CesiumMaskingUtils] ❌ Approach 1 failed, trying alternative:', error);
-    
-    // Approach 2: Try with NONE height reference
-    try {
-      polygonEntity = viewer.entities.add({
-        name: 'czml-mask',
-        show: true,
-        polygon: {
-          hierarchy,
-          material: fillMaterial, // Use ColorMaterialProperty instead of Color
-          height: overlayHeight,
-          perPositionHeight: false,
-          outline: config.edgeWidth > 0,
-          outlineColor: config.edgeWidth > 0 ? outlineColor : undefined,
-          outlineWidth: config.edgeWidth ?? 1.0,
-          classificationType: cesium.ClassificationType.BOTH,
-          heightReference: cesium.HeightReference.NONE,
-          disableDepthTestDistance: Number.POSITIVE_INFINITY
-        } as any
-      });
-      
-      console.log('[CesiumMaskingUtils] ✅ Approach 2: NONE height reference polygon created');
-    } catch (error2) {
-      console.error('[CesiumMaskingUtils] ❌ Approach 2 failed, trying approach 3:', error2);
-      
-      // Approach 3: Try with a simple polygon without holes first to verify rendering works
-      // Create a test polygon to see if the issue is with the hole
-      const testOuterPositions = normalizedOuterPositions.slice(0, 4); // Just use first 4 points
-      const testHierarchy = new cesium.PolygonHierarchy(testOuterPositions);
-      
-      polygonEntity = viewer.entities.add({
-        name: 'czml-mask-test',
-        show: true,
-        polygon: {
-          hierarchy: testHierarchy,
-          material: fillMaterial, // Use ColorMaterialProperty instead of Color
-          height: overlayHeight,
-          perPositionHeight: false,
-          outline: true,
-          outlineColor: outlineColor,
-          outlineWidth: 2.0,
-          classificationType: cesium.ClassificationType.BOTH,
-          heightReference: cesium.HeightReference.CLAMP_TO_GROUND
-        }
-      });
-      
-      console.log('[CesiumMaskingUtils] ⚠️ Approach 3: Created test polygon without hole (should be visible)');
-      console.warn('[CesiumMaskingUtils] If test polygon is visible, the issue is with the polygon hierarchy with holes');
-    }
+    console.error('[CesiumMaskingUtils] ❌ Failed to create inverse mask polygon:', error);
+    throw error;
   }
 
-  console.log('[CesiumMaskingUtils] CZML mask polygon entity created:', {
+  console.log('[CesiumMaskingUtils] Inverse mask polygon entity created:', {
     id: polygonEntity.id,
     name: polygonEntity.name,
     show: polygonEntity.show,
@@ -418,7 +373,7 @@ function applyCzmlMasking(
   
   // Approach 3: Verify the entity was added and is visible
   const allEntities = viewer.entities.values;
-  const maskEntity = Array.from(allEntities).find(e => e.name === 'czml-mask' || e.name === 'czml-mask-test');
+  const maskEntity = Array.from(allEntities).find(e => e.name === 'inverse-mask' || e.name === 'inverse-mask-test');
   if (maskEntity) {
     console.log('[CesiumMaskingUtils] ✅ Mask entity found in viewer entities:', maskEntity.name);
     
@@ -438,58 +393,213 @@ function applyCzmlMasking(
   const existingEntities = maskEntities.get(scene) || [];
   existingEntities.push(polygonEntity);
   maskEntities.set(scene, existingEntities);
+  
+  // Apply zoom restriction based on polygon size
+  applyZoomRestriction(cesium, viewer, normalizedHolePositions);
 }
 
 /**
- * Apply background masking using stencil buffer and invertClassification
- * This creates a semi-transparent overlay outside the polygon
+ * Apply zoom restriction to keep polygon visible
  */
-function applyBackgroundMasking(
+function applyZoomRestriction(
   cesium: typeof Cesium,
   viewer: Cesium.Viewer,
-  scene: Cesium.Scene,
-  config: MaskingConfig,
-  coordinateTransformer?: any,
-  globalCoordinateSystem?: string
+  polygonPositions: Cesium.Cartesian3[]
 ): void {
-  const coordinateSystem = globalCoordinateSystem || 'WGS84';
-  const transformedPositions = transformPolygonCoordinates(
-    cesium,
-    config.polygon,
-    coordinateSystem,
-    coordinateTransformer
-  );
-
-  // Enable inversion on the scene
-  scene.invertClassification = true;
+  // Calculate polygon bounds
+  let minLon = Infinity, maxLon = -Infinity;
+  let minLat = Infinity, maxLat = -Infinity;
   
-  // Set the outside color (background overlay)
-  const backgroundColor = config.backgroundColor || '#000000';
-  const backgroundAlpha = config.backgroundAlpha !== undefined ? config.backgroundAlpha : 0.4;
-  scene.invertClassificationColor = parseColor(cesium, backgroundColor, backgroundAlpha);
-
-  // Create polygon entity with stencil enabled
-  const flatHeight = config.polygon[0]?.height ?? 0;
-  const extrudedHeight = config.extrudedHeight;
+  for (const pos of polygonPositions) {
+    const carto = cesium.Cartographic.fromCartesian(pos);
+    const lon = cesium.Math.toDegrees(carto.longitude);
+    const lat = cesium.Math.toDegrees(carto.latitude);
+    minLon = Math.min(minLon, lon);
+    maxLon = Math.max(maxLon, lon);
+    minLat = Math.min(minLat, lat);
+    maxLat = Math.max(maxLat, lat);
+  }
   
-  // Use type assertion for stencil property (valid in Cesium but may not be in TypeScript types)
-  const polygonEntity = viewer.entities.add({
-    name: 'mask-polygon',
-    polygon: {
-      hierarchy: transformedPositions,
-      height: flatHeight,
-      ...(extrudedHeight !== undefined && { extrudedHeight }),
-      material: cesium.Color.WHITE.withAlpha(0.01), // Almost invisible
-      classificationType: cesium.ClassificationType.TERRAIN,
-      stencil: true // Enable stencil buffer for inversion
-    } as any // Type assertion needed for stencil property
+  const lonSpan = maxLon - minLon;
+  const latSpan = maxLat - minLat;
+  const maxSpan = Math.max(lonSpan, latSpan);
+  
+  // Calculate minimum height (maximum zoom in) - allow 15x zoom in (unmasked area can be 15x smaller)
+  // Convert degrees to meters: 1 degree ≈ 111,000 meters
+  const minHeight = maxSpan * 111000 * 0.1;
+  
+  // Calculate maximum height (minimum zoom out) - prevent zooming out too far
+  // The polygon should remain visible, so set a reasonable maximum distance
+  // Use a factor to allow zooming out but not too far (reduced by 2x from original)
+  const maxHeight = maxSpan * 111000 * 25; // Allow zooming out up to 25x the polygon size
+  
+  const controller = viewer.scene.screenSpaceCameraController;
+  
+  // Save original values if not already saved
+  if (!originalMinZoomDistances.has(viewer)) {
+    originalMinZoomDistances.set(viewer, controller.minimumZoomDistance);
+  }
+  if (!originalMaxZoomDistances.has(viewer)) {
+    originalMaxZoomDistances.set(viewer, controller.maximumZoomDistance);
+  }
+  
+  // Set zoom distance restrictions
+  controller.minimumZoomDistance = minHeight;  // Maximum zoom in
+  controller.maximumZoomDistance = maxHeight;  // Maximum zoom out
+  
+  // Shrink movement restriction rectangle by 1.7x (make it smaller)
+  const centerLon = (minLon + maxLon) / 2;
+  const centerLat = (minLat + maxLat) / 2;
+  const shrunkLonSpan = lonSpan / 1.7;
+  const shrunkLatSpan = latSpan / 1.7;
+  const movementBounds = {
+    minLon: centerLon - shrunkLonSpan / 2,
+    maxLon: centerLon + shrunkLonSpan / 2,
+    minLat: centerLat - shrunkLatSpan / 2,
+    maxLat: centerLat + shrunkLatSpan / 2
+  };
+  
+  // Apply camera movement restrictions to keep polygon visible (using smaller bounds)
+  applyCameraMovementRestrictions(cesium, viewer, movementBounds);
+  
+  console.log('[CesiumMaskingUtils] ✅ Zoom restriction applied:', {
+    minHeight,
+    maxHeight,
+    polygonSpan: { lonSpan, latSpan, maxSpan }
   });
-
-  // Store entity reference for cleanup
-  const existingEntities = maskEntities.get(scene) || [];
-  existingEntities.push(polygonEntity);
-  maskEntities.set(scene, existingEntities);
 }
+
+/**
+ * Apply camera movement restrictions to keep polygon visible
+ */
+function applyCameraMovementRestrictions(
+  cesium: typeof Cesium,
+  viewer: Cesium.Viewer,
+  bounds: { minLon: number; maxLon: number; minLat: number; maxLat: number }
+): void {
+  const camera = viewer.camera;
+  
+  // Check if polygon bounds are visible in the current camera view
+  // Handle antimeridian crossing (when polygon crosses 0° longitude)
+  const isPolygonVisible = (): boolean => {
+    const rectangle = camera.computeViewRectangle();
+    if (!rectangle) {
+      return false;
+    }
+    
+    const viewMinLon = cesium.Math.toDegrees(rectangle.west);
+    const viewMaxLon = cesium.Math.toDegrees(rectangle.east);
+    const viewMinLat = cesium.Math.toDegrees(rectangle.south);
+    const viewMaxLat = cesium.Math.toDegrees(rectangle.north);
+    
+    // Check if polygon bounds overlap with view rectangle
+    // Handle case where view or polygon crosses antimeridian
+    let lonOverlap = false;
+    
+    // Normal case: no antimeridian crossing
+    if (viewMinLon <= viewMaxLon && bounds.minLon <= bounds.maxLon) {
+      lonOverlap = !(viewMaxLon < bounds.minLon || viewMinLon > bounds.maxLon);
+    } 
+    // View crosses antimeridian (wraps around)
+    else if (viewMinLon > viewMaxLon) {
+      // View wraps: check if polygon is in either part
+      lonOverlap = (bounds.maxLon >= viewMinLon || bounds.minLon <= viewMaxLon);
+    }
+    // Polygon crosses antimeridian (wraps around)
+    else if (bounds.minLon > bounds.maxLon) {
+      // Polygon wraps: check if view overlaps with either part
+      lonOverlap = (viewMaxLon >= bounds.minLon || viewMinLon <= bounds.maxLon);
+    }
+    
+    const latOverlap = !(viewMaxLat < bounds.minLat || viewMinLat > bounds.maxLat);
+    
+    const isVisible = lonOverlap && latOverlap;
+    
+    return isVisible;
+  };
+  
+  let lastValidState: {
+    position: Cesium.Cartesian3;
+    direction: Cesium.Cartesian3;
+    up: Cesium.Cartesian3;
+    right: Cesium.Cartesian3;
+  } | null = {
+    position: camera.position.clone(),
+    direction: camera.direction.clone(),
+    up: camera.up.clone(),
+    right: camera.right.clone()
+  };
+  
+  let isAdjusting = false;
+  let constraintViolationCount = 0;
+  let lastCheckTime = 0;
+  const CHECK_THROTTLE_MS = 50; // Throttle checks to every 50ms
+  
+  const checkMovement = () => {
+    if (isAdjusting) return;
+    
+    // Throttle checks to avoid too frequent updates
+    const now = Date.now();
+    if (now - lastCheckTime < CHECK_THROTTLE_MS) {
+      return;
+    }
+    lastCheckTime = now;
+    
+    // Check if polygon is still visible
+    const isVisible = isPolygonVisible();
+    
+    if (!isVisible) {
+      constraintViolationCount++;
+      // Restore last valid position where polygon was visible
+      if (lastValidState) {
+        isAdjusting = true;
+        camera.position = lastValidState.position.clone();
+        camera.direction = lastValidState.direction.clone();
+        camera.up = lastValidState.up.clone();
+        camera.right = lastValidState.right.clone();
+        isAdjusting = false;
+        
+        if (constraintViolationCount === 1 || constraintViolationCount % 20 === 0) {
+          const rectangle = camera.computeViewRectangle();
+          const viewMinLon = rectangle ? cesium.Math.toDegrees(rectangle.west) : 0;
+          const viewMaxLon = rectangle ? cesium.Math.toDegrees(rectangle.east) : 0;
+          console.log('[CesiumMaskingUtils] ⚠️ Camera movement constrained - polygon must stay visible', {
+            violationCount: constraintViolationCount,
+            polygonBounds: `${bounds.minLon.toFixed(2)}° to ${bounds.maxLon.toFixed(2)}° lon`,
+            viewBounds: `${viewMinLon.toFixed(2)}° to ${viewMaxLon.toFixed(2)}° lon`
+          });
+        }
+      }
+    } else {
+      // Update last valid state
+      lastValidState = {
+        position: camera.position.clone(),
+        direction: camera.direction.clone(),
+        up: camera.up.clone(),
+        right: camera.right.clone()
+      };
+      if (constraintViolationCount > 0) {
+        constraintViolationCount = 0;
+      }
+    }
+  };
+  
+  // Listen to camera changed events (fires continuously during movement for real-time constraint)
+  camera.changed.addEventListener(checkMovement);
+  
+  // Store cleanup function
+  const cleanup = () => {
+    camera.changed.removeEventListener(checkMovement);
+  };
+  
+  cameraMovementHandlers.set(viewer, cleanup);
+  
+  console.log('[CesiumMaskingUtils] ✅ Camera movement restrictions applied:', {
+    bounds,
+    polygonBounds: `${bounds.minLon.toFixed(2)}° to ${bounds.maxLon.toFixed(2)}° lon, ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° lat`
+  });
+}
+
 
 /**
  * Apply clipping masking using ClippingPolygonCollection
@@ -527,13 +637,12 @@ function applyClipMasking(
 
 /**
  * Apply masking to Cesium scene
- * Supports three types:
+ * Supports two types:
  * - 'clip' (default): Uses clipping polygons to hide areas outside the polygon (works in all Cesium versions)
- * - 'background': Uses stencil buffer with invertClassification to create a semi-transparent overlay outside the polygon (requires Cesium 1.100+ and WebGL2)
- * - 'czml': Renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon
+ * - 'inverse': Renders an inverse polygon (outer boundary minus inner polygon) similar to CZML background mapping, tinting everything outside the specified polygon
  * 
  * @param cesium Cesium namespace
- * @param viewer Cesium viewer (required for 'background' and 'czml' masking types)
+ * @param viewer Cesium viewer (required for 'inverse' masking type)
  * @param scene Cesium scene
  * @param config Masking configuration
  * @param coordinateTransformer Optional coordinate transformer utility
@@ -555,18 +664,12 @@ export function applyMasking(
   try {
     const maskingType = config.type || 'clip'; // Default to 'clip' for backward compatibility
 
-    if (maskingType === 'background') {
+    if (maskingType === 'inverse') {
       if (!viewer) {
-        console.error('[CesiumMaskingUtils] Viewer is required for background masking');
+        console.error('[CesiumMaskingUtils] Viewer is required for inverse masking');
         return;
       }
-      applyBackgroundMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
-    } else if (maskingType === 'czml') {
-      if (!viewer) {
-        console.error('[CesiumMaskingUtils] Viewer is required for CZML masking');
-        return;
-      }
-      applyCzmlMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
+      applyInverseMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
     } else {
       applyClipMasking(cesium, scene, config, coordinateTransformer, globalCoordinateSystem);
     }
@@ -580,7 +683,7 @@ export function applyMasking(
  * Remove masking from Cesium scene
  * 
  * @param cesium Cesium namespace (required for color creation)
- * @param viewer Cesium viewer (required for background masking cleanup)
+ * @param viewer Cesium viewer (required for inverse masking cleanup)
  * @param scene Cesium scene
  */
 export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | null, scene: Cesium.Scene): void {
@@ -590,7 +693,7 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
       scene.globe.clippingPolygons.removeAll();
     }
     
-    // Remove background masking entities
+    // Remove inverse masking entities
     const entities = maskEntities.get(scene);
     if (entities && viewer) {
       entities.forEach(entity => {
@@ -601,6 +704,34 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
         }
       });
       maskEntities.delete(scene);
+    }
+    
+    // Restore original zoom distances
+    if (viewer) {
+      const controller = viewer.scene.screenSpaceCameraController;
+      const originalMinZoom = originalMinZoomDistances.get(viewer);
+      const originalMaxZoom = originalMaxZoomDistances.get(viewer);
+      
+      if (originalMinZoom !== undefined) {
+        controller.minimumZoomDistance = originalMinZoom;
+        originalMinZoomDistances.delete(viewer);
+      }
+      if (originalMaxZoom !== undefined) {
+        controller.maximumZoomDistance = originalMaxZoom;
+        originalMaxZoomDistances.delete(viewer);
+      }
+      
+      if (originalMinZoom !== undefined || originalMaxZoom !== undefined) {
+        console.log('[CesiumMaskingUtils] ✅ Zoom restriction removed');
+      }
+      
+      // Remove camera movement restrictions
+      const movementCleanup = cameraMovementHandlers.get(viewer);
+      if (movementCleanup) {
+        movementCleanup();
+        cameraMovementHandlers.delete(viewer);
+        console.log('[CesiumMaskingUtils] ✅ Camera movement restrictions removed');
+      }
     }
     
     // Reset scene inversion settings
@@ -639,12 +770,4 @@ export function updateMasking(
   }
 }
 
-/**
- * Check if stencil buffer is needed for the masking configuration
- * @param config Masking configuration
- * @returns true if stencil buffer is required
- */
-export function requiresStencilBuffer(config: MaskingConfig): boolean {
-  return config.enabled && config.type === 'background';
-}
 
