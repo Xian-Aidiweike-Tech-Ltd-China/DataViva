@@ -569,7 +569,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       : buttonStyle.borderColor
         ? `1px solid ${buttonStyle.borderColor}`
         : DEFAULT_BUTTON_STYLE.border;
-    const baseBg = buttonStyle.background ?? buttonStyle.backgroundColor;
+    const baseBg = buttonStyle.background ?? buttonStyle.backgroundColor ?? '';
     const baseColor = buttonStyle.textColor;
     const activeBg = buttonStyle.activeColor || baseBg;
     const activeColor = buttonStyle.activeTextColor || '#ffffff';
@@ -605,7 +605,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       border = hoverBorder;
     } else {
       // Default state
-      bg = buttonStyle.color || baseBg;
+      bg = baseBg || buttonStyle.color || 'transparent';
       color = baseColor;
       border = baseBorder;
     }

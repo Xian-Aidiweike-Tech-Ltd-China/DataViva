@@ -274,7 +274,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
-    const globalButtonStyle = (this.config as ButtonGroupConfig).buttonStyle || {};
+    const baseConfig = this.getConfig() as ButtonGroupConfig;
+    const globalButtonStyle = baseConfig?.buttonStyle || {};
     const resolvedStyle: ResolvedButtonStyle = {
       ...DEFAULT_BUTTON_STYLE,
       ...(globalButtonStyle as ButtonStyle),
@@ -288,7 +289,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       : resolvedStyle.borderColor
         ? `1px solid ${resolvedStyle.borderColor}`
         : DEFAULT_BUTTON_STYLE.border;
-    const baseBg = resolvedStyle.background ?? resolvedStyle.backgroundColor;
+    const baseBg = resolvedStyle.background ?? resolvedStyle.backgroundColor ?? '';
     const baseColor = resolvedStyle.textColor;
     const activeBg = resolvedStyle.activeColor || baseBg;
     const activeColor = resolvedStyle.activeTextColor || '#ffffff';
@@ -307,7 +308,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       ? (resolvedStyle.activeBoxShadow || '')
       : (resolvedStyle.boxShadow || '');
 
-    const defaultStateBg = resolvedStyle.color || baseBg;
+    const defaultStateBg = baseBg || resolvedStyle.color || 'transparent';
     const bg = isActive ? activeBg : defaultStateBg;
     const color = isActive ? activeColor : baseColor;
     const border = isActive ? activeBorder : baseBorder;
