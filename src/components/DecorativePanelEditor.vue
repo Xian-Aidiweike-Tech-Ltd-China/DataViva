@@ -44,21 +44,21 @@
               <label>Grid Column:</label>
               <div class="grid-inputs">
                 <input
-                  v-model.number="panel.position.gridColumn.start"
+                  v-model.number="panel.position.gridColumn!.start"
                   type="number"
                   placeholder="Start"
                   min="1"
                 />
                 <span>to</span>
                 <input
-                  v-model.number="panel.position.gridColumn.end"
+                  v-model.number="panel.position.gridColumn!.end"
                   type="number"
                   placeholder="End"
                   min="1"
                 />
                 <span>or span</span>
                 <input
-                  v-model.number="panel.position.gridColumn.span"
+                  v-model.number="panel.position.gridColumn!.span"
                   type="number"
                   placeholder="Span"
                   min="1"
@@ -70,21 +70,21 @@
               <label>Grid Row:</label>
               <div class="grid-inputs">
                 <input
-                  v-model.number="panel.position.gridRow.start"
+                  v-model.number="panel.position.gridRow!.start"
                   type="number"
                   placeholder="Start"
                   min="1"
                 />
                 <span>to</span>
                 <input
-                  v-model.number="panel.position.gridRow.end"
+                  v-model.number="panel.position.gridRow!.end"
                   type="number"
                   placeholder="End"
                   min="1"
                 />
                 <span>or span</span>
                 <input
-                  v-model.number="panel.position.gridRow.span"
+                  v-model.number="panel.position.gridRow!.span"
                   type="number"
                   placeholder="Span"
                   min="1"
@@ -151,14 +151,14 @@
             <div class="form-group">
               <label>Background Color:</label>
               <input
-                v-model="panel.styles.backgroundColor"
+                v-model="panel.styles!.backgroundColor"
                 type="color"
               />
             </div>
             <div class="form-group">
               <label>Border:</label>
               <input
-                v-model="panel.styles.border"
+                v-model="panel.styles!.border"
                 type="text"
                 placeholder="1px solid rgba(255,255,255,0.1)"
               />
@@ -166,7 +166,7 @@
             <div class="form-group">
               <label>Border Radius:</label>
               <input
-                v-model="panel.styles.borderRadius"
+                v-model="panel.styles!.borderRadius"
                 type="text"
                 placeholder="8px"
               />
@@ -174,7 +174,7 @@
             <div class="form-group">
               <label>Opacity:</label>
               <input
-                v-model.number="panel.styles.opacity"
+                v-model.number="panel.styles!.opacity"
                 type="number"
                 min="0"
                 max="1"
@@ -185,7 +185,7 @@
             <div class="form-group">
               <label>Z-Index:</label>
               <input
-                v-model.number="panel.styles.zIndex"
+                v-model.number="panel.styles!.zIndex"
                 type="number"
                 placeholder="1"
               />
@@ -197,25 +197,25 @@
             <h5>Content</h5>
             <div class="form-group">
               <label>Content Type:</label>
-              <select v-model="panel.content.type">
+              <select v-model="panel.content!.type">
                 <option value="text">Text</option>
                 <option value="icon">Icon</option>
                 <option value="image">Image</option>
                 <option value="html">HTML</option>
               </select>
             </div>
-            <div v-if="panel.content.type === 'text' || panel.content.type === 'icon' || panel.content.type === 'image'" class="form-group">
+            <div v-if="panel.content!.type === 'text' || panel.content!.type === 'icon' || panel.content!.type === 'image'" class="form-group">
               <label>Value:</label>
               <input
-                v-model="panel.content.value"
+                v-model="panel.content!.value"
                 type="text"
-                :placeholder="panel.content.type === 'image' ? 'Image URL' : 'Content'"
+                :placeholder="panel.content!.type === 'image' ? 'Image URL' : 'Content'"
               />
             </div>
-            <div v-if="panel.content.type === 'html'" class="form-group">
+            <div v-if="panel.content!.type === 'html'" class="form-group">
               <label>HTML:</label>
               <textarea
-                v-model="panel.content.html"
+                v-model="panel.content!.html"
                 rows="4"
                 placeholder="<div>HTML content</div>"
               />

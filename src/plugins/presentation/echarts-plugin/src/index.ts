@@ -368,11 +368,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       } else {
         // Only warn if a data source is configured but no data was provided
         // This avoids false warnings for plugins that will receive data asynchronously
-        const hasDataSource = mergedConfig?.dataSource || mergedConfig?.dataSourceConfig;
-        const isChildPlugin = this.metadata?.id?.includes('child') || 
-                             (mergedConfig as any)?._isChildPlugin ||
-                             (container.parentElement?.classList.contains('child-plugin-container'));
-        
         // Data will be available via updates if data source is configured
         
         // Ensure chartOptions doesn't contain any undefined values that could render as "undefined" text

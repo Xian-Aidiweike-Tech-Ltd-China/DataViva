@@ -1111,7 +1111,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
     // For each button event, subscribe to it and switch content accordingly
     for (const eventName of buttonEventNames) {
-      this.subscribeToBroadcasts(eventName, (payload) => {
+      this.subscribeToBroadcasts(eventName, () => {
         this.handleButtonContentSwitch(eventName);
       }, { scope: 'dashboard' });
     }

@@ -845,9 +845,172 @@
         "blur": {
           "type": "number",
           "minimum": 0
+        },
+        "pluginId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "config": {
+          "type": "object"
+        },
+        "styles": {
+          "type": "object"
+        },
+        "decorativePanels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DecorativePanel"
+          }
         }
       },
       "additionalProperties": false
+    },
+    "DecorativePanel": {
+      "type": "object",
+      "required": ["id", "position"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/definitions/DecorativePanelPosition"
+        },
+        "styles": {
+          "type": "object",
+          "properties": {
+            "backgroundColor": {
+              "type": "string"
+            },
+            "backgroundImage": {
+              "type": "string"
+            },
+            "backgroundGradient": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["linear", "radial"]
+                },
+                "colors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "position": {
+                  "type": "string"
+                }
+              }
+            },
+            "border": {
+              "type": "string"
+            },
+            "borderRadius": {
+              "type": "string"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "backdropFilter": {
+              "type": "string"
+            },
+            "boxShadow": {
+              "type": "string"
+            },
+            "transform": {
+              "type": "string"
+            },
+            "zIndex": {
+              "type": "number"
+            }
+          }
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["text", "icon", "image", "html"]
+            },
+            "value": {
+              "type": "string"
+            },
+            "html": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "DecorativePanelPosition": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["grid", "absolute"]
+        },
+        "gridColumn": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "span": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "gridRow": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "span": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "top": {
+          "type": "string"
+        },
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        },
+        "bottom": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string"
+        },
+        "height": {
+          "type": "string"
+        }
+      }
     },
     "BorderConfig": {
       "type": "object",

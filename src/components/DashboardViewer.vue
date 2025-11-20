@@ -162,7 +162,7 @@
                   <n-button 
                     v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
                     :key="btn.id"
-                    @click="handleCustomNavButton(btn)"
+                    @click="handleCustomButton(btn)"
                     :type="btn.type || 'default'"
                     :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
                     :style="btn.style"
@@ -447,9 +447,6 @@ const getDecorativePanelStyle = (panel: any, isGlobal: boolean) => {
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
     const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
-    const gap = gridConfig.gap || '12px';
-    const gapValue = parseFloat(gap) || 12;
-    const gapUnit = gap.replace(/[\d.]/g, '') || 'px';
     
     // Calculate column position and width
     if (panel.position.gridColumn) {
