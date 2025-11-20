@@ -88,6 +88,14 @@ export interface NavigationConfig {
     borderRadius?: string;
     boxShadow?: string;
     activeBoxShadow?: string;
+    hover?: {
+      backgroundColor?: string;
+      textColor?: string;
+      borderColor?: string;
+      boxShadow?: string;
+      transform?: string;
+      opacity?: string | number;
+    };
   };
   tabStyle?: {
     type?: 'line' | 'card' | 'segment';
@@ -113,6 +121,7 @@ export interface NavigationConfig {
     radius?: number;
   };
   padding?: string | number;
+  styles?: Record<string, any>; // Custom styles for navigation container
 }
 
 export interface NavigationAnimation {

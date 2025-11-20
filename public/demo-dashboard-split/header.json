@@ -55,14 +55,11 @@
       "type": "navigation",
       "pluginId": "navigation",
       "position": {
-        "gridColumn": {
-          "start": 9,
-          "end": 13
-        },
-        "gridRow": {
-          "start": 1,
-          "end": 2
-        }
+        "position": "absolute",
+        "right": "16px",
+        "top": "0",
+        "height": "100%",
+        "width": "auto"
       },
       "config": {
         "type": "custom",
@@ -73,6 +70,9 @@
           "horizontal": "center",
           "vertical": "center",
           "gap": "12px"
+        },
+        "styles": {
+          "height": "100%"
         },
         "buttonStyle": {
           "size": "medium",
@@ -90,7 +90,14 @@
           "activeTextColor": "#ffffff",
           "activeBorderColor": "rgba(59, 130, 246, 0.5)",
           "cursor": "pointer",
-          "transition": "all 0.2s"
+          "transition": "all 0.2s",
+          "hover": {
+            "backgroundColor": "rgba(59, 130, 246, 0.1)",
+            "textColor": "#ffffff",
+            "borderColor": "rgba(59, 130, 246, 0.8)",
+            "boxShadow": "0 2px 8px rgba(59, 130, 246, 0.3)",
+            "transform": "translateY(-1px)"
+          }
         }
       }
     }

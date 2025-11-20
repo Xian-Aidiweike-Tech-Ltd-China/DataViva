@@ -1504,6 +1504,16 @@ const getNavigationStyle = (navigationConfig: any) => {
     }
   }
   
+  // Apply custom styles if provided
+  if (navigationConfig.styles) {
+    Object.assign(baseStyle, navigationConfig.styles);
+  }
+  
+  // If navigation is in header and no explicit height is set, set height to 100%
+  if (!baseStyle.height && !position?.height) {
+    baseStyle.height = '100%';
+  }
+  
   // Get theme background if available
   const themeBackground = dashboard.value?.theme?.commonStyles?.navigation?.background;
   
@@ -1734,6 +1744,40 @@ const getCustomButtonStyleString = (buttonStyle: any, isActive: boolean): string
   return styles.join('; ');
 };
 
+// Helper function to generate hover style CSS from buttonStyle config
+const getCustomButtonHoverStyleString = (buttonStyle: any): string => {
+  if (!buttonStyle?.hover) return '';
+  
+  const hover = buttonStyle.hover;
+  const styles: string[] = [];
+  
+  if (hover.backgroundColor !== undefined) {
+    styles.push(`background-color: ${hover.backgroundColor}`);
+  }
+  
+  if (hover.textColor !== undefined) {
+    styles.push(`color: ${hover.textColor}`);
+  }
+  
+  if (hover.borderColor !== undefined) {
+    styles.push(`border-color: ${hover.borderColor}`);
+  }
+  
+  if (hover.boxShadow !== undefined) {
+    styles.push(`box-shadow: ${hover.boxShadow}`);
+  }
+  
+  if (hover.transform !== undefined) {
+    styles.push(`transform: ${hover.transform}`);
+  }
+  
+  if (hover.opacity !== undefined) {
+    styles.push(`opacity: ${hover.opacity}`);
+  }
+  
+  return styles.join('; ');
+};
+
 // Helper function to generate container style string from alignment config
 const getCustomContainerStyleString = (alignment: any): string => {
   if (!alignment) return '';
@@ -1802,6 +1846,12 @@ const getCustomNavigationContent = (navConfig: any): string => {
   const buttonStyle = navConfig?.buttonStyle;
   const alignment = navConfig?.alignment;
   
+  // Generate hover styles CSS if hover config exists
+  const hoverStyleString = getCustomButtonHoverStyleString(buttonStyle);
+  const hoverStyleTag = hoverStyleString 
+    ? `<style>.nav-custom-btn:hover { ${hoverStyleString} }</style>`
+    : '';
+  
   if (navConfig?.customContent) {
     // If customContent is provided, use it directly but inject page data
     let content = navConfig.customContent;
@@ -1846,7 +1896,7 @@ const getCustomNavigationContent = (navConfig: any): string => {
       }
     }
     
-    return content;
+    return hoverStyleTag + content;
   }
   
   // Default: generate buttons from pages
@@ -1866,7 +1916,7 @@ const getCustomNavigationContent = (navConfig: any): string => {
     }).join('');
     
     const containerStyle = getCustomContainerStyleString(alignment);
-    return `<div class="nav-custom-buttons" ${containerStyle ? `style="${containerStyle}"` : ''}>${buttons}</div>`;
+    return hoverStyleTag + `<div class="nav-custom-buttons" ${containerStyle ? `style="${containerStyle}"` : ''}>${buttons}</div>`;
   }
   
   return '';
