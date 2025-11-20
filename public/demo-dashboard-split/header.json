@@ -34,5 +34,65 @@
     "position": "relative",
     "overflow": "hidden"
   },
-  "padding": "16px 20px 12px 24px"
+  "padding": "16px 20px 12px 24px",
+  "gridColumns": 12,
+  "gridRows": 1,
+  "gap": "8px",
+  "titlePosition": "center",
+  "descriptionPosition": {
+    "gridColumn": {
+      "start": 1,
+      "end": 5
+    },
+    "gridRow": {
+      "start": 1,
+      "end": 2
+    }
+  },
+  "children": [
+    {
+      "id": "header-navigation",
+      "type": "navigation",
+      "pluginId": "navigation",
+      "position": {
+        "gridColumn": {
+          "start": 9,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 2
+        }
+      },
+      "config": {
+        "type": "custom",
+        "defaultPage": "overview",
+        "alignment": {
+          "display": "flex",
+          "flexDirection": "row",
+          "horizontal": "center",
+          "vertical": "center",
+          "gap": "12px"
+        },
+        "buttonStyle": {
+          "size": "medium",
+          "type": "tertiary",
+          "variant": "text",
+          "shape": "round",
+          "padding": "8px 16px",
+          "fontSize": "14px",
+          "fontWeight": "600",
+          "borderRadius": "5px",
+          "backgroundColor": "transparent",
+          "border": "2px solid",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "textColor": "rgba(255, 255, 255, 0.9)",
+          "activeTextColor": "#ffffff",
+          "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+          "cursor": "pointer",
+          "transition": "all 0.2s"
+        }
+      }
+    }
+  ]
 }

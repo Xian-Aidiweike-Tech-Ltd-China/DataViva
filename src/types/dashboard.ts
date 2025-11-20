@@ -58,7 +58,7 @@ export interface CustomNavigationButton {
 }
 
 export interface NavigationConfig {
-  type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons';
+  type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
   position: 'top' | 'left' | 'right' | 'bottom' | UnifiedPosition;
   defaultPage: string;
   persistState?: boolean;
@@ -70,6 +70,7 @@ export interface NavigationConfig {
     wrap?: boolean;
   };
   customButtons?: CustomNavigationButton[];
+  customContent?: string; // HTML string for custom type
   buttonStyle?: {
     size?: 'tiny' | 'small' | 'medium' | 'large';
     type?: 'primary' | 'default' | 'tertiary' | 'info' | 'success' | 'warning' | 'error';
@@ -169,6 +170,11 @@ export interface HeaderConfig {
   showTitle?: boolean;
   showDescription?: boolean;
   position?: UnifiedPosition;
+  // Independent positioning for title, description, and children
+  // Supports both UnifiedPosition object and string keywords: 'center', 'left', 'right', 'top', 'bottom', 
+  // 'top-center', 'top-left', 'top-right', 'bottom-center', 'bottom-left', 'bottom-right'
+  titlePosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
+  descriptionPosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
   titleAlignment?: {
     horizontal?: 'left' | 'center' | 'right';
     vertical?: 'top' | 'center' | 'bottom';

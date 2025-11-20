@@ -69,20 +69,26 @@
           class="dashboard-header-layout"
           :style="getHeaderStyle(dashboard.header)"
         >
-          <!-- Header content (title/description) - only shown if no children or explicitly enabled -->
-          <div 
-            v-if="(!dashboard.header.children || dashboard.header.children.length === 0) || dashboard.header.showTitle !== false"
-            class="header-content" 
-            :style="getHeaderContentStyle(dashboard.header)"
+          <!-- Title - independently positioned -->
+          <div
+            v-if="dashboard.header.showTitle !== false"
+            class="header-title-item"
+            :style="getHeaderTitleGridStyle(dashboard.header)"
           >
             <h2 
-              v-if="dashboard.header.showTitle !== false" 
               :style="getTitleStyle(dashboard.header)"
             >
               {{ dashboard.metadata.title }}
             </h2>
+          </div>
+          
+          <!-- Description/Subtitle - independently positioned -->
+          <div
+            v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
+            class="header-description-item"
+            :style="getHeaderDescriptionGridStyle(dashboard.header)"
+          >
             <p 
-              v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
               :style="getDescriptionStyle(dashboard.header)"
             >
               {{ dashboard.metadata.description }}
@@ -97,8 +103,81 @@
               class="header-child"
               :style="getHeaderChildStyle(child)"
             >
+              <!-- Special handling for navigation in header -->
+              <div
+                v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
+                class="dashboard-navigation-layout"
+                :style="getNavigationStyle(child.config || dashboard.navigation)"
+              >
+                <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
+                <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
+                  <n-tabs 
+                    v-model:value="currentPageId"
+                    :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
+                    :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
+                    class="nav-tabs"
+                    :style="getTabStyle()"
+                  >
+                    <n-tab-pane 
+                      v-for="page in dashboard.pages" 
+                      :key="page.id"
+                      :name="page.id"
+                      :tab="page.title"
+                    />
+                  </n-tabs>
+                </div>
+                
+                <!-- Render custom HTML content when navigation type is 'custom' -->
+                <div 
+                  v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
+                  class="nav-custom"
+                  :key="`custom-nav-${currentPageId}`"
+                  v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
+                  @click="handleCustomNavClick"
+                ></div>
+                
+                <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
+                <template v-else>
+                  <!-- Render page navigation buttons -->
+                  <n-button 
+                    v-for="page in dashboard.pages" 
+                    :key="page.id"
+                    @click="switchPage(page.id)"
+                    :type="getButtonType(page.id)"
+                    :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                    :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
+                    :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
+                    :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
+                    :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
+                    :style="getButtonStyle(page.id, child.config)"
+                    class="nav-button"
+                  >
+                    <template v-if="page.icon">
+                      <span class="nav-button-icon">{{ page.icon }}</span>
+                    </template>
+                    {{ page.title }}
+                  </n-button>
+                  
+                  <!-- Render custom navigation buttons -->
+                  <n-button 
+                    v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
+                    :key="btn.id"
+                    @click="handleCustomNavButton(btn)"
+                    :type="btn.type || 'default'"
+                    :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                    :style="btn.style"
+                    class="nav-button"
+                  >
+                    <template v-if="btn.icon">
+                      <span class="nav-button-icon">{{ btn.icon }}</span>
+                    </template>
+                    {{ btn.label }}
+                  </n-button>
+                </template>
+              </div>
+              <!-- Regular plugin renderer for other plugins -->
               <plugin-renderer
-                v-if="child.pluginId"
+                v-else-if="child.pluginId"
                 :plugin-id="child.pluginId"
                 :config="child.config"
                 :data-binding="child.dataBinding"
@@ -117,8 +196,8 @@
           class="dashboard-navigation-layout"
           :style="getNavigationStyle(dashboard.navigation)"
         >
-          <!-- Use Naive UI tabs when navigation type is 'tabs' -->
-          <div v-if="dashboard.navigation.type === 'tabs'" style="width: 100%;">
+          <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
+          <div v-if="dashboard.navigation.type === 'tabs' || dashboard.navigation.type === 'tab'" style="width: 100%;">
             <n-tabs 
               v-model:value="currentPageId"
               :type="dashboard.navigation.tabStyle?.type || 'line'"
@@ -135,7 +214,16 @@
             </n-tabs>
           </div>
           
-          <!-- Use Naive UI buttons when navigation type is 'buttons' -->
+          <!-- Render custom HTML content when navigation type is 'custom' -->
+          <div 
+            v-else-if="dashboard.navigation.type === 'custom'"
+            class="nav-custom"
+            :key="`custom-nav-${currentPageId}`"
+            v-html="getCustomNavigationContent(dashboard.navigation)"
+            @click="handleCustomNavClick"
+          ></div>
+          
+          <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
           <template v-else>
             <!-- Render page navigation buttons -->
             <n-button 
@@ -744,10 +832,12 @@ const getHeaderStyle = (headerConfig: any) => {
     position: 'relative' as const, // Enable absolute positioning for children
   };
   
-  // If header has children, make it a grid container
+  // If header has children, titlePosition, or descriptionPosition, make it a grid container
   // Otherwise, keep it as flex for title/description layout
-  if (headerConfig.children && headerConfig.children.length > 0) {
-    // Use CSS Grid for children layout
+  if (headerConfig.children && headerConfig.children.length > 0 || 
+      headerConfig.titlePosition || 
+      headerConfig.descriptionPosition) {
+    // Use CSS Grid for layout
     const gridColumns = headerConfig.gridColumns || 12;
     const gridRows = headerConfig.gridRows || 1;
     const gap = headerConfig.gap || '8px';
@@ -861,28 +951,6 @@ const getHeaderStyle = (headerConfig: any) => {
   return baseStyle;
 };
 
-// Header content alignment style
-const getHeaderContentStyle = (headerConfig: any) => {
-  const style: any = {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    width: '100%'
-  };
-  
-  if (headerConfig.titleAlignment) {
-    style.justifyContent = headerConfig.titleAlignment.vertical === 'top' ? 'flex-start' :
-                          headerConfig.titleAlignment.vertical === 'bottom' ? 'flex-end' : 'center';
-    style.alignItems = headerConfig.titleAlignment.horizontal === 'left' ? 'flex-start' :
-                      headerConfig.titleAlignment.horizontal === 'right' ? 'flex-end' : 'center';
-  } else {
-    style.justifyContent = 'center';
-    style.alignItems = 'center';
-  }
-  
-  return style;
-};
-
 // Title style computation
 const getTitleStyle = (headerConfig: any) => {
   const style: any = {};
@@ -898,14 +966,8 @@ const getTitleStyle = (headerConfig: any) => {
     if (titleStyle.fontFamily) style.fontFamily = titleStyle.fontFamily;
     if (titleStyle.textShadow) style.textShadow = titleStyle.textShadow;
     if (titleStyle.letterSpacing) style.letterSpacing = titleStyle.letterSpacing;
-  } else {
-    // Default styles
-    style.fontSize = '24px';
-    style.fontWeight = 'bold';
-    style.color = '#ffffff';
-    style.textAlign = 'center';
-    style.margin = '0';
-    style.lineHeight = '1.2';
+    if (titleStyle.position) style.position = titleStyle.position;
+    if (titleStyle.overflow) style.overflow = titleStyle.overflow;
   }
   
   return style;
@@ -925,24 +987,308 @@ const getDescriptionStyle = (headerConfig: any) => {
     if (descStyle.lineHeight) style.lineHeight = descStyle.lineHeight;
     if (descStyle.fontFamily) style.fontFamily = descStyle.fontFamily;
     if (descStyle.opacity !== undefined) style.opacity = descStyle.opacity;
+  }
+  
+  return style;
+};
+
+// Helper function to convert string position keywords to absolute positioning styles
+const getStringPositionStyle = (positionStr: string): any => {
+  const style: any = {
+    position: 'absolute'
+  };
+  
+  // Parse position string
+  const parts = positionStr.split('-');
+  const first = parts[0];
+  const second = parts[1];
+  
+  let vertical: 'top' | 'bottom' | 'center' = 'center';
+  let horizontal: 'left' | 'right' | 'center' = 'center';
+  
+  // Determine vertical position
+  if (first === 'top') {
+    vertical = 'top';
+  } else if (first === 'bottom') {
+    vertical = 'bottom';
+  } else if (first === 'center' && !second) {
+    vertical = 'center';
+  } else if (first === 'left' || first === 'right') {
+    // For 'left' or 'right' alone, center vertically
+    vertical = 'center';
+  }
+  
+  // Determine horizontal position
+  if (second === 'left') {
+    horizontal = 'left';
+  } else if (second === 'center') {
+    horizontal = 'center';
+  } else if (second === 'right') {
+    horizontal = 'right';
+  } else if (first === 'left') {
+    horizontal = 'left';
+  } else if (first === 'right') {
+    horizontal = 'right';
+  } else if (first === 'center' && !second) {
+    horizontal = 'center';
+  } else if (first === 'top' || first === 'bottom') {
+    // For 'top' or 'bottom' alone, center horizontally
+    horizontal = 'center';
+  }
+  
+  // Apply vertical positioning
+  if (vertical === 'top') {
+    style.top = '0';
+  } else if (vertical === 'bottom') {
+    style.bottom = '0';
   } else {
-    // Default styles
-    style.fontSize = '14px';
-    style.color = '#e2e8f0';
-    style.textAlign = 'center';
-    style.margin = '4px 0 0 0';
-    style.opacity = 0.8;
+    style.top = '50%';
+  }
+  
+  // Apply horizontal positioning
+  if (horizontal === 'left') {
+    style.left = '0';
+  } else if (horizontal === 'right') {
+    style.right = '0';
+  } else {
+    style.left = '50%';
+  }
+  
+  // Apply transform for centering
+  const transforms: string[] = [];
+  if (vertical === 'center') {
+    transforms.push('translateY(-50%)');
+  }
+  if (horizontal === 'center') {
+    transforms.push('translateX(-50%)');
+  }
+  
+  if (transforms.length > 0) {
+    if (transforms.length === 2) {
+      style.transform = 'translate(-50%, -50%)';
+    } else {
+      style.transform = transforms[0];
+    }
   }
   
   return style;
 };
 
 // Header child style computation (supports both grid and absolute positioning)
+const getHeaderTitleGridStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  // Position title in grid - use titlePosition if specified
+  if (headerConfig.titlePosition) {
+    const pos = headerConfig.titlePosition;
+    
+    // Handle string position keywords
+    if (typeof pos === 'string') {
+      const stringStyle = getStringPositionStyle(pos);
+      Object.assign(style, stringStyle);
+      // Ensure display is flex for proper alignment
+      if (style.display === undefined) {
+        style.display = 'flex';
+      }
+      // Set alignment based on position
+      if (pos.includes('left')) {
+        style.justifyContent = 'flex-start';
+      } else if (pos.includes('right')) {
+        style.justifyContent = 'flex-end';
+      } else {
+        style.justifyContent = 'center';
+      }
+      if (pos.includes('top')) {
+        style.alignItems = 'flex-start';
+      } else if (pos.includes('bottom')) {
+        style.alignItems = 'flex-end';
+      } else {
+        style.alignItems = 'center';
+      }
+    } else {
+      // Handle UnifiedPosition object
+      // Grid positioning
+      if (pos.gridColumn) {
+        if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
+        if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
+        if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+      }
+      if (pos.gridRow) {
+        if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
+        if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
+        if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+      }
+      
+      // Absolute positioning
+      if (pos.position !== undefined) {
+        style.position = pos.position;
+      }
+      if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
+      if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
+      if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
+      if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+      if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
+      if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+      if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
+      
+      // Layout styles (only if specified)
+      if (pos.display !== undefined) style.display = pos.display;
+      if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
+      if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
+      if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
+      if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
+      if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+    }
+  }
+  
+  // Title alignment (only if specified)
+  if (headerConfig.titleAlignment) {
+    // Ensure display is flex if alignment is specified (unless already set in titlePosition)
+    if (style.display === undefined) {
+      style.display = 'flex';
+    }
+    if (headerConfig.titleAlignment.justifyContent !== undefined) {
+      style.justifyContent = headerConfig.titleAlignment.justifyContent;
+    } else if (headerConfig.titleAlignment.vertical !== undefined) {
+      const verticalMap: Record<string, string> = {
+        'top': 'flex-start',
+        'center': 'center',
+        'bottom': 'flex-end'
+      };
+      if (verticalMap[headerConfig.titleAlignment.vertical]) {
+        style.justifyContent = verticalMap[headerConfig.titleAlignment.vertical];
+      }
+    }
+    if (headerConfig.titleAlignment.alignItems !== undefined) {
+      style.alignItems = headerConfig.titleAlignment.alignItems;
+    } else if (headerConfig.titleAlignment.horizontal !== undefined) {
+      const horizontalMap: Record<string, string> = {
+        'left': 'flex-start',
+        'center': 'center',
+        'right': 'flex-end'
+      };
+      if (horizontalMap[headerConfig.titleAlignment.horizontal]) {
+        style.alignItems = horizontalMap[headerConfig.titleAlignment.horizontal];
+      }
+    }
+  }
+  
+  return style;
+};
+
+const getHeaderDescriptionGridStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  // Position description in grid - use descriptionPosition if specified
+  if (headerConfig.descriptionPosition) {
+    const pos = headerConfig.descriptionPosition;
+    
+    // Handle string position keywords
+    if (typeof pos === 'string') {
+      const stringStyle = getStringPositionStyle(pos);
+      Object.assign(style, stringStyle);
+      // Ensure display is flex for proper alignment
+      if (style.display === undefined) {
+        style.display = 'flex';
+      }
+      // Set alignment based on position
+      if (pos.includes('left')) {
+        style.justifyContent = 'flex-start';
+      } else if (pos.includes('right')) {
+        style.justifyContent = 'flex-end';
+      } else {
+        style.justifyContent = 'center';
+      }
+      if (pos.includes('top')) {
+        style.alignItems = 'flex-start';
+      } else if (pos.includes('bottom')) {
+        style.alignItems = 'flex-end';
+      } else {
+        style.alignItems = 'center';
+      }
+    } else {
+      // Handle UnifiedPosition object
+      // Grid positioning
+      if (pos.gridColumn) {
+        if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
+        if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
+        if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+      }
+      if (pos.gridRow) {
+        if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
+        if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
+        if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+      }
+      
+      // Absolute positioning
+      if (pos.position !== undefined) {
+        style.position = pos.position;
+      }
+      if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
+      if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
+      if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
+      if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+      if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
+      if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+      if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
+      
+      // Layout styles (only if specified)
+      if (pos.display !== undefined) style.display = pos.display;
+      if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
+      if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
+      if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
+      if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
+      if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+    }
+  }
+  
+  // Description alignment (only if specified)
+  if (headerConfig.descriptionAlignment) {
+    // Ensure display is flex if alignment is specified (unless already set in descriptionPosition)
+    if (style.display === undefined) {
+      style.display = 'flex';
+    }
+    if (headerConfig.descriptionAlignment.justifyContent !== undefined) {
+      style.justifyContent = headerConfig.descriptionAlignment.justifyContent;
+    } else if (headerConfig.descriptionAlignment.vertical !== undefined) {
+      const verticalMap: Record<string, string> = {
+        'top': 'flex-start',
+        'center': 'center',
+        'bottom': 'flex-end'
+      };
+      if (verticalMap[headerConfig.descriptionAlignment.vertical]) {
+        style.justifyContent = verticalMap[headerConfig.descriptionAlignment.vertical];
+      }
+    }
+    if (headerConfig.descriptionAlignment.alignItems !== undefined) {
+      style.alignItems = headerConfig.descriptionAlignment.alignItems;
+    } else if (headerConfig.descriptionAlignment.horizontal !== undefined) {
+      const horizontalMap: Record<string, string> = {
+        'left': 'flex-start',
+        'center': 'center',
+        'right': 'flex-end'
+      };
+      if (horizontalMap[headerConfig.descriptionAlignment.horizontal]) {
+        style.alignItems = horizontalMap[headerConfig.descriptionAlignment.horizontal];
+      }
+    }
+  }
+  
+  return style;
+};
+
 const getHeaderChildStyle = (child: any) => {
-  const baseStyle: any = {
-    'z-index': child.position?.zIndex || 10,
-    'pointer-events': 'auto' as const,
-  };
+  const baseStyle: any = {};
+  
+  // Z-index (only if specified)
+  if (child.position?.zIndex !== undefined) {
+    baseStyle['z-index'] = child.position.zIndex;
+  }
+  
+  // Pointer events (only if specified)
+  if (child.pointerEvents !== undefined) {
+    baseStyle['pointer-events'] = child.pointerEvents;
+  }
   
   const position = child.position;
   
@@ -950,25 +1296,25 @@ const getHeaderChildStyle = (child: any) => {
   if (position?.gridColumn || position?.gridRow) {
     // Use CSS Grid positioning
     if (position.gridColumn) {
-      if (position.gridColumn.start) {
+      if (position.gridColumn.start !== undefined) {
         baseStyle['grid-column-start'] = position.gridColumn.start;
       }
-      if (position.gridColumn.end) {
+      if (position.gridColumn.end !== undefined) {
         baseStyle['grid-column-end'] = position.gridColumn.end;
       }
-      if (position.gridColumn.span) {
+      if (position.gridColumn.span !== undefined) {
         baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
       }
     }
     
     if (position.gridRow) {
-      if (position.gridRow.start) {
+      if (position.gridRow.start !== undefined) {
         baseStyle['grid-row-start'] = position.gridRow.start;
       }
-      if (position.gridRow.end) {
+      if (position.gridRow.end !== undefined) {
         baseStyle['grid-row-end'] = position.gridRow.end;
       }
-      if (position.gridRow.span) {
+      if (position.gridRow.span !== undefined) {
         baseStyle['grid-row'] = `span ${position.gridRow.span}`;
       }
     }
@@ -986,35 +1332,39 @@ const getHeaderChildStyle = (child: any) => {
     if (position.y !== undefined) {
       baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
     }
-  } else {
+  } else if (position) {
     // Fallback to pixel-based absolute positioning
-    baseStyle.position = 'absolute' as const;
-    if (position?.top !== undefined) {
+    if (position.position !== undefined) {
+      baseStyle.position = position.position;
+    } else if (position.top !== undefined || position.left !== undefined || position.right !== undefined || position.bottom !== undefined) {
+      baseStyle.position = 'absolute' as const;
+    }
+    if (position.top !== undefined) {
       baseStyle.top = typeof position.top === 'number' 
         ? `${position.top}px` 
         : position.top;
     }
-    if (position?.left !== undefined) {
+    if (position.left !== undefined) {
       baseStyle.left = typeof position.left === 'number' 
         ? `${position.left}px` 
         : position.left;
     }
-    if (position?.right !== undefined) {
+    if (position.right !== undefined) {
       baseStyle.right = typeof position.right === 'number' 
         ? `${position.right}px` 
         : position.right;
     }
-    if (position?.bottom !== undefined) {
+    if (position.bottom !== undefined) {
       baseStyle.bottom = typeof position.bottom === 'number' 
         ? `${position.bottom}px` 
         : position.bottom;
     }
-    if (position?.width !== undefined) {
+    if (position.width !== undefined) {
       baseStyle.width = typeof position.width === 'number' 
         ? `${position.width}px` 
         : position.width;
     }
-    if (position?.height !== undefined) {
+    if (position.height !== undefined) {
       baseStyle.height = typeof position.height === 'number' 
         ? `${position.height}px` 
         : position.height;
@@ -1031,10 +1381,17 @@ const getHeaderChildStyle = (child: any) => {
 
 // Navigation style computation
 const getNavigationStyle = (navigationConfig: any) => {
-  const baseStyle: any = {
-    'z-index': navigationConfig.position?.zIndex || 10,
-    'pointer-events': 'auto',
-  };
+  const baseStyle: any = {};
+  
+  // Z-index (only if specified)
+  if (navigationConfig.position?.zIndex !== undefined) {
+    baseStyle['z-index'] = navigationConfig.position.zIndex;
+  }
+  
+  // Pointer events (only if specified)
+  if (navigationConfig.pointerEvents !== undefined) {
+    baseStyle['pointer-events'] = navigationConfig.pointerEvents;
+  }
   
   const position = navigationConfig.position;
   
@@ -1042,50 +1399,27 @@ const getNavigationStyle = (navigationConfig: any) => {
   if (position?.gridColumn || position?.gridRow) {
     // Use CSS Grid positioning
     if (position.gridColumn) {
-      if (position.gridColumn.start) {
+      if (position.gridColumn.start !== undefined) {
         baseStyle['grid-column-start'] = position.gridColumn.start;
       }
-      if (position.gridColumn.end) {
+      if (position.gridColumn.end !== undefined) {
         baseStyle['grid-column-end'] = position.gridColumn.end;
       }
-      if (position.gridColumn.span) {
+      if (position.gridColumn.span !== undefined) {
         baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
       }
     }
     
     if (position.gridRow) {
-      if (position.gridRow.start) {
+      if (position.gridRow.start !== undefined) {
         baseStyle['grid-row-start'] = position.gridRow.start;
       }
-      if (position.gridRow.end) {
+      if (position.gridRow.end !== undefined) {
         baseStyle['grid-row-end'] = position.gridRow.end;
       }
-      if (position.gridRow.span) {
+      if (position.gridRow.span !== undefined) {
         baseStyle['grid-row'] = `span ${position.gridRow.span}`;
       }
-    }
-    
-    // Set flex direction based on grid dimensions
-    if (position.gridColumn && position.gridRow) {
-      const colSpan = (position.gridColumn.end || position.gridColumn.start + (position.gridColumn.span || 1)) - position.gridColumn.start;
-      const rowSpan = (position.gridRow.end || position.gridRow.start + (position.gridRow.span || 1)) - position.gridRow.start;
-      
-      // If column is narrow and row is tall, use vertical layout
-      if (colSpan < rowSpan) {
-        baseStyle.flexDirection = 'column';
-        baseStyle.alignItems = navigationConfig.alignment?.horizontal || 'center';
-        baseStyle.justifyContent = navigationConfig.alignment?.vertical || 'flex-start';
-      } else {
-        // Otherwise use horizontal layout (default)
-        baseStyle.flexDirection = 'row';
-        baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
-        baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
-      }
-    } else {
-      // Default to horizontal layout if only one dimension is specified
-      baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
-      baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
-      baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
     }
   } else if (position?.x !== undefined || position?.y !== undefined) {
     // Handle x,y,w,h positioning - use grid positioning
@@ -1101,45 +1435,69 @@ const getNavigationStyle = (navigationConfig: any) => {
     if (position.y !== undefined) {
       baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
     }
-    
-    // Default to horizontal layout
-    baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
-    baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
-    baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
-  } else {
+  } else if (position) {
     // Fallback to pixel-based absolute positioning
     baseStyle.position = 'absolute' as const;
-    if (position) {
-      if (position.top !== undefined) {
-        baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
-      }
-      if (position.left !== undefined) {
-        baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
-      }
-      if (position.right !== undefined) {
-        baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
-      }
-      if (position.bottom !== undefined) {
-        baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
-      }
-      if (position.width !== undefined) {
-        baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
-      }
-      if (position.height !== undefined) {
-        baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
-      }
+    if (position.top !== undefined) {
+      baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
     }
-    
-    // Default to horizontal layout if no grid positioning
-    baseStyle.flexDirection = navigationConfig.alignment?.direction || 'row';
-    baseStyle.justifyContent = navigationConfig.alignment?.horizontal || 'center';
-    baseStyle.alignItems = navigationConfig.alignment?.vertical || 'center';
+    if (position.left !== undefined) {
+      baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
+    }
+    if (position.right !== undefined) {
+      baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
+    }
+    if (position.bottom !== undefined) {
+      baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
+    }
+    if (position.width !== undefined) {
+      baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
+    }
+    if (position.height !== undefined) {
+      baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
+    }
   }
   
-  // Apply alignment from config
+  // Apply alignment from config (only if specified)
   if (navigationConfig.alignment) {
-    if (navigationConfig.alignment.gap) {
+    if (navigationConfig.alignment.display !== undefined) {
+      baseStyle.display = navigationConfig.alignment.display;
+    }
+    if (navigationConfig.alignment.flexDirection !== undefined) {
+      baseStyle.flexDirection = navigationConfig.alignment.flexDirection;
+    } else if (navigationConfig.alignment.direction !== undefined) {
+      baseStyle.flexDirection = navigationConfig.alignment.direction;
+    }
+    if (navigationConfig.alignment.gap !== undefined) {
       baseStyle.gap = navigationConfig.alignment.gap;
+    }
+    if (navigationConfig.alignment.alignItems !== undefined) {
+      baseStyle.alignItems = navigationConfig.alignment.alignItems;
+    } else if (navigationConfig.alignment.vertical !== undefined) {
+      const verticalMap: Record<string, string> = {
+        'top': 'flex-start',
+        'center': 'center',
+        'bottom': 'flex-end',
+        'stretch': 'stretch'
+      };
+      if (verticalMap[navigationConfig.alignment.vertical]) {
+        baseStyle.alignItems = verticalMap[navigationConfig.alignment.vertical];
+      }
+    }
+    if (navigationConfig.alignment.justifyContent !== undefined) {
+      baseStyle.justifyContent = navigationConfig.alignment.justifyContent;
+    } else if (navigationConfig.alignment.horizontal !== undefined) {
+      const horizontalMap: Record<string, string> = {
+        'left': 'flex-start',
+        'center': 'center',
+        'right': 'flex-end',
+        'space-between': 'space-between',
+        'space-around': 'space-around',
+        'space-evenly': 'space-evenly'
+      };
+      if (horizontalMap[navigationConfig.alignment.horizontal]) {
+        baseStyle.justifyContent = horizontalMap[navigationConfig.alignment.horizontal];
+      }
     }
     if (navigationConfig.alignment.wrap !== undefined) {
       baseStyle.flexWrap = navigationConfig.alignment.wrap ? 'wrap' : 'nowrap';
@@ -1163,16 +1521,28 @@ const getNavigationStyle = (navigationConfig: any) => {
     }
   }
 
-  // Apply border from config
+  // Apply border from config (only if specified)
   if (navigationConfig.border) {
-    baseStyle.border = `${navigationConfig.border.width || '1px'} solid ${navigationConfig.border.color || '#e2e8f0'}`;
-    if (navigationConfig.border.radius) {
-      baseStyle.borderRadius = `${navigationConfig.border.radius}px`;
+    if (typeof navigationConfig.border === 'string') {
+      baseStyle.border = navigationConfig.border;
+    } else {
+      if (navigationConfig.border.width !== undefined && navigationConfig.border.color !== undefined) {
+        baseStyle.border = `${navigationConfig.border.width} solid ${navigationConfig.border.color}`;
+      } else if (navigationConfig.border.width !== undefined) {
+        baseStyle.borderWidth = navigationConfig.border.width;
+      } else if (navigationConfig.border.color !== undefined) {
+        baseStyle.borderColor = navigationConfig.border.color;
+      }
+      if (navigationConfig.border.radius !== undefined) {
+        baseStyle.borderRadius = typeof navigationConfig.border.radius === 'number' 
+          ? `${navigationConfig.border.radius}px` 
+          : navigationConfig.border.radius;
+      }
     }
   }
 
-  // Apply padding from config
-  if (navigationConfig.padding) {
+  // Apply padding from config (only if specified)
+  if (navigationConfig.padding !== undefined) {
     baseStyle.padding = typeof navigationConfig.padding === 'number' 
       ? `${navigationConfig.padding}px` 
       : navigationConfig.padding;
@@ -1193,21 +1563,31 @@ const getButtonType = (pageId: string) => {
 };
 
 // Button style computation
-const getButtonStyle = (pageId: string) => {
+const getButtonStyle = (pageId: string, childConfig?: any) => {
   const isActive = currentPageId.value === pageId;
-  const buttonStyle = dashboard.value?.navigation?.buttonStyle;
+  const buttonStyle = childConfig?.buttonStyle || dashboard.value?.navigation?.buttonStyle;
   
   if (!buttonStyle) return {};
   
   const style: any = {};
   
+  // Apply transparent background if specified
+  if (buttonStyle.backgroundColor === 'transparent' || buttonStyle.backgroundColor === '') {
+    style.backgroundColor = 'transparent';
+  }
+  
+  // Apply border styles if specified
+  if (buttonStyle.border) style.border = buttonStyle.border;
+  if (buttonStyle.borderBottom) style.borderBottom = buttonStyle.borderBottom;
+  if (buttonStyle.borderImage) style.borderImage = buttonStyle.borderImage;
+  
   if (isActive) {
-    if (buttonStyle.activeColor) style.backgroundColor = buttonStyle.activeColor;
+    if (buttonStyle.activeColor && buttonStyle.backgroundColor !== 'transparent') style.backgroundColor = buttonStyle.activeColor;
     if (buttonStyle.activeTextColor) style.color = buttonStyle.activeTextColor;
     if (buttonStyle.activeBorderColor) style.borderColor = buttonStyle.activeBorderColor;
     if (buttonStyle.activeBoxShadow) style.boxShadow = buttonStyle.activeBoxShadow;
   } else {
-    if (buttonStyle.color) style.backgroundColor = buttonStyle.color;
+    if (buttonStyle.color && buttonStyle.backgroundColor !== 'transparent') style.backgroundColor = buttonStyle.color;
     if (buttonStyle.textColor) style.color = buttonStyle.textColor;
     if (buttonStyle.borderColor) style.borderColor = buttonStyle.borderColor;
     if (buttonStyle.boxShadow) style.boxShadow = buttonStyle.boxShadow;
@@ -1276,6 +1656,231 @@ const handleCustomButton = (button: any) => {
     switchPage(button.target);
   } else if (button.action === 'custom' && button.customHandler) {
     eventBus.emit(button.customHandler, { buttonId: button.id, label: button.label });
+  }
+};
+
+// Helper function to generate button style string from config
+const getCustomButtonStyleString = (buttonStyle: any, isActive: boolean): string => {
+  if (!buttonStyle) return '';
+  
+  const styles: string[] = [];
+  
+  // Background
+  if (buttonStyle.backgroundColor !== undefined) {
+    styles.push(`background: ${buttonStyle.backgroundColor}`);
+  }
+  
+  // Border - use border if specified, otherwise don't set it
+  if (buttonStyle.border !== undefined) {
+    styles.push(`border: ${buttonStyle.border}`);
+  }
+  
+  // Border image
+  if (buttonStyle.borderImage !== undefined) {
+    styles.push(`border-image: ${buttonStyle.borderImage}`);
+  }
+  
+  // Border color (active state)
+  if (isActive && buttonStyle.activeBorderColor !== undefined) {
+    styles.push(`border-color: ${buttonStyle.activeBorderColor}`);
+  } else if (!isActive && buttonStyle.borderColor !== undefined) {
+    styles.push(`border-color: ${buttonStyle.borderColor}`);
+  }
+  
+  // Text color
+  if (isActive && buttonStyle.activeTextColor !== undefined) {
+    styles.push(`color: ${buttonStyle.activeTextColor}`);
+  } else if (!isActive && buttonStyle.textColor !== undefined) {
+    styles.push(`color: ${buttonStyle.textColor}`);
+  }
+  
+  // Padding
+  if (buttonStyle.padding !== undefined) {
+    styles.push(`padding: ${buttonStyle.padding}`);
+  }
+  
+  // Font size
+  if (buttonStyle.fontSize !== undefined) {
+    styles.push(`font-size: ${buttonStyle.fontSize}`);
+  }
+  
+  // Font weight
+  if (buttonStyle.fontWeight !== undefined) {
+    styles.push(`font-weight: ${buttonStyle.fontWeight}`);
+  }
+  
+  // Border radius
+  if (buttonStyle.borderRadius !== undefined) {
+    styles.push(`border-radius: ${buttonStyle.borderRadius}`);
+  }
+  
+  // Box shadow
+  if (isActive && buttonStyle.activeBoxShadow !== undefined) {
+    styles.push(`box-shadow: ${buttonStyle.activeBoxShadow}`);
+  } else if (!isActive && buttonStyle.boxShadow !== undefined) {
+    styles.push(`box-shadow: ${buttonStyle.boxShadow}`);
+  }
+  
+  // Cursor (only if specified)
+  if (buttonStyle.cursor !== undefined) {
+    styles.push(`cursor: ${buttonStyle.cursor}`);
+  }
+  
+  // Transition (only if specified)
+  if (buttonStyle.transition !== undefined) {
+    styles.push(`transition: ${buttonStyle.transition}`);
+  }
+  
+  return styles.join('; ');
+};
+
+// Helper function to generate container style string from alignment config
+const getCustomContainerStyleString = (alignment: any): string => {
+  if (!alignment) return '';
+  
+  const styles: string[] = [];
+  
+  // Display
+  if (alignment.display !== undefined) {
+    styles.push(`display: ${alignment.display}`);
+  }
+  
+  // Flex direction
+  if (alignment.flexDirection !== undefined) {
+    styles.push(`flex-direction: ${alignment.flexDirection}`);
+  }
+  
+  // Gap
+  if (alignment.gap !== undefined) {
+    styles.push(`gap: ${alignment.gap}`);
+  }
+  
+  // Align items
+  if (alignment.alignItems !== undefined) {
+    styles.push(`align-items: ${alignment.alignItems}`);
+  } else if (alignment.vertical !== undefined) {
+    // Map vertical alignment to align-items
+    const verticalMap: Record<string, string> = {
+      'top': 'flex-start',
+      'center': 'center',
+      'bottom': 'flex-end',
+      'stretch': 'stretch'
+    };
+    if (verticalMap[alignment.vertical]) {
+      styles.push(`align-items: ${verticalMap[alignment.vertical]}`);
+    }
+  }
+  
+  // Justify content
+  if (alignment.justifyContent !== undefined) {
+    styles.push(`justify-content: ${alignment.justifyContent}`);
+  } else if (alignment.horizontal !== undefined) {
+    // Map horizontal alignment to justify-content
+    const horizontalMap: Record<string, string> = {
+      'left': 'flex-start',
+      'center': 'center',
+      'right': 'flex-end',
+      'space-between': 'space-between',
+      'space-around': 'space-around',
+      'space-evenly': 'space-evenly'
+    };
+    if (horizontalMap[alignment.horizontal]) {
+      styles.push(`justify-content: ${horizontalMap[alignment.horizontal]}`);
+    }
+  }
+  
+  // Flex wrap
+  if (alignment.wrap !== undefined) {
+    styles.push(`flex-wrap: ${alignment.wrap ? 'wrap' : 'nowrap'}`);
+  }
+  
+  return styles.join('; ');
+};
+
+// Generate custom navigation content
+const getCustomNavigationContent = (navConfig: any): string => {
+  const buttonStyle = navConfig?.buttonStyle;
+  const alignment = navConfig?.alignment;
+  
+  if (navConfig?.customContent) {
+    // If customContent is provided, use it directly but inject page data
+    let content = navConfig.customContent;
+    
+    // Replace placeholders with actual page data
+    if (dashboard.value?.pages) {
+      dashboard.value.pages.forEach((page) => {
+        const isActive = currentPageId.value === page.id;
+        const activeClass = isActive ? 'active' : '';
+        const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+        const buttonHtml = `
+          <button 
+            class="nav-custom-btn ${activeClass}" 
+            data-page-id="${page.id}"
+            ${styleString ? `style="${styleString}"` : ''}
+          >
+            ${page.title}
+          </button>
+        `;
+        // Replace {{page}} or similar placeholders if they exist
+        content = content.replace(/\{\{page\}\}/g, buttonHtml);
+      });
+      
+      // If no placeholder was found, generate default buttons
+      if (!content.includes('data-page-id')) {
+        const buttons = dashboard.value.pages.map((page) => {
+          const isActive = currentPageId.value === page.id;
+          const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+          return `
+            <button 
+              class="nav-custom-btn ${isActive ? 'active' : ''}" 
+              data-page-id="${page.id}"
+              ${styleString ? `style="${styleString}"` : ''}
+            >
+              ${page.title}
+            </button>
+          `;
+        }).join('');
+        
+        const containerStyle = getCustomContainerStyleString(alignment);
+        content = `<div class="nav-custom-buttons" ${containerStyle ? `style="${containerStyle}"` : ''}>${buttons}</div>`;
+      }
+    }
+    
+    return content;
+  }
+  
+  // Default: generate buttons from pages
+  if (dashboard.value?.pages) {
+    const buttons = dashboard.value.pages.map((page) => {
+      const isActive = currentPageId.value === page.id;
+      const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+      return `
+        <button 
+          class="nav-custom-btn ${isActive ? 'active' : ''}" 
+          data-page-id="${page.id}"
+          ${styleString ? `style="${styleString}"` : ''}
+        >
+          ${page.title}
+        </button>
+      `;
+    }).join('');
+    
+    const containerStyle = getCustomContainerStyleString(alignment);
+    return `<div class="nav-custom-buttons" ${containerStyle ? `style="${containerStyle}"` : ''}>${buttons}</div>`;
+  }
+  
+  return '';
+};
+
+// Handle clicks on custom navigation buttons
+const handleCustomNavClick = (event: MouseEvent) => {
+  const target = event.target as HTMLElement;
+  const button = target.closest('.nav-custom-btn') as HTMLElement;
+  if (button) {
+    const pageId = button.getAttribute('data-page-id');
+    if (pageId) {
+      switchPage(pageId);
+    }
   }
 };
 
