@@ -11,7 +11,6 @@ import type {
   I3SConfig,
   ImageryAdjustmentConfig,
   LightingConfig,
-  ManualAnimationConfig,
   MaskingConfig,
   ParticleSystemConfig,
   PostProcessingConfig,

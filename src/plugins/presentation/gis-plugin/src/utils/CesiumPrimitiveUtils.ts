@@ -38,7 +38,7 @@ export class CesiumPrimitiveUtils {
 
     const normalizedAttributes = attributes
       ? Object.keys(attributes).reduce((acc, key) => {
-          const attribute = attributes[key];
+          const attribute: Cesium.GeometryAttribute | any = attributes[key];
           acc[key] =
             attribute instanceof Cesium.GeometryAttribute
               ? attribute

@@ -1,4 +1,4 @@
-import { ref, watch, type Ref, type Readonly } from 'vue';
+import { ref, watch, type Ref } from 'vue';
 import * as Cesium from 'cesium';
 import { 
   CesiumCameraUtils, 
@@ -180,8 +180,8 @@ const isPointInsideMaskVisibleArea = (longitude: number, latitude: number): bool
   }
 
   const transformedPolygon = polygon
-    .map(point => transformCoordinate(point))
-    .filter(point => typeof point?.longitude === 'number' && typeof point?.latitude === 'number');
+    .map((point: any) => transformCoordinate(point))
+    .filter((point: any) => typeof point?.longitude === 'number' && typeof point?.latitude === 'number');
 
   if (transformedPolygon.length < 3) {
     return true;
@@ -782,7 +782,7 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Apply imagery adjustments if configured
     if (props.config?.options?.imageryAdjustments && Array.isArray(props.config.options.imageryAdjustments)) {
-      props.config.options.imageryAdjustments.forEach((adjustmentConfig) => {
+      props.config.options.imageryAdjustments.forEach((adjustmentConfig: any) => {
         try {
           const layers = viewer.value?.imageryLayers;
           if (layers && layers.length > 0) {
