@@ -16,7 +16,8 @@
     "layout": "layout.json",
     "errorHandling": "errorHandling.json",
     "pages": [
-      "pages/overview.json"
+      "pages/overview.json",
+      "pages/overview-2.json"
     ]
   }
 }

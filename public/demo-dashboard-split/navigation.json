@@ -1,5 +1,29 @@
 {
-  "type": "none",
-  "position": "top",
-  "defaultPage": "overview"
+  "type": "buttons",
+  "position": {
+    "gridColumn": {
+      "start": 5,
+      "end": 8
+    },
+    "gridRow": {
+      "start": 10,
+      "end": 12
+    }
+  },
+  "defaultPage": "overview",
+  "alignment": {
+    "horizontal": "center",
+    "vertical": "center",
+    "gap": "12px"
+  },
+  "buttonStyle": {
+    "size": "medium",
+    "type": "default",
+    "variant": "default",
+    "shape": "round",
+    "padding": "8px 16px",
+    "fontSize": "14px",
+    "fontWeight": "600",
+    "borderRadius": "8px"
+  }
 }
