@@ -460,12 +460,62 @@ export interface PageTransition {
   duration: number;
 }
 
+export interface DecorativePanelPosition {
+  type: 'grid' | 'absolute';
+  // Grid positioning
+  gridColumn?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  gridRow?: {
+    start?: number;
+    end?: number;
+    span?: number;
+  };
+  // Absolute positioning
+  top?: string;
+  left?: string;
+  right?: string;
+  bottom?: string;
+  width?: string;
+  height?: string;
+}
+
+export interface DecorativePanel {
+  id: string;
+  position: DecorativePanelPosition;
+  styles?: {
+    backgroundColor?: string;
+    backgroundImage?: string;
+    backgroundGradient?: {
+      type: 'linear' | 'radial';
+      colors: string[];
+      angle?: number;
+      position?: string;
+    };
+    border?: string;
+    borderRadius?: string;
+    opacity?: number;
+    backdropFilter?: string;
+    boxShadow?: string;
+    transform?: string;
+    zIndex?: number;
+  };
+  content?: {
+    type: 'text' | 'icon' | 'image' | 'html';
+    value?: string;
+    html?: string;
+  };
+}
+
 export interface BackgroundConfig {
   type: 'map' | 'image' | 'video' | 'solid' | 'gradient';
   pluginId?: string;
   version?: string;
   config?: Record<string, any>;
   styles?: Record<string, any>;
+  decorativePanels?: DecorativePanel[];
 }
 
 export interface PageCacheConfig {

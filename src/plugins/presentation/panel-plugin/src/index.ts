@@ -1348,29 +1348,29 @@ export default class PanelPlugin extends BasePresentationPlugin {
         let isValidImage = true;
         
         if (imageUrl.startsWith('data:image')) {
-          // Validate base64 data URL format
-          const base64Match = imageUrl.match(/data:image\/[^;]+;base64,(.+)/);
-          if (!base64Match || base64Match[1].length < 100) {
+        // Validate base64 data URL format
+        const base64Match = imageUrl.match(/data:image\/[^;]+;base64,(.+)/);
+        if (!base64Match || base64Match[1].length < 100) {
             isValidImage = false;
-          }
         }
-        
+      }
+      
         if (isValidImage) {
-          // Note: CSS doesn't support opacity on individual background layers directly
-          // The image.opacity would need to be handled via a wrapper element or rgba conversion
-          // For now, we'll use the top-level opacity which applies to the entire element
-          backgroundLayers.push(`url(${imageUrl})`);
-          
-          // Use the size from config, with proper fallback
-          // Valid CSS values: 'cover', 'contain', 'auto', or specific dimensions like '100% 100%'
-          const imageSize = background.image.size || 'cover';
-          backgroundSizes.push(imageSize);
-          
-          const imagePosition = background.image.position || 'center';
-          backgroundPositions.push(imagePosition);
-          
-          const imageRepeat = background.image.repeat || 'no-repeat';
-          backgroundRepeats.push(imageRepeat);
+      // Note: CSS doesn't support opacity on individual background layers directly
+      // The image.opacity would need to be handled via a wrapper element or rgba conversion
+      // For now, we'll use the top-level opacity which applies to the entire element
+      backgroundLayers.push(`url(${imageUrl})`);
+      
+      // Use the size from config, with proper fallback
+      // Valid CSS values: 'cover', 'contain', 'auto', or specific dimensions like '100% 100%'
+      const imageSize = background.image.size || 'cover';
+      backgroundSizes.push(imageSize);
+      
+      const imagePosition = background.image.position || 'center';
+      backgroundPositions.push(imagePosition);
+      
+      const imageRepeat = background.image.repeat || 'no-repeat';
+      backgroundRepeats.push(imageRepeat);
         }
       }
     }

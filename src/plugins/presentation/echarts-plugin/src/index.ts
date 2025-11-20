@@ -750,7 +750,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       });
       
       if (this.container) {
-        this.resizeObserver.observe(this.container);
+      this.resizeObserver.observe(this.container);
       }
     }
     
