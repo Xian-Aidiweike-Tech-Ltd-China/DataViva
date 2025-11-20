@@ -139,8 +139,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     // Buttons are responsive by default
   }
 
-  setTheme(_theme: string | object): void {
-    // Theme can be applied via config
+  setTheme(theme: string | object): void {
+    this.theme = theme;
   }
 
   async destroy(): Promise<void> {

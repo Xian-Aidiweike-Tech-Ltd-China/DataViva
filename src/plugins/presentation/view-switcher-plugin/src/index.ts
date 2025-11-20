@@ -1363,8 +1363,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    */
   setTheme(theme: string | object): void {
     try {
-      // Theme handling can be implemented here
-      // this.theme = theme;
+      this.theme = theme;
       
       // Update child plugins with new theme
       this.childPlugins.forEach(child => {
