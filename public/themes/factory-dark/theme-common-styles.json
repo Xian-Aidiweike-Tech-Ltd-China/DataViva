@@ -39,14 +39,29 @@
       }
     },
     "header": {
-      "padding": "12px 16px",
-      "paddingBottom": "0",
-      "borderBottom": "none",
-      "fontWeight": "600",
-      "fontSize": "14px",
-      "color": "rgba(255, 255, 255, 0.9)",
-      "textAlign": "left",
-      "borderRadius": "0"
+      "background": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
+      "backdropFilter": "blur(20px) saturate(200%)",
+      "borderBottom": "2px solid",
+      "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+      "boxShadow": "none",
+      "borderRadius": "0",
+      "padding": "16px 20px 12px 24px",
+      "titleStyle": {
+        "fontSize": "28px",
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "center",
+        "margin": "0",
+        "lineHeight": "1.3",
+        "letterSpacing": "0.8px",
+        "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
+        "position": "relative",
+        "overflow": "hidden"
+      },
+      "titleAlignment": {
+        "horizontal": "center",
+        "vertical": "center"
+      }
     },
     "content": {
       "padding": "16px",
@@ -104,6 +119,39 @@
           "color": "#e2e8f0",
           "fontSize": 12
         }
+      }
+    },
+    "navigation": {
+      "buttonStyle": {
+        "size": "medium",
+        "type": "tertiary",
+        "variant": "text",
+        "shape": "round",
+        "padding": "8px 16px",
+        "fontSize": "14px",
+        "fontWeight": "600",
+        "borderRadius": "5px",
+        "backgroundColor": "transparent",
+        "border": "2px solid",
+        "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+        "textColor": "rgba(255, 255, 255, 0.9)",
+        "activeTextColor": "#ffffff",
+        "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+        "cursor": "pointer",
+        "transition": "all 0.2s",
+        "hover": {
+          "backgroundColor": "rgba(59, 130, 246, 0.1)",
+          "textColor": "#ffffff",
+          "borderColor": "rgba(59, 130, 246, 0.8)",
+          "transform": "translateY(-1px)"
+        }
+      },
+      "alignment": {
+        "display": "flex",
+        "flexDirection": "row",
+        "horizontal": "center",
+        "vertical": "center",
+        "gap": "12px"
       }
     },
     "dashboard": {},

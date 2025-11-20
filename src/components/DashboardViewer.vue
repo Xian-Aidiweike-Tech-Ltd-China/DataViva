@@ -885,55 +885,81 @@ const getHeaderStyle = (headerConfig: any) => {
     Object.assign(baseStyle, getUnifiedPositionStyle(headerConfig.position, 20));
   }
   
-  // Get theme background if available
-  const themeBackground = dashboard.value?.theme?.commonStyles?.header?.background;
+  // Get theme header styles if available
+  const themeHeaderStyles = dashboard.value?.theme?.commonStyles?.header;
   
-  // Merge theme background with config background (config takes priority)
-  const mergedBackground = headerConfig.background || themeBackground;
+  if (themeHeaderStyles) {
+    // Apply background from theme (can be overridden by config)
+    if (themeHeaderStyles.background) {
+      const themeBackground = themeHeaderStyles.background;
+      if (typeof themeBackground === 'string') {
+        baseStyle.background = themeBackground;
+      } else {
+        const bgStyles = generateMultiLayerBackground(themeBackground);
+        Object.assign(baseStyle, bgStyles);
+        if (themeBackground.blur) {
+          baseStyle.backdropFilter = `blur(${themeBackground.blur}px)`;
+        }
+      }
+    }
+    
+    // Apply other theme styles (can be overridden by config)
+    if (themeHeaderStyles.backdropFilter) {
+      baseStyle.backdropFilter = themeHeaderStyles.backdropFilter;
+    }
+    if (themeHeaderStyles.borderBottom) {
+      baseStyle.borderBottom = themeHeaderStyles.borderBottom;
+    }
+    if (themeHeaderStyles.borderImage) {
+      baseStyle.borderImage = themeHeaderStyles.borderImage;
+    }
+    if (themeHeaderStyles.boxShadow !== undefined) {
+      baseStyle.boxShadow = themeHeaderStyles.boxShadow;
+    }
+    if (themeHeaderStyles.borderRadius !== undefined) {
+      baseStyle.borderRadius = themeHeaderStyles.borderRadius;
+    }
+    if (themeHeaderStyles.padding) {
+      baseStyle.padding = typeof themeHeaderStyles.padding === 'number' 
+        ? `${themeHeaderStyles.padding}px` 
+        : themeHeaderStyles.padding;
+    }
+  }
   
-  // Apply background from config or theme using multi-layer support
-  if (mergedBackground) {
-    // If background is a string (CSS gradient/color), apply directly
-    if (typeof mergedBackground === 'string') {
-      baseStyle.background = mergedBackground;
+  // Apply config styles (takes priority over theme)
+  if (headerConfig.background) {
+    const configBackground = headerConfig.background;
+    if (typeof configBackground === 'string') {
+      baseStyle.background = configBackground;
     } else {
-      // If it's an object, use multi-layer background generation
-      const bgStyles = generateMultiLayerBackground(mergedBackground);
+      const bgStyles = generateMultiLayerBackground(configBackground);
       Object.assign(baseStyle, bgStyles);
-      
-      // Apply blur if specified
-      if (mergedBackground.blur) {
-        baseStyle.backdropFilter = `blur(${mergedBackground.blur}px)`;
+      if (configBackground.blur) {
+        baseStyle.backdropFilter = `blur(${configBackground.blur}px)`;
       }
     }
   }
   
-  // Apply backdropFilter directly from config (takes priority over background.blur)
   if (headerConfig.backdropFilter) {
     baseStyle.backdropFilter = headerConfig.backdropFilter;
   }
   
-  // Apply borderBottom from config
   if (headerConfig.borderBottom) {
     baseStyle.borderBottom = headerConfig.borderBottom;
   }
   
-  // Apply borderImage from config
   if (headerConfig.borderImage) {
     baseStyle.borderImage = headerConfig.borderImage;
   }
   
-  // Apply boxShadow from config
   if (headerConfig.boxShadow !== undefined) {
     baseStyle.boxShadow = headerConfig.boxShadow;
   }
   
-  // Apply borderRadius from config
   if (headerConfig.borderRadius !== undefined) {
     baseStyle.borderRadius = headerConfig.borderRadius;
   }
   
-  // Apply border from config (legacy support)
   if (headerConfig.border) {
     baseStyle.border = `${headerConfig.border.width || '1px'} solid ${headerConfig.border.color || '#e2e8f0'}`;
     if (headerConfig.border.radius) {
@@ -941,7 +967,6 @@ const getHeaderStyle = (headerConfig: any) => {
     }
   }
   
-  // Apply padding from config
   if (headerConfig.padding) {
     baseStyle.padding = typeof headerConfig.padding === 'number' 
       ? `${headerConfig.padding}px` 
@@ -955,6 +980,25 @@ const getHeaderStyle = (headerConfig: any) => {
 const getTitleStyle = (headerConfig: any) => {
   const style: any = {};
   
+  // Get theme title style if available
+  const themeTitleStyle = dashboard.value?.theme?.commonStyles?.header?.titleStyle;
+  
+  // Apply theme title style first (as base)
+  if (themeTitleStyle) {
+    if (themeTitleStyle.fontSize) style.fontSize = themeTitleStyle.fontSize;
+    if (themeTitleStyle.fontWeight) style.fontWeight = themeTitleStyle.fontWeight;
+    if (themeTitleStyle.color) style.color = themeTitleStyle.color;
+    if (themeTitleStyle.textAlign) style.textAlign = themeTitleStyle.textAlign;
+    if (themeTitleStyle.margin) style.margin = themeTitleStyle.margin;
+    if (themeTitleStyle.lineHeight) style.lineHeight = themeTitleStyle.lineHeight;
+    if (themeTitleStyle.fontFamily) style.fontFamily = themeTitleStyle.fontFamily;
+    if (themeTitleStyle.textShadow) style.textShadow = themeTitleStyle.textShadow;
+    if (themeTitleStyle.letterSpacing) style.letterSpacing = themeTitleStyle.letterSpacing;
+    if (themeTitleStyle.position) style.position = themeTitleStyle.position;
+    if (themeTitleStyle.overflow) style.overflow = themeTitleStyle.overflow;
+  }
+  
+  // Apply config title style (takes priority over theme)
   if (headerConfig.titleStyle) {
     const titleStyle = headerConfig.titleStyle;
     if (titleStyle.fontSize) style.fontSize = titleStyle.fontSize;
@@ -1141,34 +1185,37 @@ const getHeaderTitleGridStyle = (headerConfig: any) => {
     }
   }
   
-  // Title alignment (only if specified)
-  if (headerConfig.titleAlignment) {
+  // Title alignment - get from theme first, then override with config
+  const themeTitleAlignment = dashboard.value?.theme?.commonStyles?.header?.titleAlignment;
+  const titleAlignment = headerConfig.titleAlignment || themeTitleAlignment;
+  
+  if (titleAlignment) {
     // Ensure display is flex if alignment is specified (unless already set in titlePosition)
     if (style.display === undefined) {
       style.display = 'flex';
     }
-    if (headerConfig.titleAlignment.justifyContent !== undefined) {
-      style.justifyContent = headerConfig.titleAlignment.justifyContent;
-    } else if (headerConfig.titleAlignment.vertical !== undefined) {
+    if (titleAlignment.justifyContent !== undefined) {
+      style.justifyContent = titleAlignment.justifyContent;
+    } else if (titleAlignment.vertical !== undefined) {
       const verticalMap: Record<string, string> = {
         'top': 'flex-start',
         'center': 'center',
         'bottom': 'flex-end'
       };
-      if (verticalMap[headerConfig.titleAlignment.vertical]) {
-        style.justifyContent = verticalMap[headerConfig.titleAlignment.vertical];
+      if (verticalMap[titleAlignment.vertical]) {
+        style.justifyContent = verticalMap[titleAlignment.vertical];
       }
     }
-    if (headerConfig.titleAlignment.alignItems !== undefined) {
-      style.alignItems = headerConfig.titleAlignment.alignItems;
-    } else if (headerConfig.titleAlignment.horizontal !== undefined) {
+    if (titleAlignment.alignItems !== undefined) {
+      style.alignItems = titleAlignment.alignItems;
+    } else if (titleAlignment.horizontal !== undefined) {
       const horizontalMap: Record<string, string> = {
         'left': 'flex-start',
         'center': 'center',
         'right': 'flex-end'
       };
-      if (horizontalMap[headerConfig.titleAlignment.horizontal]) {
-        style.alignItems = horizontalMap[headerConfig.titleAlignment.horizontal];
+      if (horizontalMap[titleAlignment.horizontal]) {
+        style.alignItems = horizontalMap[titleAlignment.horizontal];
       }
     }
   }
@@ -1458,35 +1505,41 @@ const getNavigationStyle = (navigationConfig: any) => {
     }
   }
   
-  // Apply alignment from config (only if specified)
-  if (navigationConfig.alignment) {
-    if (navigationConfig.alignment.display !== undefined) {
-      baseStyle.display = navigationConfig.alignment.display;
+  // Get theme navigation styles if available
+  const themeNavigationStyles = dashboard.value?.theme?.commonStyles?.navigation;
+  
+  // Apply alignment from theme first, then override with config
+  const themeAlignment = themeNavigationStyles?.alignment;
+  const alignment = navigationConfig.alignment || themeAlignment;
+  
+  if (alignment) {
+    if (alignment.display !== undefined) {
+      baseStyle.display = alignment.display;
     }
-    if (navigationConfig.alignment.flexDirection !== undefined) {
-      baseStyle.flexDirection = navigationConfig.alignment.flexDirection;
-    } else if (navigationConfig.alignment.direction !== undefined) {
-      baseStyle.flexDirection = navigationConfig.alignment.direction;
+    if (alignment.flexDirection !== undefined) {
+      baseStyle.flexDirection = alignment.flexDirection;
+    } else if (alignment.direction !== undefined) {
+      baseStyle.flexDirection = alignment.direction;
     }
-    if (navigationConfig.alignment.gap !== undefined) {
-      baseStyle.gap = navigationConfig.alignment.gap;
+    if (alignment.gap !== undefined) {
+      baseStyle.gap = alignment.gap;
     }
-    if (navigationConfig.alignment.alignItems !== undefined) {
-      baseStyle.alignItems = navigationConfig.alignment.alignItems;
-    } else if (navigationConfig.alignment.vertical !== undefined) {
+    if (alignment.alignItems !== undefined) {
+      baseStyle.alignItems = alignment.alignItems;
+    } else if (alignment.vertical !== undefined) {
       const verticalMap: Record<string, string> = {
         'top': 'flex-start',
         'center': 'center',
         'bottom': 'flex-end',
         'stretch': 'stretch'
       };
-      if (verticalMap[navigationConfig.alignment.vertical]) {
-        baseStyle.alignItems = verticalMap[navigationConfig.alignment.vertical];
+      if (verticalMap[alignment.vertical]) {
+        baseStyle.alignItems = verticalMap[alignment.vertical];
       }
     }
-    if (navigationConfig.alignment.justifyContent !== undefined) {
-      baseStyle.justifyContent = navigationConfig.alignment.justifyContent;
-    } else if (navigationConfig.alignment.horizontal !== undefined) {
+    if (alignment.justifyContent !== undefined) {
+      baseStyle.justifyContent = alignment.justifyContent;
+    } else if (alignment.horizontal !== undefined) {
       const horizontalMap: Record<string, string> = {
         'left': 'flex-start',
         'center': 'center',
@@ -1495,12 +1548,12 @@ const getNavigationStyle = (navigationConfig: any) => {
         'space-around': 'space-around',
         'space-evenly': 'space-evenly'
       };
-      if (horizontalMap[navigationConfig.alignment.horizontal]) {
-        baseStyle.justifyContent = horizontalMap[navigationConfig.alignment.horizontal];
+      if (horizontalMap[alignment.horizontal]) {
+        baseStyle.justifyContent = horizontalMap[alignment.horizontal];
       }
     }
-    if (navigationConfig.alignment.wrap !== undefined) {
-      baseStyle.flexWrap = navigationConfig.alignment.wrap ? 'wrap' : 'nowrap';
+    if (alignment.wrap !== undefined) {
+      baseStyle.flexWrap = alignment.wrap ? 'wrap' : 'nowrap';
     }
   }
   
@@ -1843,8 +1896,12 @@ const getCustomContainerStyleString = (alignment: any): string => {
 
 // Generate custom navigation content
 const getCustomNavigationContent = (navConfig: any): string => {
-  const buttonStyle = navConfig?.buttonStyle;
-  const alignment = navConfig?.alignment;
+  // Get theme navigation styles if available
+  const themeNavigationStyles = dashboard.value?.theme?.commonStyles?.navigation;
+  
+  // Merge theme and config: config takes priority
+  const buttonStyle = navConfig?.buttonStyle || themeNavigationStyles?.buttonStyle;
+  const alignment = navConfig?.alignment || themeNavigationStyles?.alignment;
   
   // Generate hover styles CSS if hover config exists
   const hoverStyleString = getCustomButtonHoverStyleString(buttonStyle);
