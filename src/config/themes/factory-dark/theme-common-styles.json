@@ -123,17 +123,15 @@
     },
     "navigation": {
       "buttonStyle": {
-        "size": "medium",
-        "type": "tertiary",
-        "variant": "text",
-        "shape": "round",
-        "padding": "8px 16px",
-        "fontSize": "14px",
+        "padding": "12px 24px",
+        "fontSize": "16px",
         "fontWeight": "600",
-        "backgroundColor": "transparent",
-        "border": "2px solid",
+        "letterSpacing": "0.5px",
+        "border": "2px solid transparent",
         "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
         "textColor": "rgba(255, 255, 255, 0.9)",
+        "backgroundColor": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
+        "backdropFilter": "blur(20px) saturate(200%)",
         "activeTextColor": "#ffffff",
         "activeBackgroundColor": "rgba(59, 130, 246, 0.15)",
         "activeBorderColor": "rgba(59, 130, 246, 0.5)",
@@ -152,6 +150,51 @@
         "horizontal": "center",
         "vertical": "center",
         "gap": "12px"
+      }
+    },
+    "button-group": {
+      "buttonStyle": {
+        "padding": "12px 24px",
+        "fontSize": "16px",
+        "fontWeight": "600",
+        "letterSpacing": "0.5px",
+        "borderRadius": "4px",
+        "border": "2px solid transparent",
+        "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+        "textColor": "rgba(255, 255, 255, 0.9)",
+        "backgroundColor": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
+        "backdropFilter": "blur(20px) saturate(200%)",
+        "activeColor": "rgba(59, 130, 246, 0.15)",
+        "activeTextColor": "#ffffff",
+        "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+        "hoverColor": "rgba(59, 130, 246, 0.1)",
+        "hoverTextColor": "#ffffff",
+        "hoverBorderColor": "rgba(59, 130, 246, 0.8)",
+        "transition": "all 0.2s"
+      }
+    },
+    "view-switcher": {
+      "buttonGroup": {
+        "gap": "12px",
+        "buttonStyle": {
+          "padding": "12px 24px",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "letterSpacing": "0.5px",
+          "borderRadius": "4px",
+          "border": "2px solid transparent",
+          "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",
+          "textColor": "rgba(255, 255, 255, 0.9)",
+          "backgroundColor": "linear-gradient(145deg, rgba(26, 32, 44, 0.65) 0%, rgba(30, 41, 59, 0.6) 30%, rgba(28, 36, 50, 0.65) 70%, rgba(24, 30, 40, 0.65) 100%)",
+          "backdropFilter": "blur(20px) saturate(200%)",
+          "activeColor": "rgba(59, 130, 246, 0.15)",
+          "activeTextColor": "#ffffff",
+          "activeBorderColor": "rgba(59, 130, 246, 0.5)",
+          "hoverColor": "rgba(59, 130, 246, 0.1)",
+          "hoverTextColor": "#ffffff",
+          "hoverBorderColor": "rgba(59, 130, 246, 0.8)",
+          "transition": "all 0.2s"
+        }
       }
     },
     "dashboard": {},

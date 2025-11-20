@@ -80,12 +80,21 @@ export interface ViewSwitcherButtonGroupConfig {
     activeTextColor?: string;
     borderColor?: string;
     activeBorderColor?: string;
+    border?: string;
+    borderImage?: string;
     padding?: string;
     fontSize?: string;
     fontWeight?: string | number;
     borderRadius?: string;
     boxShadow?: string;
     activeBoxShadow?: string;
+    letterSpacing?: string;
+    textTransform?: string;
+    background?: string;
+    backgroundColor?: string;
+    transition?: string;
+    backdropFilter?: string;
+    filter?: string;
     // Hover state styling
     hoverColor?: string;
     hoverTextColor?: string;

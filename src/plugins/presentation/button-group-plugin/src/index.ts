@@ -3,7 +3,36 @@ import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
-import type { ButtonGroupConfig, ButtonConfig } from './types';
+import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
+
+type ResolvedButtonStyle = ButtonStyle & {
+  padding: string;
+  fontSize: string;
+  borderRadius: string;
+  border: string;
+  background: string;
+  backgroundColor: string;
+  color: string;
+  textColor: string;
+  transition: string;
+};
+
+const DEFAULT_BUTTON_STYLE: ResolvedButtonStyle = {
+  padding: '8px 16px',
+  fontSize: '14px',
+  fontWeight: '600',
+  letterSpacing: '0px',
+  borderRadius: '4px',
+  border: '1px solid #e0e0e0',
+  borderImage: 'none',
+  background: 'transparent',
+  backgroundColor: 'transparent',
+  textColor: '#333',
+  color: 'transparent',
+  transition: 'all 0.2s',
+  backdropFilter: 'none',
+  filter: 'none'
+};
 
 export default class ButtonGroupPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
@@ -245,16 +274,27 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
-    // Default button group configuration
-    const basePadding = button.buttonStyle?.padding || '8px 16px';
-    const baseFontSize = button.buttonStyle?.fontSize || '14px';
-    const baseBorderRadius = button.buttonStyle?.borderRadius || '4px';
-    const baseBorder = button.buttonStyle?.borderColor ? `1px solid ${button.buttonStyle.borderColor}` : '1px solid #e0e0e0';
-    const baseBg = button.buttonStyle?.backgroundColor || 'transparent';
-    const baseColor = button.buttonStyle?.textColor || '#333';
-    const activeBg = button.buttonStyle?.activeColor || '#1890ff';
-    const activeColor = button.buttonStyle?.activeTextColor || '#ffffff';
-    const activeBorder = button.buttonStyle?.activeBorderColor ? `1px solid ${button.buttonStyle.activeBorderColor}` : baseBorder;
+    const globalButtonStyle = (this.config as ButtonGroupConfig).buttonStyle || {};
+    const resolvedStyle: ResolvedButtonStyle = {
+      ...DEFAULT_BUTTON_STYLE,
+      ...(globalButtonStyle as ButtonStyle),
+      ...(button.buttonStyle || {})
+    };
+    const basePadding = resolvedStyle.padding;
+    const baseFontSize = resolvedStyle.fontSize;
+    const baseBorderRadius = resolvedStyle.borderRadius;
+    const baseBorder = resolvedStyle.border
+      ? resolvedStyle.border
+      : resolvedStyle.borderColor
+        ? `1px solid ${resolvedStyle.borderColor}`
+        : DEFAULT_BUTTON_STYLE.border;
+    const baseBg = resolvedStyle.background ?? resolvedStyle.backgroundColor;
+    const baseColor = resolvedStyle.textColor;
+    const activeBg = resolvedStyle.activeColor || baseBg;
+    const activeColor = resolvedStyle.activeTextColor || '#ffffff';
+    const activeBorder = resolvedStyle.activeBorderColor
+      ? `1px solid ${resolvedStyle.activeBorderColor}`
+      : baseBorder;
 
     const flexDirection = this.config.layout?.direction || 'row';
     const isColumn = flexDirection === 'column' || flexDirection === 'column-reverse';
@@ -264,25 +304,35 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       : '';
 
     const boxShadow = isActive
-      ? (button.buttonStyle?.activeBoxShadow || '')
-      : (button.buttonStyle?.boxShadow || '');
+      ? (resolvedStyle.activeBoxShadow || '')
+      : (resolvedStyle.boxShadow || '');
 
-    const bg = isActive ? activeBg : (button.buttonStyle?.color || baseBg);
+    const defaultStateBg = resolvedStyle.color || baseBg;
+    const bg = isActive ? activeBg : defaultStateBg;
     const color = isActive ? activeColor : baseColor;
     const border = isActive ? activeBorder : baseBorder;
+    const transition = resolvedStyle.transition;
 
-    return [
+    const styleRules = [
       `padding: ${basePadding}`,
       `font-size: ${baseFontSize}`,
+      resolvedStyle.fontWeight ? `font-weight: ${resolvedStyle.fontWeight}` : '',
+      resolvedStyle.letterSpacing ? `letter-spacing: ${resolvedStyle.letterSpacing}` : '',
+      resolvedStyle.textTransform ? `text-transform: ${resolvedStyle.textTransform}` : '',
       `border-radius: ${baseBorderRadius}`,
       `border: ${border}`,
-      `background-color: ${bg}`,
+      this.getBackgroundRule(bg),
       `color: ${color}`,
+      resolvedStyle.borderImage ? `border-image: ${resolvedStyle.borderImage}` : '',
       'cursor: pointer',
-      'transition: all 0.2s',
+      `transition: ${transition}`,
       widthRules,
-      boxShadow ? `box-shadow: ${boxShadow}` : ''
-    ].filter(Boolean).join('; ');
+      boxShadow ? `box-shadow: ${boxShadow}` : '',
+      resolvedStyle.backdropFilter ? `backdrop-filter: ${resolvedStyle.backdropFilter}` : '',
+      resolvedStyle.filter ? `filter: ${resolvedStyle.filter}` : ''
+    ];
+
+    return styleRules.filter(Boolean).join('; ');
   }
 
   // @ts-ignore - Method kept for potential future use
@@ -355,6 +405,12 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
 
   private camelToKebab(str: string): string {
     return str.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1-$2').toLowerCase();
+  }
+
+  private getBackgroundRule(value: string): string {
+    if (!value) return '';
+    const property = value.includes('gradient') ? 'background' : 'background-color';
+    return `${property}: ${value}`;
   }
 }
 

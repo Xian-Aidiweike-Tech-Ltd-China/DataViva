@@ -7,6 +7,7 @@ export interface ButtonGroupConfig {
   layout?: ButtonLayout;
   alignment?: ButtonAlignment;
   containerStyle?: ContainerStyle;
+  buttonStyle?: ButtonStyle;
   enableActiveState?: boolean;
   activeButtonId?: string;
 }
@@ -49,12 +50,18 @@ export interface ButtonStyle {
   color?: string;
   textColor?: string;
   borderColor?: string;
+  border?: string;
+  borderImage?: string;
   padding?: string;
   fontSize?: string;
   fontWeight?: string | number;
   borderRadius?: string;
   boxShadow?: string;
+  letterSpacing?: string;
+  textTransform?: string;
+  background?: string;
   backgroundColor?: string;
+  transition?: string;
   
   // Active/Hover states
   activeColor?: string;
@@ -65,6 +72,9 @@ export interface ButtonStyle {
   hoverColor?: string;
   hoverTextColor?: string;
   hoverBorderColor?: string;
+  
+  backdropFilter?: string;
+  filter?: string;
   
   // Icon styling
   iconSize?: string | number;

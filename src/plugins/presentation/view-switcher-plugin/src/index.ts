@@ -27,6 +27,33 @@ import {
   getAnimationStyles
 } from './utils';
 
+type ResolvedSwitcherButtonStyle = NonNullable<ViewSwitcherButtonGroupConfig['buttonStyle']> & {
+  padding: string;
+  fontSize: string;
+  borderRadius: string;
+  border: string;
+  background: string;
+  backgroundColor: string;
+  textColor: string;
+  transition: string;
+};
+
+const DEFAULT_BUTTON_STYLE: ResolvedSwitcherButtonStyle = {
+  padding: '8px 16px',
+  fontSize: '14px',
+  fontWeight: '600',
+  letterSpacing: '0px',
+  borderRadius: '4px',
+  border: '1px solid #e0e0e0',
+  background: 'transparent',
+  backgroundColor: 'transparent',
+  color: 'transparent',
+  textColor: '#333',
+  transition: 'all 0.2s',
+  backdropFilter: 'none',
+  filter: 'none'
+};
+
 /**
  * Child plugin instance interface
  */
@@ -525,7 +552,10 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     isActive: boolean,
     isHovered: boolean = false
   ): string {
-    const buttonStyle = buttonGroupConfig?.buttonStyle || {};
+    const buttonStyle = {
+      ...DEFAULT_BUTTON_STYLE,
+      ...(buttonGroupConfig?.buttonStyle || {})
+    } as ResolvedSwitcherButtonStyle;
     const orientation = buttonGroupConfig?.orientation || 'horizontal';
     const flexDirection = orientation === 'horizontal' ? 'row' : 'column';
     const isColumn = flexDirection === 'column';
@@ -534,10 +564,14 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     const basePadding = buttonStyle.padding || '8px 16px';
     const baseFontSize = buttonStyle.fontSize || '14px';
     const baseBorderRadius = buttonStyle.borderRadius || '4px';
-    const baseBorder = buttonStyle.borderColor ? `1px solid ${buttonStyle.borderColor}` : '1px solid #e0e0e0';
-    const baseBg = (buttonStyle as any).backgroundColor || 'transparent';
-    const baseColor = buttonStyle.textColor || '#333';
-    const activeBg = buttonStyle.activeColor || '#1890ff';
+    const baseBorder = buttonStyle.border
+      ? buttonStyle.border
+      : buttonStyle.borderColor
+        ? `1px solid ${buttonStyle.borderColor}`
+        : DEFAULT_BUTTON_STYLE.border;
+    const baseBg = buttonStyle.background ?? buttonStyle.backgroundColor;
+    const baseColor = buttonStyle.textColor;
+    const activeBg = buttonStyle.activeColor || baseBg;
     const activeColor = buttonStyle.activeTextColor || '#ffffff';
     const activeBorder = buttonStyle.activeBorderColor ? `1px solid ${buttonStyle.activeBorderColor}` : baseBorder;
 
@@ -579,14 +613,20 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     return [
       `padding: ${basePadding}`,
       `font-size: ${baseFontSize}`,
+      buttonStyle.fontWeight ? `font-weight: ${buttonStyle.fontWeight}` : '',
+      buttonStyle.letterSpacing ? `letter-spacing: ${buttonStyle.letterSpacing}` : '',
+      buttonStyle.textTransform ? `text-transform: ${buttonStyle.textTransform}` : '',
       `border-radius: ${baseBorderRadius}`,
       `border: ${border}`,
-      `background-color: ${bg}`,
+      this.getBackgroundRule(bg),
       `color: ${color}`,
+      buttonStyle.borderImage ? `border-image: ${buttonStyle.borderImage}` : '',
       'cursor: pointer',
-      'transition: all 0.2s',
+      `transition: ${buttonStyle.transition}`,
       widthRules,
-      boxShadow ? `box-shadow: ${boxShadow}` : ''
+      boxShadow ? `box-shadow: ${boxShadow}` : '',
+      buttonStyle.backdropFilter ? `backdrop-filter: ${buttonStyle.backdropFilter}` : '',
+      buttonStyle.filter ? `filter: ${buttonStyle.filter}` : ''
     ].filter(Boolean).join('; ');
   }
 
@@ -618,6 +658,12 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    */
   private camelToKebab(str: string): string {
     return str.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1-$2').toLowerCase();
+  }
+
+  private getBackgroundRule(value: string): string {
+    if (!value) return '';
+    const property = value.includes('gradient') ? 'background' : 'background-color';
+    return `${property}: ${value}`;
   }
 
   /**
