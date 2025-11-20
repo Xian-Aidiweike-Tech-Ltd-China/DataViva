@@ -537,7 +537,6 @@ const initViewer = async () => {
               try {
                 const { buildScenesFromJSON } = await import('../../utils/threejs');
                 const sceneIds = await buildScenesFromJSON(threeJSIntegrator, props.config.options.threejsScenes);
-                console.log('[CesiumMap] Three.js scenes loaded from config:', sceneIds.length, 'scenes');
               } catch (error) {
                 console.error('[CesiumMap] Failed to load Three.js scenes from config:', error);
               }
@@ -905,7 +904,6 @@ const initViewer = async () => {
           ...props.config?.options?.coordinateAxes
         };
         
-        console.log('[CesiumMap] Creating coordinate axes at look-at point:', axesConfig.origin);
         CesiumCoordinateAxesUtils.createCoordinateAxes(viewer.value, axesConfig);
       } catch (error) {
         console.error('[CesiumMap] Failed to create coordinate axes:', error);
@@ -1631,14 +1629,12 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
             // Load model asynchronously
             // Note: Don't pass geographic position (longitude/latitude/height) to Three.js loader
             // Geographic position is only used when creating the Cesium primitive
-            console.log('[CesiumMap] Loading model from URL:', entityConfig.modelUrl);
             modelLoader.loadModel(entityConfig.modelUrl, {
               scale: entityConfig.scale || 1.0,
               // position: entityConfig.position, // Geographic position not applicable to Three.js local space
               rotation: entityConfig.rotation,
               ...props.config?.options?.modelLoader?.threejsOptions
             }).then((modelResult) => {
-              console.log('[CesiumMap] Model load result:', modelResult);
               if (modelResult.success && modelResult.model) {
                 // Check if we should use real-time Three.js rendering or billboard
                 const useRealTimeRendering = props.config?.options?.modelLoader?.useRealTimeRendering !== false;

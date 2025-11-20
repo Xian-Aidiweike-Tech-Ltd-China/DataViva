@@ -616,14 +616,6 @@ export class CesiumThreeJSIntegrator {
     // Decompose to update position, rotation, scale
     marker.matrix.decompose(marker.position, marker.quaternion, marker.scale);
     
-    console.log(`[CesiumThreeJSIntegrator] Marker created at:`, {
-      lon: position.longitude,
-      lat: position.latitude,
-      height: position.height,
-      threePos: marker.position,
-      worldPos: modelWorldPosition
-    });
-    
     return marker;
   }
 
@@ -835,13 +827,7 @@ export class CesiumThreeJSIntegrator {
     // Create a translation matrix (identity since we're not applying height offset)
     const heightOffsetMatrix = new THREE.Matrix4(); // Identity matrix - center at geographic position
     
-    console.log(`[CesiumThreeJSIntegrator] Model ${id} centering:`, {
-      modelCenter: { x: modelCenter.x, y: modelCenter.y, z: modelCenter.z },
-      centerOffset: { x: centerOffset.x, y: centerOffset.y, z: centerOffset.z },
-      heightOffset: heightOffset,
-      note: 'Model center will align with geographic position (longitude, latitude, height)'
-    });
-    
+        
     // Store model configuration for per-frame updates
     // This ensures the model stays pinned to the ground even when camera rotates
     this.modelConfigs.set(id, {

@@ -308,7 +308,6 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     switch (button.action) {
       case 'event':
         if (button.eventName) {
-          console.log(`[ButtonGroupPlugin] Broadcasting event: ${button.eventName}`, button.eventData);
           this.broadcastToPlugins(button.eventName, {
             buttonId: button.id,
             label: button.label,

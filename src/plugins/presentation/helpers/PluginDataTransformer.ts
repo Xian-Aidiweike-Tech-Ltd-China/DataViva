@@ -77,7 +77,6 @@ export function transformDataForPlugin(
   }
 ): any {
   if (!unifiedData) {
-    console.warn('[PluginDataTransformer] ⚠️ No unifiedData provided');
     return {};
   }
 
@@ -115,31 +114,10 @@ export function transformDataForPlugin(
   // Always apply dataFormat if configured - this extracts fields from nested objects
   // For nested format like {temperature: {value: "27°C"}}, dataFormat extracts temperature.value -> result.value
   if (config?.dataFormat) {
-    // Debug: Log the extracted data and dataFormat config
-    if (extractedData && typeof extractedData === 'object' && Object.keys(extractedData).length > 0) {
-      console.log('[PluginDataTransformer] 🔍 Applying dataFormat:', {
-        extractedDataKeys: Object.keys(extractedData),
-        dataFormat: config.dataFormat,
-        extractedDataSample: Object.keys(extractedData).slice(0, 2).reduce((acc, key) => ({ ...acc, [key]: (extractedData as any)[key] }), {})
-      });
-    }
-    
     const result = applyDataFormat(extractedData, config.dataFormat);
-    
-    // Debug: Log the transformation result
-    console.log('[PluginDataTransformer] ✅ Transformation result:', {
-      resultKeys: Object.keys(result),
-      result: result,
-      extractedDataKeys: extractedData && typeof extractedData === 'object' ? Object.keys(extractedData) : []
-    });
     
     // If result is empty but extractedData has content, there's a mismatch - return original data
     if (Object.keys(result).length === 0 && extractedData && typeof extractedData === 'object' && Object.keys(extractedData).length > 0) {
-      console.warn('[PluginDataTransformer] ⚠️ dataFormat extraction returned empty result, but extractedData has keys. Returning original data.', {
-        extractedDataKeys: Object.keys(extractedData),
-        dataFormat: config.dataFormat,
-        extractedDataSample: Object.keys(extractedData).slice(0, 3).reduce((acc, key) => ({ ...acc, [key]: (extractedData as any)[key] }), {})
-      });
       return extractedData;
     }
     return result;
@@ -235,24 +213,11 @@ function applyDataFormat(
     const nameValue = getNestedValue(data, dataFormat.nameField);
     result.name = nameValue;
     result.title = result.name; // Alias for compatibility
-    if (nameValue === undefined) {
-      console.warn('[PluginDataTransformer] ⚠️ nameField not found', {
-        path: dataFormat.nameField,
-        dataKeys: data && typeof data === 'object' ? Object.keys(data) : []
-      });
-    }
   }
 
   if (dataFormat.valueField) {
     const valueValue = getNestedValue(data, dataFormat.valueField);
     result.value = valueValue;
-    if (valueValue === undefined) {
-      console.warn('[PluginDataTransformer] ⚠️ valueField not found', {
-        path: dataFormat.valueField,
-        dataKeys: data && typeof data === 'object' ? Object.keys(data) : [],
-        dataSample: data && typeof data === 'object' ? Object.keys(data).slice(0, 3).reduce((acc, key) => ({ ...acc, [key]: (data as any)[key] }), {}) : data
-      });
-    }
   }
 
   if (dataFormat.subtitleField) {

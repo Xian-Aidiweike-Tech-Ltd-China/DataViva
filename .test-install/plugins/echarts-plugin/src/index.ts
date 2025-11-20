@@ -275,7 +275,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 ...chartOptions.grid, // Keep any grid settings from adapter
                 ...mergedConfig.grid // Override with user's grid config (takes priority)
               };
-              console.log('[EChartsPlugin] Preserved grid from config in render (adapter path):', mergedConfig.grid);
             }
             
             // Preserve legend configuration from config if available
@@ -286,14 +285,12 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 ...mergedConfig.legend, // Override with user's legend config (takes priority)
                 show: mergedConfig.legend.show !== false // Ensure show is true unless explicitly false
               };
-              console.log('[EChartsPlugin] Preserved legend from config in render (adapter path):', mergedConfig.legend);
             } else if (mergedConfig?.series && mergedConfig.series.length > 1 && !chartOptions.legend) {
               // Auto-create legend if multiple series but no legend config
               chartOptions.legend = {
                 show: true,
                 data: mergedConfig.series.map((s: any) => s.name || 'Series')
               };
-              console.log('[EChartsPlugin] Auto-created legend for multiple series');
             }
             
           } else {
@@ -378,10 +375,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       // Log grid configuration to verify it's being applied
       if (cleanOptions.grid) {
-        console.log('[EChartsPlugin] Setting chart with grid:', cleanOptions.grid);
       } else {
-        console.warn('[EChartsPlugin] ⚠️ No grid configuration in cleanOptions!');
-        console.log('[EChartsPlugin] cleanOptions keys:', Object.keys(cleanOptions));
       }
       
       // CRITICAL: Enable smooth animation for initial render by default
@@ -527,7 +521,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         // Preserve existing grid if config doesn't explicitly provide one
         if (!currentConfig.grid && existingGrid && Object.keys(existingGrid).length > 0) {
           chartOptions.grid = existingGrid;
-          console.log('[EChartsPlugin] Preserved existing grid in update:', existingGrid);
         }
         
         // Preserve legend configuration from config if available
@@ -539,14 +532,12 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             ...currentConfig.legend, // Override with user's legend config (takes priority)
             show: currentConfig.legend.show !== false // Ensure show is true unless explicitly false
           };
-          console.log('[EChartsPlugin] Preserved legend from config in update:', currentConfig.legend);
         } else if (existingLegend && existingLegend.show !== false) {
           // Preserve existing legend if config doesn't explicitly provide one
           chartOptions.legend = {
             ...existingLegend,
             ...chartOptions.legend // Merge but existing takes priority
           };
-          console.log('[EChartsPlugin] Preserved existing legend in update:', existingLegend);
         }
         
         // Use merge mode to preserve existing series types during updates

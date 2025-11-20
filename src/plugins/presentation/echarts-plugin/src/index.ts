@@ -118,7 +118,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     try {
       this.echarts = await import('echarts');
     } catch (error) {
-      console.error('[EChartsPlugin] Failed to load ECharts:', error);
       throw new Error('ECharts dependency not available');
     }
     
@@ -162,7 +161,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       this.setData(data);
       } catch (err) {
         // If setData fails (e.g., type mismatch), still store it for processing
-        console.warn('[EChartsPlugin] setData failed, but will process data parameter directly:', err);
         this.currentData = data as any;
       }
     }
@@ -310,7 +308,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 ...chartOptions.grid, // Keep any grid settings from adapter
                 ...mergedConfig.grid // Override with user's grid config (takes priority)
               };
-              console.log('[EChartsPlugin] Preserved grid from config in render (adapter path):', mergedConfig.grid);
             }
             
             // Preserve legend configuration from config if available
@@ -321,19 +318,16 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 ...mergedConfig.legend, // Override with user's legend config (takes priority)
                 show: mergedConfig.legend.show !== false // Ensure show is true unless explicitly false
               };
-              console.log('[EChartsPlugin] Preserved legend from config in render (adapter path):', mergedConfig.legend);
             } else if (mergedConfig?.series && mergedConfig.series.length > 1 && !chartOptions.legend) {
               // Auto-create legend if multiple series but no legend config
               chartOptions.legend = {
                 show: true,
                 data: mergedConfig.series.map((s: any) => s.name || 'Series')
               };
-              console.log('[EChartsPlugin] Auto-created legend for multiple series');
             }
             
           } else {
             // Fallback: updateChartData will be called after setOption
-            console.warn('[EChartsPlugin] No adapter found, will use updateChartData after setOption');
           }
         } else {
           // Try to detect if it's a UnifiedDataResponse with nested data
@@ -379,20 +373,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                              (mergedConfig as any)?._isChildPlugin ||
                              (container.parentElement?.classList.contains('child-plugin-container'));
         
-        if (hasDataSource && !isChildPlugin) {
-          // Only warn for standalone plugins with data source but no data
-          // Child plugins in panels will receive data asynchronously, so warnings are expected
-          console.warn('[EChartsPlugin] ⚠️ No initial data available during render (data source configured)!');
-          console.warn('[EChartsPlugin] Data parameter was:', data);
-          console.warn('[EChartsPlugin] this.getData() returned:', this.getData());
-        } else if (hasDataSource && isChildPlugin) {
-          // Child plugin with data source - data will arrive asynchronously, just debug log
-          console.debug('[EChartsPlugin] Child plugin: No initial data yet (will receive via async update)');
-        } else {
-          // No data source configured - this is expected, data will come later via updates
-          // Only log at debug level to avoid console noise
-          console.debug('[EChartsPlugin] No initial data (no data source configured - will receive data via updates)');
-        }
+        // Data will be available via updates if data source is configured
         
         // Ensure chartOptions doesn't contain any undefined values that could render as "undefined" text
         // Set empty series/data to show an empty chart instead of "undefined"
@@ -410,14 +391,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       // Clean chartOptions to remove any undefined values that might render as "undefined" text
       const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
-      
-      // Log grid configuration to verify it's being applied
-      if (cleanOptions.grid) {
-        console.log('[EChartsPlugin] Setting chart with grid:', cleanOptions.grid);
-      } else {
-        console.warn('[EChartsPlugin] ⚠️ No grid configuration in cleanOptions!');
-        console.log('[EChartsPlugin] cleanOptions keys:', Object.keys(cleanOptions));
-      }
       
       // CRITICAL: Enable smooth animation for initial render by default
       // ECharts supports animationDuration and animationEasing as top-level options
@@ -519,7 +492,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         }
       }, 1000);
     } catch (error) {
-      console.error('Failed to render ECharts chart:', error);
       this.hideLoadingAnimation();
       throw error;
     }
@@ -562,7 +534,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         // Preserve existing grid if config doesn't explicitly provide one
         if (!currentConfig.grid && existingGrid && Object.keys(existingGrid).length > 0) {
           chartOptions.grid = existingGrid;
-          console.log('[EChartsPlugin] Preserved existing grid in update:', existingGrid);
         }
         
         // Preserve legend configuration from config if available
@@ -574,14 +545,12 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             ...currentConfig.legend, // Override with user's legend config (takes priority)
             show: currentConfig.legend.show !== false // Ensure show is true unless explicitly false
           };
-          console.log('[EChartsPlugin] Preserved legend from config in update:', currentConfig.legend);
         } else if (existingLegend && existingLegend.show !== false) {
           // Preserve existing legend if config doesn't explicitly provide one
           chartOptions.legend = {
             ...existingLegend,
             ...chartOptions.legend // Merge but existing takes priority
           };
-          console.log('[EChartsPlugin] Preserved existing legend in update:', existingLegend);
         }
         
         // Use merge mode to preserve existing series types during updates
@@ -632,7 +601,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
    */
   resize(): void {
     if (!this.chart || !this.container) {
-      console.warn('[EChartsPlugin] Cannot resize: chart or container not available');
       return;
     }
     
@@ -653,17 +621,15 @@ export default class EchartsPlugin extends BasePresentationPlugin {
           }
         });
       } else {
-        console.warn(`[EChartsPlugin] Invalid container dimensions: ${width}x${height}, skipping resize`);
         // Try to resize without explicit dimensions - ECharts will use container size
         this.chart.resize();
       }
     } catch (error) {
-      console.error('[EChartsPlugin] Error during resize:', error);
       // Fallback: let ECharts auto-detect size
       try {
         this.chart.resize();
       } catch (fallbackError) {
-        console.error('[EChartsPlugin] Fallback resize also failed:', fallbackError);
+        // Fallback resize failed, ignore
       }
     }
   }
@@ -752,7 +718,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
 
     // Don't set up handlers if chart or container not ready
     if (!this.chart || !this.container) {
-      console.warn('[EChartsPlugin] Cannot setup resize handler: chart or container not ready');
       return;
     }
 
@@ -785,10 +750,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       });
       
       if (this.container) {
-      this.resizeObserver.observe(this.container);
+        this.resizeObserver.observe(this.container);
       }
-    } else {
-      console.warn('[EChartsPlugin] ResizeObserver not supported, only window resize will work');
     }
     
   }

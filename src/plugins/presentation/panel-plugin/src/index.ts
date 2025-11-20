@@ -362,15 +362,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // Get theme background if available
     const themeBackground = this.theme?.commonStyles?.panel?.background;
     
-    // Debug logging for background resolution
-    if (themeBackground) {
-      console.log(`[PanelPlugin] Theme background found:`, {
-        type: themeBackground.type,
-        hasImage: !!themeBackground.image,
-        imageUrl: themeBackground.image?.url?.substring(0, 50) + '...',
-        opacity: themeBackground.opacity
-      });
-    }
+    // Background resolution from theme
     
     // Check if background is a reference to theme.backgrounds section
     const resolveBackgroundReference = (bgRef: any): any => {
@@ -403,25 +395,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // Also resolve any string references to theme.backgrounds
     const mergedBackground = resolvedConfigBackground || resolvedThemeBackground || themeBackground;
     
-    // Debug logging for merged background
-    if (mergedBackground) {
-      console.log(`[PanelPlugin] Using merged background:`, {
-        source: resolvedConfigBackground ? 'config' : (resolvedThemeBackground ? 'theme-resolved' : 'theme-direct'),
-        type: mergedBackground.type,
-        hasImage: !!mergedBackground.image
-      });
-    } else {
-      console.warn(`[PanelPlugin] No background found - config: ${!!currentConfig.background}, theme: ${!!themeBackground}`);
-    }
-    
     // Handle panel background from config or theme
     if (mergedBackground) {
       // Remove background from cardStyle to avoid conflict
       const { background, ...cardStyleWithoutBg } = cardStyle;
       const backgroundStyles = this.generateBackgroundStyles(mergedBackground);
-      
-      // Debug: Log generated background styles
-      console.log(`[PanelPlugin] Generated background styles:`, backgroundStyles);
       
       panelStyles = { 
         ...cardStyleWithoutBg,
@@ -468,7 +446,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
     };
     
     const cssText = this.generateStyleCSS(panelDivFinalStyles);
-    console.log(`[PanelPlugin] Final CSS for panel:`, cssText.substring(0, 200) + '...');
     panelDiv.style.cssText = cssText;
 
     // Create header if enabled
@@ -555,8 +532,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
       
       this.resizeObserver.observe(this.container);
       
-    } else {
-      console.warn(`[${this.metadata.id}] ResizeObserver not supported, children may not resize automatically`);
     }
   }
 
@@ -587,11 +562,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
             await child.instance.update(data, (config && Object.keys(config).length > 0) ? config : child.config.config);
           }
         } catch (error) {
-          console.error(`[${this.metadata.id}] Error updating child plugin ${child.instanceId}:`, error);
+          // Error updating child plugin, continue with others
         }
       }
     } catch (error) {
-      console.error(`[${this.metadata.id}] Error updating PanelPlugin:`, error);
       throw error;
     }
   }
@@ -620,7 +594,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
           child.instance.resize();
         }
       } catch (error) {
-        console.error(`[${this.metadata.id}] Error resizing child plugin ${child.instanceId}:`, error);
+        // Error resizing child plugin, continue with others
       }
     }
   }
@@ -660,7 +634,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
           await child.instance.destroy();
         }
       } catch (error) {
-        console.error(`[${this.metadata.id}] Error destroying child plugin ${child.instanceId}:`, error);
+        // Error destroying child plugin, continue with others
       }
       
       // Clean up data source callbacks if any
@@ -839,11 +813,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
                 if (dataSources[childConfig.dataSource]) {
                   dataSourceConfig = dataSources[childConfig.dataSource];
                 } else {
-                  console.warn(`[${this.metadata.id}] Data source ${childConfig.dataSource} not found in dashboard dataSources, rendering without data`);
                   dataSourceConfig = null;
                 }
               } else {
-                console.warn(`[${this.metadata.id}] Dashboard dataSources not available for resolution, rendering without data`);
                 dataSourceConfig = null;
               }
             }
@@ -865,15 +837,12 @@ export default class PanelPlugin extends BasePresentationPlugin {
               const { DataTransformer } = await import('@/core/data/transformer');
               const handleChildDataUpdate = async (event: any) => {
                 if (event.pluginId === dataSourceConfig.id) {
-                  console.log(`[${this.metadata.id}] 📥 Received data event for child plugin ${eventChildId}, data source ${dataSourceConfig.id}`);
-                  
                   // Check if event.data is already in UnifiedDataSet format
                   // If it has the structure {data: [...], metadata: {...}}, use it directly
                   let unifiedData: UnifiedDataSet;
                   if (event.data && typeof event.data === 'object' && 'data' in event.data && Array.isArray(event.data.data)) {
                     // Already in UnifiedDataSet format
                     unifiedData = event.data;
-                    console.log(`[${this.metadata.id}] Event data already in UnifiedDataSet format for ${eventChildId}`);
                   } else {
                     // Transform raw event data to UnifiedDataSet format (same as DataSourceManager does)
                     // The event contains raw data, we need to transform it to UnifiedDataSet
@@ -884,9 +853,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
                         source: dataSourceConfig.endpoint || 'unknown',
                         version: '1.0.0'
                       });
-                      console.log(`[${this.metadata.id}] Transformed event data to UnifiedDataSet for ${eventChildId}`);
                     } catch (error) {
-                      console.error(`[${this.metadata.id}] Failed to transform event data for ${eventChildId}:`, error);
                       return; // Skip update if transformation fails
                     }
                   }
@@ -897,12 +864,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     extractedData = unifiedData; // Pass full UnifiedDataSet for ECharts
                   } else {
                     extractedData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
-                    console.log(`[${this.metadata.id}] Extracted data for ${eventChildId} (plugin: ${eventPluginType}):`, {
-                      type: typeof extractedData,
-                      isArray: Array.isArray(extractedData),
-                      hasData: extractedData && typeof extractedData === 'object' && 'data' in extractedData,
-                      keys: extractedData && typeof extractedData === 'object' ? Object.keys(extractedData) : []
-                    });
                   }
                   
                   // Use RenderEngine to update the plugin with the composite plugin ID
@@ -914,8 +875,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
-                    console.log(`[${this.metadata.id}] ✅ Updating child plugin ${eventChildId} with event data`);
-                    
                     // Transform data using PluginDataTransformer to apply dataFormat configuration
                     // This ensures nested field paths like "temperature.title" work correctly
                     const transformedData = childInstance.config.config?.dataFormat || childInstance.config.config?.dataMapping
@@ -929,8 +888,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     // This ensures the plugin's internal config (with styles) is preserved
                     // The plugin's update() method will preserve styles when no config is provided
                     await renderEngine.update(childInstance.pluginId, transformedData, undefined);
-                  } else {
-                    console.warn(`[${this.metadata.id}] Child instance not found for update: ${eventChildId} (instanceId: ${eventInstanceId})`);
                   }
                 }
               };
@@ -947,8 +904,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
               // Trigger initial fetch AFTER listener is registered
               // Use setTimeout to defer fetch to next tick, ensuring listener is fully registered
               // This prevents race condition where fetch completes before listener is ready
-              console.log(`[${this.metadata.id}] 📡 Triggering initial data fetch for child plugin ${childConfig.id}, data source ${dataSourceConfig.id}`);
-              
               // Defer fetch to next event loop tick to ensure listener is registered
               setTimeout(async () => {
                 try {
@@ -957,12 +912,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
                   await dataSourceManager.fetchData(dataSourceConfig);
                   // Note: We don't use the return value - events handle all updates for consistency
                 } catch (error) {
-                  console.warn(`[${this.metadata.id}] Failed to trigger initial fetch for child plugin ${childConfig.id}:`, error);
+                  // Failed to trigger initial fetch, continue without data
                 }
               }, 0);
             }
           } catch (error) {
-            console.error(`[${this.metadata.id}] Failed to setup data source for child plugin ${childConfig.id}:`, error);
             // Continue to render without data
             childData = undefined;
           }
@@ -1000,15 +954,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
         // Extract parent events separately (if any) - events are NOT merged, passed separately
         // Child plugins can explicitly decide whether to inherit parent events
         const parentEvents = panelConfig?.events || undefined;
-        
-        // DEBUG: Log filtered parent config
-        console.log(`[PanelPlugin] Filtered parent config for ${childConfig.id}:`, {
-          originalPanelConfigKeys: Object.keys(panelConfig || {}),
-          filteredParentConfigKeys: Object.keys(filteredParentConfig),
-          hasParentEvents: !!parentEvents,
-          panelTitle: panelConfig?.title,
-          childConfigTitle: childConfig.config?.title
-        });
 
         // Use RenderEngine to render the child plugin with unique composite plugin ID
         // Composite ID format: "echarts-panel-child-123" allows each child to have a unique instance
@@ -1062,8 +1007,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
         container.appendChild(childContainer);
       } catch (error) {
-        console.error(`[${this.metadata.id}] Failed to render child plugin ${childConfig.id}:`, error);
-        
         // Create error placeholder
         const errorDiv = document.createElement('div');
         errorDiv.className = 'child-plugin-error';
@@ -1122,7 +1065,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
       try {
         childInstance.instance.resize();
       } catch (error) {
-        console.warn(`[${this.metadata.id}] Error resizing child plugin ${childInstance.instanceId}:`, error);
+        // Error resizing child plugin, continue with others
       }
     }
   }
@@ -1169,7 +1112,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // For each button event, subscribe to it and switch content accordingly
     for (const eventName of buttonEventNames) {
       this.subscribeToBroadcasts(eventName, (payload) => {
-        console.warn(`[${this.metadata.id}] Button event received: ${eventName}`, payload);
         this.handleButtonContentSwitch(eventName);
       }, { scope: 'dashboard' });
     }
@@ -1217,7 +1159,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
   // Extract data from UnifiedDataSet to plugin-specific format
   private extractDataFromUnifiedDataSet(unifiedData: any, childConfig: ChildPluginConfig): any {
     if (!unifiedData || !unifiedData.data) {
-      console.warn(`[${this.metadata.id}] No data in UnifiedDataSet for child ${childConfig.id}`);
       return null;
     }
 
@@ -1226,14 +1167,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
     if (childConfig.pluginId === 'table') {
       // Get the original data from the first data point's value
       const originalData = unifiedData.data[0]?.value;
-      
-      console.log(`[${this.metadata.id}] Extracting table data for ${childConfig.id}:`, {
-        hasUnifiedData: !!unifiedData,
-        dataLength: unifiedData.data?.length,
-        originalDataType: typeof originalData,
-        isArray: Array.isArray(originalData),
-        originalDataKeys: originalData && typeof originalData === 'object' ? Object.keys(originalData) : []
-      });
 
       // Check if originalData is already an array of objects (correct format)
       if (Array.isArray(originalData)) {
@@ -1256,7 +1189,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
           columns = [];
         }
 
-        console.log(`[${this.metadata.id}] Returning table data: ${dataArray.length} rows, ${columns.length} columns`);
         return {
           data: dataArray,
           columns: columns
@@ -1265,7 +1197,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
       
       // If originalData is null/undefined, return empty structure
       if (!originalData) {
-        console.warn(`[${this.metadata.id}] No originalData found for table ${childConfig.id}`);
         return {
           data: [],
           columns: childConfig.config?.columns || []
@@ -1413,39 +1344,35 @@ export default class PanelPlugin extends BasePresentationPlugin {
       let imageUrl = background.image.url;
       
       // Validate image URL
-      if (!imageUrl || imageUrl.trim() === '') {
-        console.warn(`[PanelPlugin] Invalid image URL: empty or undefined`);
-      } else if (imageUrl.startsWith('data:image')) {
-        // Validate base64 data URL format
-        const base64Match = imageUrl.match(/data:image\/[^;]+;base64,(.+)/);
-        if (!base64Match || base64Match[1].length < 100) {
-          console.warn(`[PanelPlugin] Image URL appears to be truncated or invalid (length: ${imageUrl.length})`);
+      if (imageUrl && imageUrl.trim() !== '') {
+        let isValidImage = true;
+        
+        if (imageUrl.startsWith('data:image')) {
+          // Validate base64 data URL format
+          const base64Match = imageUrl.match(/data:image\/[^;]+;base64,(.+)/);
+          if (!base64Match || base64Match[1].length < 100) {
+            isValidImage = false;
+          }
+        }
+        
+        if (isValidImage) {
+          // Note: CSS doesn't support opacity on individual background layers directly
+          // The image.opacity would need to be handled via a wrapper element or rgba conversion
+          // For now, we'll use the top-level opacity which applies to the entire element
+          backgroundLayers.push(`url(${imageUrl})`);
+          
+          // Use the size from config, with proper fallback
+          // Valid CSS values: 'cover', 'contain', 'auto', or specific dimensions like '100% 100%'
+          const imageSize = background.image.size || 'cover';
+          backgroundSizes.push(imageSize);
+          
+          const imagePosition = background.image.position || 'center';
+          backgroundPositions.push(imagePosition);
+          
+          const imageRepeat = background.image.repeat || 'no-repeat';
+          backgroundRepeats.push(imageRepeat);
         }
       }
-      
-      // Note: CSS doesn't support opacity on individual background layers directly
-      // The image.opacity would need to be handled via a wrapper element or rgba conversion
-      // For now, we'll use the top-level opacity which applies to the entire element
-      backgroundLayers.push(`url(${imageUrl})`);
-      
-      // Use the size from config, with proper fallback
-      // Valid CSS values: 'cover', 'contain', 'auto', or specific dimensions like '100% 100%'
-      const imageSize = background.image.size || 'cover';
-      backgroundSizes.push(imageSize);
-      
-      const imagePosition = background.image.position || 'center';
-      backgroundPositions.push(imagePosition);
-      
-      const imageRepeat = background.image.repeat || 'no-repeat';
-      backgroundRepeats.push(imageRepeat);
-      
-      console.log(`[PanelPlugin] Adding background image:`, {
-        urlLength: imageUrl.length,
-        size: imageSize,
-        position: imagePosition,
-        repeat: imageRepeat,
-        rawSizeValue: background.image.size
-      });
     }
     
     // Apply combined backgrounds
@@ -1455,11 +1382,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
       styles.backgroundSize = finalBackgroundSize;
       styles.backgroundPosition = backgroundPositions.join(', ');
       styles.backgroundRepeat = backgroundRepeats.join(', ');
-      
-      // Debug: Log the final background size being applied
-      console.log(`[PanelPlugin] Final background-size CSS value:`, finalBackgroundSize);
-      console.log(`[PanelPlugin] Background layers count:`, backgroundLayers.length);
-      console.log(`[PanelPlugin] Background sizes array:`, backgroundSizes);
     }
     
     // Apply opacity if specified at top level

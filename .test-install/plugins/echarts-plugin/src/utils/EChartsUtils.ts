@@ -78,10 +78,8 @@ export function convertConfigToOptions(config: any): any {
   // Explicitly ensure grid is set if provided in config
   if (config.grid) {
     options.grid = config.grid;
-    console.log('[EChartsUtils] Grid from config applied:', config.grid);
   }
   
-  console.log('[EChartsUtils] Final options.grid:', options.grid);
   return options;
 }
 
@@ -239,7 +237,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
           ...chartOptions.grid, // Keep any grid settings from adapter
           ...config.grid // Override with user's grid config (takes priority)
         };
-        console.log('[EChartsUtils] Preserved grid from config:', config.grid);
       } else {
         // If no config grid, preserve existing grid if it exists
         const existingGrid = (existingOptions.grid as any);
@@ -248,7 +245,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
             ...existingGrid,
             ...chartOptions.grid // Merge with adapter grid but existing takes priority
           };
-          console.log('[EChartsUtils] Preserved existing grid:', existingGrid);
         }
       }
       
@@ -260,7 +256,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
           ...config.legend, // Override with user's legend config (takes priority)
           show: config.legend.show !== false // Ensure show is true unless explicitly false
         };
-        console.log('[EChartsUtils] Preserved legend from config:', config.legend);
       } else {
         // If no config legend but there are multiple series, ensure legend is shown
         const existingLegend = (existingOptions.legend as any);
@@ -270,7 +265,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
               show: true,
               data: chartOptions.series.map((s: any) => s.name || s.data?.name || 'Series')
             };
-            console.log('[EChartsUtils] Auto-created legend for multiple series');
           } else if (chartOptions.legend && chartOptions.legend.show !== false) {
             chartOptions.legend.show = true;
           }
@@ -292,8 +286,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         });
       }
       
-      console.log('[EChartsUtils] Final chartOptions.grid:', chartOptions.grid);
-      console.log('[EChartsUtils] Final chartOptions.legend:', chartOptions.legend);
       
       // Check if chart already has series (update) or not (initial render)
       const hasExistingSeries = existingSeries && existingSeries.length > 0;
