@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the data flow architecture in the Kinevo platform, including how data moves from sources to visualization plugins and how transformations are handled.
+This document describes the data flow architecture in the DataViva platform, including how data moves from sources to visualization plugins and how transformations are handled.
 
 ## Architecture Layers
 

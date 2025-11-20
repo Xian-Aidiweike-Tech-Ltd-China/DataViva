@@ -128,9 +128,9 @@ class PluginCreator {
     packageJson.author = this.config.author;
     packageJson.version = this.config.version;
     
-    // Remove the kinevo dependency since it's a local project
-    if (packageJson.dependencies && packageJson.dependencies['kinevo']) {
-      delete packageJson.dependencies['kinevo'];
+    // Remove the dataviva dependency since it's a local project
+    if (packageJson.dependencies && packageJson.dependencies['dataviva']) {
+      delete packageJson.dependencies['dataviva'];
     }
     
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));

@@ -1192,7 +1192,7 @@ describe('MyPlugin', () => {
 
 ## Conclusion
 
-This manual provides comprehensive guidance for developing plugins for the Kinevo platform. Follow the best practices, use the provided base classes, and leverage the platform's communication and data handling capabilities to create powerful, extensible plugins.
+This manual provides comprehensive guidance for developing plugins for the DataViva platform. Follow the best practices, use the provided base classes, and leverage the platform's communication and data handling capabilities to create powerful, extensible plugins.
 
 For more information, see:
 - [Platform Architecture Documentation](./COMPREHENSIVE_ARCHITECTURE.md)

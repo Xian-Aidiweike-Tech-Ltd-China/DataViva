@@ -1,6 +1,6 @@
 # Button Group Plugin
 
-A customizable button group plugin for the Kinevo platform with full event handling and style customization capabilities.
+A customizable button group plugin for the DataViva platform with full event handling and style customization capabilities.
 
 ## Features
 

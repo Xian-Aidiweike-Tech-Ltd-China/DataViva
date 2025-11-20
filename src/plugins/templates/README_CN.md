@@ -383,7 +383,7 @@ describe('MyPlugin', () => {
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "kinevo": "^1.0.0"
+    "dataviva": "^1.0.0"
   }
 }
 ```

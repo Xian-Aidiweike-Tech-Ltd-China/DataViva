@@ -1,6 +1,6 @@
 # Plugin Development Guide
 
-This guide provides comprehensive instructions for third-party developers to create plugins for the Kinevo platform.
+This guide provides comprehensive instructions for third-party developers to create plugins for the DataViva platform.
 
 ## Table of Contents
 
@@ -395,7 +395,7 @@ Package your plugin as an npm package:
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "kinevo": "^1.0.0"
+    "dataviva": "^1.0.0"
   }
 }
 ```
@@ -818,6 +818,6 @@ export default class ApiDataSourcePlugin extends BasePlugin {
 
 ## Conclusion
 
-This guide provides everything you need to create plugins for the Kinevo platform. Start with the templates, follow the best practices, and don't hesitate to ask for help when needed.
+This guide provides everything you need to create plugins for the DataViva platform. Start with the templates, follow the best practices, and don't hesitate to ask for help when needed.
 
 Happy plugin development!

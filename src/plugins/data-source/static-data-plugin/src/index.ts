@@ -10,7 +10,7 @@ export default class StaticDataPlugin extends BaseDataSourcePlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Provides static data for visualization components',
-    author: 'Kinevo Team',
+    author: 'DataViva Team',
     capabilities: ['fetch-data', 'transform-data'],
     category: 'data-source',
     configSchema: {

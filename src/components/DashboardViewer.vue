@@ -2153,7 +2153,7 @@ const loadExampleDashboard = async () => {
       version: '1.0.0',
       metadata: {
         title: 'Example Dashboard',
-        description: 'A sample dashboard to demonstrate the Kinevo platform',
+        description: 'A sample dashboard to demonstrate the DataViva platform',
         createdAt: new Date().toISOString(),
         author: 'System'
       },

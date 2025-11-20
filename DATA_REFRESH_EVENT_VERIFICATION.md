@@ -2,7 +2,7 @@
 
 ## Summary
 
-This document verifies the data refresh event flow in the Kinevo platform. The system uses `data:updated` events to notify plugins when data sources refresh their data through polling.
+This document verifies the data refresh event flow in the DataViva platform. The system uses `data:updated` events to notify plugins when data sources refresh their data through polling.
 
 ## Event Flow Architecture
 

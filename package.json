@@ -1,7 +1,7 @@
 {
-  "name": "kinevo",
+  "name": "dataviva",
   "version": "0.1.0",
-  "description": "Kinevo (凯诺) - A comprehensive real-time monitoring dashboard platform",
+  "description": "DataViva (凯诺) - A comprehensive real-time monitoring dashboard platform",
   "author": "Aliaksandr Kuzmiankou 元实",
   "main": "./src/index.ts",
   "scripts": {

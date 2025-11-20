@@ -1,7 +1,7 @@
 {
   "name": "panel-plugin",
   "version": "1.0.0",
-  "description": "A customizable panel component for the Kinevo platform",
+  "description": "A customizable panel component for the DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -17,7 +17,7 @@
     "component",
     "plugin"
   ],
-  "author": "Kinevo Team",
+  "author": "DataViva Team",
   "license": "MIT",
   "peerDependencies": {
     "vue": "^3.3.0"

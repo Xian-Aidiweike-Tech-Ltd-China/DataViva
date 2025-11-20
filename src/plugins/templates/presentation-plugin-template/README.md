@@ -1,6 +1,6 @@
 # Presentation Plugin Template
 
-This is a template for creating new visualization/presentation plugins for the Kinevo platform.
+This is a template for creating new visualization/presentation plugins for the DataViva platform.
 
 ## 🎯 Quick Start
 

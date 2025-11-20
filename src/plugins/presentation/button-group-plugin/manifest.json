@@ -5,8 +5,8 @@
   "type": "control",
   "category": "presentation",
   "entry": "./src/index",
-  "description": "Button Group Plugin Plugin plugin for Kinevo platform",
-  "author": "Kinevo Team",
+  "description": "Button Group Plugin Plugin plugin for DataViva platform",
+  "author": "DataViva Team",
   "capabilities": ["render","update","resize","interactive","event-emission"],
   "platformVersion": "1.0.0"
 }

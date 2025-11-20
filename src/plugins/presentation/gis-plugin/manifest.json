@@ -5,8 +5,8 @@
   "type": "map",
   "category": "presentation",
   "entry": "./src/index",
-  "description": "Gis Plugin Plugin plugin for Kinevo platform",
-  "author": "Kinevo Team",
+  "description": "Gis Plugin Plugin plugin for DataViva platform",
+  "author": "DataViva Team",
   "capabilities": ["render","update","resize","interactive","3d"],
   "platformVersion": "1.0.0",
   "directoryName": "gis-plugin"

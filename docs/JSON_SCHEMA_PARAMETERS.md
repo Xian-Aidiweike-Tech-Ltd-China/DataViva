@@ -1,6 +1,6 @@
 # JSON Schema Parameters Documentation
 
-This document provides a comprehensive reference for all JSON schema parameters used in the Kinevo platform. It covers dashboard configuration, plugin configurations, and data source schemas.
+This document provides a comprehensive reference for all JSON schema parameters used in the DataViva platform. It covers dashboard configuration, plugin configurations, and data source schemas.
 
 ## Table of Contents
 

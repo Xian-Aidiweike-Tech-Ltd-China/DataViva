@@ -1,7 +1,7 @@
 {
   "name": "table-plugin",
   "version": "1.0.0",
-  "description": "Data table visualization plugin for Kinevo platform",
+  "description": "Data table visualization plugin for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -17,10 +17,10 @@
     "grid",
     "plugin"
   ],
-  "author": "Kinevo Team",
+  "author": "DataViva Team",
   "license": "MIT",
   "dependencies": {
-    "kinevo": "^1.0.0"
+    "dataviva": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^4.0.0",

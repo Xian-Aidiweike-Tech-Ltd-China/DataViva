@@ -1,7 +1,7 @@
 {
   "name": "echarts-plugin",
   "version": "1.0.0",
-  "description": "ECharts chart visualization plugin for Kinevo platform",
+  "description": "ECharts chart visualization plugin for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -17,10 +17,10 @@
     "graph",
     "plugin"
   ],
-  "author": "Kinevo Team",
+  "author": "DataViva Team",
   "license": "MIT",
   "dependencies": {
-    "kinevo": "^1.0.0",
+    "dataviva": "^1.0.0",
     "echarts": "^5.4.0"
   },
   "devDependencies": {

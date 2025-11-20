@@ -1,4 +1,4 @@
-# Kinevo (凯诺)
+# DataViva (凯诺)
 
 A comprehensive real-time monitoring dashboard for factory production metrics, built with Vue 3, TypeScript, and a plugin-based architecture.
 
@@ -137,4 +137,4 @@ src/
 
 ---
 
-**Kinevo (凯诺)** - Built with ❤️ for modern manufacturing monitoring.
+**DataViva (凯诺)** - Built with ❤️ for modern manufacturing monitoring.

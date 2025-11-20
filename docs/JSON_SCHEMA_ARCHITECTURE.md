@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes how JSON schemas are used to define data source structures, enabling intelligent data transformation and validation in the Kinevo platform.
+This document describes how JSON schemas are used to define data source structures, enabling intelligent data transformation and validation in the DataViva platform.
 
 ## Why JSON Schema is Essential
 

@@ -1,6 +1,6 @@
 # Plugin Management Guide
 
-Complete guide to managing plugins in the Kinevo platform.
+Complete guide to managing plugins in the DataViva platform.
 
 ## Overview
 

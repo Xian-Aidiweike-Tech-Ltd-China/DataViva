@@ -14,7 +14,7 @@ export const pluginList: PluginListConfig = {
   name: 'View Switcher',
   description: 'Container plugin for switching between multiple views with configurable button group and layout',
   version: '1.0.0',
-  author: 'Kinevo Team',
+  author: 'DataViva Team',
   category: 'presentation',
   type: 'control',
   icon: '🔄',

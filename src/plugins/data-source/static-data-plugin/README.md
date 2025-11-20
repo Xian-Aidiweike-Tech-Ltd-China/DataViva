@@ -299,5 +299,5 @@ MIT
 
 ## Author
 
-Kinevo Team
+DataViva Team
 

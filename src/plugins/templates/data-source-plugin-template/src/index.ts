@@ -23,7 +23,7 @@ export default class MyDataSourcePlugin extends BasePlugin {
     name: 'My Data Source Plugin',
     version: '0.1.0',
     type: 'control' as PluginType, // Data source plugins typically use 'control' type
-    description: 'A template data source plugin for the Kinevo platform',
+    description: 'A template data source plugin for the DataViva platform',
     author: 'Your Name',
     capabilities: ['fetch-data', 'transform-data', 'cache-data'], // Add your plugin's capabilities
     category: 'data-source', // Plugin category

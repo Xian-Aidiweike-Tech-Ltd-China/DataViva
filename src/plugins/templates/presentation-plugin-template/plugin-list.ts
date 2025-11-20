@@ -17,7 +17,7 @@ export const pluginList: PluginListConfig = {
   name: 'My Visualization Plugin', // Display name
   category: 'presentation', // Plugin category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension'
   type: 'chart', // Plugin type: 'chart' | 'map' | 'table' | 'kpi' | 'control' | 'navigation' | etc.
-  description: 'A template visualization plugin for the Kinevo platform',
+  description: 'A template visualization plugin for the DataViva platform',
   capabilities: ['render', 'update', 'resize', 'interactive'], // Your plugin's capabilities
   importPath: './src/index', // Path to your main plugin file (relative to this file)
   icon: '📊', // Icon emoji or character

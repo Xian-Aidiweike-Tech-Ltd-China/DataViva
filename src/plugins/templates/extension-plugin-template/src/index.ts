@@ -34,7 +34,7 @@ export default class MyExtensionPlugin extends BasePlugin {
     name: 'My Extension Plugin',
     version: '0.1.0',
     type: 'control' as PluginType, // Extension plugins typically use 'control' type
-    description: 'A template extension plugin for the Kinevo platform',
+    description: 'A template extension plugin for the DataViva platform',
     author: 'Your Name',
     capabilities: ['extend', 'intercept', 'hook'], // Add your plugin's capabilities
     category: 'extension', // Must be 'extension' for extension plugins

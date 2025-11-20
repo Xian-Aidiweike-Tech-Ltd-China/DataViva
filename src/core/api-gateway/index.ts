@@ -2,7 +2,7 @@
  * API Gateway Module
  * 
  * Centralized API gateway providing routing, authentication, rate limiting,
- * and monitoring for the Kinevo platform.
+ * and monitoring for the DataViva platform.
  */
 
 export { ApiGateway } from './ApiGateway';

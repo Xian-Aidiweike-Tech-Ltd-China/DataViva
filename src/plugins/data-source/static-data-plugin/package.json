@@ -1,7 +1,7 @@
 {
   "name": "static-data-plugin",
   "version": "1.0.0",
-  "description": "Static data source plugin for Kinevo platform",
+  "description": "Static data source plugin for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -11,10 +11,10 @@
     "pack": "npm run build && node scripts/pack.js"
   },
   "keywords": ["visualization", "data", "static", "plugin"],
-  "author": "Kinevo Team",
+  "author": "DataViva Team",
   "license": "MIT",
   "dependencies": {
-    "kinevo": "^1.0.0"
+    "dataviva": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^4.0.0",

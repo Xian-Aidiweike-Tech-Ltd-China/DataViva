@@ -33,7 +33,7 @@ export default class MyThemePlugin extends BasePlugin {
     name: 'My Theme Plugin',
     version: '0.1.0',
     type: 'control' as PluginType, // Theme plugins typically use 'control' type
-    description: 'A template theme plugin for the Kinevo platform',
+    description: 'A template theme plugin for the DataViva platform',
     author: 'Your Name',
     capabilities: ['apply-theme', 'provide-tokens', 'style-injection'],
     category: 'theme', // Must be 'theme' for theme plugins

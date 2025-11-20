@@ -3,7 +3,7 @@
   "name": "View Switcher Plugin",
   "version": "1.0.0",
   "description": "Container plugin for switching between multiple views with configurable button group and layout",
-  "author": "Kinevo Team",
+  "author": "DataViva Team",
   "type": "visualization",
   "category": "container",
   "capabilities": [

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "chart",
   "category": "presentation",
-  "description": "A template visualization plugin for the Kinevo platform",
+  "description": "A template visualization plugin for the DataViva platform",
   "author": "Your Name",
   "entry": "src/index.ts",
   "capabilities": ["render", "update", "resize", "interactive"],

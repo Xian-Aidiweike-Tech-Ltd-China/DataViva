@@ -1,6 +1,6 @@
 # Panel Plugin
 
-A container panel plugin for organizing and managing child plugins in the Kinevo platform. The panel provides a flexible layout system with customizable styling and supports nested plugin hierarchies.
+A container panel plugin for organizing and managing child plugins in the DataViva platform. The panel provides a flexible layout system with customizable styling and supports nested plugin hierarchies.
 
 ## Features
 

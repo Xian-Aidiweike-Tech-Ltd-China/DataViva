@@ -15,7 +15,7 @@ export const pluginList: PluginListConfig = {
   importPath: './src/index',
   icon: '🃏',
   tags: ['card', 'kpi', 'info', 'display', 'control', 'metric'],
-  author: 'Kinevo Team',
+  author: 'DataViva Team',
   version: '1.0.0',
   configSchema: {
     type: 'object',

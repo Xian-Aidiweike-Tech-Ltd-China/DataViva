@@ -33,7 +33,7 @@ export default class MyUtilityPlugin extends BasePlugin {
     name: 'My Utility Plugin',
     version: '0.1.0',
     type: 'control' as PluginType, // Change to appropriate type
-    description: 'A template utility plugin for the Kinevo platform',
+    description: 'A template utility plugin for the DataViva platform',
     author: 'Your Name',
     capabilities: ['process', 'emit-events'], // Add your plugin's capabilities
     category: 'utility', // Must be 'utility' for utility plugins

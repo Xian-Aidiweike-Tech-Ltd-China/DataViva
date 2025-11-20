@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document provides an overview of the comprehensive test suite for the Kinevo platform.
+This document provides an overview of the comprehensive test suite for the DataViva platform.
 
 ## Test Structure
 

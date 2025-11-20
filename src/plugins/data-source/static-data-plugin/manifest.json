@@ -5,8 +5,8 @@
   "type": "data-source",
   "category": "data-source",
   "entry": "./src/index",
-  "description": "Static Data Plugin Plugin plugin for Kinevo platform",
-  "author": "Kinevo Team",
+  "description": "Static Data Plugin Plugin plugin for DataViva platform",
+  "author": "DataViva Team",
   "capabilities": ["render","update","resize","fetch","poll"],
   "platformVersion": "1.0.0",
   "directoryName": "static-data-plugin"

@@ -1,6 +1,6 @@
 # Plugin Creator Tool
 
-The Plugin Creator is a command-line tool that helps developers quickly scaffold new plugins for the Kinevo platform.
+The Plugin Creator is a command-line tool that helps developers quickly scaffold new plugins for the DataViva platform.
 
 ## Quick Start
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how to develop new plugins for the Kinevo platform. The platform uses an **auto-discovery plugin system** where plugins are automatically registered without modifying core code.
+This guide explains how to develop new plugins for the DataViva platform. The platform uses an **auto-discovery plugin system** where plugins are automatically registered without modifying core code.
 
 ## Quick Start: Creating a New Plugin
 

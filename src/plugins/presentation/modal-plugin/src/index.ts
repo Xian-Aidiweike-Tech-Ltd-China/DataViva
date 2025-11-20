@@ -163,7 +163,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Highly customizable modal with fixed and draggable modes',
-    author: 'Kinevo Team',
+    author: 'DataViva Team',
     capabilities: ['render', 'update', 'resize', 'interactive'],
     category: 'presentation',
     configSchema: {

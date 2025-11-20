@@ -259,4 +259,4 @@ console.log('Recent events:', history);
 - Use correlation IDs for request tracking
 - Implement proper error handling
 
-This architecture ensures that your Kinevo platform is maintainable, scalable, and follows industry best practices for plugin systems.
+This architecture ensures that your DataViva platform is maintainable, scalable, and follows industry best practices for plugin systems.

@@ -1,4 +1,4 @@
-// Main exports for Kinevo package
+// Main exports for DataViva package
 export * from './core/plugin-system';
 export * from './core/event-bus';
 export * from './core/platform/CorePlatform';

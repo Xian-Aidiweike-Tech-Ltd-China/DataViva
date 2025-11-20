@@ -95,7 +95,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     version: '1.0.0',
     type: 'control' as PluginType,
     description: 'Container plugin for switching between multiple views with configurable button group and layout',
-    author: 'Kinevo Team',
+    author: 'DataViva Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'interactive'],
     category: 'presentation',
     configSchema: VIEW_SWITCHER_PLUGIN_SCHEMA
