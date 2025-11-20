@@ -70,7 +70,7 @@
           :style="getHeaderStyle(dashboard.header)"
         >
           <!-- Logo - independently positioned -->
-          <div
+          <div 
             v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
             class="header-logo-item"
             :style="getHeaderLogoGridStyle(dashboard.header)"
@@ -84,7 +84,7 @@
           
           <!-- Title - independently positioned -->
           <div
-            v-if="dashboard.header.showTitle !== false"
+              v-if="dashboard.header.showTitle !== false" 
             class="header-title-item"
             :style="getHeaderTitleGridStyle(dashboard.header)"
           >
@@ -97,7 +97,7 @@
           
           <!-- Description/Subtitle - independently positioned -->
           <div
-            v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
+              v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
             class="header-description-item"
             :style="getHeaderDescriptionGridStyle(dashboard.header)"
           >
@@ -905,15 +905,15 @@ const getHeaderStyle = (headerConfig: any) => {
       const themeBackground = themeHeaderStyles.background;
       if (typeof themeBackground === 'string') {
         baseStyle.background = themeBackground;
-      } else {
+    } else {
         const bgStyles = generateMultiLayerBackground(themeBackground);
-        Object.assign(baseStyle, bgStyles);
+      Object.assign(baseStyle, bgStyles);
         if (themeBackground.blur) {
           baseStyle.backdropFilter = `blur(${themeBackground.blur}px)`;
-        }
       }
     }
-    
+  }
+  
     // Apply other theme styles (can be overridden by config)
     if (themeHeaderStyles.backdropFilter) {
       baseStyle.backdropFilter = themeHeaderStyles.backdropFilter;
@@ -1505,7 +1505,7 @@ const getHeaderChildStyle = (child: any) => {
     if (position.position !== undefined) {
       baseStyle.position = position.position;
     } else if (position.top !== undefined || position.left !== undefined || position.right !== undefined || position.bottom !== undefined) {
-      baseStyle.position = 'absolute' as const;
+    baseStyle.position = 'absolute' as const;
     }
     if (position.top !== undefined) {
       baseStyle.top = typeof position.top === 'number' 
@@ -1606,26 +1606,26 @@ const getNavigationStyle = (navigationConfig: any) => {
   } else if (position) {
     // Fallback to pixel-based absolute positioning
     baseStyle.position = 'absolute' as const;
-    if (position.top !== undefined) {
-      baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
+      if (position.top !== undefined) {
+        baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
+      }
+      if (position.left !== undefined) {
+        baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
+      }
+      if (position.right !== undefined) {
+        baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
+      }
+      if (position.bottom !== undefined) {
+        baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
+      }
+      if (position.width !== undefined) {
+        baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
+      }
+      if (position.height !== undefined) {
+        baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
+      }
     }
-    if (position.left !== undefined) {
-      baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
-    }
-    if (position.right !== undefined) {
-      baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
-    }
-    if (position.bottom !== undefined) {
-      baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
-    }
-    if (position.width !== undefined) {
-      baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
-    }
-    if (position.height !== undefined) {
-      baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
-    }
-  }
-  
+    
   // Get theme navigation styles if available
   const themeNavigationStyles = dashboard.value?.theme?.commonStyles?.navigation;
   
@@ -1850,7 +1850,9 @@ const getCustomButtonStyleString = (buttonStyle: any, isActive: boolean): string
   const styles: string[] = [];
   
   // Background
-  if (buttonStyle.backgroundColor !== undefined) {
+  if (isActive && buttonStyle.activeBackgroundColor !== undefined) {
+    styles.push(`background: ${buttonStyle.activeBackgroundColor}`);
+  } else if (buttonStyle.backgroundColor !== undefined) {
     styles.push(`background: ${buttonStyle.backgroundColor}`);
   }
   

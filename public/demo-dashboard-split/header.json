@@ -3,7 +3,7 @@
   "showDescription": false,
   "showLogo": true,
   "logo": {
-    "src": "/favicon.png",
+    "src": "/logo.png",
     "alt": "DataViva Logo",
     "position": {
       "position": "absolute",
