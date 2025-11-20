@@ -693,12 +693,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // Import RenderEngine
     const { renderEngine } = await import('@/core/render-engine');
 
-    for (const childConfig of currentConfig.children || []) {
+    const childRenderTasks = (currentConfig.children || []).map(async (childConfig: ChildPluginConfig) => {
+      // Create container for child plugin and append immediately to maintain layout order
+      const childContainer = document.createElement('div');
+      childContainer.className = 'child-plugin-container';
+      container.appendChild(childContainer);
+
       try {
-        // Create container for child plugin
-        const childContainer = document.createElement('div');
-        childContainer.className = 'child-plugin-container';
-        
         // Apply positioning styles based on layout type
         let positioningStyles = '';
         let sizingStyles = '';
@@ -706,7 +707,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
         let minWidthValue = '0';
         
         if (layout.type === 'absolute') {
-          // Absolute positioning layout
           const absPos = childConfig.absolute || {};
           positioningStyles = `
             position: absolute;
@@ -718,9 +718,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
             ${absPos.height !== undefined ? `height: ${typeof absPos.height === 'number' ? absPos.height + 'px' : absPos.height};` : ''}
             ${absPos.zIndex !== undefined ? `z-index: ${absPos.zIndex};` : ''}
           `;
-          sizingStyles = ''; // Absolute positioning handles sizing
+          sizingStyles = '';
         } else if (layout.type === 'grid') {
-          // Grid positioning
           let gridStyles = '';
           if (childConfig.gridColumn && childConfig.gridRow) {
             gridStyles = `
@@ -738,7 +737,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
           minHeightValue = '100px';
           minWidthValue = '100px';
         } else {
-          // Flex layout (default)
           const flexDirection = layout.direction || 'column';
           if (flexDirection === 'column') {
             sizingStyles = `
@@ -763,7 +761,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
           minWidthValue = '0';
         }
         
-        // IMPORTANT: Set min-height/min-width AFTER sizingStyles to ensure they override
         childContainer.style.cssText = `
           border-radius: 4px;
           overflow: hidden;
@@ -777,24 +774,16 @@ export default class PanelPlugin extends BasePresentationPlugin {
           min-height: ${minHeightValue} !important;
         `;
 
-        // Generate unique instance ID for tracking this specific child plugin instance
         const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        
-        // The plugin type (e.g., 'echarts', 'table', 'card') - base plugin type for loading
         const pluginType = childConfig.pluginId;
         
         if (!pluginType) {
           throw new Error(`Child plugin config missing pluginId for child: ${childConfig.id || 'unknown'}`);
         }
         
-        // Create composite plugin ID for RenderEngine: combines plugin type with unique instance ID
-        // Format: "echarts-panel-child-123" allows RenderEngine to track unique instances
-        // StandardRenderStrategy will extract "echarts" for plugin registry lookup
         const compositePluginId = `${pluginType}-panel-child-${uniqueInstanceId}`;
         
-        // If child has a data source, fetch data before rendering
-        // Initialize childData as undefined (not null) to avoid string conversion issues
-        let childData: any = undefined;
+        let childData: any = childConfig.config?.data ?? childConfig.config?.initialData ?? undefined;
         let dataSourceConfig = childConfig.dataSource || null;
         let dataSourceCallbackCleanup: (() => void) | undefined;
         
@@ -968,7 +957,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
         const renderResult = await renderEngine.render(
           compositePluginId,
           childContainer,
-          childData || undefined, // Convert null to undefined to avoid displaying "undefined"
+          childData ?? undefined,
           {
             config: finalConfig,  // Instance config (child config) - highest priority
             theme: this.theme,
@@ -1005,9 +994,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
           this.setupChildVisibilityListeners(childInstance);
         }
 
-        container.appendChild(childContainer);
       } catch (error) {
-        // Create error placeholder
         const errorDiv = document.createElement('div');
         errorDiv.className = 'child-plugin-error';
         errorDiv.style.cssText = `
@@ -1023,9 +1010,12 @@ export default class PanelPlugin extends BasePresentationPlugin {
           margin-bottom: 16px;
         `;
         errorDiv.textContent = `Error loading plugin: ${childConfig.pluginId}`;
-        container.appendChild(errorDiv);
+        childContainer.innerHTML = '';
+        childContainer.appendChild(errorDiv);
       }
-    }
+    });
+    
+    await Promise.all(childRenderTasks);
     
     // After all children are rendered, setup button-group content switching
     this.setupButtonGroupContentSwitching();
