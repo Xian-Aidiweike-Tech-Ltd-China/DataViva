@@ -817,10 +817,16 @@ const initViewer = async (container?: HTMLElement | null) => {
     // Add entities from config
     
     if (props.config?.options?.entities && Array.isArray(props.config.options.entities)) {
+      // Sanitize entities array to prevent DataCloneError
+      const { sanitizeEntityArray, sanitizeEntityConfig } = await import('../utils/CesiumDataSanitizer');
+      const sanitizedEntities = sanitizeEntityArray(props.config.options.entities);
+      
       // Use for...of loop to handle async properly
-      for (const entityConfig of props.config.options.entities) {
+      for (const entityConfig of sanitizedEntities) {
         try {
-          const entity = await createEntityFromConfig(entityConfig);
+          // Sanitize individual entity config before creating
+          const sanitizedConfig = sanitizeEntityConfig(entityConfig);
+          const entity = await createEntityFromConfig(sanitizedConfig);
           if (entity) {
             // Apply entity clamping if configured
             if (props.config?.options?.entityClamping) {
@@ -828,13 +834,13 @@ const initViewer = async (container?: HTMLElement | null) => {
             }
 
             // Apply entity availability if configured
-            if (entityConfig.availability) {
-              CesiumEntityEnhancementUtils.setEntityAvailability(entity, entityConfig.availability);
+            if (sanitizedConfig.availability) {
+              CesiumEntityEnhancementUtils.setEntityAvailability(entity, sanitizedConfig.availability);
             }
 
             // Set entity parent if configured
-            if (entityConfig.parentId && dataSource) {
-              const parent = dataSource.entities.getById(entityConfig.parentId);
+            if (sanitizedConfig.parentId && dataSource) {
+              const parent = dataSource.entities.getById(sanitizedConfig.parentId);
               if (parent) {
                 CesiumEntityEnhancementUtils.setEntityParent(entity, parent);
               }
@@ -2236,37 +2242,48 @@ const updateEntities = async (data: any) => {
   // Clear existing entities
   await dataSource.entities.removeAll();
 
-  // Add new entities
-  if (Array.isArray(data)) {
-    data.forEach((item: any) => {
-      const entity = new Cesium.Entity({
-        id: item.id || Cesium.createGuid(),
-        name: item.name,
-        position: Cesium.Cartesian3.fromDegrees(
-          item.lng || item.longitude || 0,
-          item.lat || item.latitude || 0,
-          item.height || item.altitude || 0
-        ),
-        point: {
-          pixelSize: 10,
-          color: Cesium.Color.RED,
-          outlineColor: Cesium.Color.WHITE,
-          outlineWidth: 2,
-        },
-        label: {
-          text: item.name || '',
-          font: '14px sans-serif',
-          fillColor: Cesium.Color.WHITE,
-          outlineColor: Cesium.Color.BLACK,
-          outlineWidth: 2,
-          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-          pixelOffset: new Cesium.Cartesian2(0, -9),
-        },
-        ...item.properties,
-      });
+  // Sanitize data to prevent DataCloneError when Cesium uses workers
+  const { sanitizeCesiumData, sanitizeEntityConfig } = await import('../utils/CesiumDataSanitizer');
+  const sanitizedData = sanitizeCesiumData(data);
 
-      dataSource?.entities.add(entity);
+  // Add new entities
+  if (Array.isArray(sanitizedData)) {
+    sanitizedData.forEach((item: any) => {
+      try {
+        // Sanitize item before creating entity
+        const sanitizedItem = sanitizeEntityConfig(item);
+        const entity = new Cesium.Entity({
+          id: sanitizedItem.id || Cesium.createGuid(),
+          name: sanitizedItem.name,
+          position: Cesium.Cartesian3.fromDegrees(
+            sanitizedItem.lng || sanitizedItem.longitude || 0,
+            sanitizedItem.lat || sanitizedItem.latitude || 0,
+            sanitizedItem.height || sanitizedItem.altitude || 0
+          ),
+          point: {
+            pixelSize: 10,
+            color: Cesium.Color.RED,
+            outlineColor: Cesium.Color.WHITE,
+            outlineWidth: 2,
+          },
+          label: {
+            text: sanitizedItem.name || '',
+            font: '14px sans-serif',
+            fillColor: Cesium.Color.WHITE,
+            outlineColor: Cesium.Color.BLACK,
+            outlineWidth: 2,
+            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            pixelOffset: new Cesium.Cartesian2(0, -9),
+          },
+          // Only include properties if they exist and are serializable
+          ...(sanitizedItem.properties ? sanitizedItem.properties : {}),
+        });
+
+        dataSource?.entities.add(entity);
+      } catch (error) {
+        console.error('[CesiumMap] Failed to create entity from data:', error, item);
+      }
     });
   }
 };

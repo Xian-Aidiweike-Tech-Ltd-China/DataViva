@@ -58,3 +58,4 @@ export { CesiumThreeJSIntegrator } from './CesiumThreeJSIntegrator';
 export type { ThreeJSModelConfig } from './CesiumThreeJSIntegrator';
 export { CesiumManualAnimationUtils } from './CesiumManualAnimationUtils';
 export type { ManualAnimationConfig, AnimationController } from './CesiumManualAnimationUtils';
+export { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from './CesiumDataSanitizer';

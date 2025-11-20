@@ -178,8 +178,28 @@ export interface UnifiedPosition {
 export interface HeaderConfig {
   showTitle?: boolean;
   showDescription?: boolean;
+  showLogo?: boolean;
+  logo?: {
+    src: string;
+    alt?: string;
+    width?: string | number;
+    height?: string | number;
+    position?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
+    style?: {
+      width?: string | number;
+      height?: string | number;
+      maxWidth?: string | number;
+      maxHeight?: string | number;
+      objectFit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
+      margin?: string;
+      padding?: string;
+      opacity?: number;
+      filter?: string;
+      transform?: string;
+    };
+  };
   position?: UnifiedPosition;
-  // Independent positioning for title, description, and children
+  // Independent positioning for title, description, logo, and children
   // Supports both UnifiedPosition object and string keywords: 'center', 'left', 'right', 'top', 'bottom', 
   // 'top-center', 'top-left', 'top-right', 'bottom-center', 'bottom-left', 'bottom-right'
   titlePosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';

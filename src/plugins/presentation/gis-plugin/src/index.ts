@@ -24,6 +24,9 @@ import { CesiumCameraUtils } from './utils';
 import { applyMasking, removeMasking, updateMasking } from './utils';
 import type { MaskingConfig } from './utils';
 
+// Import data sanitizer to prevent DataCloneError
+import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from './utils';
+
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
@@ -211,9 +214,11 @@ export default class GisPlugin extends BasePresentationPlugin {
     
     // Use data parameter if provided and no data source is configured
     if (data && !this.dataSourceConfig) {
-      this.setData(data);
+      // Sanitize data before storing to prevent DataCloneError
+      const sanitizedData = sanitizeCesiumData(data);
+      this.setData(sanitizedData);
       // Process entities if data is provided directly
-      if (data.entities && Array.isArray(data.entities)) {
+      if (sanitizedData.entities && Array.isArray(sanitizedData.entities)) {
         // Data will be processed after viewer is ready
       }
     }
@@ -1119,14 +1124,17 @@ export default class GisPlugin extends BasePresentationPlugin {
       return [];
     }
     
-    // If data is already an array of entities, return it
-    if (Array.isArray(unifiedData)) {
-      return unifiedData;
+    // Sanitize input data first to prevent DataCloneError
+    const sanitizedData = sanitizeCesiumData(unifiedData);
+    
+    // If data is already an array of entities, sanitize and return it
+    if (Array.isArray(sanitizedData)) {
+      return sanitizeEntityArray(sanitizedData);
     }
     
-    // If data has entities property, use it
-    if (unifiedData.entities && Array.isArray(unifiedData.entities)) {
-      return unifiedData.entities;
+    // If data has entities property, sanitize and return it
+    if (sanitizedData.entities && Array.isArray(sanitizedData.entities)) {
+      return sanitizeEntityArray(sanitizedData.entities);
     }
     
     // If data has data property (UnifiedDataSet format), transform it
@@ -1385,12 +1393,17 @@ export default class GisPlugin extends BasePresentationPlugin {
   private async addEntities(entities: any[]): Promise<void> {
     if (!this.viewer || !this.cesium) return;
     
-    for (const entityConfig of entities) {
+    // Sanitize entities array to prevent DataCloneError when Cesium uses workers
+    const sanitizedEntities = sanitizeEntityArray(entities);
+    
+    for (const entityConfig of sanitizedEntities) {
       try {
-        const entity = await this.createEntity(entityConfig);
+        // Sanitize individual entity config before creating
+        const sanitizedConfig = sanitizeEntityConfig(entityConfig);
+        const entity = await this.createEntity(sanitizedConfig);
         this.viewer?.entities.add(entity);
       } catch (error) {
-        console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig.id}:`, error);
+        console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig?.id || 'unknown'}:`, error);
       }
     }
   }

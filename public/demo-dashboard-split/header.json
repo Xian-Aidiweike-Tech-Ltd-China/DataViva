@@ -1,6 +1,24 @@
 {
   "showTitle": true,
   "showDescription": false,
+  "showLogo": true,
+  "logo": {
+    "src": "/favicon.png",
+    "alt": "DataViva Logo",
+    "position": {
+      "position": "absolute",
+      "left": "16px",
+      "top": "50%",
+      "height": "100%",
+      "width": "auto"
+    },
+    "style": {
+      "height": "40px",
+      "maxHeight": "100%",
+      "objectFit": "contain",
+      "transform": "translateY(-50%)"
+    }
+  },
   "position": {
     "gridColumn": {
       "start": 1,

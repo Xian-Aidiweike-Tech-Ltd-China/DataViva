@@ -69,6 +69,19 @@
           class="dashboard-header-layout"
           :style="getHeaderStyle(dashboard.header)"
         >
+          <!-- Logo - independently positioned -->
+          <div
+            v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
+            class="header-logo-item"
+            :style="getHeaderLogoGridStyle(dashboard.header)"
+          >
+            <img 
+              :src="dashboard.header.logo.src"
+              :alt="dashboard.header.logo.alt || 'Logo'"
+              :style="getLogoStyle(dashboard.header)"
+            />
+          </div>
+          
           <!-- Title - independently positioned -->
           <div
             v-if="dashboard.header.showTitle !== false"
@@ -829,11 +842,12 @@ const getHeaderStyle = (headerConfig: any) => {
     position: 'relative' as const, // Enable absolute positioning for children
   };
   
-  // If header has children, titlePosition, or descriptionPosition, make it a grid container
+  // If header has children, titlePosition, descriptionPosition, or logo, make it a grid container
   // Otherwise, keep it as flex for title/description layout
   if (headerConfig.children && headerConfig.children.length > 0 || 
       headerConfig.titlePosition || 
-      headerConfig.descriptionPosition) {
+      headerConfig.descriptionPosition ||
+      (headerConfig.logo && headerConfig.logo.position)) {
     // Use CSS Grid for layout
     const gridColumns = headerConfig.gridColumns || 12;
     const gridRows = headerConfig.gridRows || 1;
@@ -1215,6 +1229,116 @@ const getHeaderTitleGridStyle = (headerConfig: any) => {
         style.alignItems = horizontalMap[titleAlignment.horizontal];
       }
     }
+  }
+  
+  return style;
+};
+
+// Logo style computation
+const getLogoStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  if (headerConfig.logo?.style) {
+    const logoStyle = headerConfig.logo.style;
+    if (logoStyle.width !== undefined) style.width = typeof logoStyle.width === 'number' ? `${logoStyle.width}px` : logoStyle.width;
+    if (logoStyle.height !== undefined) style.height = typeof logoStyle.height === 'number' ? `${logoStyle.height}px` : logoStyle.height;
+    if (logoStyle.maxWidth !== undefined) style.maxWidth = typeof logoStyle.maxWidth === 'number' ? `${logoStyle.maxWidth}px` : logoStyle.maxWidth;
+    if (logoStyle.maxHeight !== undefined) style.maxHeight = typeof logoStyle.maxHeight === 'number' ? `${logoStyle.maxHeight}px` : logoStyle.maxHeight;
+    if (logoStyle.objectFit) style.objectFit = logoStyle.objectFit;
+    if (logoStyle.margin) style.margin = logoStyle.margin;
+    if (logoStyle.padding) style.padding = logoStyle.padding;
+    if (logoStyle.opacity !== undefined) style.opacity = logoStyle.opacity;
+    if (logoStyle.filter) style.filter = logoStyle.filter;
+    if (logoStyle.transform) style.transform = logoStyle.transform;
+  }
+  
+  // Apply default width/height from logo config if not in style
+  if (!style.width && headerConfig.logo?.width) {
+    style.width = typeof headerConfig.logo.width === 'number' ? `${headerConfig.logo.width}px` : headerConfig.logo.width;
+  }
+  if (!style.height && headerConfig.logo?.height) {
+    style.height = typeof headerConfig.logo.height === 'number' ? `${headerConfig.logo.height}px` : headerConfig.logo.height;
+  }
+  
+  // Default styles if nothing specified
+  if (!style.height) style.height = 'auto';
+  if (!style.maxHeight) style.maxHeight = '100%';
+  if (!style.objectFit) style.objectFit = 'contain';
+  
+  return style;
+};
+
+const getHeaderLogoGridStyle = (headerConfig: any) => {
+  const style: any = {};
+  
+  // Position logo in grid - use logo.position if specified, otherwise use logoPosition
+  const logoPosition = headerConfig.logo?.position;
+  
+  if (logoPosition) {
+    const pos = logoPosition;
+    
+    // Handle string position keywords
+    if (typeof pos === 'string') {
+      const stringStyle = getStringPositionStyle(pos);
+      Object.assign(style, stringStyle);
+      // Ensure display is flex for proper alignment
+      if (style.display === undefined) {
+        style.display = 'flex';
+      }
+      // Set alignment based on position
+      if (pos.includes('left')) {
+        style.justifyContent = 'flex-start';
+      } else if (pos.includes('right')) {
+        style.justifyContent = 'flex-end';
+      } else {
+        style.justifyContent = 'center';
+      }
+      if (pos.includes('top')) {
+        style.alignItems = 'flex-start';
+      } else if (pos.includes('bottom')) {
+        style.alignItems = 'flex-end';
+      } else {
+        style.alignItems = 'center';
+      }
+    } else {
+      // Handle UnifiedPosition object
+      // Grid positioning
+      if (pos.gridColumn) {
+        if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
+        if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
+        if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+      }
+      if (pos.gridRow) {
+        if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
+        if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
+        if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+      }
+      
+      // Absolute positioning
+      if (pos.position !== undefined) {
+        style.position = pos.position;
+      }
+      if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
+      if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
+      if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
+      if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+      if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
+      if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+      if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
+      
+      // Layout styles (only if specified)
+      if (pos.display !== undefined) style.display = pos.display;
+      if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
+      if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
+      if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
+      if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
+      if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+    }
+  } else {
+    // Default: left side, vertically centered
+    style.display = 'flex';
+    style.alignItems = 'center';
+    style.justifyContent = 'flex-start';
   }
   
   return style;
