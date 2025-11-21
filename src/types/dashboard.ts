@@ -312,10 +312,28 @@ export interface HeaderConfig {
     fontFamily?: string;
     opacity?: number;
   };
-  background?: {
+  background?: string | {
     color?: string;
+    gradient?: {
+      type: 'linear' | 'radial';
+      colors: string[];
+      angle?: number;
+      position?: string;
+    };
+    image?: {
+      url: string;
+      size?: string;
+      position?: string;
+      repeat?: string;
+    };
+    pattern?: {
+      type: 'grid' | 'dots';
+      color?: string;
+      size?: number;
+    };
     blur?: number;
-  } | string;
+    opacity?: number;
+  };
   border?: {
     width?: string | number;
     color?: string;
