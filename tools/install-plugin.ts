@@ -127,101 +127,44 @@ function copyDirectory(src: string, dest: string): void {
 }
 
 /**
- * Register plugin in index.ts
+ * Verify plugin registration (auto-discovery)
+ * 
+ * Plugins are now automatically discovered via Vite's import.meta.glob in src/plugins/index.ts.
+ * No manual registration is needed - just ensure the plugin has a plugin-list.ts file.
  */
 function registerPlugin(productionPath: string, pluginId: string, category: string, directoryName: string): void {
-  const indexPath = path.join(productionPath, 'src', 'plugins', 'index.ts');
+  const pluginListPath = path.join(
+    productionPath,
+    'src',
+    'plugins',
+    category,
+    directoryName,
+    'plugin-list.ts'
+  );
   
-  if (!fs.existsSync(indexPath)) {
-    console.warn(`⚠️  plugins/index.ts not found, skipping registration`);
-    console.warn(`   You'll need to manually register the plugin`);
+  if (!fs.existsSync(pluginListPath)) {
+    console.warn(`⚠️  plugin-list.ts not found at: ${pluginListPath}`);
+    console.warn(`   Plugins are auto-discovered - ensure your plugin has a plugin-list.ts file`);
     return;
   }
 
-  let content = fs.readFileSync(indexPath, 'utf-8');
+  // Verify plugin-list.ts has the correct structure
+  const content = fs.readFileSync(pluginListPath, 'utf-8');
+  const hasPluginList = /export\s+(const|let)\s+pluginList/.test(content);
+  const hasPluginClass = /export\s+(const|let)\s+pluginClass/.test(content);
+  const hasDefaultExport = /export\s+default/.test(content);
 
-  // Check if already registered (check by plugin ID, not directory name)
-  const importPattern = new RegExp(`import.*${pluginId.replace(/-/g, '')}.*from`, 'i');
-  if (importPattern.test(content)) {
-    console.log(`ℹ️  Plugin already registered in index.ts`);
+  if (!hasPluginList || !hasPluginClass || !hasDefaultExport) {
+    console.warn(`⚠️  plugin-list.ts may be missing required exports:`);
+    if (!hasPluginList) console.warn(`   - Missing: export const pluginList`);
+    if (!hasPluginClass) console.warn(`   - Missing: export const pluginClass`);
+    if (!hasDefaultExport) console.warn(`   - Missing: export default { pluginList, pluginClass }`);
+    console.warn(`   Plugin will not be auto-discovered without these exports`);
     return;
   }
 
-  // Determine import path based on category
-  // Use directoryName for import path (has -plugin suffix), but pluginId for variable names
-  let importPath: string;
-  let importName: string;
-  
-  if (category === 'presentation') {
-    importPath = `./presentation/${directoryName}/plugin-list`;
-    importName = `${pluginId.replace(/-/g, '')}PluginList`;
-  } else if (category === 'data-source') {
-    importPath = `./data-source/${directoryName}/plugin-list`;
-    importName = `${pluginId.replace(/-/g, '')}PluginList`;
-  } else {
-    importPath = `./${category}/${directoryName}/plugin-list`;
-    importName = `${pluginId.replace(/-/g, '')}PluginList`;
-  }
-
-  // Add import statement
-  const importStatement = `import ${importName} from '${importPath}';`;
-  
-  // Find the last import statement
-  const importLines = content.split('\n');
-  let lastImportIndex = -1;
-  for (let i = importLines.length - 1; i >= 0; i--) {
-    if (importLines[i].trim().startsWith('import ')) {
-      lastImportIndex = i;
-      break;
-    }
-  }
-
-  if (lastImportIndex >= 0) {
-    importLines.splice(lastImportIndex + 1, 0, importStatement);
-  } else {
-    // No imports found, add at the beginning
-    importLines.unshift(importStatement);
-  }
-
-  // Add to pluginLists array
-  const pluginListsMatch = content.match(/export const pluginLists = \[([\s\S]*?)\];/);
-  if (pluginListsMatch) {
-    const listsContent = pluginListsMatch[1];
-    const newEntry = `  ${importName}.pluginList,`;
-    
-    if (!listsContent.includes(newEntry.trim())) {
-      content = content.replace(
-        /export const pluginLists = \[([\s\S]*?)\];/,
-        `export const pluginLists = [$1  ${importName}.pluginList,\n];`
-      );
-    }
-  }
-
-  // Add to pluginClasses object
-  const pluginClassesMatch = content.match(/export const pluginClasses = \{([\s\S]*?)\};/);
-  if (pluginClassesMatch) {
-    const classesContent = pluginClassesMatch[1];
-    const newEntry = `  '${pluginId}': ${importName}.pluginClass,`;
-    
-    if (!classesContent.includes(newEntry.trim())) {
-      content = content.replace(
-        /export const pluginClasses = \{([\s\S]*?)\};/,
-        `export const pluginClasses = {$1  '${pluginId}': ${importName}.pluginClass,\n};`
-      );
-    }
-  } else {
-    // pluginClasses doesn't exist, add it
-    const beforeExport = content.lastIndexOf('export default');
-    if (beforeExport >= 0) {
-      content = content.slice(0, beforeExport) + 
-        `export const pluginClasses = {\n  '${pluginId}': ${importName}.pluginClass,\n};\n\n` +
-        content.slice(beforeExport);
-    }
-  }
-
-  // Write back
-  fs.writeFileSync(indexPath, content);
-  console.log(`✓ Registered plugin in src/plugins/index.ts`);
+  console.log(`✓ Plugin will be auto-discovered from plugin-list.ts`);
+  console.log(`  No manual registration needed - plugins are automatically discovered!`);
 }
 
 /**

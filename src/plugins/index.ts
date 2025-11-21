@@ -1,55 +1,52 @@
 /**
  * Plugin Registry Index
  * 
- * This file automatically imports and exports all plugin lists from the plugins directory.
- * When you create a new plugin, add its import here to register it with the system.
+ * This file automatically discovers and registers all plugins from the plugins directory
+ * using Vite's import.meta.glob. No manual registration needed!
+ * 
+ * When you create a new plugin with a plugin-list.ts file, it will be automatically
+ * discovered and registered. You don't need to modify this file.
+ * 
+ * How it works:
+ * 1. Vite's import.meta.glob scans all plugin-list.ts files in the plugins directory
+ * 2. All plugin-list.ts files are automatically imported
+ * 3. pluginLists and pluginClasses are built dynamically from discovered plugins
+ * 4. Templates and examples are excluded from production builds
  */
 
-// Presentation plugins
-import buttonGroupPluginList from './presentation/button-group-plugin/plugin-list';
-import cardPluginList from './presentation/card-plugin/plugin-list';
-import echartsPluginList from './presentation/echarts-plugin/plugin-list';
-import tablePluginList from './presentation/table-plugin/plugin-list';
-import panelPluginList from './presentation/panel-plugin/plugin-list';
-import gisPluginList from './presentation/gis-plugin/plugin-list';
-import modalPluginList from './presentation/modal-plugin/plugin-list';
-import viewSwitcherPluginList from './presentation/view-switcher-plugin/plugin-list';
-
-// Data source plugins
-import httpApiPluginList from './data-source/http-api-plugin/plugin-list';
-import staticDataPluginList from './data-source/static-data-plugin/plugin-list';
+// Auto-discover all plugin-list.ts files using Vite's glob import
+// This automatically finds all plugin-list.ts files in the plugins directory
+// Exclude templates and examples from production builds
+const pluginListModules = import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
+  [
+    './**/plugin-list.ts',
+    '!./templates/**/plugin-list.ts', // Exclude templates
+    '!./examples/**/plugin-list.ts',  // Exclude examples (unless you want to include them)
+  ],
+  { eager: true }
+);
 
 /**
- * All plugin lists
+ * All plugin lists - automatically discovered from plugin-list.ts files
  */
-export const pluginLists = [
-  buttonGroupPluginList.pluginList,
-  cardPluginList.pluginList,
-  echartsPluginList.pluginList,
-  tablePluginList.pluginList,
-  panelPluginList.pluginList,
-  gisPluginList.pluginList,
-  modalPluginList.pluginList,
-  viewSwitcherPluginList.pluginList,
-  httpApiPluginList.pluginList,
-  staticDataPluginList.pluginList,
-];
+export const pluginLists = Object.values(pluginListModules)
+  .map(module => module.default?.pluginList)
+  .filter((pluginList): pluginList is NonNullable<typeof pluginList> => pluginList !== undefined);
 
 /**
  * Plugin class map for static imports (for Vite compatibility)
+ * Automatically built from discovered plugin-list.ts files
  */
-export const pluginClasses = {
-  'button-group': buttonGroupPluginList.pluginClass,
-  'card': cardPluginList.pluginClass,
-  'echarts': echartsPluginList.pluginClass,
-  'table': tablePluginList.pluginClass,
-  'panel': panelPluginList.pluginClass,
-  'gis': gisPluginList.pluginClass,
-  'modal': modalPluginList.pluginClass,
-  'view-switcher': viewSwitcherPluginList.pluginClass,
-  'http-api': httpApiPluginList.pluginClass,
-  'static-data': staticDataPluginList.pluginClass,
-};
+export const pluginClasses = Object.values(pluginListModules).reduce((acc, module) => {
+  const pluginList = module.default?.pluginList;
+  const pluginClass = module.default?.pluginClass;
+  
+  if (pluginList?.id && pluginClass) {
+    acc[pluginList.id] = pluginClass;
+  }
+  
+  return acc;
+}, {} as Record<string, any>);
 
 export default { pluginLists, pluginClasses };
 

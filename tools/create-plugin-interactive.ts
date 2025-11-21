@@ -431,32 +431,7 @@ class InteractivePluginCreator {
     const creator = new PluginCreator(this.config as PluginConfig);
     await creator.create();
     
-    console.log('\n' + '='.repeat(70));
-    console.log('✅ Plugin Created Successfully!');
-    console.log('='.repeat(70) + '\n');
-    
-    const pluginPath = `src/plugins/${this.config.type}/${this.config.name}-plugin`;
-    
-    console.log('📝 Next Steps:\n');
-    console.log(`   1. Open your plugin file:`);
-    console.log(`      ${pluginPath}/src/index.ts\n`);
-    console.log(`   2. Add your plugin logic:`);
-    console.log(`      - Look for "🎯 YOUR PLUGIN LOGIC STARTS HERE" markers`);
-    console.log(`      - Add your rendering code in the render() method`);
-    console.log(`      - Add your update code in the update() method\n`);
-    console.log(`   3. Test your plugin:`);
-    console.log(`      yarn dev\n`);
-    console.log(`   4. Your plugin is already registered and ready to use!`);
-    console.log(`      It will appear in the plugin registry automatically.\n`);
-    
-    const complexity = this.config.complexity || 'simple';
-    if (complexity === 'simple') {
-      console.log('💡 Tip: Start simple! You can always add Vue components, utils, and');
-      console.log('   other features later as your plugin grows.\n');
-    } else if (complexity === 'medium') {
-      console.log('💡 Tip: Check out the Vue component in src/components/ if you included it.');
-      console.log('   The template includes examples for Vue 3 composition API.\n');
-    } else {
+    // Success message and next steps are now printed in PluginCreator.printSuccessMessage()
       console.log('💡 Tip: For complex plugins, organize code into feature modules.');
       console.log('   See the GIS plugin for an example of advanced organization.\n');
     }
@@ -494,62 +469,73 @@ class PluginCreator {
   }
 
   async create(): Promise<void> {
+    const steps = [
+      { name: 'Creating directory', fn: () => this.createDirectory() },
+      { name: 'Copying template files', fn: () => this.copyTemplateFiles() },
+      { name: 'Updating package.json', fn: () => this.updatePackageJson() },
+      { name: 'Updating main plugin file', fn: () => this.updateMainPluginFile() },
+      { name: 'Updating plugin-list.ts', fn: () => this.updatePluginList() },
+      { name: 'Creating Vue component', fn: () => this.createVueComponent(), condition: () => this.config.hasVueComponent },
+      { name: 'Creating utilities', fn: () => this.createUtils(), condition: () => this.config.hasUtils },
+      { name: 'Creating types', fn: () => this.createTypes(), condition: () => this.config.hasTypes },
+      { name: 'Creating schema', fn: () => this.createSchema(), condition: () => this.config.hasSchema },
+      { name: 'Creating tests', fn: () => this.createTests(), condition: () => this.config.hasTests },
+      { name: 'Creating README', fn: () => this.createREADME() },
+      { name: 'Verifying plugin registration', fn: () => this.registerPlugin() },
+      { name: 'Validating plugin', fn: () => this.validatePlugin() },
+    ];
+
+    let completedSteps = 0;
+    const totalSteps = steps.filter(s => !s.condition || s.condition()).length;
+
     try {
-      // Create plugin directory
-      this.createDirectory();
-      
-      // Copy template files
-      await this.copyTemplateFiles();
-      
-      // Update files with plugin-specific content
-      this.updatePackageJson();
-      this.updateMainPluginFile();
-      this.updatePluginList();
-      
-      // Create additional files based on options
-      if (this.config.hasVueComponent) {
-        this.createVueComponent();
+      console.log(`\n   📦 Creating plugin (${totalSteps} steps)...\n`);
+
+      for (const step of steps) {
+        if (step.condition && !step.condition()) {
+          continue;
+        }
+
+        completedSteps++;
+        process.stdout.write(`   [${completedSteps}/${totalSteps}] ${step.name}... `);
+        
+        try {
+          await step.fn();
+          console.log('✅');
+        } catch (error) {
+          console.log('❌');
+          throw error;
+        }
       }
-      
-      if (this.config.hasUtils) {
-        this.createUtils();
-      }
-      
-      if (this.config.hasTypes) {
-        this.createTypes();
-      }
-      
-      if (this.config.hasSchema) {
-        this.createSchema();
-      }
-      
-      if (this.config.hasTests) {
-        this.createTests();
-      }
-      
-      // Create README
-      this.createREADME();
-      
-      // Auto-register plugin
-      this.registerPlugin();
-      
-      // Validate created plugin
-      this.validatePlugin();
+
+      console.log(`\n   ✨ Plugin created successfully!\n`);
+      this.printSuccessMessage();
       
     } catch (error) {
-      console.error('   ❌ Error during plugin creation:', error);
+      console.error(`\n   ❌ Error during plugin creation at step ${completedSteps}/${totalSteps}`);
+      console.error(`   Error: ${error instanceof Error ? error.message : String(error)}`);
+      
+      // Offer cleanup on error
+      if (fs.existsSync(this.pluginDir)) {
+        console.log(`\n   💡 Tip: The plugin directory was created but may be incomplete.`);
+        console.log(`   You can remove it manually: rm -rf ${this.pluginDir}`);
+      }
+      
       throw error;
     }
   }
 
   private createDirectory(): void {
     if (fs.existsSync(this.pluginDir)) {
-      // Remove existing directory if overwriting
+      // Check if directory is not empty
+      const files = fs.readdirSync(this.pluginDir);
+      if (files.length > 0) {
+        throw new Error(`Directory already exists and is not empty: ${this.pluginDir}\n   Please remove it first or choose a different plugin name.`);
+      }
+      // Remove existing empty directory
       fs.rmSync(this.pluginDir, { recursive: true, force: true });
-      console.log(`   🗑️  Removed existing directory`);
     }
     fs.mkdirSync(this.pluginDir, { recursive: true });
-    console.log(`   📁 Created directory: ${path.relative(process.cwd(), this.pluginDir)}`);
   }
 
   private async copyTemplateFiles(): Promise<void> {
@@ -569,11 +555,23 @@ class PluginCreator {
     const templatePath = path.join(this.templateDir, templateName);
     
     if (!fs.existsSync(templatePath)) {
-      throw new Error(`Template not found: ${templatePath}`);
+      throw new Error(`Template not found: ${templatePath}\n   Available templates: ${fs.readdirSync(this.templateDir).filter(f => f.includes('template')).join(', ')}`);
+    }
+
+    // Validate template structure
+    const requiredFiles = ['src/index.ts'];
+    if (this.config.type === 'presentation') {
+      requiredFiles.push('plugin-list.ts', 'package.json');
+    }
+    
+    for (const file of requiredFiles) {
+      const filePath = path.join(templatePath, file);
+      if (!fs.existsSync(filePath)) {
+        throw new Error(`Required template file missing: ${file} in ${templateName}`);
+      }
     }
 
     this.copyDirectory(templatePath, this.pluginDir);
-    console.log(`   📋 Copied template files from: ${templateName}`);
     
     // Remove files that weren't requested
     if (!this.config.hasVueComponent) {
@@ -649,7 +647,6 @@ class PluginCreator {
       packageJson.version = this.config.version;
       fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
     }
-    console.log(`   📦 Updated package.json`);
   }
 
   private updateMainPluginFile(): void {
@@ -679,7 +676,6 @@ class PluginCreator {
     }
     
     fs.writeFileSync(pluginFilePath, content);
-    console.log(`   🔧 Updated main plugin file`);
   }
 
   private updatePluginList(): void {
@@ -721,7 +717,6 @@ export default { pluginList, pluginClass };
       content = content.replace(/type: 'chart'/g, `type: '${this.config.pluginType}'`);
       fs.writeFileSync(pluginListPath, content);
     }
-    console.log(`   📝 Updated plugin-list.ts`);
   }
 
   private createVueComponent(): void {
@@ -764,7 +759,6 @@ const props = defineProps<{
 </style>`;
 
     fs.writeFileSync(path.join(componentsDir, `${componentName}.vue`), componentContent);
-    console.log(`   🎨 Created Vue component: ${componentName}.vue`);
   }
 
   private createUtils(): void {
@@ -790,7 +784,6 @@ export function processData(data: any): any {
 `;
 
     fs.writeFileSync(path.join(utilsDir, 'index.ts'), utilsContent);
-    console.log(`   🛠️ Created utils directory and functions`);
   }
 
   private createTypes(): void {
@@ -825,7 +818,6 @@ export interface ${className}Options {
 `;
 
     fs.writeFileSync(path.join(typesDir, 'index.ts'), typesContent);
-    console.log(`   📝 Created types directory and definitions`);
   }
 
   private createSchema(): void {
@@ -883,7 +875,6 @@ export function validate${className}Config(config: any): { isValid: boolean; err
 `;
 
     fs.writeFileSync(path.join(schemasDir, 'index.ts'), schemaContent);
-    console.log(`   📋 Created schema directory and validation`);
   }
 
   private createTests(): void {
@@ -930,18 +921,15 @@ describe('${className}', () => {
 `;
 
     fs.writeFileSync(path.join(testsDir, 'index.test.ts'), testContent);
-    console.log(`   🧪 Created test file`);
   }
 
+  /**
+   * Verify plugin registration (auto-discovery)
+   * 
+   * Plugins are now automatically discovered via Vite's import.meta.glob in src/plugins/index.ts.
+   * No manual registration is needed - just ensure the plugin has a plugin-list.ts file.
+   */
   private registerPlugin(): void {
-    const pluginIndexPath = path.join(process.cwd(), 'src', 'plugins', 'index.ts');
-    if (!fs.existsSync(pluginIndexPath)) {
-      console.log(`   ⚠️  Plugin index file not found, skipping auto-registration`);
-      console.log(`   📝 Please manually register your plugin in src/plugins/index.ts`);
-      return;
-    }
-
-    let content = fs.readFileSync(pluginIndexPath, 'utf8');
     let pluginTypeDir: string;
     if (this.config.type === 'data-source') {
       pluginTypeDir = 'data-source';
@@ -954,131 +942,39 @@ describe('${className}', () => {
     } else {
       pluginTypeDir = 'presentation';
     }
-    const importPath = `./${pluginTypeDir}/${this.config.name}-plugin/plugin-list`;
     
-    // Generate import name (e.g., myChartPluginList from my-chart)
-    // Pattern: kebab-case -> camelCase + PluginList
-    const importName = this.config.name
-      .split('-')
-      .map((part, index) => index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1))
-      .join('') + 'PluginList';
+    const pluginListPath = path.join(
+      process.cwd(),
+      'src',
+      'plugins',
+      pluginTypeDir,
+      `${this.config.name}-plugin`,
+      'plugin-list.ts'
+    );
     
-    const pluginId = this.config.name;
-
-    // Check if already registered
-    if (content.includes(importPath)) {
-      console.log(`   ℹ️  Plugin already registered in index.ts`);
+    if (!fs.existsSync(pluginListPath)) {
+      console.log(`   ⚠️  plugin-list.ts not found at: ${pluginListPath}`);
+      console.log(`   📝 Plugins are auto-discovered - ensure your plugin has a plugin-list.ts file`);
       return;
     }
 
-    // Add import - find the right section
-    const importStatement = `import ${importName} from '${importPath}';`;
-    
-    // Find where to add the import (after the last import in the appropriate section)
-    if (this.config.type === 'data-source') {
-      // Add after last data source import
-      const dataSourceImports = content.match(/(\/\/ Data source plugins[\s\S]*?)(?=\/\/|export)/);
-      if (dataSourceImports) {
-        const insertPos = dataSourceImports.index! + dataSourceImports[1].length;
-        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
-      } else {
-        // Fallback: add before export
-        const exportIndex = content.indexOf('export const pluginLists');
-        content = content.slice(0, exportIndex) + importStatement + '\n\n' + content.slice(exportIndex);
-      }
-    } else if (this.config.type === 'utility') {
-      // Add after last utility import, or create utility section
-      const utilityImports = content.match(/(\/\/ Utility plugins[\s\S]*?)(?=\/\/|export)/);
-      if (utilityImports) {
-        const insertPos = utilityImports.index! + utilityImports[1].length;
-        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
-      } else {
-        // Add utility section after data source plugins
-        const dataSourceSection = content.match(/(\/\/ Data source plugins[\s\S]*?)(?=\/\/|export)/);
-        if (dataSourceSection) {
-          const insertPos = dataSourceSection.index! + dataSourceSection[1].length;
-          content = content.slice(0, insertPos) + '\n// Utility plugins\n' + importStatement + '\n' + content.slice(insertPos);
-        } else {
-          // Fallback: add before export
-          const exportIndex = content.indexOf('export const pluginLists');
-          content = content.slice(0, exportIndex) + '// Utility plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
-        }
-      }
-    } else if (this.config.type === 'theme') {
-      // Add after last theme import, or create theme section
-      const themeImports = content.match(/(\/\/ Theme plugins[\s\S]*?)(?=\/\/|export)/);
-      if (themeImports) {
-        const insertPos = themeImports.index! + themeImports[1].length;
-        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
-      } else {
-        // Add theme section after utility plugins
-        const utilitySection = content.match(/(\/\/ Utility plugins[\s\S]*?)(?=\/\/|export)/);
-        if (utilitySection) {
-          const insertPos = utilitySection.index! + utilitySection[1].length;
-          content = content.slice(0, insertPos) + '\n// Theme plugins\n' + importStatement + '\n' + content.slice(insertPos);
-        } else {
-          // Fallback: add before export
-          const exportIndex = content.indexOf('export const pluginLists');
-          content = content.slice(0, exportIndex) + '// Theme plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
-        }
-      }
-    } else if (this.config.type === 'extension') {
-      // Add after last extension import, or create extension section
-      const extensionImports = content.match(/(\/\/ Extension plugins[\s\S]*?)(?=\/\/|export)/);
-      if (extensionImports) {
-        const insertPos = extensionImports.index! + extensionImports[1].length;
-        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
-      } else {
-        // Add extension section after theme plugins
-        const themeSection = content.match(/(\/\/ Theme plugins[\s\S]*?)(?=\/\/|export)/);
-        if (themeSection) {
-          const insertPos = themeSection.index! + themeSection[1].length;
-          content = content.slice(0, insertPos) + '\n// Extension plugins\n' + importStatement + '\n' + content.slice(insertPos);
-        } else {
-          // Fallback: add before export
-          const exportIndex = content.indexOf('export const pluginLists');
-          content = content.slice(0, exportIndex) + '// Extension plugins\n' + importStatement + '\n\n' + content.slice(exportIndex);
-        }
-      }
-    } else {
-      // Add after last presentation import
-      const presentationImports = content.match(/(\/\/ Presentation plugins[\s\S]*?)(?=\/\/ Data source|export)/);
-      if (presentationImports) {
-        const insertPos = presentationImports.index! + presentationImports[1].length;
-        content = content.slice(0, insertPos) + importStatement + '\n' + content.slice(insertPos);
-      } else {
-        // Fallback: add before export
-        const exportIndex = content.indexOf('export const pluginLists');
-        content = content.slice(0, exportIndex) + importStatement + '\n\n' + content.slice(exportIndex);
-      }
+    // Verify plugin-list.ts has the correct structure
+    const content = fs.readFileSync(pluginListPath, 'utf-8');
+    const hasPluginList = /export\s+(const|let)\s+pluginList/.test(content);
+    const hasPluginClass = /export\s+(const|let)\s+pluginClass/.test(content);
+    const hasDefaultExport = /export\s+default/.test(content);
+
+    if (!hasPluginList || !hasPluginClass || !hasDefaultExport) {
+      console.log(`   ⚠️  plugin-list.ts may be missing required exports:`);
+      if (!hasPluginList) console.log(`      - Missing: export const pluginList`);
+      if (!hasPluginClass) console.log(`      - Missing: export const pluginClass`);
+      if (!hasDefaultExport) console.log(`      - Missing: export default { pluginList, pluginClass }`);
+      console.log(`   📝 Plugin will not be auto-discovered without these exports`);
+      return;
     }
 
-    // Add to pluginLists array
-    const pluginListsMatch = content.match(/export const pluginLists = \[([\s\S]*?)\];/);
-    if (pluginListsMatch) {
-      const listsContent = pluginListsMatch[1];
-      const newEntry = `  ${importName}.pluginList,`;
-      // Add before the closing bracket
-      content = content.replace(
-        /export const pluginLists = \[([\s\S]*?)\];/,
-        `export const pluginLists = [${listsContent}${newEntry}\n];`
-      );
-    }
-
-    // Add to pluginClasses object
-    const pluginClassesMatch = content.match(/export const pluginClasses = \{([\s\S]*?)\};/);
-    if (pluginClassesMatch) {
-      const classesContent = pluginClassesMatch[1];
-      const newEntry = `  '${pluginId}': ${importName}.pluginClass,`;
-      // Add before the closing brace
-      content = content.replace(
-        /export const pluginClasses = \{([\s\S]*?)\};/,
-        `export const pluginClasses = {${classesContent}${newEntry}\n};`
-      );
-    }
-
-    fs.writeFileSync(pluginIndexPath, content);
-    console.log(`   ✅ Auto-registered plugin in src/plugins/index.ts`);
+    console.log(`   ✅ Plugin will be auto-discovered from plugin-list.ts`);
+    console.log(`   📝 No manual registration needed - plugins are automatically discovered!`);
   }
 
   private createREADME(): void {
@@ -1177,35 +1073,87 @@ The plugin extends \`BasePresentationPlugin\` which provides:
 `;
 
     fs.writeFileSync(readmePath, readmeContent);
-    console.log(`   📖 Created README.md`);
   }
 
   private validatePlugin(): void {
     const errors: string[] = [];
+    const warnings: string[] = [];
     
     // Check main plugin file exists
     const pluginFile = path.join(this.pluginDir, 'src', 'index.ts');
     if (!fs.existsSync(pluginFile)) {
       errors.push('Main plugin file (src/index.ts) not found');
+    } else {
+      // Check if file has content
+      const content = fs.readFileSync(pluginFile, 'utf8');
+      if (content.trim().length < 50) {
+        warnings.push('Main plugin file seems incomplete (very short)');
+      }
+      // Check for placeholder text
+      if (content.includes('MyPresentationPlugin') || content.includes('MyPlugin')) {
+        warnings.push('Main plugin file may contain unmodified template placeholders');
+      }
     }
     
     // Check plugin-list.ts exists
     const pluginListFile = path.join(this.pluginDir, 'plugin-list.ts');
     if (!fs.existsSync(pluginListFile)) {
       errors.push('Plugin list file (plugin-list.ts) not found');
+    } else {
+      // Validate plugin-list.ts structure
+      const content = fs.readFileSync(pluginListFile, 'utf8');
+      if (!content.includes('export const pluginList')) {
+        errors.push('plugin-list.ts missing "export const pluginList"');
+      }
+      if (!content.includes('export const pluginClass')) {
+        errors.push('plugin-list.ts missing "export const pluginClass"');
+      }
+      if (!content.includes('export default')) {
+        errors.push('plugin-list.ts missing "export default"');
+      }
+      // Check plugin ID matches
+      if (!content.includes(`id: '${this.config.name}'`)) {
+        warnings.push(`Plugin ID in plugin-list.ts may not match plugin name: ${this.config.name}`);
+      }
     }
     
     // Check package.json exists
     const packageJsonFile = path.join(this.pluginDir, 'package.json');
     if (!fs.existsSync(packageJsonFile)) {
       errors.push('Package.json not found');
+    } else {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(packageJsonFile, 'utf8'));
+        if (!pkg.name || !pkg.version) {
+          warnings.push('Package.json missing required fields (name, version)');
+        }
+      } catch (e) {
+        errors.push('Package.json is not valid JSON');
+      }
+    }
+    
+    // Check for README
+    const readmeFile = path.join(this.pluginDir, 'README.md');
+    if (!fs.existsSync(readmeFile)) {
+      warnings.push('README.md not found (recommended for documentation)');
     }
     
     if (errors.length > 0) {
-      console.log(`   ⚠️  Validation warnings:`);
-      errors.forEach(error => console.log(`      - ${error}`));
+      console.log(`\n   ⚠️  Validation errors (plugin may not work correctly):`);
+      errors.forEach(error => console.log(`      ❌ ${error}`));
+    }
+    
+    if (warnings.length > 0) {
+      console.log(`\n   💡 Validation warnings:`);
+      warnings.forEach(warning => console.log(`      ⚠️  ${warning}`));
+    }
+    
+    if (errors.length === 0 && warnings.length === 0) {
+      // Silent success - already shown in step list
+    } else if (errors.length === 0) {
+      // Only warnings, plugin should work
     } else {
-      console.log(`   ✅ Plugin validation passed`);
+      throw new Error(`Plugin validation failed with ${errors.length} error(s)`);
     }
   }
 
@@ -1223,6 +1171,44 @@ The plugin extends \`BasePresentationPlugin\` which provides:
   private escapeForTemplate(str: string): string {
     // Escape backticks and ${} in template literals
     return str.replace(/`/g, '\\`').replace(/\${/g, '\\${');
+  }
+
+  private printSuccessMessage(): void {
+    const pluginPath = path.relative(process.cwd(), this.pluginDir);
+    const className = this.toPascalCase(this.config.name);
+    
+    console.log('   📍 Plugin Location:');
+    console.log(`      ${pluginPath}\n`);
+    
+    console.log('   🚀 Next Steps:');
+    console.log(`      1. Navigate to plugin directory:`);
+    console.log(`         cd ${pluginPath}`);
+    console.log(`      2. Start development:`);
+    console.log(`         yarn dev`);
+    console.log(`      3. Edit your plugin:`);
+    console.log(`         - Main file: src/index.ts`);
+    if (this.config.hasVueComponent) {
+      console.log(`         - Vue component: src/components/`);
+    }
+    console.log(`      4. Your plugin is automatically registered!`);
+    console.log(`         No need to modify core files.\n`);
+    
+    console.log('   📚 Documentation:');
+    console.log(`      - Plugin README: ${pluginPath}/README.md`);
+    console.log(`      - Development Guide: docs/PLUGIN_DEVELOPMENT.md`);
+    console.log(`      - Plugin Templates: src/plugins/templates/README.md\n`);
+    
+    if (this.config.hasTests) {
+      console.log('   🧪 Testing:');
+      console.log(`      Run tests: yarn test ${this.config.name}-plugin\n`);
+    }
+    
+    console.log('   💡 Tips:');
+    console.log(`      - Use helper methods: setupContainer(), mergeConfig(), extractData()`);
+    console.log(`      - Check plugin-list.ts for configuration options`);
+    console.log(`      - Your plugin will be auto-discovered on next build\n`);
+    
+    console.log('   ✅ Ready to develop! Happy coding! 🎉\n');
   }
 }
 

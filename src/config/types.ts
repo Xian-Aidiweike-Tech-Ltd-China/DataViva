@@ -9,7 +9,7 @@ export interface PluginConfig {
   name: string;
   category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
   importPath: string;
-  type: 'chart' | 'table' | 'map' | 'container' | 'data-source' | 'utility' | 'control';
+  type: string; // Plugin type - supports predefined types and custom types
   description: string;
   capabilities: string[];
   configSchema: {

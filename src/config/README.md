@@ -1,14 +1,14 @@
 # Plugin Registration System
 
-This system uses **auto-discovery** to register plugins automatically from `plugin-list.ts` files. No manual configuration needed!
+This system uses **fully automatic discovery** to register plugins from `plugin-list.ts` files. **No manual configuration or code changes needed!**
 
 ## How It Works
 
-1. **Auto-Discovery**: All plugins are automatically discovered from `src/plugins/index.ts`
+1. **Auto-Discovery**: All plugins are automatically discovered using Vite's `import.meta.glob` in `src/plugins/index.ts`
 2. **Plugin List Files**: Each plugin has a `plugin-list.ts` file that exports its configuration
-3. **Automatic Registration**: Plugins are registered when their `plugin-list.ts` is imported in `src/plugins/index.ts`
+3. **Automatic Registration**: Plugins are automatically discovered and registered - no manual imports or code changes required
 4. **Dynamic Loading**: PluginRenderer dynamically loads plugins based on the registry
-5. **No Core Modifications**: Adding new plugins only requires adding them to `src/plugins/index.ts` (done automatically by install scripts)
+5. **Zero Core Modifications**: Adding new plugins requires **zero changes** to core files - just create a `plugin-list.ts` file!
 
 ## Adding a New Plugin
 
@@ -61,26 +61,13 @@ export const pluginClass = YourNewPlugin;
 export default { pluginList, pluginClass };
 ```
 
-### Step 3: Register in src/plugins/index.ts
+### Step 3: That's It! 🎉
 
-The install script automatically adds your plugin to `src/plugins/index.ts`. If installing manually:
+**No registration needed!** Your plugin will be automatically discovered by the system.
 
-```typescript
-// Add import
-import yourNewPluginList from './presentation/your-new-plugin/plugin-list';
+The `src/plugins/index.ts` file uses Vite's `import.meta.glob` to automatically scan for all `plugin-list.ts` files in the plugins directory. As long as your plugin has a valid `plugin-list.ts` file with the required exports, it will be automatically registered.
 
-// Add to pluginLists array
-export const pluginLists = [
-  // ... existing plugins
-  yourNewPluginList.pluginList,
-];
-
-// Add to pluginClasses object
-export const pluginClasses = {
-  // ... existing plugins
-  'your-new-plugin': yourNewPluginList.pluginClass,
-};
-```
+**Note**: Templates and examples are automatically excluded from production builds.
 
 ### Step 4: Use in Dashboard JSON
 
@@ -172,28 +159,29 @@ pluginRegistry.removePlugin('plugin-id');
 
 ## Benefits
 
-1. **Auto-Discovery**: Plugins are automatically discovered from `plugin-list.ts` files
-2. **No Manual Config**: No need to manually edit config files
-3. **Type Safety**: Full TypeScript support
-4. **Dynamic Loading**: Plugins are loaded on-demand
-5. **Easy Installation**: Install scripts automatically register plugins
-6. **Extensibility**: Easy to add new plugins without modifying core files
+1. **Fully Automatic Discovery**: Plugins are automatically discovered using Vite's glob import - zero manual configuration
+2. **Zero Core Modifications**: Add new plugins without touching any core files
+3. **Type Safety**: Full TypeScript support with proper type checking
+4. **Dynamic Loading**: Plugins are loaded on-demand for optimal performance
+5. **Easy Installation**: Just copy the plugin files - discovery is automatic
+6. **True Extensibility**: Third-party developers can add plugins without modifying any core code
 
 ## Installation
 
 When you install a plugin using the install scripts, it automatically:
 1. Copies plugin files to the production system
-2. Registers the plugin in `src/plugins/index.ts`
-3. Updates import statements and plugin lists
+2. Verifies the plugin has a valid `plugin-list.ts` file
+3. The plugin is automatically discovered - no registration needed!
 
-No manual configuration needed!
+**No manual configuration or code changes needed!** Just ensure your plugin has a `plugin-list.ts` file with the required exports.
 
 ## Troubleshooting
 
 ### Plugin Not Found Error
 - Check that the plugin ID in your JSON matches the `id` in `plugin-list.ts`
-- Verify the plugin is registered in `src/plugins/index.ts`
+- Verify the plugin has a `plugin-list.ts` file with `export const pluginList` and `export const pluginClass`
 - Ensure the plugin file exists and exports a default class
+- Check that the plugin is not in `templates/` or `examples/` directories (these are excluded)
 
 ### Import Errors
 - Check that the plugin extends the correct base class

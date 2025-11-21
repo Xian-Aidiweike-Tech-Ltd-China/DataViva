@@ -168,28 +168,15 @@ export const pluginClass = MyNewPlugin;
 export default { pluginList, pluginClass };
 ```
 
-### 4. Register in Plugin Index (`src/plugins/index.ts`)
+### 4. That's It! 🎉
 
-Add your plugin to the central registry:
+**No registration needed!** Your plugin will be automatically discovered by the system.
 
-```typescript
-// Add this import
-import myNewPluginList from './visualization/my-new-plugin/plugin-list';
+The `src/plugins/index.ts` file uses Vite's `import.meta.glob` to automatically scan for all `plugin-list.ts` files in the plugins directory. As long as your plugin has a valid `plugin-list.ts` file with the required exports (`pluginList`, `pluginClass`, and `default`), it will be automatically registered.
 
-// Add to pluginLists array
-export const pluginLists = [
-  // ... existing plugins
-  myNewPluginList.pluginList,
-];
+**Note**: Templates and examples are automatically excluded from production builds.
 
-// Add to pluginClasses object
-export const pluginClasses = {
-  // ... existing plugins
-  'my-new-plugin': myNewPluginList.pluginClass,
-};
-```
-
-**That's it!** Your plugin is now registered and ready to use.
+**That's it!** Your plugin is now automatically registered and ready to use.
 
 ## Plugin Development Checklist
 

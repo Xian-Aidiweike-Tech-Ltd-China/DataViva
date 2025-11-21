@@ -436,7 +436,44 @@ export interface PluginInstanceConfig {
   onEvent?: Record<string, string>; // Map of event names to handler event names
 }
 
-export type PluginType = 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'static' | 'visualization' | 'container' | 'data-source';
+/**
+ * Plugin type definition
+ * 
+ * Base types are predefined for common plugin categories, but developers can
+ * extend this with custom types. The system accepts any string value, allowing
+ * third-party developers to create new plugin types without modifying core code.
+ * 
+ * Predefined types:
+ * - 'chart' - Chart/visualization plugins (ECharts, etc.)
+ * - 'map' - Map/GIS plugins (Cesium, etc.)
+ * - 'table' - Table/data grid plugins
+ * - 'kpi' - KPI/metric display plugins
+ * - 'ai-insight' - AI-powered insight plugins
+ * - 'vr-scene' - VR/3D scene plugins
+ * - 'control' - Control/interaction plugins
+ * - 'navigation' - Navigation plugins
+ * - 'static' - Static content plugins
+ * - 'visualization' - General visualization plugins
+ * - 'container' - Container/panel plugins
+ * - 'data-source' - Data source plugins
+ * 
+ * Custom types: Developers can use any string value for custom plugin types
+ * (e.g., 'custom-widget', 'my-custom-plugin', etc.)
+ */
+export type PluginType = 
+  | 'chart' 
+  | 'map' 
+  | 'table' 
+  | 'kpi' 
+  | 'ai-insight' 
+  | 'vr-scene' 
+  | 'control' 
+  | 'navigation' 
+  | 'static' 
+  | 'visualization' 
+  | 'container' 
+  | 'data-source'
+  | string; // Allow custom plugin types for third-party developers
 
 export interface PluginPosition {
   // Grid-based positioning (preferred)
