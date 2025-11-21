@@ -194,9 +194,27 @@ export interface NavigationConfig {
     fontWeight?: string | number;
     borderRadius?: string;
   };
-  background?: {
+  background?: string | {
     color?: string;
+    gradient?: {
+      type: 'linear' | 'radial';
+      colors: string[];
+      angle?: number;
+      position?: string;
+    };
+    image?: {
+      url: string;
+      size?: string;
+      position?: string;
+      repeat?: string;
+    };
+    pattern?: {
+      type: 'grid' | 'dots';
+      color?: string;
+      size?: number;
+    };
     blur?: number;
+    opacity?: number;
   };
   border?: {
     width?: string;

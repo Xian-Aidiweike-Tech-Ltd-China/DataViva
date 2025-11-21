@@ -325,6 +325,7 @@ import type { DashboardConfig } from '@/types/dashboard';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
 import { useDashboardPages } from '@/composables/useDashboardPages';
 import { useDashboardBackground } from '@/composables/useDashboardBackground';
+import { useDashboardNavigation } from '@/composables/useDashboardNavigation';
 
 const dashboardStore = useDashboardStore();
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
@@ -352,6 +353,10 @@ const handlePageBackgroundEvent = backgroundComposable.handlePageBackgroundEvent
 
 // Background-related functions are now provided by useDashboardBackground composable
 // which applies priority: Dashboard JSON schema > Built-in theme > Default values
+
+// Use composable for navigation management with priority system
+const navigationComposable = useDashboardNavigation(dashboard);
+const getNavigationStyleFromComposable = navigationComposable.getNavigationStyle;
 
 // Page container style (for inner shadows, etc.)
 const getPageContainerStyle = (page: any) => {
@@ -1358,192 +1363,10 @@ const getHeaderChildStyle = (child: any) => {
   return baseStyle;
 };
 
-// Navigation style computation
+// Navigation style is now provided by useDashboardNavigation composable
+// which applies priority: Dashboard JSON schema > Built-in theme > Default values
 const getNavigationStyle = (navigationConfig: any) => {
-  const baseStyle: any = {};
-  
-  // Z-index (only if specified)
-  if (navigationConfig.position?.zIndex !== undefined) {
-    baseStyle['z-index'] = navigationConfig.position.zIndex;
-  }
-  
-  // Pointer events (only if specified)
-  if (navigationConfig.pointerEvents !== undefined) {
-    baseStyle['pointer-events'] = navigationConfig.pointerEvents;
-  }
-  
-  const position = navigationConfig.position;
-  
-  // Handle grid-based positioning (preferred)
-  if (position?.gridColumn || position?.gridRow) {
-    // Use CSS Grid positioning
-    if (position.gridColumn) {
-      if (position.gridColumn.start !== undefined) {
-        baseStyle['grid-column-start'] = position.gridColumn.start;
-      }
-      if (position.gridColumn.end !== undefined) {
-        baseStyle['grid-column-end'] = position.gridColumn.end;
-      }
-      if (position.gridColumn.span !== undefined) {
-        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
-      }
-    }
-    
-    if (position.gridRow) {
-      if (position.gridRow.start !== undefined) {
-        baseStyle['grid-row-start'] = position.gridRow.start;
-      }
-      if (position.gridRow.end !== undefined) {
-        baseStyle['grid-row-end'] = position.gridRow.end;
-      }
-      if (position.gridRow.span !== undefined) {
-        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
-      }
-    }
-  } else if (position?.x !== undefined || position?.y !== undefined) {
-    // Handle x,y,w,h positioning - use grid positioning
-    if (position.w !== undefined) {
-      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
-    }
-    if (position.h !== undefined) {
-      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
-    }
-    if (position.x !== undefined) {
-      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
-    }
-    if (position.y !== undefined) {
-      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
-    }
-  } else if (position) {
-    // Fallback to pixel-based absolute positioning
-    baseStyle.position = 'absolute' as const;
-      if (position.top !== undefined) {
-        baseStyle.top = typeof position.top === 'number' ? `${position.top}px` : position.top;
-      }
-      if (position.left !== undefined) {
-        baseStyle.left = typeof position.left === 'number' ? `${position.left}px` : position.left;
-      }
-      if (position.right !== undefined) {
-        baseStyle.right = typeof position.right === 'number' ? `${position.right}px` : position.right;
-      }
-      if (position.bottom !== undefined) {
-        baseStyle.bottom = typeof position.bottom === 'number' ? `${position.bottom}px` : position.bottom;
-      }
-      if (position.width !== undefined) {
-        baseStyle.width = typeof position.width === 'number' ? `${position.width}px` : position.width;
-      }
-      if (position.height !== undefined) {
-        baseStyle.height = typeof position.height === 'number' ? `${position.height}px` : position.height;
-      }
-    }
-    
-  // Get theme navigation styles if available
-  const themeNavigationStyles = dashboard.value?.theme?.commonStyles?.navigation;
-  
-  // Apply alignment from theme first, then override with config
-  const themeAlignment = themeNavigationStyles?.alignment;
-  const alignment = navigationConfig.alignment || themeAlignment;
-  
-  if (alignment) {
-    if (alignment.display !== undefined) {
-      baseStyle.display = alignment.display;
-    }
-    if (alignment.flexDirection !== undefined) {
-      baseStyle.flexDirection = alignment.flexDirection;
-    } else if (alignment.direction !== undefined) {
-      baseStyle.flexDirection = alignment.direction;
-    }
-    if (alignment.gap !== undefined) {
-      baseStyle.gap = alignment.gap;
-    }
-    if (alignment.alignItems !== undefined) {
-      baseStyle.alignItems = alignment.alignItems;
-    } else if (alignment.vertical !== undefined) {
-      const verticalMap: Record<string, string> = {
-        'top': 'flex-start',
-        'center': 'center',
-        'bottom': 'flex-end',
-        'stretch': 'stretch'
-      };
-      if (verticalMap[alignment.vertical]) {
-        baseStyle.alignItems = verticalMap[alignment.vertical];
-      }
-    }
-    if (alignment.justifyContent !== undefined) {
-      baseStyle.justifyContent = alignment.justifyContent;
-    } else if (alignment.horizontal !== undefined) {
-      const horizontalMap: Record<string, string> = {
-        'left': 'flex-start',
-        'center': 'center',
-        'right': 'flex-end',
-        'space-between': 'space-between',
-        'space-around': 'space-around',
-        'space-evenly': 'space-evenly'
-      };
-      if (horizontalMap[alignment.horizontal]) {
-        baseStyle.justifyContent = horizontalMap[alignment.horizontal];
-      }
-    }
-    if (alignment.wrap !== undefined) {
-      baseStyle.flexWrap = alignment.wrap ? 'wrap' : 'nowrap';
-    }
-  }
-  
-  // Apply custom styles if provided
-  if (navigationConfig.styles) {
-    Object.assign(baseStyle, navigationConfig.styles);
-  }
-  
-  // If navigation is in header and no explicit height is set, set height to 100%
-  if (!baseStyle.height && !position?.height) {
-    baseStyle.height = '100%';
-  }
-  
-  // Get theme background if available
-  const themeBackground = dashboard.value?.theme?.commonStyles?.navigation?.background;
-  
-  // Merge theme background with config background (config takes priority)
-  const mergedBackground = navigationConfig.background || themeBackground;
-  
-  // Apply background from config or theme using multi-layer support
-  if (mergedBackground) {
-    const bgStyles = generateMultiLayerBackground(mergedBackground);
-    Object.assign(baseStyle, bgStyles);
-    
-    // Apply blur if specified
-    if (mergedBackground.blur) {
-      baseStyle.backdropFilter = `blur(${mergedBackground.blur}px)`;
-    }
-  }
-
-  // Apply border from config (only if specified)
-  if (navigationConfig.border) {
-    if (typeof navigationConfig.border === 'string') {
-      baseStyle.border = navigationConfig.border;
-    } else {
-      if (navigationConfig.border.width !== undefined && navigationConfig.border.color !== undefined) {
-        baseStyle.border = `${navigationConfig.border.width} solid ${navigationConfig.border.color}`;
-      } else if (navigationConfig.border.width !== undefined) {
-        baseStyle.borderWidth = navigationConfig.border.width;
-      } else if (navigationConfig.border.color !== undefined) {
-        baseStyle.borderColor = navigationConfig.border.color;
-      }
-      if (navigationConfig.border.radius !== undefined) {
-        baseStyle.borderRadius = typeof navigationConfig.border.radius === 'number' 
-          ? `${navigationConfig.border.radius}px` 
-          : navigationConfig.border.radius;
-      }
-    }
-  }
-
-  // Apply padding from config (only if specified)
-  if (navigationConfig.padding !== undefined) {
-    baseStyle.padding = typeof navigationConfig.padding === 'number' 
-      ? `${navigationConfig.padding}px` 
-      : navigationConfig.padding;
-  }
-  
-  return baseStyle;
+  return getNavigationStyleFromComposable(navigationConfig);
 };
 
 // Button type computation

@@ -12,4 +12,5 @@ export { headerDefaults } from './header-defaults';
 export { dashboardContainerDefaults } from './dashboard-container-defaults';
 export { globalBackgroundDefaults } from './global-background-defaults';
 export { pageBackgroundDefaults } from './page-background-defaults';
+export { navigationDefaults } from './navigation-defaults';
 
