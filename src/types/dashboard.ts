@@ -634,6 +634,63 @@ export interface BackgroundConfig {
   config?: Record<string, any>;
   styles?: Record<string, any>;
   decorativePanels?: DecorativePanel[];
+  
+  /** Container style configuration for the background layer */
+  containerStyle?: {
+    /** Position */
+    position?: 'absolute' | 'fixed' | 'relative' | 'static';
+    
+    /** Top position */
+    top?: string | number;
+    
+    /** Left position */
+    left?: string | number;
+    
+    /** Right position */
+    right?: string | number;
+    
+    /** Bottom position */
+    bottom?: string | number;
+    
+    /** Width */
+    width?: string | number;
+    
+    /** Height */
+    height?: string | number;
+    
+    /** Z-index */
+    zIndex?: number;
+    
+    /** Pointer events */
+    pointerEvents?: 'auto' | 'none';
+    
+    /** Opacity */
+    opacity?: number;
+    
+    /** Background color (for non-plugin backgrounds) */
+    backgroundColor?: string;
+    
+    /** Background image (for non-plugin backgrounds) */
+    backgroundImage?: string;
+    
+    /** Background size */
+    backgroundSize?: string;
+    
+    /** Background position */
+    backgroundPosition?: string;
+    
+    /** Background repeat */
+    backgroundRepeat?: string;
+    
+    /** Background attachment */
+    backgroundAttachment?: 'scroll' | 'fixed' | 'local';
+    
+    /** Overflow */
+    overflow?: 'visible' | 'hidden' | 'scroll' | 'auto';
+    
+    /** Custom styles */
+    [key: string]: any;
+  };
 }
 
 export interface PageCacheConfig {

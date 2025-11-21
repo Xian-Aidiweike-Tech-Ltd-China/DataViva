@@ -1,11 +1,68 @@
 import type { ComputedRef } from 'vue';
-import type { DashboardConfig, PageConfig } from '@/types/dashboard';
+import type { DashboardConfig, PageConfig, BackgroundConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
+import { globalBackgroundDefaults } from '@/config/defaults/global-background-defaults';
+
+/**
+ * Deep merge utility function
+ * Merges objects with priority: target > source
+ */
+function deepMerge<T extends Record<string, any>>(target: T, source: Partial<T>): T {
+  const result = { ...target };
+  
+  for (const key in source) {
+    if (source[key] !== undefined && source[key] !== null) {
+      if (
+        typeof source[key] === 'object' &&
+        !Array.isArray(source[key]) &&
+        typeof target[key] === 'object' &&
+        !Array.isArray(target[key])
+      ) {
+        result[key] = deepMerge(target[key] || {}, source[key] || {}) as T[Extract<keyof T, string>];
+      } else {
+        result[key] = source[key] as T[Extract<keyof T, string>];
+      }
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * Get merged global background configuration with priority:
+ * 1. Dashboard JSON schema (highest priority)
+ * 2. Built-in theme
+ * 3. Default values (lowest priority)
+ * 
+ * @param dashboardConfig - Global background configuration from JSON schema
+ * @param themeGlobalBackground - Global background styles from built-in theme
+ * @returns Merged global background configuration
+ */
+function getMergedGlobalBackgroundConfig(
+  dashboardConfig: BackgroundConfig | undefined,
+  themeGlobalBackground: any
+): Partial<BackgroundConfig> {
+  // Start with defaults
+  let merged: Partial<BackgroundConfig> = { ...globalBackgroundDefaults };
+  
+  // Apply theme styles (overrides defaults)
+  if (themeGlobalBackground) {
+    merged = deepMerge(merged, themeGlobalBackground as Partial<BackgroundConfig>);
+  }
+  
+  // Apply dashboard config (overrides theme and defaults)
+  if (dashboardConfig) {
+    merged = deepMerge(merged, dashboardConfig);
+  }
+  
+  return merged;
+}
 
 /**
  * Composable for dashboard background management
  * 
  * Handles global and page-specific backgrounds, including decorative panels
+ * Priority: Dashboard JSON schema > Built-in theme > Default values
  * 
  * @param dashboard - Computed reference to the dashboard configuration
  * @returns Background-related functions and event handlers
@@ -16,22 +73,93 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
   useDashboardStyles(dashboard);
 
   /**
+   * Get merged global background configuration
+   * 
+   * @param backgroundConfig - Global background configuration from dashboard JSON schema
+   * @returns Merged global background configuration with all priorities applied
+   */
+  const getMergedConfig = (backgroundConfig: BackgroundConfig | undefined): Partial<BackgroundConfig> => {
+    const themeGlobalBackground = dashboard.value?.theme?.commonStyles?.globalBackground;
+    return getMergedGlobalBackgroundConfig(backgroundConfig, themeGlobalBackground);
+  };
+
+  /**
    * Get global background style - persists across page switches
+   * 
+   * Priority: Dashboard JSON schema > Built-in theme > Default values
    * 
    * @returns CSS style object for global background
    */
   const getGlobalBackgroundStyle = () => {
-    if (!dashboard.value?.globalBackground) return {};
+    // Get merged configuration with priority applied
+    const merged = getMergedConfig(dashboard.value?.globalBackground);
     
-    return {
-      position: 'absolute' as const,
-      top: 0,
-      left: 0,
-      width: '100%',
-      height: '100%',
-      zIndex: 1, // Lowest z-index for global background
-      pointerEvents: 'auto' as const,
+    // If no background config at all, return empty style
+    if (!dashboard.value?.globalBackground && !merged) {
+      return {};
+    }
+    
+    // Start with container style from merged config (already has priority applied)
+    const containerStyle = merged.containerStyle || globalBackgroundDefaults.containerStyle || {};
+    
+    const style: any = {
+      position: containerStyle.position ?? 'absolute',
+      top: containerStyle.top ?? 0,
+      left: containerStyle.left ?? 0,
+      width: containerStyle.width ?? '100%',
+      height: containerStyle.height ?? '100%',
+      zIndex: containerStyle.zIndex ?? 1, // Lowest z-index for global background
+      pointerEvents: containerStyle.pointerEvents ?? 'auto',
     };
+    
+    // Apply other container style properties
+    if (containerStyle.right !== undefined) {
+      style.right = typeof containerStyle.right === 'number' 
+        ? `${containerStyle.right}px` 
+        : containerStyle.right;
+    }
+    if (containerStyle.bottom !== undefined) {
+      style.bottom = typeof containerStyle.bottom === 'number' 
+        ? `${containerStyle.bottom}px` 
+        : containerStyle.bottom;
+    }
+    if (containerStyle.opacity !== undefined) {
+      style.opacity = containerStyle.opacity;
+    }
+    if (containerStyle.backgroundColor) {
+      style.backgroundColor = containerStyle.backgroundColor;
+    }
+    if (containerStyle.backgroundImage) {
+      style.backgroundImage = containerStyle.backgroundImage;
+    }
+    if (containerStyle.backgroundSize) {
+      style.backgroundSize = containerStyle.backgroundSize;
+    }
+    if (containerStyle.backgroundPosition) {
+      style.backgroundPosition = containerStyle.backgroundPosition;
+    }
+    if (containerStyle.backgroundRepeat) {
+      style.backgroundRepeat = containerStyle.backgroundRepeat;
+    }
+    if (containerStyle.backgroundAttachment) {
+      style.backgroundAttachment = containerStyle.backgroundAttachment;
+    }
+    if (containerStyle.overflow) {
+      style.overflow = containerStyle.overflow;
+    }
+    
+    // Apply custom styles from containerStyle (highest priority)
+    const customStyles = containerStyle as any;
+    if (customStyles.styles) {
+      Object.assign(style, customStyles.styles);
+    }
+    
+    // Apply styles from merged config (if any)
+    if (merged.styles) {
+      Object.assign(style, merged.styles);
+    }
+    
+    return style;
   };
 
   /**
