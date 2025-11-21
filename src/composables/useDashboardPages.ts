@@ -3,6 +3,7 @@ import type { ComputedRef } from 'vue';
 import type { DashboardConfig, PageConfig, DashboardContainerConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
+import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
 
 /**
  * Composable for dashboard page management
@@ -12,6 +13,61 @@ import { dashboardContainerDefaults } from '@/config/defaults/dashboard-containe
  * @param dashboard - Computed reference to the dashboard configuration
  * @returns Page management functions and reactive state
  */
+/**
+ * Deep merge utility function
+ * Merges objects with priority: target > source
+ */
+function deepMerge<T extends Record<string, any>>(target: T, source: Partial<T>): T {
+  const result = { ...target };
+  
+  for (const key in source) {
+    if (source[key] !== undefined && source[key] !== null) {
+      if (
+        typeof source[key] === 'object' &&
+        !Array.isArray(source[key]) &&
+        typeof target[key] === 'object' &&
+        !Array.isArray(target[key])
+      ) {
+        result[key] = deepMerge(target[key] || {}, source[key] || {}) as T[Extract<keyof T, string>];
+      } else {
+        result[key] = source[key] as T[Extract<keyof T, string>];
+      }
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * Get merged page configuration with priority:
+ * 1. Page config from dashboard JSON schema (highest priority)
+ * 2. Built-in theme (theme.commonStyles.page)
+ * 3. Default values (lowest priority)
+ * 
+ * @param pageConfig - Page configuration from JSON schema
+ * @param themePageStyles - Page styles from built-in theme
+ * @returns Merged page configuration
+ */
+function getMergedPageConfig(
+  pageConfig: PageConfig | undefined,
+  themePageStyles: any
+): Partial<PageConfig> {
+  // Start with defaults
+  let merged: Partial<PageConfig> = { ...pageDefaults };
+  
+  // Apply theme styles (overrides defaults)
+  if (themePageStyles) {
+    merged = deepMerge(merged, themePageStyles as Partial<PageConfig>);
+  }
+  
+  // Apply page config (overrides theme and defaults)
+  if (pageConfig) {
+    merged = deepMerge(merged, pageConfig);
+  }
+  
+  return merged;
+}
+
 export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>) {
   const { generateInnerShadow, generateMultiLayerBackground } = useDashboardStyles(dashboard);
   
@@ -287,90 +343,131 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
+   * Get merged page configuration (internal helper)
+   * 
+   * @param page - Page configuration from dashboard JSON schema
+   * @returns Merged page configuration with all priorities applied
+   */
+  const getMergedPageConfigInternal = (page: PageConfig | undefined): Partial<PageConfig> => {
+    const themePageStyles = dashboard.value?.theme?.commonStyles?.page;
+    return getMergedPageConfig(page, themePageStyles);
+  };
+
+  /**
    * Get page grid style - uses global grid configuration with page-specific overrides
+   * 
+   * Priority: Page config > Built-in theme > Default values
    * 
    * @param page - Page configuration object
    * @returns CSS style object for page grid layout
    */
   const getPageGridStyle = (page: PageConfig) => {
-    // Use global grid configuration from dashboard
+    // Get merged page configuration with priority applied
+    const merged = getMergedPageConfigInternal(page);
+    
+    // Use global grid configuration from dashboard as fallback
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     
-    // Page-specific grid overrides
-    const pageLayout = page?.layout || {};
+    // Get page layout from merged config (already has priority applied)
+    const pageLayout = merged.layout || {};
     const pageLayoutAny = pageLayout as any; // Type assertion for extended properties
-    const pageGridConfig = pageLayout.gridColumns ? {
-      columns: pageLayout.gridColumns,
-      rows: pageLayout.gridRows,
-      gap: `${pageLayout.gap}px`,
-      gridColor: pageLayoutAny.gridColor,
-      showGrid: pageLayoutAny.showGrid,
-      padding: pageLayoutAny.padding
-    } : {};
     
-    // Convert simple numbers to CSS grid template values
-    const columns = typeof gridConfig.columns === 'number' 
-      ? `repeat(${gridConfig.columns}, 1fr)` 
-      : gridConfig.columns || 'repeat(12, 1fr)';
-    
-    const rows = typeof gridConfig.rows === 'number' 
-      ? `repeat(${gridConfig.rows}, 1fr)` 
-      : gridConfig.rows || 'repeat(6, 1fr)';
-    
-    const numColumns = typeof pageGridConfig.columns !== 'undefined' ? pageGridConfig.columns : (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-    const numRows = typeof pageGridConfig.rows !== 'undefined' ? pageGridConfig.rows : (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
-    const showGrid = typeof pageGridConfig.showGrid !== 'undefined' ? pageGridConfig.showGrid : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
-    const gridColor = pageGridConfig.gridColor || gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
-    
-    const gap = pageGridConfig.gap || gridConfig.gap || '8px';
-    // Use default padding of 16px if not specified (schema default)
-    const padding = pageGridConfig.padding !== undefined 
-      ? pageGridConfig.padding 
-      : (gridConfig.padding !== undefined ? gridConfig.padding : '16px');
+    // Get grid configuration with priority: page layout > theme > defaults
+    const gridColumns = pageLayoutAny.gridColumns ?? pageGridDefaults.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+    const gridRows = pageLayoutAny.gridRows ?? pageGridDefaults.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
+    const gap = pageLayoutAny.gap ? `${pageLayoutAny.gap}px` : (pageGridDefaults.gap ?? gridConfig.gap ?? '8px');
+    const padding = pageLayoutAny.padding !== undefined ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) : (pageGridDefaults.padding ?? (gridConfig.padding ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) : '16px'));
+    const showGrid = pageLayoutAny.showGrid !== undefined ? pageLayoutAny.showGrid : (pageGridDefaults.showGrid ?? (gridConfig.showGrid ?? false));
+    const gridColor = pageLayoutAny.gridColor ?? pageGridDefaults.gridColor ?? (gridConfig.gridColor ?? 'rgba(255, 0, 0, 0.15)');
     
     const style: any = {
       display: 'grid',
-      gridTemplateColumns: columns,
-      gridTemplateRows: rows,
+      gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
+      gridTemplateRows: `repeat(${gridRows}, 1fr)`,
       gap: gap,
       padding: padding,
-      width: '100%',
-      height: '100%',
-      minHeight: '100vh',
-      boxSizing: 'border-box' as const
+      width: pageGridDefaults.width ?? '100%',
+      height: pageGridDefaults.height ?? '100%',
+      minHeight: pageGridDefaults.minHeight ?? '100vh',
+      boxSizing: pageGridDefaults.boxSizing ?? 'border-box',
     };
     
     // Show grid lines for debugging if enabled
     if (showGrid) {
       style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
                                linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-      style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+      style.backgroundSize = `calc((100% + ${gap}) / ${gridColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${gridRows} - ${gap})`;
     }
     
     return style;
   };
 
   /**
-   * Get page container style (for inner shadows, etc.)
+   * Get page container style (for inner shadows, transitions, visibility, etc.)
+   * 
+   * Priority: Page config > Built-in theme > Default values
    * 
    * @param page - Page configuration object
    * @returns CSS style object for page container
    */
   const getPageContainerStyle = (page: PageConfig) => {
+    // Get merged page configuration with priority applied
+    const merged = getMergedPageConfigInternal(page);
+    
     const style: any = {
-      boxShadow: 'none' // Explicitly disable shadow
+      position: pageContainerDefaults.position,
+      top: pageContainerDefaults.top,
+      left: pageContainerDefaults.left,
+      width: pageContainerDefaults.width,
+      height: pageContainerDefaults.height,
+      zIndex: pageContainerDefaults.zIndex,
+      pointerEvents: pageContainerDefaults.pointerEvents,
+      opacity: pageContainerDefaults.opacity,
     };
     
-    // Get inner shadow from page config or theme
-    const pageInnerShadow = page?.innerShadow;
-    const themeInnerShadow = dashboard.value?.theme?.commonStyles?.page?.innerShadow;
-    const innerShadow = pageInnerShadow || themeInnerShadow;
-    
+    // Apply inner shadow from merged config (already has priority applied)
+    const innerShadow = merged.innerShadow;
     if (innerShadow) {
       const boxShadow = generateInnerShadow(innerShadow);
       if (boxShadow) {
         style.boxShadow = boxShadow;
       }
+    } else {
+      style.boxShadow = 'none';
+    }
+    
+    // Apply transition from merged config (already has priority applied)
+    const transition = merged.transition;
+    if (transition && transition.effect !== 'none') {
+      const duration = transition.duration ?? 300;
+      switch (transition.effect) {
+        case 'fade':
+          style.transition = `opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
+          break;
+        case 'slide-left':
+        case 'slide-right':
+          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out`;
+          break;
+        case 'zoom':
+          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out`;
+          break;
+        default:
+          style.transition = `opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
+      }
+    } else {
+      // Default transition
+      style.transition = 'opacity 0.3s ease-in-out, visibility 0.3s ease-in-out';
+    }
+    
+    // Apply visibility from merged config
+    if (merged.hidden !== undefined) {
+      style.visibility = merged.hidden ? 'hidden' : 'visible';
+      style.opacity = merged.hidden ? 0 : 1;
+    }
+    
+    // Apply custom styles from merged config (highest priority)
+    if (merged.styles) {
+      Object.assign(style, merged.styles);
     }
     
     return style;

@@ -1,0 +1,87 @@
+import type { PageConfig, InnerShadowConfig, PageTransition } from '@/types/dashboard';
+
+/**
+ * Default page configuration values
+ * 
+ * These defaults are used as the base layer when no theme or page-specific
+ * configuration is provided. Priority order:
+ * 1. Dashboard JSON schema (page config) (highest priority)
+ * 2. Built-in theme (theme.commonStyles.page)
+ * 3. Default values (lowest priority, this file)
+ */
+export const pageDefaults: Partial<PageConfig> = {
+  // Page metadata defaults are handled by required fields (id, title)
+  description: undefined,
+  icon: undefined,
+  order: undefined,
+  hidden: false,
+  roles: undefined,
+  
+  // Page container defaults
+  innerShadow: undefined,
+  
+  // Page transition defaults
+  transition: undefined,
+  
+  // Page cache defaults
+  cache: undefined,
+  
+  // Page layout defaults (will be merged with LayoutConfig)
+  // Note: layout is required in PageConfig, so we don't set a default here
+  // Instead, defaults are handled in getPageGridStyle
+  
+  // Page background defaults (handled by pageBackgroundDefaults)
+  background: undefined,
+  
+  // Page header defaults (handled by headerDefaults, but can be overridden per page)
+  header: undefined,
+  
+  // Page navigation defaults (handled by navigationDefaults, but can be overridden per page)
+  navigation: undefined,
+  
+  // Page plugins defaults
+  plugins: [],
+  
+  // Page data sources defaults
+  dataSources: undefined,
+  
+  // Page interactions defaults
+  interactions: undefined,
+  
+  // Page styles defaults
+  styles: undefined,
+};
+
+/**
+ * Default page container style configuration
+ */
+export const pageContainerDefaults = {
+  innerShadow: undefined as InnerShadowConfig | undefined,
+  visibility: 'visible' as 'visible' | 'hidden',
+  transition: undefined as PageTransition | undefined,
+  opacity: 1,
+  pointerEvents: 'none' as 'auto' | 'none',
+  position: 'absolute' as 'absolute' | 'relative' | 'fixed',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  zIndex: 5,
+};
+
+/**
+ * Default page grid layout configuration
+ */
+export const pageGridDefaults = {
+  gridColumns: 12,
+  gridRows: 6,
+  gap: '8px',
+  padding: '16px',
+  showGrid: false,
+  gridColor: 'rgba(255, 0, 0, 0.15)',
+  boxSizing: 'border-box' as 'border-box' | 'content-box',
+  width: '100%',
+  height: '100%',
+  minHeight: '100vh',
+};
+
