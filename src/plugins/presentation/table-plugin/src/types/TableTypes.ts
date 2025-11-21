@@ -76,6 +76,7 @@ export interface TableStyles {
   bordered?: boolean;
   striped?: boolean;
   hoverable?: boolean;
+  compact?: boolean;
   height?: number;
   maxHeight?: number;
   loading?: boolean;
@@ -122,6 +123,28 @@ export interface TablePluginConfig {
     color?: string;
     backgroundColor?: string;
     fontSize?: string;
+  };
+  cardStyle?: {
+    backgroundColor?: string;
+    border?: string;
+    borderRadius?: string;
+    padding?: string;
+    boxShadow?: string;
+    overflow?: string;
+  };
+  contentStyle?: {
+    backgroundColor?: string;
+    color?: string;
+    fontSize?: string;
+    padding?: string;
+  };
+  cellStyle?: {
+    padding?: string;
+    fontSize?: string;
+    color?: string;
+  };
+  hoverRowStyle?: {
+    backgroundColor?: string;
   };
   backgroundColor?: string;
   stripedBackgroundColor?: string;

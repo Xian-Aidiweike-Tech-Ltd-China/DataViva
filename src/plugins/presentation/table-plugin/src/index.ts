@@ -73,6 +73,78 @@ export default class TablePlugin extends BasePresentationPlugin {
     super();
   }
 
+  /**
+   * Deep merge helper for nested objects
+   * @private
+   */
+  private deepMergeTableObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergeTableObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
+   * Merge Table configuration with proper priority:
+   * 1. Default values (tableDefaults) - lowest priority
+   * 2. Built-in theme (theme.commonStyles.table) - medium priority
+   * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * This ensures that dashboard JSON schema overrides built-in theme and default values,
+   * and built-in theme overrides default values.
+   * 
+   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @returns Merged configuration with proper priority applied
+   * @protected
+   */
+  protected mergeTableConfig(config?: any): any {
+    // Step 1: Start with default values (lowest priority)
+    let merged: any = { ...tableDefaults };
+    
+    // Step 2: Merge with built-in theme (medium priority)
+    // Theme overrides defaults
+    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
+      const themeTable = (this.theme as any).commonStyles?.table;
+      if (themeTable && typeof themeTable === 'object') {
+        // Deep merge theme properties
+        merged = this.deepMergeTableObjects(merged, themeTable);
+      }
+    }
+    
+    // Step 3: Merge with dashboard JSON schema (highest priority)
+    // Dashboard JSON overrides both theme and defaults
+    if (config && typeof config === 'object') {
+      merged = this.deepMergeTableObjects(merged, config);
+    }
+    
+    return merged;
+  }
+
   async initialize(config?: any): Promise<void> {
     // Merge config with proper priority: defaults < theme < dashboard JSON
     const mergedConfig = this.mergeTableConfig(config);

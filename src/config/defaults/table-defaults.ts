@@ -69,25 +69,6 @@ export const tableDefaults: Partial<TablePluginConfig> = {
   },
   
   // Events
-  events: {},
-  
-  // Additional styling properties
-  headerStyle: {},
-  rowStyle: {},
-  cardStyle: {},
-  contentStyle: {},
-  cellStyle: {},
-  hoverRowStyle: {},
-  backgroundColor: undefined,
-  stripedBackgroundColor: undefined,
-  hoverBackgroundColor: undefined,
-  scrollbarTrackColor: undefined,
-  scrollbarThumbColor: undefined,
-  scrollbarThumbHoverColor: undefined,
-  
-  // Data change animation
-  dataChangeAnimation: {
-    enabled: false
-  }
+  events: {}
 };
 
