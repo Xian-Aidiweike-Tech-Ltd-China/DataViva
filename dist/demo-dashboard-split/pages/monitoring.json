@@ -42,23 +42,6 @@
               },
               "preserveHeight": 4000
             },
-            "buttonStyle": {
-              "backgroundColor": "rgba(59, 130, 246, 1)",
-              "textColor": "rgba(255, 255, 255, 0.95)",
-              "borderColor": "rgba(59, 130, 246, 0.3)",
-              "padding": "10px 20px",
-              "borderRadius": "12px",
-              "fontSize": "14px",
-              "fontWeight": "600",
-              "letterSpacing": "0.5px",
-              "border": "1px solid rgba(59, 130, 246, 0.3)",
-              "transition": "all 0.3s ease",
-              "activeColor": "rgba(37, 99, 235, 1)",
-              "activeTextColor": "rgba(255, 255, 255, 1)",
-              "activeBorderColor": "rgba(59, 130, 246, 0.5)",
-              "hoverColor": "rgba(96, 165, 250, 1)",
-              "hoverTextColor": "rgba(255, 255, 255, 1)"
-            }
           },
           {
             "id": "view-antenna-closeup",
@@ -79,23 +62,6 @@
               },
               "duration": 2.5
             },
-            "buttonStyle": {
-              "backgroundColor": "rgba(139, 92, 246, 1)",
-              "textColor": "rgba(255, 255, 255, 0.95)",
-              "borderColor": "rgba(139, 92, 246, 0.3)",
-              "padding": "10px 20px",
-              "borderRadius": "12px",
-              "fontSize": "14px",
-              "fontWeight": "600",
-              "letterSpacing": "0.5px",
-              "border": "1px solid rgba(139, 92, 246, 0.3)",
-              "transition": "all 0.3s ease",
-              "activeColor": "rgba(124, 58, 237, 1)",
-              "activeTextColor": "rgba(255, 255, 255, 1)",
-              "activeBorderColor": "rgba(139, 92, 246, 0.5)",
-              "hoverColor": "rgba(167, 139, 250, 1)",
-              "hoverTextColor": "rgba(255, 255, 255, 1)"
-            }
           }
         ],
         "layout": {
