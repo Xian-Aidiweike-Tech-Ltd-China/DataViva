@@ -1,9 +1,10 @@
 import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
-import type { DashboardConfig, PageConfig, DashboardContainerConfig } from '@/types/dashboard';
+import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInstanceConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
 import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
+import { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from '@/config/defaults/plugin-defaults';
 
 /**
  * Composable for dashboard page management
@@ -474,23 +475,63 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
+   * Get merged plugin configuration with priority:
+   * 1. Plugin config from dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles[pluginType])
+   * 3. Default values (lowest priority)
+   * 
+   * @param pluginConfig - Plugin configuration from JSON schema
+   * @param themePluginStyles - Plugin styles from built-in theme
+   * @returns Merged plugin configuration
+   */
+  const getMergedPluginConfig = (
+    pluginConfig: PluginInstanceConfig | any,
+    themePluginStyles: any
+  ): Partial<PluginInstanceConfig> => {
+    // Start with defaults
+    let merged: Partial<PluginInstanceConfig> = { ...pluginDefaults };
+    
+    // Apply theme styles (overrides defaults)
+    if (themePluginStyles) {
+      merged = deepMerge(merged, themePluginStyles as Partial<PluginInstanceConfig>);
+    }
+    
+    // Apply plugin config (overrides theme and defaults)
+    if (pluginConfig) {
+      merged = deepMerge(merged, pluginConfig);
+    }
+    
+    return merged;
+  };
+
+  /**
    * Get plugin style for grid positioning
+   * 
+   * Priority: Plugin config > Built-in theme > Default values
    * 
    * @param plugin - Plugin configuration object
    * @returns CSS style object for plugin positioning
    */
-  const getPluginStyle = (plugin: any) => {
-    const { position } = plugin;
+  const getPluginStyle = (plugin: PluginInstanceConfig | any) => {
+    // Get theme plugin styles if available
+    const pluginType = plugin?.type || plugin?.pluginId || 'visualization';
+    const themePluginStyles = dashboard.value?.theme?.commonStyles?.[pluginType];
+    
+    // Get merged plugin configuration with priority applied
+    const merged = getMergedPluginConfig(plugin, themePluginStyles);
+    
+    // Get position from merged config (already has priority applied)
+    const position = merged.position || plugin?.position;
     
     // Modals are teleported to #modal-root, so they should never take grid space
-    const isModal = plugin.pluginId === 'modal';
+    const isModal = merged.pluginId === 'modal' || plugin?.pluginId === 'modal';
     
     const baseStyle: any = {
-      minWidth: 0, // Prevents content from overflowing
-      minHeight: isModal ? 0 : '100px', // No minimum height for modals (teleported)
-      position: 'relative' as const, // Enable z-index stacking
-      'z-index': position?.zIndex || 10, // Ensure items appear above background
-      'pointer-events': 'auto' as const, // Ensure panels are interactive
+      minWidth: pluginContainerDefaults.minWidth,
+      minHeight: isModal ? 0 : pluginContainerDefaults.minHeight,
+      position: pluginContainerDefaults.position,
+      'z-index': (position as any)?.zIndex ?? pluginPositionDefaults.zIndex ?? pluginContainerDefaults.zIndex,
+      'pointer-events': pluginContainerDefaults.pointerEvents,
     };
     
     // Hide modal plugins from grid layout (they're teleported to modal-root)
@@ -542,34 +583,50 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       if (position.y !== undefined) {
         baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
       }
-    } else {
+    } else if (position && ((position as any).top !== undefined || (position as any).left !== undefined || (position as any).right !== undefined || (position as any).bottom !== undefined)) {
       // Fallback to pixel-based positioning
+      const posAny = position as any;
       baseStyle.position = 'absolute' as const;
-      if (position?.top !== undefined) {
-        baseStyle.top = typeof position.top === 'number' 
-          ? `${position.top}px` 
-          : position.top;
+      if (posAny.top !== undefined) {
+        baseStyle.top = typeof posAny.top === 'number' 
+          ? `${posAny.top}px` 
+          : posAny.top;
       }
-      if (position?.left !== undefined) {
-        baseStyle.left = typeof position.left === 'number' 
-          ? `${position.left}px` 
-          : position.left;
+      if (posAny.left !== undefined) {
+        baseStyle.left = typeof posAny.left === 'number' 
+          ? `${posAny.left}px` 
+          : posAny.left;
       }
-      if (position?.right !== undefined) {
-        baseStyle.right = typeof position.right === 'number' 
-          ? `${position.right}px` 
-          : position.right;
+      if (posAny.right !== undefined) {
+        baseStyle.right = typeof posAny.right === 'number' 
+          ? `${posAny.right}px` 
+          : posAny.right;
       }
-      if (position?.width !== undefined) {
-        baseStyle.width = typeof position.width === 'number' 
-          ? `${position.width}px` 
-          : position.width;
+      if (posAny.bottom !== undefined) {
+        baseStyle.bottom = typeof posAny.bottom === 'number' 
+          ? `${posAny.bottom}px` 
+          : posAny.bottom;
       }
-      if (position?.height !== undefined) {
-        baseStyle.height = typeof position.height === 'number' 
-          ? `${position.height}px` 
-          : position.height;
+      if (posAny.width !== undefined) {
+        baseStyle.width = typeof posAny.width === 'number' 
+          ? `${posAny.width}px` 
+          : posAny.width;
       }
+      if (posAny.height !== undefined) {
+        baseStyle.height = typeof posAny.height === 'number' 
+          ? `${posAny.height}px` 
+          : posAny.height;
+      }
+    }
+    
+    // Apply custom styles from merged config (highest priority)
+    if (merged.styles) {
+      Object.assign(baseStyle, merged.styles);
+    }
+    
+    // Also apply styles from original plugin config if not already merged
+    if (plugin?.styles && !merged.styles) {
+      Object.assign(baseStyle, plugin.styles);
     }
 
     return baseStyle;

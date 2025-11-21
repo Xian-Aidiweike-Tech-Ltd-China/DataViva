@@ -14,4 +14,5 @@ export { globalBackgroundDefaults } from './global-background-defaults';
 export { pageBackgroundDefaults } from './page-background-defaults';
 export { navigationDefaults } from './navigation-defaults';
 export { pageDefaults, pageContainerDefaults, pageGridDefaults } from './page-defaults';
+export { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from './plugin-defaults';
 
