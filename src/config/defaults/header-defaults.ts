@@ -1,0 +1,78 @@
+import type { HeaderConfig } from '@/types/dashboard';
+
+/**
+ * Default header configuration values
+ * 
+ * These defaults are used as the base layer when no theme or dashboard-specific
+ * configuration is provided. Priority order:
+ * 1. Dashboard JSON schema (highest priority)
+ * 2. Built-in theme
+ * 3. Default values (lowest priority, this file)
+ */
+export const headerDefaults: HeaderConfig = {
+  showTitle: true,
+  showDescription: true,
+  showLogo: true,
+  position: {
+    zIndex: 20,
+  },
+  gridColumns: 12,
+  gridRows: 1,
+  gap: '8px',
+  padding: '16px 20px',
+  background: 'transparent',
+  backdropFilter: undefined,
+  borderBottom: undefined,
+  borderImage: undefined,
+  boxShadow: undefined,
+  borderRadius: undefined,
+  border: undefined,
+  titleStyle: {
+    fontSize: '24px',
+    fontWeight: 600,
+    color: '#1a202c',
+    textAlign: 'left',
+    margin: '0',
+    lineHeight: '1.5',
+    fontFamily: 'inherit',
+    textShadow: undefined,
+    letterSpacing: undefined,
+  },
+  descriptionStyle: {
+    fontSize: '14px',
+    fontWeight: 400,
+    color: '#718096',
+    textAlign: 'left',
+    margin: '4px 0 0 0',
+    lineHeight: '1.5',
+    fontFamily: 'inherit',
+    opacity: 0.9,
+  },
+  titleAlignment: {
+    horizontal: 'left',
+    vertical: 'center',
+  },
+  logo: {
+    src: '',
+    alt: 'Logo',
+    width: undefined,
+    height: undefined,
+    position: 'left',
+    style: {
+      width: undefined,
+      height: 'auto',
+      maxWidth: undefined,
+      maxHeight: '100%',
+      objectFit: 'contain',
+      margin: undefined,
+      padding: undefined,
+      opacity: 1,
+      filter: undefined,
+      transform: undefined,
+    },
+  },
+  titlePosition: undefined,
+  descriptionPosition: undefined,
+  children: undefined,
+};
+

@@ -1,11 +1,79 @@
 import type { ComputedRef } from 'vue';
-import type { DashboardConfig } from '@/types/dashboard';
+import type { DashboardConfig, HeaderConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
+import { headerDefaults } from '@/config/defaults/header-defaults';
+
+/**
+ * Deep merge utility function
+ * Merges objects with priority: target > source
+ */
+function deepMerge<T extends Record<string, any>>(target: T, source: Partial<T>): T {
+  const result = { ...target };
+  
+  for (const key in source) {
+    if (source[key] !== undefined && source[key] !== null) {
+      if (
+        typeof source[key] === 'object' &&
+        !Array.isArray(source[key]) &&
+        typeof target[key] === 'object' &&
+        !Array.isArray(target[key])
+      ) {
+        result[key] = deepMerge(target[key] || {}, source[key] || {}) as T[Extract<keyof T, string>];
+      } else {
+        result[key] = source[key] as T[Extract<keyof T, string>];
+      }
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * Get merged header configuration with priority:
+ * 1. Dashboard JSON schema (highest priority)
+ * 2. Built-in theme
+ * 3. Default values (lowest priority)
+ * 
+ * @param dashboardConfig - Dashboard configuration from JSON schema
+ * @param themeHeaderStyles - Header styles from built-in theme
+ * @returns Merged header configuration
+ */
+function getMergedHeaderConfig(
+  dashboardConfig: HeaderConfig | undefined,
+  themeHeaderStyles: any
+): HeaderConfig {
+  // Start with defaults
+  let merged: HeaderConfig = { ...headerDefaults };
+  
+  // Apply theme styles (overrides defaults)
+  if (themeHeaderStyles) {
+    merged = deepMerge(merged, {
+      background: themeHeaderStyles.background,
+      backdropFilter: themeHeaderStyles.backdropFilter,
+      borderBottom: themeHeaderStyles.borderBottom,
+      borderImage: themeHeaderStyles.borderImage,
+      boxShadow: themeHeaderStyles.boxShadow,
+      borderRadius: themeHeaderStyles.borderRadius,
+      padding: themeHeaderStyles.padding,
+      titleStyle: themeHeaderStyles.titleStyle,
+      descriptionStyle: themeHeaderStyles.descriptionStyle,
+      titleAlignment: themeHeaderStyles.titleAlignment,
+    } as Partial<HeaderConfig>);
+  }
+  
+  // Apply dashboard config (overrides theme and defaults)
+  if (dashboardConfig) {
+    merged = deepMerge(merged, dashboardConfig);
+  }
+  
+  return merged;
+}
 
 /**
  * Composable for dashboard header management
  * 
  * Handles header styling, positioning, and child element layout
+ * Priority: Dashboard JSON schema > Built-in theme > Default values
  * 
  * @param dashboard - Computed reference to the dashboard configuration
  * @returns Header-related style functions
@@ -14,29 +82,43 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   const { generateMultiLayerBackground, getUnifiedPositionStyle, getStringPositionStyle } = useDashboardStyles(dashboard);
 
   /**
+   * Get merged header configuration
+   * 
+   * @param headerConfig - Header configuration from dashboard JSON schema
+   * @returns Merged header configuration with all priorities applied
+   */
+  const getMergedConfig = (headerConfig: HeaderConfig | undefined): HeaderConfig => {
+    const themeHeaderStyles = dashboard.value?.theme?.commonStyles?.header;
+    return getMergedHeaderConfig(headerConfig, themeHeaderStyles);
+  };
+
+  /**
    * Get header container style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for header container
    */
-  const getHeaderStyle = (headerConfig: any) => {
+  const getHeaderStyle = (headerConfig: HeaderConfig | undefined) => {
+    // Get merged configuration with priority applied
+    const merged = getMergedConfig(headerConfig);
+    
     // Use grid positioning instead of absolute
     const baseStyle: any = {
-      'z-index': headerConfig.position?.zIndex || 20,
+      'z-index': merged.position?.zIndex ?? headerDefaults.position?.zIndex ?? 20,
       'pointer-events': 'auto' as const,
       position: 'relative' as const, // Enable absolute positioning for children
     };
     
     // If header has children, titlePosition, descriptionPosition, or logo, make it a grid container
     // Otherwise, keep it as flex for title/description layout
-    if (headerConfig.children && headerConfig.children.length > 0 || 
-        headerConfig.titlePosition || 
-        headerConfig.descriptionPosition ||
-        (headerConfig.logo && headerConfig.logo.position)) {
+    if (merged.children && merged.children.length > 0 || 
+        merged.titlePosition || 
+        merged.descriptionPosition ||
+        (merged.logo && merged.logo.position)) {
       // Use CSS Grid for layout
-      const gridColumns = headerConfig.gridColumns || 12;
-      const gridRows = headerConfig.gridRows || 1;
-      const gap = headerConfig.gap || '8px';
+      const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? 12;
+      const gridRows = merged.gridRows ?? headerDefaults.gridRows ?? 1;
+      const gap = merged.gap ?? headerDefaults.gap ?? '8px';
       
       baseStyle.display = 'grid';
       baseStyle.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
@@ -50,7 +132,7 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     }
     
     // Apply grid positioning for header itself
-    const position = headerConfig.position;
+    const position = merged.position;
     if (position?.gridColumn || position?.gridRow) {
       // Use CSS Grid positioning
       if (position.gridColumn) {
@@ -78,53 +160,12 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       }
     } else {
       // Fallback: use getUnifiedPositionStyle for legacy positioning
-      Object.assign(baseStyle, getUnifiedPositionStyle(headerConfig.position, 20));
+      Object.assign(baseStyle, getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20));
     }
     
-    // Get theme header styles if available
-    const themeHeaderStyles = dashboard.value?.theme?.commonStyles?.header;
-    
-    if (themeHeaderStyles) {
-      // Apply background from theme (can be overridden by config)
-      if (themeHeaderStyles.background) {
-        const themeBackground = themeHeaderStyles.background;
-        if (typeof themeBackground === 'string') {
-          baseStyle.background = themeBackground;
-        } else {
-          const bgStyles = generateMultiLayerBackground(themeBackground);
-          Object.assign(baseStyle, bgStyles);
-          if (themeBackground.blur) {
-            baseStyle.backdropFilter = `blur(${themeBackground.blur}px)`;
-          }
-        }
-      }
-      
-      // Apply other theme styles (can be overridden by config)
-      if (themeHeaderStyles.backdropFilter) {
-        baseStyle.backdropFilter = themeHeaderStyles.backdropFilter;
-      }
-      if (themeHeaderStyles.borderBottom) {
-        baseStyle.borderBottom = themeHeaderStyles.borderBottom;
-      }
-      if (themeHeaderStyles.borderImage) {
-        baseStyle.borderImage = themeHeaderStyles.borderImage;
-      }
-      if (themeHeaderStyles.boxShadow !== undefined) {
-        baseStyle.boxShadow = themeHeaderStyles.boxShadow;
-      }
-      if (themeHeaderStyles.borderRadius !== undefined) {
-        baseStyle.borderRadius = themeHeaderStyles.borderRadius;
-      }
-      if (themeHeaderStyles.padding) {
-        baseStyle.padding = typeof themeHeaderStyles.padding === 'number' 
-          ? `${themeHeaderStyles.padding}px` 
-          : themeHeaderStyles.padding;
-      }
-    }
-    
-    // Apply config styles (takes priority over theme)
-    if (headerConfig.background) {
-      const configBackground = headerConfig.background;
+    // Apply background from merged config (already has priority applied)
+    if (merged.background) {
+      const configBackground = merged.background;
       if (typeof configBackground === 'string') {
         baseStyle.background = configBackground;
       } else {
@@ -136,37 +177,38 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       }
     }
     
-    if (headerConfig.backdropFilter) {
-      baseStyle.backdropFilter = headerConfig.backdropFilter;
+    // Apply other styles from merged config
+    if (merged.backdropFilter) {
+      baseStyle.backdropFilter = merged.backdropFilter;
     }
     
-    if (headerConfig.borderBottom) {
-      baseStyle.borderBottom = headerConfig.borderBottom;
+    if (merged.borderBottom) {
+      baseStyle.borderBottom = merged.borderBottom;
     }
     
-    if (headerConfig.borderImage) {
-      baseStyle.borderImage = headerConfig.borderImage;
+    if (merged.borderImage) {
+      baseStyle.borderImage = merged.borderImage;
     }
     
-    if (headerConfig.boxShadow !== undefined) {
-      baseStyle.boxShadow = headerConfig.boxShadow;
+    if (merged.boxShadow !== undefined) {
+      baseStyle.boxShadow = merged.boxShadow;
     }
     
-    if (headerConfig.borderRadius !== undefined) {
-      baseStyle.borderRadius = headerConfig.borderRadius;
+    if (merged.borderRadius !== undefined) {
+      baseStyle.borderRadius = merged.borderRadius;
     }
     
-    if (headerConfig.border) {
-      baseStyle.border = `${headerConfig.border.width || '1px'} solid ${headerConfig.border.color || '#e2e8f0'}`;
-      if (headerConfig.border.radius) {
-        baseStyle.borderRadius = `${headerConfig.border.radius}px`;
+    if (merged.border) {
+      baseStyle.border = `${merged.border.width || '1px'} solid ${merged.border.color || '#e2e8f0'}`;
+      if (merged.border.radius) {
+        baseStyle.borderRadius = `${merged.border.radius}px`;
       }
     }
     
-    if (headerConfig.padding) {
-      baseStyle.padding = typeof headerConfig.padding === 'number' 
-        ? `${headerConfig.padding}px` 
-        : headerConfig.padding;
+    if (merged.padding) {
+      baseStyle.padding = typeof merged.padding === 'number' 
+        ? `${merged.padding}px` 
+        : merged.padding;
     }
     
     return baseStyle;
@@ -175,33 +217,16 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get title style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for title
    */
-  const getTitleStyle = (headerConfig: any) => {
+  const getTitleStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
-    // Get theme title style if available
-    const themeTitleStyle = dashboard.value?.theme?.commonStyles?.header?.titleStyle;
-    
-    // Apply theme title style first (as base)
-    if (themeTitleStyle) {
-      if (themeTitleStyle.fontSize) style.fontSize = themeTitleStyle.fontSize;
-      if (themeTitleStyle.fontWeight) style.fontWeight = themeTitleStyle.fontWeight;
-      if (themeTitleStyle.color) style.color = themeTitleStyle.color;
-      if (themeTitleStyle.textAlign) style.textAlign = themeTitleStyle.textAlign;
-      if (themeTitleStyle.margin) style.margin = themeTitleStyle.margin;
-      if (themeTitleStyle.lineHeight) style.lineHeight = themeTitleStyle.lineHeight;
-      if (themeTitleStyle.fontFamily) style.fontFamily = themeTitleStyle.fontFamily;
-      if (themeTitleStyle.textShadow) style.textShadow = themeTitleStyle.textShadow;
-      if (themeTitleStyle.letterSpacing) style.letterSpacing = themeTitleStyle.letterSpacing;
-      if (themeTitleStyle.position) style.position = themeTitleStyle.position;
-      if (themeTitleStyle.overflow) style.overflow = themeTitleStyle.overflow;
-    }
-    
-    // Apply config title style (takes priority over theme)
-    if (headerConfig.titleStyle) {
-      const titleStyle = headerConfig.titleStyle;
+    // Apply title style from merged config (already has priority applied)
+    if (merged.titleStyle) {
+      const titleStyle = merged.titleStyle;
       if (titleStyle.fontSize) style.fontSize = titleStyle.fontSize;
       if (titleStyle.fontWeight) style.fontWeight = titleStyle.fontWeight;
       if (titleStyle.color) style.color = titleStyle.color;
@@ -211,8 +236,10 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       if (titleStyle.fontFamily) style.fontFamily = titleStyle.fontFamily;
       if (titleStyle.textShadow) style.textShadow = titleStyle.textShadow;
       if (titleStyle.letterSpacing) style.letterSpacing = titleStyle.letterSpacing;
-      if (titleStyle.position) style.position = titleStyle.position;
-      if (titleStyle.overflow) style.overflow = titleStyle.overflow;
+      // Note: position and overflow are not in HeaderConfig.titleStyle type but may be in theme
+      const titleStyleAny = titleStyle as any;
+      if (titleStyleAny.position) style.position = titleStyleAny.position;
+      if (titleStyleAny.overflow) style.overflow = titleStyleAny.overflow;
     }
     
     return style;
@@ -221,14 +248,16 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get description style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for description
    */
-  const getDescriptionStyle = (headerConfig: any) => {
+  const getDescriptionStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
-    if (headerConfig.descriptionStyle) {
-      const descStyle = headerConfig.descriptionStyle;
+    // Apply description style from merged config (already has priority applied)
+    if (merged.descriptionStyle) {
+      const descStyle = merged.descriptionStyle;
       if (descStyle.fontSize) style.fontSize = descStyle.fontSize;
       if (descStyle.fontWeight) style.fontWeight = descStyle.fontWeight;
       if (descStyle.color) style.color = descStyle.color;
@@ -245,15 +274,16 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get header title grid positioning style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for title positioning
    */
-  const getHeaderTitleGridStyle = (headerConfig: any) => {
+  const getHeaderTitleGridStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
     // Position title in grid - use titlePosition if specified
-    if (headerConfig.titlePosition) {
-      const pos = headerConfig.titlePosition;
+    if (merged.titlePosition) {
+      const pos = merged.titlePosition;
       
       // Handle string position keywords
       if (typeof pos === 'string') {
@@ -293,38 +323,39 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
         }
         
         // Absolute positioning
-        if (pos.position !== undefined) {
-          style.position = pos.position;
+        const posAny = pos as any;
+        if (posAny.position !== undefined) {
+          style.position = posAny.position;
         }
         if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
         if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
         if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
-        // Layout styles (only if specified)
-        if (pos.display !== undefined) style.display = pos.display;
-        if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
-        if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
-        if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
-        if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
-        if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+        // Layout styles (only if specified) - these are extended properties
+        if (posAny.display !== undefined) style.display = posAny.display;
+        if (posAny.flexDirection !== undefined) style.flexDirection = posAny.flexDirection;
+        if (posAny.justifyContent !== undefined) style.justifyContent = posAny.justifyContent;
+        if (posAny.alignItems !== undefined) style.alignItems = posAny.alignItems;
+        if (posAny.alignSelf !== undefined) style.alignSelf = posAny.alignSelf;
+        if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
     }
     
-    // Title alignment - get from theme first, then override with config
-    const themeTitleAlignment = dashboard.value?.theme?.commonStyles?.header?.titleAlignment;
-    const titleAlignment = headerConfig.titleAlignment || themeTitleAlignment;
+    // Title alignment - from merged config (already has priority applied)
+    const titleAlignment = merged.titleAlignment;
     
     if (titleAlignment) {
       // Ensure display is flex if alignment is specified (unless already set in titlePosition)
       if (style.display === undefined) {
         style.display = 'flex';
       }
-      if (titleAlignment.justifyContent !== undefined) {
-        style.justifyContent = titleAlignment.justifyContent;
+      const titleAlignmentAny = titleAlignment as any;
+      if (titleAlignmentAny.justifyContent !== undefined) {
+        style.justifyContent = titleAlignmentAny.justifyContent;
       } else if (titleAlignment.vertical !== undefined) {
         const verticalMap: Record<string, string> = {
           'top': 'flex-start',
@@ -335,8 +366,8 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
           style.justifyContent = verticalMap[titleAlignment.vertical];
         }
       }
-      if (titleAlignment.alignItems !== undefined) {
-        style.alignItems = titleAlignment.alignItems;
+      if (titleAlignmentAny.alignItems !== undefined) {
+        style.alignItems = titleAlignmentAny.alignItems;
       } else if (titleAlignment.horizontal !== undefined) {
         const horizontalMap: Record<string, string> = {
           'left': 'flex-start',
@@ -355,14 +386,16 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get logo style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for logo
    */
-  const getLogoStyle = (headerConfig: any) => {
+  const getLogoStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
-    if (headerConfig.logo?.style) {
-      const logoStyle = headerConfig.logo.style;
+    // Apply logo style from merged config (already has priority applied)
+    if (merged.logo?.style) {
+      const logoStyle = merged.logo.style;
       if (logoStyle.width !== undefined) style.width = typeof logoStyle.width === 'number' ? `${logoStyle.width}px` : logoStyle.width;
       if (logoStyle.height !== undefined) style.height = typeof logoStyle.height === 'number' ? `${logoStyle.height}px` : logoStyle.height;
       if (logoStyle.maxWidth !== undefined) style.maxWidth = typeof logoStyle.maxWidth === 'number' ? `${logoStyle.maxWidth}px` : logoStyle.maxWidth;
@@ -376,17 +409,24 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     }
     
     // Apply default width/height from logo config if not in style
-    if (!style.width && headerConfig.logo?.width) {
-      style.width = typeof headerConfig.logo.width === 'number' ? `${headerConfig.logo.width}px` : headerConfig.logo.width;
+    if (!style.width && merged.logo?.width) {
+      style.width = typeof merged.logo.width === 'number' ? `${merged.logo.width}px` : merged.logo.width;
     }
-    if (!style.height && headerConfig.logo?.height) {
-      style.height = typeof headerConfig.logo.height === 'number' ? `${headerConfig.logo.height}px` : headerConfig.logo.height;
+    if (!style.height && merged.logo?.height) {
+      style.height = typeof merged.logo.height === 'number' ? `${merged.logo.height}px` : merged.logo.height;
     }
     
-    // Default styles if nothing specified
-    if (!style.height) style.height = 'auto';
-    if (!style.maxHeight) style.maxHeight = '100%';
-    if (!style.objectFit) style.objectFit = 'contain';
+    // Apply defaults from headerDefaults if nothing specified
+    const defaultLogoStyle = headerDefaults.logo?.style;
+    if (!style.height && defaultLogoStyle?.height) {
+      style.height = typeof defaultLogoStyle.height === 'number' ? `${defaultLogoStyle.height}px` : defaultLogoStyle.height;
+    }
+    if (!style.maxHeight && defaultLogoStyle?.maxHeight) {
+      style.maxHeight = typeof defaultLogoStyle.maxHeight === 'number' ? `${defaultLogoStyle.maxHeight}px` : defaultLogoStyle.maxHeight;
+    }
+    if (!style.objectFit && defaultLogoStyle?.objectFit) {
+      style.objectFit = defaultLogoStyle.objectFit;
+    }
     
     return style;
   };
@@ -394,14 +434,15 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get header logo grid positioning style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for logo positioning
    */
-  const getHeaderLogoGridStyle = (headerConfig: any) => {
+  const getHeaderLogoGridStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
-    // Position logo in grid - use logo.position if specified, otherwise use logoPosition
-    const logoPosition = headerConfig.logo?.position;
+    // Position logo in grid - use logo.position if specified
+    const logoPosition = merged.logo?.position ?? headerDefaults.logo?.position;
     
     if (logoPosition) {
       const pos = logoPosition;
@@ -442,23 +483,24 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
           if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
         }
         
-        if (pos.position !== undefined) {
-          style.position = pos.position;
+        const posAny = pos as any;
+        if (posAny.position !== undefined) {
+          style.position = posAny.position;
         }
         if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
         if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
         if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
-        if (pos.display !== undefined) style.display = pos.display;
-        if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
-        if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
-        if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
-        if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
-        if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+        if (posAny.display !== undefined) style.display = posAny.display;
+        if (posAny.flexDirection !== undefined) style.flexDirection = posAny.flexDirection;
+        if (posAny.justifyContent !== undefined) style.justifyContent = posAny.justifyContent;
+        if (posAny.alignItems !== undefined) style.alignItems = posAny.alignItems;
+        if (posAny.alignSelf !== undefined) style.alignSelf = posAny.alignSelf;
+        if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
     } else {
       // Default: left side, vertically centered
@@ -473,15 +515,16 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   /**
    * Get header description grid positioning style
    * 
-   * @param headerConfig - Header configuration object
+   * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for description positioning
    */
-  const getHeaderDescriptionGridStyle = (headerConfig: any) => {
+  const getHeaderDescriptionGridStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
     // Position description in grid - use descriptionPosition if specified
-    if (headerConfig.descriptionPosition) {
-      const pos = headerConfig.descriptionPosition;
+    if (merged.descriptionPosition) {
+      const pos = merged.descriptionPosition;
       
       // Handle string position keywords
       if (typeof pos === 'string') {
@@ -517,53 +560,56 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
           if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
         }
         
-        if (pos.position !== undefined) {
-          style.position = pos.position;
+        const posAny = pos as any;
+        if (posAny.position !== undefined) {
+          style.position = posAny.position;
         }
         if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (pos.bottom !== undefined) style.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
         if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
         if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
-        if (pos.display !== undefined) style.display = pos.display;
-        if (pos.flexDirection !== undefined) style.flexDirection = pos.flexDirection;
-        if (pos.justifyContent !== undefined) style.justifyContent = pos.justifyContent;
-        if (pos.alignItems !== undefined) style.alignItems = pos.alignItems;
-        if (pos.alignSelf !== undefined) style.alignSelf = pos.alignSelf;
-        if (pos.justifySelf !== undefined) style.justifySelf = pos.justifySelf;
+        if (posAny.display !== undefined) style.display = posAny.display;
+        if (posAny.flexDirection !== undefined) style.flexDirection = posAny.flexDirection;
+        if (posAny.justifyContent !== undefined) style.justifyContent = posAny.justifyContent;
+        if (posAny.alignItems !== undefined) style.alignItems = posAny.alignItems;
+        if (posAny.alignSelf !== undefined) style.alignSelf = posAny.alignSelf;
+        if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
     }
     
-    // Description alignment (only if specified)
-    if (headerConfig.descriptionAlignment) {
+    // Description alignment (only if specified) - may be extended property
+    const mergedAny = merged as any;
+    if (mergedAny.descriptionAlignment) {
       if (style.display === undefined) {
         style.display = 'flex';
       }
-      if (headerConfig.descriptionAlignment.justifyContent !== undefined) {
-        style.justifyContent = headerConfig.descriptionAlignment.justifyContent;
-      } else if (headerConfig.descriptionAlignment.vertical !== undefined) {
+      const descAlignment = mergedAny.descriptionAlignment;
+      if (descAlignment.justifyContent !== undefined) {
+        style.justifyContent = descAlignment.justifyContent;
+      } else if (descAlignment.vertical !== undefined) {
         const verticalMap: Record<string, string> = {
           'top': 'flex-start',
           'center': 'center',
           'bottom': 'flex-end'
         };
-        if (verticalMap[headerConfig.descriptionAlignment.vertical]) {
-          style.justifyContent = verticalMap[headerConfig.descriptionAlignment.vertical];
+        if (verticalMap[descAlignment.vertical]) {
+          style.justifyContent = verticalMap[descAlignment.vertical];
         }
       }
-      if (headerConfig.descriptionAlignment.alignItems !== undefined) {
-        style.alignItems = headerConfig.descriptionAlignment.alignItems;
-      } else if (headerConfig.descriptionAlignment.horizontal !== undefined) {
+      if (descAlignment.alignItems !== undefined) {
+        style.alignItems = descAlignment.alignItems;
+      } else if (descAlignment.horizontal !== undefined) {
         const horizontalMap: Record<string, string> = {
           'left': 'flex-start',
           'center': 'center',
           'right': 'flex-end'
         };
-        if (horizontalMap[headerConfig.descriptionAlignment.horizontal]) {
-          style.alignItems = horizontalMap[headerConfig.descriptionAlignment.horizontal];
+        if (horizontalMap[descAlignment.horizontal]) {
+          style.alignItems = horizontalMap[descAlignment.horizontal];
         }
       }
     }
@@ -688,6 +734,6 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     getHeaderLogoGridStyle,
     getHeaderDescriptionGridStyle,
     getHeaderChildStyle,
+    getMergedConfig, // Export for testing/debugging
   };
 }
-

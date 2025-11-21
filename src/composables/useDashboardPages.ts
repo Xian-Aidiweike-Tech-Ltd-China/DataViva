@@ -1,7 +1,8 @@
 import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
-import type { DashboardConfig, PageConfig } from '@/types/dashboard';
+import type { DashboardConfig, PageConfig, DashboardContainerConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
+import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
 
 /**
  * Composable for dashboard page management
@@ -12,7 +13,7 @@ import { useDashboardStyles } from './useDashboardStyles';
  * @returns Page management functions and reactive state
  */
 export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>) {
-  const { generateInnerShadow } = useDashboardStyles(dashboard);
+  const { generateInnerShadow, generateMultiLayerBackground } = useDashboardStyles(dashboard);
   
   const currentPageId = ref<string>('');
   const dashboardUpdateKey = ref(0);
@@ -52,25 +53,203 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
+   * Deep merge utility function
+   * Merges objects with priority: target > source
+   */
+  const deepMerge = <T extends Record<string, any>>(target: T, source: Partial<T>): T => {
+    const result = { ...target };
+    
+    for (const key in source) {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key])
+        ) {
+          result[key] = deepMerge(target[key] || {}, source[key] || {}) as T[Extract<keyof T, string>];
+        } else {
+          result[key] = source[key] as T[Extract<keyof T, string>];
+        }
+      }
+    }
+    
+    return result;
+  };
+
+  /**
+   * Get merged dashboard container configuration with priority:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme
+   * 3. Default values (lowest priority)
+   * 
+   * @param dashboardConfig - Dashboard container configuration from JSON schema
+   * @param themeContainerStyles - Container styles from built-in theme
+   * @returns Merged dashboard container configuration
+   */
+  const getMergedContainerConfig = (
+    dashboardConfig: DashboardContainerConfig | undefined,
+    themeContainerStyles: any
+  ): DashboardContainerConfig => {
+    // Start with defaults
+    let merged: DashboardContainerConfig = { ...dashboardContainerDefaults };
+    
+    // Apply theme styles (overrides defaults)
+    if (themeContainerStyles) {
+      merged = deepMerge(merged, themeContainerStyles as Partial<DashboardContainerConfig>);
+    }
+    
+    // Apply dashboard config (overrides theme and defaults)
+    if (dashboardConfig) {
+      merged = deepMerge(merged, dashboardConfig);
+    }
+    
+    // Handle legacy innerShadow at root level (for backward compatibility)
+    if (dashboard.value?.innerShadow && !merged.innerShadow) {
+      merged.innerShadow = dashboard.value.innerShadow;
+    }
+    
+    return merged;
+  };
+
+  /**
    * Get dashboard container style
+   * 
+   * Priority: Dashboard JSON schema > Built-in theme > Default values
    * 
    * @returns CSS style object for dashboard container
    */
   const getDashboardContainerStyle = () => {
-    const style: any = {
-      boxShadow: 'none' // Explicitly disable shadow
-    };
+    // Get container config from dashboard (new format) or construct from legacy innerShadow
+    const dashboardContainerConfig = dashboard.value?.container;
     
-    // Get inner shadow from dashboard config or theme
-    const dashboardInnerShadow = dashboard.value?.innerShadow;
-    const themeInnerShadow = dashboard.value?.theme?.commonStyles?.dashboard?.innerShadow;
-    const innerShadow = dashboardInnerShadow || themeInnerShadow;
+    // Get theme container styles
+    const themeContainerStyles = dashboard.value?.theme?.commonStyles?.dashboard;
     
-    if (innerShadow) {
-      const boxShadow = generateInnerShadow(innerShadow);
+    // Get merged configuration with priority applied
+    const merged = getMergedContainerConfig(dashboardContainerConfig, themeContainerStyles);
+    
+    const style: any = {};
+    
+    // Apply inner shadow (highest priority from merged config)
+    if (merged.innerShadow) {
+      const boxShadow = generateInnerShadow(merged.innerShadow);
       if (boxShadow) {
         style.boxShadow = boxShadow;
       }
+    } else {
+      // Default: no shadow
+      style.boxShadow = merged.boxShadow ?? 'none';
+    }
+    
+    // Apply background
+    if (merged.background) {
+      if (typeof merged.background === 'string') {
+        style.background = merged.background;
+      } else {
+        const bgStyles = generateMultiLayerBackground(merged.background);
+        Object.assign(style, bgStyles);
+        if (merged.background.blur) {
+          style.backdropFilter = `blur(${merged.background.blur}px)`;
+        }
+      }
+    }
+    
+    // Apply padding
+    if (merged.padding !== undefined) {
+      style.padding = typeof merged.padding === 'number' 
+        ? `${merged.padding}px` 
+        : merged.padding;
+    }
+    
+    // Apply margin
+    if (merged.margin !== undefined) {
+      style.margin = typeof merged.margin === 'number' 
+        ? `${merged.margin}px` 
+        : merged.margin;
+    }
+    
+    // Apply border
+    if (merged.border) {
+      const borderWidth = merged.border.width || '1px';
+      const borderColor = merged.border.color || '#e2e8f0';
+      const borderStyle = merged.border.style || 'solid';
+      style.border = `${borderWidth} ${borderStyle} ${borderColor}`;
+      if (merged.border.radius !== undefined) {
+        style.borderRadius = typeof merged.border.radius === 'number' 
+          ? `${merged.border.radius}px` 
+          : merged.border.radius;
+      }
+    }
+    
+    // Apply border radius (if not set by border)
+    if (merged.borderRadius !== undefined && !style.borderRadius) {
+      style.borderRadius = typeof merged.borderRadius === 'number' 
+        ? `${merged.borderRadius}px` 
+        : merged.borderRadius;
+    }
+    
+    // Apply box shadow (if not set by inner shadow)
+    if (merged.boxShadow !== undefined && !style.boxShadow) {
+      style.boxShadow = merged.boxShadow;
+    }
+    
+    // Apply overflow
+    if (merged.overflow !== undefined) {
+      style.overflow = merged.overflow;
+    }
+    if (merged.overflowX !== undefined) {
+      style.overflowX = merged.overflowX;
+    }
+    if (merged.overflowY !== undefined) {
+      style.overflowY = merged.overflowY;
+    }
+    
+    // Apply dimensions
+    if (merged.width !== undefined) {
+      style.width = typeof merged.width === 'number' 
+        ? `${merged.width}px` 
+        : merged.width;
+    }
+    if (merged.height !== undefined) {
+      style.height = typeof merged.height === 'number' 
+        ? `${merged.height}px` 
+        : merged.height;
+    }
+    if (merged.minWidth !== undefined) {
+      style.minWidth = typeof merged.minWidth === 'number' 
+        ? `${merged.minWidth}px` 
+        : merged.minWidth;
+    }
+    if (merged.minHeight !== undefined) {
+      style.minHeight = typeof merged.minHeight === 'number' 
+        ? `${merged.minHeight}px` 
+        : merged.minHeight;
+    }
+    if (merged.maxWidth !== undefined) {
+      style.maxWidth = typeof merged.maxWidth === 'number' 
+        ? `${merged.maxWidth}px` 
+        : merged.maxWidth;
+    }
+    if (merged.maxHeight !== undefined) {
+      style.maxHeight = typeof merged.maxHeight === 'number' 
+        ? `${merged.maxHeight}px` 
+        : merged.maxHeight;
+    }
+    
+    // Apply position
+    if (merged.position !== undefined) {
+      style.position = merged.position;
+    }
+    
+    // Apply z-index
+    if (merged.zIndex !== undefined) {
+      style.zIndex = merged.zIndex;
+    }
+    
+    // Apply custom styles (highest priority)
+    if (merged.styles) {
+      Object.assign(style, merged.styles);
     }
     
     return style;

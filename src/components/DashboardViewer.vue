@@ -317,58 +317,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
-import type { DashboardConfig, PageConfig } from '@/types/dashboard';
+import type { DashboardConfig } from '@/types/dashboard';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
+import { useDashboardPages } from '@/composables/useDashboardPages';
 
 const dashboardStore = useDashboardStore();
-const currentPageId = ref<string>('');
-
-// Add a reactive key that changes when dashboard updates to force re-render
-const dashboardUpdateKey = ref(0);
-
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
 
-// Watch for dashboard changes and increment key to force re-render
-// Use flush: 'post' to ensure smooth updates
-watch(() => dashboardStore.currentDashboard, (newDashboard, oldDashboard) => {
-  if (newDashboard && newDashboard !== oldDashboard) {
-    // Use requestAnimationFrame to batch the key update for smoother rendering
-    requestAnimationFrame(() => {
-      dashboardUpdateKey.value++;
-      console.log('[DashboardViewer] Dashboard updated (key:', dashboardUpdateKey.value + '), pages:', newDashboard.pages?.length);
-    });
-  }
-}, { deep: true, flush: 'post' });
-const currentPage = computed<PageConfig | undefined>(() => {
-  if (!dashboard.value) return undefined;
-  return dashboard.value.pages.find(page => page.id === currentPageId.value) || 
-         dashboard.value.pages[0];
-});
+// Use composable for dashboard container style and other utilities
+const dashboardPagesComposable = useDashboardPages(dashboard);
+const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDashboardContainerStyle;
+const currentPage = dashboardPagesComposable.currentPage;
+const resolveDataSource = dashboardPagesComposable.resolveDataSource;
+const switchPage = dashboardPagesComposable.switchPage;
+const dashboardUpdateKey = dashboardPagesComposable.dashboardUpdateKey;
+const currentPageId = dashboardPagesComposable.currentPageId;
 
-// Resolve data source reference to full configuration
-const resolveDataSource = (dataSourceRef: string | any): any => {
-  
-  if (!dataSourceRef || typeof dataSourceRef !== 'string') {
-    return dataSourceRef; // Return as-is if not a string reference
-  }
-  
-  // Check if dashboard has dataSources section (new format)
-  if (dashboard.value && (dashboard.value as any).dataSources) {
-    const dataSources = (dashboard.value as any).dataSources;
-    
-    if (dataSources[dataSourceRef]) {
-      return dataSources[dataSourceRef];
-    }
-  }
-  
-  // Fallback: return the reference as-is (for backward compatibility)
-  console.warn(`[DashboardViewer] Data source ${dataSourceRef} not found in dataSources section`);
-  return dataSourceRef;
-};
+// Initialize page management
+dashboardPagesComposable.initializePage();
 
 // Global background style - persists across page switches
 const getGlobalBackgroundStyle = () => {
@@ -647,25 +617,10 @@ const generateInnerShadow = (innerShadow: any): string => {
   return shadows.join(', ');
 };
 
-// Dashboard container style
+// Dashboard container style - uses composable with priority system:
+// Dashboard JSON schema > Built-in theme > Default values
 const getDashboardContainerStyle = () => {
-  const style: any = {
-    boxShadow: 'none' // Explicitly disable shadow
-  };
-  
-  // Get inner shadow from dashboard config or theme
-  const dashboardInnerShadow = dashboard.value?.innerShadow;
-  const themeInnerShadow = dashboard.value?.theme?.commonStyles?.dashboard?.innerShadow;
-  const innerShadow = dashboardInnerShadow || themeInnerShadow;
-  
-  if (innerShadow) {
-    const boxShadow = generateInnerShadow(innerShadow);
-    if (boxShadow) {
-      style.boxShadow = boxShadow;
-    }
-  }
-  
-  return style;
+  return getDashboardContainerStyleFromComposable();
 };
 
 // Dashboard outer grid style computation
@@ -2115,10 +2070,7 @@ const handleCustomNavClick = (event: MouseEvent) => {
 };
 
 
-// Page switching method
-const switchPage = (pageId: string) => {
-  currentPageId.value = pageId;
-};
+// Page switching method is now provided by useDashboardPages composable
 
 // Plugin style computation (same as GridLayout logic)
 const getPluginStyle = (plugin: any) => {
@@ -2222,20 +2174,7 @@ const handlePluginEvent = (_event: any) => {
   // Handle plugin events as needed
 };
 
-// Set the first page as default when dashboard loads
-watch(() => dashboard.value, (newVal) => {
-  if (newVal?.pages?.length) {
-    currentPageId.value = newVal.navigation?.defaultPage || newVal.pages[0].id;
-    
-    // Debug: Log data source configurations
-    newVal.pages.forEach(page => {
-      page.plugins?.forEach(plugin => {
-        if (plugin.dataSource) {
-        }
-      });
-    });
-  }
-}, { immediate: true });
+// Page initialization is now handled by useDashboardPages composable's initializePage()
 
 // Handle page navigation events
 const handlePageNavigation = (pageId: string) => {

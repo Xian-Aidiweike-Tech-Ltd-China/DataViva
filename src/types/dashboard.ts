@@ -12,6 +12,86 @@ export interface InnerShadowConfig {
   right?: InnerShadowSide;
 }
 
+export interface DashboardContainerConfig {
+  /** Inner shadow configuration */
+  innerShadow?: InnerShadowConfig;
+  
+  /** Background color or gradient */
+  background?: string | {
+    color?: string;
+    gradient?: {
+      type: 'linear' | 'radial';
+      colors: string[];
+      angle?: number;
+      position?: string;
+    };
+    image?: {
+      url: string;
+      size?: string;
+      position?: string;
+      repeat?: string;
+    };
+    blur?: number;
+    opacity?: number;
+  };
+  
+  /** Padding */
+  padding?: string | number;
+  
+  /** Margin */
+  margin?: string | number;
+  
+  /** Border configuration */
+  border?: {
+    width?: string | number;
+    color?: string;
+    radius?: number;
+    style?: string;
+  };
+  
+  /** Border radius */
+  borderRadius?: string | number;
+  
+  /** Box shadow (outer shadow) */
+  boxShadow?: string;
+  
+  /** Overflow behavior */
+  overflow?: 'visible' | 'hidden' | 'scroll' | 'auto';
+  
+  /** Overflow X */
+  overflowX?: 'visible' | 'hidden' | 'scroll' | 'auto';
+  
+  /** Overflow Y */
+  overflowY?: 'visible' | 'hidden' | 'scroll' | 'auto';
+  
+  /** Width */
+  width?: string | number;
+  
+  /** Height */
+  height?: string | number;
+  
+  /** Min width */
+  minWidth?: string | number;
+  
+  /** Min height */
+  minHeight?: string | number;
+  
+  /** Max width */
+  maxWidth?: string | number;
+  
+  /** Max height */
+  maxHeight?: string | number;
+  
+  /** Position */
+  position?: 'static' | 'relative' | 'absolute' | 'fixed' | 'sticky';
+  
+  /** Z-index */
+  zIndex?: number;
+  
+  /** Custom styles */
+  styles?: Record<string, any>;
+}
+
 export interface DashboardConfig {
   version: string;
   metadata: DashboardMetadata;
@@ -24,6 +104,9 @@ export interface DashboardConfig {
   permissions?: PermissionConfig;
   header?: HeaderConfig;
   globalBackground?: BackgroundConfig;
+  /** Dashboard container configuration - supports innerShadow and other container styles */
+  container?: DashboardContainerConfig;
+  /** Legacy: innerShadow at root level (deprecated, use container.innerShadow instead) */
   innerShadow?: InnerShadowConfig;
 }
 
