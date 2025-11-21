@@ -15,8 +15,9 @@
    - [HTTP API 插件](#http-api-插件)
    - [静态数据插件](#静态数据插件)
 4. [插件架构](#插件架构)
-5. [通用模式](#通用模式)
-6. [最佳实践](#最佳实践)
+5. [插件主题贡献](#插件主题贡献)
+6. [通用模式](#通用模式)
+7. [最佳实践](#最佳实践)
 
 ---
 
@@ -973,12 +974,71 @@ export const pluginClass = PluginClass;
 
 ---
 
+## 插件主题贡献
+
+插件可以贡献默认样式，这些样式会自动与内置主题合并。这允许插件提供合理的默认值，同时仍允许主题和仪表板作者覆盖它们。
+
+**优先级**：内置主题 < 插件贡献 < 仪表板 JSON
+
+### 工作原理
+
+当主题应用于仪表板时：
+1. 平台加载基础主题（内置或自定义）
+2. 平台发现所有插件的主题贡献
+3. 插件贡献合并到基础主题中
+4. 仪表板 JSON 仍可以覆盖所有内容
+
+### 创建主题贡献
+
+插件可以通过两种方式贡献主题：
+
+**方法 1：使用 `theme-contribution.ts`**（推荐）：
+```typescript
+// src/plugins/presentation/my-plugin/theme-contribution.ts
+import type { ThemeConfig } from '@/types/dashboard';
+
+const myPluginThemeContribution: Partial<ThemeConfig> = {
+  commonStyles: {
+    myPlugin: {
+      cardStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '12px'
+      }
+    }
+  }
+};
+
+export default myPluginThemeContribution;
+```
+
+**方法 2：使用 `theme/` 目录**：
+```
+my-plugin/
+  ├── theme/
+  │   ├── theme-tokens.json
+  │   ├── theme-common-styles.json
+  │   └── theme-backgrounds.json
+  └── ...
+```
+
+### 优势
+
+- ✅ **自动发现** - 无需手动注册
+- ✅ **自包含** - 插件样式与插件代码在一起
+- ✅ **灵活** - 主题可以覆盖插件默认值
+- ✅ **完全控制** - 仪表板 JSON 可以覆盖所有内容
+
+详细信息请参阅 [插件主题贡献指南](./PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md)。
+
+---
+
 ## 最佳实践
 
 1. **使用数据源**：始终使用数据源插件进行数据获取
 2. **事件通信**：使用事件进行插件通信
 3. **配置**：在配置架构中提供合理的默认值
-4. **错误处理**：实现适当的错误处理
+4. **主题贡献**：通过主题贡献提供默认样式
+5. **错误处理**：实现适当的错误处理
 5. **文档**：记录所有配置选项
 6. **测试**：使用各种数据格式测试插件
 7. **性能**：优化大数据集的渲染

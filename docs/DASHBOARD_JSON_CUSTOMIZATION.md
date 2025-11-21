@@ -162,89 +162,253 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
 
 ### 3. Complete Example: ECharts Plugin
 
+**✅ All ECharts properties and styles are fully configurable via dashboard JSON schema!**
+
 ```json
 {
   "id": "my-chart",
   "pluginId": "echarts",
   "config": {
-    "chartType": "bar",
-    
-    // ✅ Full ECharts configuration
-    "xAxis": {
-      "type": "category",
-      "dataField": "dates",
-      "axisLabel": {
-        "show": true,
-        "color": "rgba(255, 255, 255, 0.95)",
-        "fontSize": 13,
-        "fontWeight": "500"
-      },
-      "axisLine": {
-        "lineStyle": {
-          "color": "rgba(255, 255, 255, 0.2)",
-          "width": 1
-        }
-      }
+    // ✅ Plugin-level configuration
+    "theme": "dark",                    // ECharts theme: 'default', 'dark', 'light', 'vintage', etc.
+    "renderer": "canvas",               // Rendering engine: 'canvas' or 'svg'
+    "responsive": true,                 // Enable responsive chart
+    "notMerge": false,                  // Whether to merge with previous option
+    "lazyUpdate": false,                // Whether to update chart lazily
+    "width": 800,                       // Chart width (optional, auto-sized by default)
+    "height": 600,                      // Chart height (optional, auto-sized by default)
+    "events": {                         // Event handlers
+      "click": "onChartClick",
+      "legendselectchanged": "onLegendChange"
     },
     
-    "yAxis": {
-      "type": "value",
-      "axisLabel": {
-        "show": true,
-        "color": "rgba(255, 255, 255, 0.95)",
-        "fontSize": 13
-      }
-    },
-    
-    "series": [
-      {
-        "name": "Series A",
-        "type": "bar",
-        "itemStyle": {
-          "color": "#3b82f6",
-          "borderRadius": [4, 4, 0, 0]
+    // ✅ Full ECharts options configuration (accepts ALL ECharts option properties)
+    "options": {
+      "title": {
+        "text": "My Chart Title",
+        "subtext": "Subtitle",
+        "left": "center",
+        "top": "10px",
+        "textStyle": {
+          "color": "#ffffff",
+          "fontSize": 18,
+          "fontWeight": "bold"
         },
-        "emphasis": {
-          "itemStyle": {
-            "shadowBlur": 10,
-            "shadowColor": "rgba(59, 130, 246, 0.5)"
+        // ✅ Any ECharts title property can be configured
+        "show": true,
+        "link": "https://example.com",
+        "target": "blank"
+      },
+      
+      "tooltip": {
+        "trigger": "axis",
+        "formatter": "{b}: {c}",
+        "backgroundColor": "rgba(0, 0, 0, 0.8)",
+        "borderColor": "#409EFF",
+        "textStyle": {
+          "color": "#ffffff"
+        },
+        // ✅ Any ECharts tooltip property can be configured
+        "axisPointer": {
+          "type": "shadow"
+        }
+      },
+      
+      "legend": {
+        "data": ["Series A", "Series B"],
+        "orient": "horizontal",
+        "left": "center",
+        "top": "40px",
+        "textStyle": {
+          "color": "#ffffff",
+          "fontSize": 12
+        },
+        // ✅ Any ECharts legend property can be configured
+        "selectedMode": true,
+        "icon": "circle"
+      },
+      
+      "grid": {
+        "left": "12%",
+        "right": "8%",
+        "top": "20%",
+        "bottom": "15%",
+        "containLabel": true,
+        "backgroundColor": "transparent",
+        // ✅ Any ECharts grid property can be configured
+        "borderColor": "rgba(255, 255, 255, 0.1)"
+      },
+      
+      "xAxis": {
+        "type": "category",
+        "data": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "name": "Date",
+        "nameLocation": "middle",
+        "axisLabel": {
+          "show": true,
+          "color": "rgba(255, 255, 255, 0.95)",
+          "fontSize": 13,
+          "fontWeight": "500",
+          "rotate": 0
+        },
+        "axisLine": {
+          "show": true,
+          "lineStyle": {
+            "color": "rgba(255, 255, 255, 0.2)",
+            "width": 1
           }
+        },
+        "axisTick": {
+          "show": true,
+          "alignWithLabel": true
+        },
+        "splitLine": {
+          "show": false
+        },
+        // ✅ Any ECharts axis property can be configured
+        "boundaryGap": true,
+        "min": null,
+        "max": null
+      },
+      
+      "yAxis": {
+        "type": "value",
+        "name": "Value",
+        "nameLocation": "middle",
+        "axisLabel": {
+          "show": true,
+          "color": "rgba(255, 255, 255, 0.95)",
+          "fontSize": 13,
+          "formatter": "{value}"
+        },
+        "axisLine": {
+          "show": true,
+          "lineStyle": {
+            "color": "rgba(255, 255, 255, 0.2)"
+          }
+        },
+        "splitLine": {
+          "show": true,
+          "lineStyle": {
+            "color": "rgba(255, 255, 255, 0.1)"
+          }
+        },
+        // ✅ Any ECharts axis property can be configured
+        "scale": false,
+        "min": 0,
+        "max": null
+      },
+      
+      "series": [
+        {
+          "name": "Series A",
+          "type": "bar",
+          "data": [120, 200, 150, 80, 70, 110, 130],
+          "itemStyle": {
+            "color": "#3b82f6",
+            "borderRadius": [4, 4, 0, 0]
+          },
+          "lineStyle": {
+            "width": 2,
+            "type": "solid"
+          },
+          "areaStyle": {
+            "opacity": 0.3
+          },
+          "label": {
+            "show": true,
+            "position": "top",
+            "color": "#ffffff"
+          },
+          "emphasis": {
+            "itemStyle": {
+              "shadowBlur": 10,
+              "shadowColor": "rgba(59, 130, 246, 0.5)"
+            }
+          },
+          "markPoint": {
+            "data": [
+              { "type": "max", "name": "Max" }
+            ]
+          },
+          "markLine": {
+            "data": [
+              { "type": "average", "name": "Average" }
+            ]
+          },
+          // ✅ Any ECharts series property can be configured
+          "stack": null,
+          "barWidth": null,
+          "barGap": "20%"
+        }
+      ],
+      
+      "animation": {
+        "duration": 1000,
+        "easing": "cubicOut",
+        "delay": 0
+      },
+      
+      "color": [
+        "#3b82f6",
+        "#8b5cf6",
+        "#10b981",
+        "#f59e0b",
+        "#ef4444"
+      ],
+      
+      // ✅ Any other ECharts option can be configured
+      "backgroundColor": "transparent",
+      "textStyle": {
+        "fontFamily": "Arial, sans-serif"
+      },
+      "brush": {
+        "toolbox": ["rect", "polygon", "lineX", "lineY", "keep", "clear"]
+      },
+      "dataZoom": [
+        {
+          "type": "slider",
+          "start": 0,
+          "end": 100
+        }
+      ],
+      "visualMap": {
+        "min": 0,
+        "max": 100,
+        "inRange": {
+          "color": ["#50a3ba", "#eac736", "#d94e5d"]
         }
       }
-    ],
-    
-    "legend": {
-      "show": true,
-      "orient": "horizontal",
-      "left": "center",
-      "textStyle": {
-        "color": "rgba(255, 255, 255, 0.95)",
-        "fontSize": 12
-      }
     },
     
-    "grid": {
-      "left": "12%",
-      "right": "8%",
-      "top": "15%",
-      "bottom": "10%",
-      "containLabel": true,
-      "backgroundColor": "transparent"
+    // ✅ Custom properties (also supported)
+    "dataFormat": {
+      "xField": "date",
+      "yField": "value"
     },
-    
-    // ✅ Animation configuration
-    "animation": {
-      "duration": 1000,
-      "easing": "cubicOut"
-    }
+    "customProperty": "any value"
   },
   
   "styles": {
     "position": "relative",
-    "zIndex": 10
+    "zIndex": 10,
+    // ✅ Any CSS property can be configured
+    "width": "100%",
+    "height": "100%",
+    "minHeight": "300px",
+    "borderRadius": "8px",
+    "boxShadow": "0 2px 8px rgba(0, 0, 0, 0.1)"
   }
 }
 ```
+
+**Key Points:**
+- ✅ **All ECharts options** can be configured in `config.options`
+- ✅ **All plugin properties** (theme, renderer, responsive, etc.) can be configured
+- ✅ **All nested objects** (title, tooltip, legend, grid, xAxis, yAxis, series, etc.) accept any ECharts properties
+- ✅ **All CSS styles** can be configured in `styles`
+- ✅ **Custom properties** are also supported
+- ✅ **No restrictions** - the schema allows `additionalProperties: true` for maximum flexibility
 
 ### 4. Complete Example: Card Plugin
 

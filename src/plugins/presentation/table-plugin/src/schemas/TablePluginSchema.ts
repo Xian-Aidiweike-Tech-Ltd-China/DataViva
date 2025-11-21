@@ -249,6 +249,11 @@ export const TABLE_PLUGIN_SCHEMA = {
           description: 'Row hover effects',
           default: true
         },
+        compact: {
+          type: 'boolean',
+          description: 'Compact table layout',
+          default: false
+        },
         height: {
           type: 'number',
           description: 'Fixed table height in pixels',
@@ -264,7 +269,117 @@ export const TABLE_PLUGIN_SCHEMA = {
           description: 'Show loading state',
           default: false
         }
-      }
+      },
+      additionalProperties: true
+    },
+    // Additional styling properties
+    headerStyle: {
+      type: 'object',
+      description: 'Header cell styling configuration',
+      properties: {
+        color: { type: 'string', description: 'Text color' },
+        backgroundColor: { type: 'string', description: 'Background color' },
+        background: { type: 'string', description: 'Background (supports gradients)' },
+        padding: { type: 'string', description: 'Padding' },
+        fontSize: { type: 'string', description: 'Font size' },
+        fontWeight: { oneOf: [{ type: 'string' }, { type: 'number' }], description: 'Font weight' },
+        textAlign: { type: 'string', enum: ['left', 'center', 'right'], description: 'Text alignment' },
+        letterSpacing: { type: 'string', description: 'Letter spacing' },
+        borderBottom: { type: 'string', description: 'Bottom border' },
+        borderImage: { type: 'string', description: 'Border image' },
+        borderRadius: { type: 'string', description: 'Border radius' },
+        textShadow: { type: 'string', description: 'Text shadow' }
+      },
+      additionalProperties: true
+    },
+    rowStyle: {
+      type: 'object',
+      description: 'Row styling configuration',
+      properties: {
+        color: { type: 'string', description: 'Text color' },
+        backgroundColor: { type: 'string', description: 'Background color' },
+        fontSize: { type: 'string', description: 'Font size' }
+      },
+      additionalProperties: true
+    },
+    cardStyle: {
+      type: 'object',
+      description: 'Card container styling configuration',
+      properties: {
+        backgroundColor: { type: 'string', description: 'Background color' },
+        border: { type: 'string', description: 'Border' },
+        borderRadius: { type: 'string', description: 'Border radius' },
+        padding: { type: 'string', description: 'Padding' },
+        boxShadow: { type: 'string', description: 'Box shadow' },
+        overflow: { type: 'string', description: 'Overflow' }
+      },
+      additionalProperties: true
+    },
+    contentStyle: {
+      type: 'object',
+      description: 'Content area styling configuration',
+      properties: {
+        backgroundColor: { type: 'string', description: 'Background color' },
+        color: { type: 'string', description: 'Text color' },
+        fontSize: { type: 'string', description: 'Font size' },
+        padding: { type: 'string', description: 'Padding' }
+      },
+      additionalProperties: true
+    },
+    cellStyle: {
+      type: 'object',
+      description: 'Cell styling configuration',
+      properties: {
+        padding: { type: 'string', description: 'Padding' },
+        fontSize: { type: 'string', description: 'Font size' },
+        color: { type: 'string', description: 'Text color' }
+      },
+      additionalProperties: true
+    },
+    hoverRowStyle: {
+      type: 'object',
+      description: 'Hover row styling configuration',
+      properties: {
+        backgroundColor: { type: 'string', description: 'Background color on hover' }
+      },
+      additionalProperties: true
+    },
+    backgroundColor: {
+      type: 'string',
+      description: 'Table background color'
+    },
+    stripedBackgroundColor: {
+      type: 'string',
+      description: 'Striped row background color'
+    },
+    hoverBackgroundColor: {
+      type: 'string',
+      description: 'Hover row background color'
+    },
+    scrollbarTrackColor: {
+      type: 'string',
+      description: 'Scrollbar track color'
+    },
+    scrollbarThumbColor: {
+      type: 'string',
+      description: 'Scrollbar thumb color'
+    },
+    scrollbarThumbHoverColor: {
+      type: 'string',
+      description: 'Scrollbar thumb hover color'
+    },
+    dataChangeAnimation: {
+      type: 'object',
+      description: 'Data change animation configuration',
+      properties: {
+        enabled: { type: 'boolean', default: false, description: 'Enable animation' },
+        type: { type: 'string', enum: ['fade', 'slide', 'pulse', 'highlight', 'none'], description: 'Animation type' },
+        duration: { type: 'number', description: 'Animation duration in milliseconds' },
+        easing: { type: 'string', enum: ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'], description: 'Animation easing' },
+        target: { type: 'string', enum: ['row', 'cell', 'all'], description: 'Animation target' },
+        highlightColor: { type: 'string', description: 'Highlight color for highlight animation' }
+      },
+      additionalProperties: true
     },
     export: {
       type: 'object',
@@ -301,7 +416,7 @@ export const TABLE_PLUGIN_SCHEMA = {
     }
   },
   required: ['data', 'columns'],
-  additionalProperties: false
+  additionalProperties: true
 };
 
 /**

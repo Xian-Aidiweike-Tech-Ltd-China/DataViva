@@ -32,15 +32,13 @@
 ### ⚠️ 部分支持或需要改进的元素
 
 6. **Chart/ECharts (图表)**
-   - 使用方式: `EchartsPlugin.mergeThemeStyles()` → `theme.commonStyles.chart` (但 plugin id 是 'echarts')
-   - 状态: ⚠️ 部分支持
-   - 问题: 
-     - ECharts plugin 的 `metadata.id` 是 `'echarts'`，但主题中的配置是 `'chart'`
-     - `mergeThemeStyles()` 使用 `metadata.id` 作为 key，所以会查找 `theme.commonStyles.echarts` 而不是 `theme.commonStyles.chart`
-     - 主题中定义了 `chart` 配置（grid, axisLabel, legend），但可能没有被正确应用
-   - 建议: 
-     - 在主题中添加 `echarts` 配置，或
-     - 修改 `mergeThemeStyles()` 支持 id 映射（'echarts' → 'chart'）
+   - 使用方式: `EchartsPlugin.mergeThemeStyles()` → `theme.commonStyles.echarts`
+   - 状态: ✅ 完全支持
+   - 说明: 
+     - ECharts plugin 的 `metadata.id` 是 `'echarts'`
+     - 主题中已添加 `echarts` 配置，包含默认的 `options`（grid, axisLabel, legend, tooltip, color 等）
+     - 主题配置会被正确合并到插件配置中
+     - 优先级：Dashboard JSON > Built-in Theme > Default values
 
 7. **Button Group (按钮组)**
    - 使用方式: `ButtonGroupPlugin.mergeThemeStyles()` → `theme.commonStyles.button-group`

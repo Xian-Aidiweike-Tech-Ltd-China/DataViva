@@ -15,4 +15,7 @@ export { pageBackgroundDefaults } from './page-background-defaults';
 export { navigationDefaults } from './navigation-defaults';
 export { pageDefaults, pageContainerDefaults, pageGridDefaults } from './page-defaults';
 export { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from './plugin-defaults';
+export { echartsDefaults, echartsOptionsDefaults } from './echarts-defaults';
+export { gisDefaults, DEFAULT_ACCESS_TOKEN } from './gis-defaults';
+export { tableDefaults } from './table-defaults';
 

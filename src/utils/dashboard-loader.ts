@@ -72,32 +72,7 @@ async function loadJsonFiles(urls: string[]): Promise<any[]> {
   return Promise.all(urls.map(url => loadJsonFile(url)));
 }
 
-/**
- * Deep merge two objects
- * Later values override earlier ones, but nested objects are merged recursively
- */
-function deepMerge(target: any, source: any): any {
-  if (!source || typeof source !== 'object') {
-    return source;
-  }
-  if (!target || typeof target !== 'object') {
-    return source;
-  }
-  
-  const result = { ...target };
-  
-  Object.keys(source).forEach(key => {
-    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-      // Recursively merge nested objects
-      result[key] = deepMerge(target[key], source[key]);
-    } else {
-      // Override with source value
-      result[key] = source[key];
-    }
-  });
-  
-  return result;
-}
+// Note: deepMerge function removed - theme merging is now handled by theme-loader.ts
 
 /**
  * Combine split dashboard files into a complete dashboard configuration
@@ -165,47 +140,27 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     fileKeys.push('dataSources');
   }
 
-  // Load theme
+  // Load theme with inheritance support
   if (manifest.files.theme) {
     if (Array.isArray(manifest.files.theme)) {
-      // Multiple theme files - deep merge them
+      // Multiple theme files - load and merge with inheritance support
       const themeFiles = manifest.files.theme.map(resolvePath);
       loadPromises.push(
-        loadJsonFiles(themeFiles).then(files => {
-          // Deep merge all theme files into one object
-          const merged: any = { name: '', tokens: {}, commonStyles: {}, backgrounds: {} };
-          files.forEach(file => {
-            if (file && typeof file === 'object') {
-              // Merge name (last one wins)
-              if (file.name) {
-                merged.name = file.name;
-              }
-              // Deep merge tokens
-              if (file.tokens) {
-                merged.tokens = deepMerge(merged.tokens, file.tokens);
-              }
-              // Deep merge commonStyles
-              if (file.commonStyles) {
-                merged.commonStyles = deepMerge(merged.commonStyles, file.commonStyles);
-              }
-              // Deep merge backgrounds
-              if (file.backgrounds) {
-                merged.backgrounds = deepMerge(merged.backgrounds, file.backgrounds);
-              }
-              // Merge any other top-level properties
-              Object.keys(file).forEach(key => {
-                if (!['name', 'tokens', 'commonStyles', 'backgrounds'].includes(key)) {
-                  merged[key] = file[key];
-                }
-              });
-            }
-          });
-          return merged;
+        loadJsonFiles(themeFiles).then(async files => {
+          // Use theme-loader to handle inheritance and merging
+          const { loadAndMergeThemes } = await import('./theme-loader');
+          return await loadAndMergeThemes(files, baseUrl);
         })
       );
     } else {
-      // Single theme file
-    loadPromises.push(loadJsonFile(resolvePath(manifest.files.theme)));
+      // Single theme file - load with inheritance support
+      loadPromises.push(
+        loadJsonFile(resolvePath(manifest.files.theme)).then(async (themeConfig) => {
+          // Use theme-loader to handle inheritance
+          const { loadThemeWithInheritance } = await import('./theme-loader');
+          return await loadThemeWithInheritance(themeConfig, baseUrl);
+        })
+      );
     }
     fileKeys.push('theme');
   }

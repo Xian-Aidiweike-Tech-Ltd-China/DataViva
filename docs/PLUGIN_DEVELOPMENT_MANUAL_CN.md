@@ -238,6 +238,12 @@ TypeScript 类型定义。
 #### `schemas/`（可选）
 用于验证的配置架构。
 
+#### `theme-contribution.ts`（可选）
+插件主题贡献文件，为插件提供默认样式。详细信息请参阅 [插件主题贡献](./PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md)。
+
+#### `theme/`（可选）
+包含主题贡献 JSON 文件的目录（`theme-contribution.ts` 的替代方案）。
+
 ---
 
 ## 基类
@@ -1019,6 +1025,43 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
 ---
 
 ## 高级主题
+
+### 插件主题贡献
+
+插件可以贡献默认样式，这些样式会自动与内置主题合并。这允许插件提供合理的默认值，同时仍允许主题和仪表板作者覆盖它们。
+
+**优先级**：内置主题 < 插件贡献 < 仪表板 JSON
+
+#### 创建主题贡献
+
+在插件的根目录创建 `theme-contribution.ts` 文件：
+
+```typescript
+// src/plugins/presentation/my-plugin/theme-contribution.ts
+import type { ThemeConfig } from '@/types/dashboard';
+
+const myPluginThemeContribution: Partial<ThemeConfig> = {
+  commonStyles: {
+    myPlugin: {  // 使用插件 ID 作为键
+      cardStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '12px',
+        padding: '16px'
+      }
+    }
+  }
+};
+
+export default myPluginThemeContribution;
+```
+
+**优势**：
+- ✅ 自动发现 - 无需手动注册
+- ✅ 为插件提供合理的默认值
+- ✅ 主题可以覆盖您的默认值
+- ✅ 仪表板 JSON 仍可以覆盖所有内容
+
+详细信息请参阅 [插件主题贡献指南](./PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md)。
 
 ### 自定义数据适配器
 

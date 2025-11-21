@@ -30,6 +30,9 @@ import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from '.
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
+// Import default configuration
+import { gisDefaults, DEFAULT_ACCESS_TOKEN } from '@/config/defaults/gis-defaults';
+
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'gis',
@@ -142,6 +145,83 @@ export default class GisPlugin extends BasePresentationPlugin {
     // The loading animation will be replaced when the map is rendered
   }
 
+  /**
+   * Deep merge helper for nested objects
+   * @private
+   */
+  private deepMergeGISObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergeGISObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
+   * Merge GIS configuration with proper priority:
+   * 1. Default values (gisDefaults) - lowest priority
+   * 2. Built-in theme (theme.commonStyles.gis) - medium priority
+   * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * This ensures that dashboard JSON schema overrides built-in theme and default values,
+   * and built-in theme overrides default values.
+   * 
+   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @returns Merged configuration with proper priority applied
+   * @protected
+   */
+  protected mergeGISConfig(config?: any): any {
+    // Step 1: Start with default values (lowest priority)
+    let merged: any = { ...gisDefaults };
+    
+    // Step 2: Merge with built-in theme (medium priority)
+    // Theme overrides defaults
+    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
+      const themeGIS = (this.theme as any).commonStyles?.gis;
+      if (themeGIS && typeof themeGIS === 'object') {
+        // Deep merge theme properties
+        merged = this.deepMergeGISObjects(merged, themeGIS);
+      }
+    }
+    
+    // Step 3: Merge with dashboard JSON schema (highest priority)
+    // Dashboard JSON overrides both theme and defaults
+    if (config && typeof config === 'object') {
+      merged = this.deepMergeGISObjects(merged, config);
+    }
+    
+    // Ensure accessToken is set (use default if not provided or explicitly undefined)
+    if (!merged.accessToken) {
+      merged.accessToken = DEFAULT_ACCESS_TOKEN;
+    }
+    
+    return merged;
+  }
+
   async initialize(_context?: any, config?: any): Promise<void> {
     // Set default configuration with Xi'an Bell Tower as center
     const defaultConfig = {
@@ -233,14 +313,10 @@ export default class GisPlugin extends BasePresentationPlugin {
     const { createApp, h } = await import('vue');
     const CesiumMap = await import('./components/CesiumMap.vue');
     
-    // Merge config with default config (defaults first, then user config)
-    const { DEFAULT_GIS_PLUGIN_CONFIG, DEFAULT_ACCESS_TOKEN } = await import('./schemas/GISPluginSchema');
-    const mergedConfig = { ...DEFAULT_GIS_PLUGIN_CONFIG, ...this.config, ...config };
-    
-    // Ensure accessToken is set (use default if not provided or explicitly undefined)
-    if (!mergedConfig.accessToken) {
-      mergedConfig.accessToken = DEFAULT_ACCESS_TOKEN;
-    }
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
+    const mergedWithDataSourceDefaults = this.mergeConfig(config);
+    const mergedConfig = this.mergeGISConfig(mergedWithDataSourceDefaults);
     
     // Prepare terrain provider
     let terrainProvider = undefined;
@@ -464,11 +540,12 @@ export default class GisPlugin extends BasePresentationPlugin {
     if (!this.viewer || !this.cesium) return;
     
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
-    const mergedConfig = config ? { ...this.getConfig(), ...config } : this.getConfig();
-    if (!this.shouldPreserveConfig(config)) {
-      // Merge config with data source defaults (simplified approach)
-      const mergedConfigWithDefaults = this.mergeConfig(config);
-      this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
+    let mergedConfig = this.getConfig();
+    if (!this.shouldPreserveConfig(config) && config) {
+      // Merge config with proper priority: defaults < theme < dashboard JSON
+      const mergedWithDataSourceDefaults = this.mergeConfig(config);
+      mergedConfig = this.mergeGISConfig(mergedWithDataSourceDefaults);
+      this.setConfig(mergedConfig);
     }
     
     // Handle data source configuration changes

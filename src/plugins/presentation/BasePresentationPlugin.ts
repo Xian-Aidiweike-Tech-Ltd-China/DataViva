@@ -86,6 +86,47 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   }
   
   /**
+   * Deep merge two objects, with source overriding target
+   * Used for merging nested objects like ECharts options
+   * 
+   * @param target - Base object (theme defaults)
+   * @param source - Override object (plugin config)
+   * @returns Deeply merged object
+   * @private
+   */
+  private deepMergeObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergeObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
    * Merge theme styles with plugin config and normalize structure
    * 
    * This method:
@@ -206,11 +247,18 @@ export abstract class BasePresentationPlugin extends BasePlugin {
           });
         }
       } else {
-        // Simple override for other properties - plugin config overrides theme
-        merged[key] = pluginConfig[key];
+        // Special handling for nested objects that should be deep merged (like ECharts options)
+        // For 'options' (ECharts), deep merge to preserve theme defaults while allowing plugin overrides
+        if (key === 'options' && typeof pluginConfig[key] === 'object' && typeof merged[key] === 'object' && merged[key] !== null) {
+          // Deep merge options object: theme as base, plugin config overrides
+          merged[key] = this.deepMergeObjects(merged[key], pluginConfig[key]);
+        } else {
+          // Simple override for other properties - plugin config overrides theme
+          merged[key] = pluginConfig[key];
+        }
         // Also add to styles object for backward compatibility (if not a style key)
         if (!styleKeys.includes(key) && !excludeKeys.includes(key)) {
-          merged.styles[key] = pluginConfig[key];
+          merged.styles[key] = merged[key];
         }
       }
     });

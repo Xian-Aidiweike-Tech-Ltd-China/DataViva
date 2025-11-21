@@ -6,7 +6,8 @@ import type { PluginType } from '@/types/dashboard';
 import type * as echarts from 'echarts';
 
 // Import plugin modules
-import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
+import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig } from './schemas';
+import { echartsDefaults } from '@/config/defaults/echarts-defaults';
 import {
   convertConfigToOptions,
   setupEventHandlers,
@@ -61,9 +62,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   
   /** Plugin configuration */
   private config: EChartsPluginConfig = {
-    ...DEFAULT_ECHARTS_CONFIG,
-    renderer: 'canvas' as const
-  };
+    ...echartsDefaults,
+    renderer: 'canvas' as const,
+    options: echartsDefaults.options || {}
+  } as EChartsPluginConfig;
   
   /** ResizeObserver for container size changes */
   private resizeObserver: ResizeObserver | null = null;
@@ -112,7 +114,11 @@ export default class EchartsPlugin extends BasePresentationPlugin {
    * @throws Error if ECharts library cannot be loaded
    */
   async initialize(_context?: any, config?: any): Promise<void> {
-    this.config = { ...DEFAULT_ECHARTS_CONFIG, ...config };
+    this.config = { 
+      ...echartsDefaults, 
+      options: echartsDefaults.options || {},
+      ...config 
+    } as EChartsPluginConfig;
     
     // Dynamically import ECharts
     try {
@@ -150,8 +156,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
     this.container = container;
     
-    // Merge config with data source defaults (simplified approach)
-    const mergedConfigWithDefaults = this.mergeConfig(config);
+    // Merge config with proper priority: Defaults < Theme < Dashboard JSON
+    const mergedConfigWithDefaults = this.mergeEChartsConfig(config);
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     // Store data for later retrieval - but we'll use the data parameter directly during render
@@ -498,8 +504,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     let mergedConfigWithDefaults: any = null;
     if (!this.shouldPreserveConfig(config)) {
-      // Merge config with data source defaults (simplified approach)
-      mergedConfigWithDefaults = this.mergeConfig(config);
+      // Merge config with proper priority: Defaults < Theme < Dashboard JSON
+      mergedConfigWithDefaults = this.mergeEChartsConfig(config);
       this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     }
     
@@ -651,11 +657,19 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   }
 
   setTheme(theme: string | object): void {
+    // Store theme object for use in mergeEChartsConfig
+    // This is critical for applying theme.commonStyles.echarts configuration
+    this.theme = theme;
+    
+    // Also apply ECharts theme if chart is already initialized
     if (this.chart && this.echarts) {
       if (typeof theme === 'string') {
         this.chart.setOption({ theme: theme });
-      } else if (typeof theme === 'object') {
-        this.chart.setOption({ theme: theme });
+      } else if (typeof theme === 'object' && theme !== null) {
+        // If theme is an object, it might contain ECharts theme name
+        // Check if it has a theme property or use it directly
+        const echartsThemeName = (theme as any).theme || (theme as any).name || 'default';
+        this.chart.setOption({ theme: echartsThemeName });
       }
     }
   }
@@ -684,9 +698,175 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     });
   }
 
+  /**
+   * Deep merge objects (helper method for ECharts config merging)
+   * 
+   * @param target - Target object (base)
+   * @param source - Source object (overrides)
+   * @returns Deeply merged object
+   * @private
+   */
+  private deepMergeEChartsObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergeEChartsObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
+   * Merge ECharts configuration with proper priority:
+   * 1. Default values (echartsDefaults) - lowest priority
+   * 2. Built-in theme (theme.commonStyles.echarts) - medium priority
+   * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * This ensures that dashboard JSON schema overrides built-in theme and default values,
+   * and built-in theme overrides default values.
+   * 
+   * IMPORTANT: Dashboard JSON config can have ECharts options at two levels:
+   * - Top level: xAxis, yAxis, grid, series, legend, etc. (simplified format)
+   * - In options: config.options.xAxis, config.options.yAxis, etc. (full ECharts format)
+   * 
+   * Both formats are supported and will be merged correctly with theme options.
+   * 
+   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @returns Merged configuration with proper priority applied
+   * @protected
+   */
+  protected mergeEChartsConfig(config?: any): any {
+    // Step 1: Start with default values (lowest priority)
+    const merged: any = {
+      ...echartsDefaults,
+      options: echartsDefaults.options ? { ...echartsDefaults.options } : {}
+    };
+    
+    // Step 2: Merge with built-in theme (medium priority)
+    // Theme overrides defaults
+    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
+      const themeECharts = (this.theme as any).commonStyles?.echarts;
+      if (themeECharts && typeof themeECharts === 'object') {
+        // Merge theme properties
+        Object.keys(themeECharts).forEach(key => {
+          if (key === 'options' && typeof themeECharts[key] === 'object' && typeof merged[key] === 'object') {
+            // Deep merge options: theme options override defaults
+            merged[key] = this.deepMergeEChartsObjects(merged[key], themeECharts[key]);
+          } else if (themeECharts[key] !== undefined) {
+            // Simple override for other properties: theme overrides defaults
+            merged[key] = themeECharts[key];
+          }
+        });
+      }
+    }
+    
+    // Step 3: Merge with dashboard JSON schema (highest priority)
+    // Dashboard config overrides both theme and defaults
+    if (config && typeof config === 'object') {
+      // List of ECharts option keys that can be at top level of config
+      // These need to be merged into options object
+      // Reference: https://echarts.apache.org/en/option.html
+      // This list includes ALL ECharts top-level options to ensure complete support
+      const echartsOptionKeys = [
+        // Component options (坐标轴、组件)
+        'title', 'tooltip', 'legend', 'grid', 'xAxis', 'yAxis', 'series',
+        'polar', 'radiusAxis', 'angleAxis', // Polar coordinate system (极坐标系)
+        'radar', // Radar coordinate system (雷达图坐标系)
+        'dataZoom', 'visualMap', 'toolbox', 'timeline', 'graphic',
+        'brush', 'geo', // Geographic coordinate system (地理坐标系)
+        'parallel', 'parallelAxis', // Parallel coordinate system (平行坐标系)
+        'singleAxis', // Single axis (单轴)
+        'calendar', // Calendar coordinate system (日历坐标系)
+        'axisPointer', // Axis pointer (坐标轴指示器)
+        'dataset', // Dataset (数据集) - IMPORTANT for data-driven charts
+        
+        // Series types (图表类型 - 这些通常只在 series 中使用，但为了完整性也列出)
+        'graph', 'gauge', 'funnel', 'sankey', 'tree', 'treemap', 'sunburst',
+        'themeRiver', 'candlestick', 'boxplot', 'heatmap', 'lines', 'effectScatter',
+        'pictorialBar', 'bar3D', 'line3D', 'scatter3D', 'map', 'map3D',
+        'globe', // 3D globe
+        
+        // Global options (全局配置)
+        'color', 'backgroundColor', 'textStyle', 
+        'animation', 'animationThreshold', 'animationDuration', 'animationEasing', 
+        'animationDelay', 'animationDurationUpdate', 'animationEasingUpdate', 
+        'animationDelayUpdate', 'stateAnimation', 'blendMode',
+        'hoverLayerThreshold', 'useUTC', 
+        'media', // Media query (媒体查询)
+        'aria', // Accessibility (无障碍)
+        'darkMode', // Dark mode support
+        'optionToContent', 'contentToOption', // Custom tooltip/content
+        'progressive', 'progressiveThreshold', 'progressiveChunkMode' // Progressive rendering
+      ];
+      
+      // Separate config into:
+      // 1. ECharts options at top level (need to merge into options)
+      // 2. config.options (already in options format)
+      // 3. Plugin-level properties (theme, renderer, responsive, etc.)
+      const topLevelOptions: any = {};
+      const pluginLevelProperties: any = {};
+      
+      Object.keys(config).forEach(key => {
+        if (key === 'options') {
+          // config.options - already in options format, will be merged separately
+          // Do nothing here, will handle below
+        } else if (echartsOptionKeys.includes(key)) {
+          // ECharts option at top level - collect for merging into options
+          topLevelOptions[key] = config[key];
+        } else {
+          // Plugin-level property (theme, renderer, responsive, etc.)
+          pluginLevelProperties[key] = config[key];
+        }
+      });
+      
+      // Merge top-level ECharts options into merged.options
+      // These override theme options (dashboard config has highest priority)
+      if (Object.keys(topLevelOptions).length > 0) {
+        merged.options = this.deepMergeEChartsObjects(merged.options, topLevelOptions);
+      }
+      
+      // Merge config.options if it exists
+      // This also overrides theme options (dashboard config has highest priority)
+      if (config.options && typeof config.options === 'object') {
+        merged.options = this.deepMergeEChartsObjects(merged.options, config.options);
+      }
+      
+      // Merge plugin-level properties (simple override)
+      Object.keys(pluginLevelProperties).forEach(key => {
+        if (pluginLevelProperties[key] !== undefined) {
+          merged[key] = pluginLevelProperties[key];
+        }
+      });
+    }
+    
+    return merged;
+  }
+
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class
-  // Developers should use this.mergeConfig() instead
+  // Developers should use this.mergeEChartsConfig() instead for ECharts-specific merging
   // @ts-ignore - Method kept for backward compatibility
   private mergeWithDataSourceDefaults(_pluginConfig: any): any {
     // Delegate to base class helper

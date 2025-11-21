@@ -1,0 +1,21 @@
+{
+  "commonStyles": {
+    "echarts": {
+      "options": {
+        "color": [
+          "#10b981",
+          "#f59e0b",
+          "#3b82f6",
+          "#ef4444",
+          "#8b5cf6"
+        ]
+      }
+    },
+    "panel": {
+      "cardStyle": {
+        "border": "2px solid rgba(16, 185, 129, 0.4)"
+      }
+    }
+  }
+}
+

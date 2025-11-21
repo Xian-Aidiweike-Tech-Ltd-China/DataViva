@@ -10,45 +10,50 @@ export const ECHARTS_PLUGIN_SCHEMA = {
   properties: {
     options: {
       type: 'object',
-      description: 'ECharts configuration options',
+      description: 'ECharts configuration options. Accepts all ECharts option properties - any ECharts option can be configured here.',
+      additionalProperties: true, // Allow all ECharts options
       properties: {
         title: {
           type: 'object',
           description: 'Chart title configuration',
+          additionalProperties: true, // Allow all ECharts title options
           properties: {
             text: { type: 'string' },
             subtext: { type: 'string' },
             left: { type: 'string' },
             top: { type: 'string' },
-            textStyle: { type: 'object' },
-            subtextStyle: { type: 'object' }
+            textStyle: { type: 'object', additionalProperties: true },
+            subtextStyle: { type: 'object', additionalProperties: true }
           }
         },
         tooltip: {
           type: 'object',
           description: 'Tooltip configuration',
+          additionalProperties: true, // Allow all ECharts tooltip options
           properties: {
             trigger: { type: 'string', enum: ['item', 'axis', 'none'] },
             formatter: { type: 'string' },
             backgroundColor: { type: 'string' },
             borderColor: { type: 'string' },
-            textStyle: { type: 'object' }
+            textStyle: { type: 'object', additionalProperties: true }
           }
         },
         legend: {
           type: 'object',
           description: 'Legend configuration',
+          additionalProperties: true, // Allow all ECharts legend options
           properties: {
             data: { type: 'array', items: { type: 'string' } },
             orient: { type: 'string', enum: ['horizontal', 'vertical'] },
             left: { type: 'string' },
             top: { type: 'string' },
-            textStyle: { type: 'object' }
+            textStyle: { type: 'object', additionalProperties: true }
           }
         },
         grid: {
           type: 'object',
           description: 'Grid configuration',
+          additionalProperties: true, // Allow all ECharts grid options
           properties: {
             left: { type: 'string' },
             right: { type: 'string' },
@@ -59,28 +64,30 @@ export const ECHARTS_PLUGIN_SCHEMA = {
         },
         xAxis: {
           type: 'object',
-          description: 'X-axis configuration',
+          description: 'X-axis configuration. Can be a single object or array of objects.',
+          additionalProperties: true, // Allow all ECharts axis options
           properties: {
             type: { type: 'string', enum: ['value', 'category', 'time', 'log'] },
             data: { type: 'array' },
             name: { type: 'string' },
             nameLocation: { type: 'string' },
-            axisLabel: { type: 'object' },
-            axisLine: { type: 'object' },
-            axisTick: { type: 'object' }
+            axisLabel: { type: 'object', additionalProperties: true },
+            axisLine: { type: 'object', additionalProperties: true },
+            axisTick: { type: 'object', additionalProperties: true }
           }
         },
         yAxis: {
           type: 'object',
-          description: 'Y-axis configuration',
+          description: 'Y-axis configuration. Can be a single object or array of objects.',
+          additionalProperties: true, // Allow all ECharts axis options
           properties: {
             type: { type: 'string', enum: ['value', 'category', 'time', 'log'] },
             data: { type: 'array' },
             name: { type: 'string' },
             nameLocation: { type: 'string' },
-            axisLabel: { type: 'object' },
-            axisLine: { type: 'object' },
-            axisTick: { type: 'object' }
+            axisLabel: { type: 'object', additionalProperties: true },
+            axisLine: { type: 'object', additionalProperties: true },
+            axisTick: { type: 'object', additionalProperties: true }
           }
         },
         series: {
@@ -88,6 +95,7 @@ export const ECHARTS_PLUGIN_SCHEMA = {
           description: 'Chart series configuration',
           items: {
             type: 'object',
+            additionalProperties: true, // Allow all ECharts series options
             properties: {
               name: { type: 'string' },
               type: { 
@@ -95,20 +103,21 @@ export const ECHARTS_PLUGIN_SCHEMA = {
                 enum: ['line', 'bar', 'pie', 'scatter', 'radar', 'gauge', 'funnel', 'sankey', 'treemap', 'sunburst', 'parallel', 'candlestick', 'heatmap', 'map', 'lines', 'graph', 'boxplot', 'effectScatter', 'pictorialBar', 'themeRiver', 'custom']
               },
               data: { type: 'array' },
-              itemStyle: { type: 'object' },
-              lineStyle: { type: 'object' },
-              areaStyle: { type: 'object' },
-              label: { type: 'object' },
-              emphasis: { type: 'object' },
-              markPoint: { type: 'object' },
-              markLine: { type: 'object' },
-              markArea: { type: 'object' }
+              itemStyle: { type: 'object', additionalProperties: true },
+              lineStyle: { type: 'object', additionalProperties: true },
+              areaStyle: { type: 'object', additionalProperties: true },
+              label: { type: 'object', additionalProperties: true },
+              emphasis: { type: 'object', additionalProperties: true },
+              markPoint: { type: 'object', additionalProperties: true },
+              markLine: { type: 'object', additionalProperties: true },
+              markArea: { type: 'object', additionalProperties: true }
             }
           }
         },
         animation: {
           type: 'object',
           description: 'Animation configuration',
+          additionalProperties: true, // Allow all ECharts animation options
           properties: {
             duration: { type: 'number' },
             easing: { type: 'string' },
@@ -169,7 +178,7 @@ export const ECHARTS_PLUGIN_SCHEMA = {
     }
   },
   required: ['options'],
-  additionalProperties: false
+  additionalProperties: true // Allow any additional properties in plugin config (e.g., custom properties, dataFormat, etc.)
 };
 
 /**
@@ -239,6 +248,9 @@ export function validateEChartsConfig(config: any): { isValid: boolean; errors?:
 
 /**
  * Default ECharts plugin configuration
+ * 
+ * @deprecated Use echartsDefaults from '@/config/defaults/echarts-defaults' instead.
+ * This export is kept for backward compatibility.
  */
 export const DEFAULT_ECHARTS_CONFIG = {
   options: {},

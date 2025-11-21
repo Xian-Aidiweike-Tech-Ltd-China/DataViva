@@ -4,7 +4,10 @@ import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 
 // Import plugin modules
-import { TABLE_PLUGIN_SCHEMA, validateTableConfig, DEFAULT_TABLE_CONFIG } from './schemas';
+import { TABLE_PLUGIN_SCHEMA, validateTableConfig } from './schemas';
+
+// Import default configuration
+import { tableDefaults } from '@/config/defaults/table-defaults';
 import {
   sortData,
   filterData,
@@ -33,21 +36,21 @@ export default class TablePlugin extends BasePresentationPlugin {
   // Plugin state
   protected container: HTMLElement | undefined = undefined;
   private config: TablePluginConfig = {
-    ...DEFAULT_TABLE_CONFIG,
+    ...tableDefaults,
     selection: {
       enabled: false,
       multiple: true,
       type: 'checkbox' as const
         },
         styles: {
-      ...DEFAULT_TABLE_CONFIG.styles,
+      ...tableDefaults.styles,
       size: 'medium' as const
     },
     export: {
-      ...DEFAULT_TABLE_CONFIG.export,
+      ...tableDefaults.export,
       formats: ['csv', 'excel'] as ('csv' | 'excel' | 'pdf' | 'json')[]
     }
-  };
+  } as TablePluginConfig;
   private state: TablePluginState = {
     data: [],
     columns: [],
@@ -71,7 +74,9 @@ export default class TablePlugin extends BasePresentationPlugin {
   }
 
   async initialize(config?: any): Promise<void> {
-    this.config = { ...DEFAULT_TABLE_CONFIG, ...config };
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    const mergedConfig = this.mergeTableConfig(config);
+    this.config = mergedConfig as TablePluginConfig;
     
     // Validate configuration
     const validation = validateTableConfig(this.config);
@@ -104,12 +109,10 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     this.container = container;
     
-    // Merge config with data source defaults and theme styles (fully abstracted)
-    // mergeConfig() automatically merges:
-    // 1. Data source defaults
-    // 2. Theme.commonStyles.table (from theme.json)
-    // 3. Plugin-specific config (from pages JSON)
-    const finalConfig = this.mergeConfig(config);
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
+    const mergedWithDataSourceDefaults = this.mergeConfig(config);
+    const finalConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
     // Set the merged config directly (don't merge with old config to avoid conflicts)
     this.setConfig(finalConfig);
     
@@ -185,9 +188,9 @@ export default class TablePlugin extends BasePresentationPlugin {
 
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes
     if (!this.shouldPreserveConfig(config)) {
-      // Merge config with data source defaults and theme styles (fully abstracted)
-      // mergeConfig() automatically merges theme styles
-      const finalConfig = this.mergeConfig(config);
+      // Merge config with proper priority: defaults < theme < dashboard JSON
+      const mergedWithDataSourceDefaults = this.mergeConfig(config);
+      const finalConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
       // Set the merged config directly (don't merge with old config to avoid conflicts)
       this.setConfig(finalConfig);
     }
@@ -267,9 +270,9 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // If already rendered, update the reactive state with merged theme config
     if (this.reactiveState && this.config) {
-      // Use mergeConfig() which automatically merges theme styles
-      // This ensures theme is properly merged with existing config
-      const mergedConfig = this.mergeConfig(this.config);
+      // Merge config with proper priority: defaults < theme < dashboard JSON
+      const mergedWithDataSourceDefaults = this.mergeConfig(this.config);
+      const mergedConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
       
       // Update reactive state - Vue will reactively update the component
       this.reactiveState.config = { ...mergedConfig };

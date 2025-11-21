@@ -1,0 +1,30 @@
+{
+  "commonStyles": {
+    "echarts": {
+      "options": {
+        "grid": {
+          "containLabel": true,
+          "backgroundColor": "transparent"
+        },
+        "tooltip": {
+          "trigger": "axis",
+          "axisPointer": {
+            "type": "shadow"
+          }
+        },
+        "legend": {
+          "show": true,
+          "orient": "horizontal"
+        },
+        "animation": {
+          "duration": 1000,
+          "easing": "cubicOut"
+        }
+      },
+      "theme": "default",
+      "responsive": true,
+      "renderer": "canvas"
+    }
+  }
+}
+

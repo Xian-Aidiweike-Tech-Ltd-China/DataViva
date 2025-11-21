@@ -105,7 +105,9 @@ export default class MyNewPlugin extends BasePresentationPlugin {
   }
 
   setTheme(theme: string | object): void {
-    // Add your theme logic here
+    // Store theme for use in config merging
+    // Theme contributions are automatically merged by the platform
+    this.theme = theme;
   }
 
   async destroy(): Promise<void> {
@@ -193,6 +195,8 @@ The `src/plugins/index.ts` file uses Vite's `import.meta.glob` to automatically 
 - [ ] `utils/*.ts` - Utility functions
 - [ ] `types/*.ts` - TypeScript types
 - [ ] `schemas/*.ts` - Configuration schemas
+- [ ] `theme-contribution.ts` - Plugin theme contributions (see [Plugin Theme Contributions](./PLUGIN_THEME_CONTRIBUTIONS.md))
+- [ ] `theme/` - Theme contribution directory (alternative to theme-contribution.ts)
 - [ ] `README.md` - Documentation
 - [ ] `tests/*.test.ts` - Unit tests
 
@@ -437,10 +441,48 @@ See `src/plugins/visualization/button-group-plugin/` for a complete example of a
 - Styling customization
 - Interaction events
 
+## Plugin Theme Contributions
+
+Plugins can contribute default styling that is automatically merged with built-in themes. This allows plugins to provide sensible defaults while still allowing themes and dashboard authors to override them.
+
+**Priority**: Built-in Theme < Plugin Contributions < Dashboard JSON
+
+### Creating Theme Contributions
+
+Create a `theme-contribution.ts` file in your plugin's root directory:
+
+```typescript
+// src/plugins/presentation/my-plugin/theme-contribution.ts
+import type { ThemeConfig } from '@/types/dashboard';
+
+const myPluginThemeContribution: Partial<ThemeConfig> = {
+  commonStyles: {
+    myPlugin: {  // Use your plugin ID as the key
+      cardStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '12px',
+        padding: '16px'
+      }
+    }
+  }
+};
+
+export default myPluginThemeContribution;
+```
+
+**Benefits**:
+- ✅ Automatic discovery - no manual registration needed
+- ✅ Provides sensible defaults for your plugin
+- ✅ Themes can override your defaults
+- ✅ Dashboard JSON can still override everything
+
+For detailed information, see [Plugin Theme Contributions Guide](./PLUGIN_THEME_CONTRIBUTIONS.md).
+
 ## Resources
 
 - [Platform Architecture](./PLATFORM_ARCHITECTURE.md)
-- [API Documentation](./API.md)
+- [Plugin Theme Contributions](./PLUGIN_THEME_CONTRIBUTIONS.md) - Guide to contributing plugin themes
+- [Theme Extension Guide](./THEME_EXTENSION.md) - Guide to extending and creating themes
 - [Dashboard Schema](../public/dashboard-schema.json)
 
 ## Support

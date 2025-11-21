@@ -51,7 +51,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
 - ✅ **Interactive Charts**: Zoom, pan, brush, data zoom, and legend interaction
 - ✅ **Real-time Updates**: Efficient data updates without full re-render
 - ✅ **Responsive**: Automatic resize handling and container adaptation
-- ✅ **Themes**: Support for custom ECharts themes
+- ✅ **Themes**: Support for custom ECharts themes and automatic plugin theme contributions
 - ✅ **Data Binding**: Automatic data mapping from data sources
 - ✅ **Export**: Export charts as images (PNG/JPG)
 - ✅ **Loading Animation**: Built-in loading states
@@ -1188,16 +1188,75 @@ Plugins can be composed together:
 
 ---
 
+## Plugin Theme Contributions
+
+Plugins can contribute default styling that is automatically merged with built-in themes. This allows plugins to provide sensible defaults while still allowing themes and dashboard authors to override them.
+
+**Priority**: Built-in Theme < Plugin Contributions < Dashboard JSON
+
+### How It Works
+
+When a theme is applied to a dashboard:
+1. The platform loads the base theme (built-in or custom)
+2. The platform discovers all plugin theme contributions
+3. Plugin contributions are merged into the base theme
+4. Dashboard JSON can still override everything
+
+### Creating Theme Contributions
+
+Plugins can contribute themes in two ways:
+
+**Method 1: Using `theme-contribution.ts`** (Recommended):
+```typescript
+// src/plugins/presentation/my-plugin/theme-contribution.ts
+import type { ThemeConfig } from '@/types/dashboard';
+
+const myPluginThemeContribution: Partial<ThemeConfig> = {
+  commonStyles: {
+    myPlugin: {
+      cardStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '12px'
+      }
+    }
+  }
+};
+
+export default myPluginThemeContribution;
+```
+
+**Method 2: Using `theme/` directory**:
+```
+my-plugin/
+  ├── theme/
+  │   ├── theme-tokens.json
+  │   ├── theme-common-styles.json
+  │   └── theme-backgrounds.json
+  └── ...
+```
+
+### Benefits
+
+- ✅ **Automatic discovery** - No manual registration needed
+- ✅ **Self-contained** - Plugin styling stays with plugin code
+- ✅ **Flexible** - Themes can override plugin defaults
+- ✅ **Full control** - Dashboard JSON can override everything
+
+For detailed information, see [Plugin Theme Contributions Guide](./PLUGIN_THEME_CONTRIBUTIONS.md).
+
+---
+
 ## Best Practices
 
 1. **Use Data Sources**: Always use data source plugins for data fetching
 2. **Event Communication**: Use events for plugin communication
 3. **Configuration**: Provide sensible defaults in configuration schemas
-4. **Error Handling**: Implement proper error handling
-5. **Documentation**: Document all configuration options
-6. **Testing**: Test plugins with various data formats
-7. **Performance**: Optimize rendering for large datasets
-8. **Accessibility**: Ensure plugins are accessible
+4. **Theme Contributions**: Provide default styling via theme contributions
+5. **Error Handling**: Implement proper error handling
+6. **Documentation**: Document all configuration options
+7. **Testing**: Test plugins with various data formats
+8. **Performance**: Optimize rendering for large datasets
+9. **Accessibility**: Ensure plugins are accessible
 
 ---
 

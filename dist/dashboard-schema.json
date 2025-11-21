@@ -707,7 +707,8 @@
         },
         "config": {
           "type": "object",
-          "description": "Plugin-specific configuration. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
+          "description": "Plugin-specific configuration. Accepts any properties - all plugin configuration options can be set here. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
+          "additionalProperties": true,
           "properties": {
             "dataChangeAnimation": {
               "$ref": "#/definitions/DataChangeAnimation"

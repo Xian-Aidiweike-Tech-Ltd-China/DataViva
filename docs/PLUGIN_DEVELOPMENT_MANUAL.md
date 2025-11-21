@@ -238,6 +238,12 @@ TypeScript type definitions.
 #### `schemas/` (Optional)
 Configuration schemas for validation.
 
+#### `theme-contribution.ts` (Optional)
+Plugin theme contribution file that provides default styling for the plugin. See [Plugin Theme Contributions](./PLUGIN_THEME_CONTRIBUTIONS.md) for details.
+
+#### `theme/` (Optional)
+Directory containing theme contribution JSON files (alternative to `theme-contribution.ts`).
+
 ---
 
 ## Base Classes
@@ -1126,6 +1132,43 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
 ---
 
 ## Advanced Topics
+
+### Plugin Theme Contributions
+
+Plugins can contribute default styling that is automatically merged with built-in themes. This allows plugins to provide sensible defaults while still allowing themes and dashboard authors to override them.
+
+**Priority**: Built-in Theme < Plugin Contributions < Dashboard JSON
+
+#### Creating Theme Contributions
+
+Create a `theme-contribution.ts` file in your plugin's root directory:
+
+```typescript
+// src/plugins/presentation/my-plugin/theme-contribution.ts
+import type { ThemeConfig } from '@/types/dashboard';
+
+const myPluginThemeContribution: Partial<ThemeConfig> = {
+  commonStyles: {
+    myPlugin: {  // Use your plugin ID as the key
+      cardStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '12px',
+        padding: '16px'
+      }
+    }
+  }
+};
+
+export default myPluginThemeContribution;
+```
+
+**Benefits**:
+- ✅ Automatic discovery - no manual registration needed
+- ✅ Provides sensible defaults for your plugin
+- ✅ Themes can override your defaults
+- ✅ Dashboard JSON can still override everything
+
+For detailed information, see [Plugin Theme Contributions Guide](./PLUGIN_THEME_CONTRIBUTIONS.md).
 
 ### Custom Data Adapters
 

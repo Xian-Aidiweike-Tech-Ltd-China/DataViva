@@ -78,6 +78,22 @@ You can load the theme files programmatically and merge them into your dashboard
 - Glassmorphism effects with backdrop blur
 - Blue and purple accent colors
 - Optimized for data visualization dashboards
+- Includes plugin theme contributions (automatically merged from all plugins)
+
+## Plugin Theme Contributions
+
+Plugins can contribute default styling that is automatically merged with built-in themes. When a theme is applied, the platform:
+
+1. Loads the base theme (built-in or custom)
+2. Discovers all plugin theme contributions
+3. Merges plugin contributions into the base theme
+4. Applies the final merged theme
+
+This ensures that plugins provide sensible defaults while still allowing themes and dashboard authors to override them.
+
+**Priority**: Built-in Theme < Plugin Contributions < Dashboard JSON
+
+For detailed information, see [Plugin Theme Contributions Guide](./PLUGIN_THEME_CONTRIBUTIONS.md).
 
 ## Theme Registry
 

@@ -619,6 +619,24 @@ export interface InteractionTarget {
 export interface ThemeConfig {
   name: string;
   inherit?: boolean;
+  /**
+   * Extends a built-in theme or another theme
+   * Can be:
+   * - A theme ID string (e.g., 'factory-dark') - extends a built-in theme
+   * - A URL to a theme file - extends a custom theme
+   * - An array of theme IDs/URLs - extends multiple themes in order
+   * 
+   * @example
+   * // Extend a built-in theme
+   * { extends: 'factory-dark', ... }
+   * 
+   * // Extend multiple themes
+   * { extends: ['factory-dark', '/themes/custom-base.json'], ... }
+   * 
+   * // Extend from URL
+   * { extends: '/themes/my-theme/theme-tokens.json', ... }
+   */
+  extends?: string | string[];
   variables?: Record<string, any>;
   tokens?: {
     colors?: Record<string, string>;
@@ -636,6 +654,7 @@ export interface ThemeConfig {
     table?: Record<string, any>;
     [key: string]: any;
   };
+  backgrounds?: any;
 }
 
 export interface PermissionConfig {

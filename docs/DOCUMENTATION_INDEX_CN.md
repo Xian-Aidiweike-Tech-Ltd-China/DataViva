@@ -13,6 +13,7 @@
 - `PLUGIN_DEVELOPMENT_MANUAL_CN.md` - 插件开发手册（中文版）
 - `PLUGINS_DOCUMENTATION_CN.md` - 插件文档（中文版）
 - `QUICK_START_PLUGIN_DEVELOPMENT_CN.md` - 快速入门：插件开发指南（中文版）
+- `PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md` - 插件主题贡献指南（中文版）
 - `VUE3_PLUGIN_DEVELOPMENT.md` - Vue 3 插件开发指南
 - `VUE3_SFC_PLUGIN_DEVELOPMENT.md` - Vue 3 单文件组件插件开发指南
 
@@ -35,6 +36,11 @@
 - `JSON_SCHEMA_PARAMETERS.md` - JSON 架构参数
 - `MULTIPLE_FILE_SCHEMA.md` - 多文件架构
 - `SCHEMA_CONFIGURATION.md` - 架构配置
+
+### 主题相关
+- `BUILT_IN_THEMES.zh-CN.md` - 内置主题指南（中文版）
+- `THEME_EXTENSION.zh-CN.md` - 主题扩展指南（中文版）
+- `PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md` - 插件主题贡献指南（中文版）
 
 ## 其他文档
 

@@ -12,6 +12,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
 - ✅ **Data Binding**: Automatic data mapping from data sources
 - ✅ **Export**: Export charts as images (PNG/JPG)
 - ✅ **Loading Animation**: Built-in loading states
+- ✅ **Full JSON Configuration**: **All ECharts properties and styles can be configured via dashboard JSON schema** - no restrictions!
 
 ## Usage
 
@@ -147,6 +148,18 @@ The ECharts plugin supports automatic data mapping from data sources:
 
 ## Advanced Configuration
 
+### ✅ Full JSON Configuration Support
+
+**All ECharts properties and styles can be configured via dashboard JSON schema!**
+
+The ECharts plugin schema allows `additionalProperties: true` for maximum flexibility:
+
+1. **Plugin Properties**: All plugin-level properties (`theme`, `renderer`, `responsive`, `width`, `height`, `events`, `notMerge`, `lazyUpdate`) can be configured
+2. **ECharts Options**: All properties in `config.options` accept any ECharts option properties
+3. **Nested Objects**: All nested objects (title, tooltip, legend, grid, xAxis, yAxis, series, etc.) accept any ECharts properties
+4. **CSS Styles**: All CSS properties in `styles` object
+5. **Custom Properties**: Any custom properties are also supported
+
 ### Custom Theme
 
 ```json
@@ -154,7 +167,7 @@ The ECharts plugin supports automatic data mapping from data sources:
   "config": {
     "theme": "dark",
     "options": {
-      // ECharts options
+      // ✅ Any ECharts options can be configured here
     }
   }
 }
