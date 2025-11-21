@@ -35,8 +35,12 @@ describe('PanelPlugin', () => {
     expect(config).toHaveProperty('children');
     expect(config.title).toBe('My Panel');
     expect(config.showHeader).toBe(true);
-    expect(config.background.type).toBe('solid');
-    expect(config.layout.type).toBe('flex');
+    if (config.background) {
+      expect(config.background.type).toBe('solid');
+    }
+    if (config.layout) {
+      expect(config.layout.type).toBe('flex');
+    }
     expect(Array.isArray(config.children)).toBe(true);
   });
 

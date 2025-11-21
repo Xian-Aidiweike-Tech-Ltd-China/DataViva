@@ -5,6 +5,9 @@ import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 // import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
+// Import default configuration
+import { panelDefaults } from '@/config/defaults/panel-defaults';
+
 // Panel configuration interfaces
 export interface PanelPosition {
     x?: number;
@@ -76,10 +79,61 @@ export interface ChildPluginConfig {
 
 export interface PanelConfig {
   title: string;
-  showHeader: boolean;
+  showHeader?: boolean;
+  subtitle?: string;
+  position?: PanelPosition;
   background?: PanelBackground;
   layout?: PanelLayout;
   children?: ChildPluginConfig[];
+  cardStyle?: {
+    background?: string;
+    backgroundColor?: string;
+    borderRadius?: string;
+    border?: string;
+    boxShadow?: string;
+    padding?: string;
+    margin?: string;
+    width?: string;
+    height?: string;
+    overflow?: string;
+  };
+  headerStyle?: {
+    padding?: string;
+    paddingBottom?: string;
+    background?: string;
+    backgroundColor?: string;
+    borderBottom?: string;
+    fontWeight?: string | number;
+    fontSize?: string;
+    color?: string;
+    textAlign?: 'left' | 'center' | 'right';
+    borderRadius?: string;
+  };
+  contentStyle?: {
+    padding?: string;
+    background?: string;
+    backgroundColor?: string;
+    color?: string;
+    borderRadius?: string;
+    overflow?: string;
+    flex?: string;
+  };
+  styles?: {
+    padding?: string;
+    margin?: string;
+    borderRadius?: string;
+    border?: string;
+    boxShadow?: string;
+    zIndex?: number;
+  };
+  interactions?: {
+    draggable?: boolean;
+    resizable?: boolean;
+    selectable?: boolean;
+    collapsible?: boolean;
+    collapsed?: boolean;
+  };
+  events?: Record<string, string>;
 }
 
 // Child plugin instance interface
@@ -270,55 +324,81 @@ export default class PanelPlugin extends BasePresentationPlugin {
     super();
   }
 
-  // Default configuration
+  /**
+   * Deep merge helper for nested objects
+   * @private
+   */
+  private deepMergePanelObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergePanelObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
+   * Merge Panel configuration with proper priority:
+   * 1. Default values (panelDefaults) - lowest priority
+   * 2. Built-in theme (theme.commonStyles.panel) - medium priority
+   * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * This ensures that dashboard JSON schema overrides built-in theme and default values,
+   * and built-in theme overrides default values.
+   * 
+   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @returns Merged configuration with proper priority applied
+   * @protected
+   */
+  protected mergePanelConfig(config?: any): any {
+    // Step 1: Start with default values (lowest priority)
+    let merged: any = { ...panelDefaults };
+    
+    // Step 2: Merge with built-in theme (medium priority)
+    // Theme overrides defaults
+    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
+      const themePanel = (this.theme as any).commonStyles?.panel;
+      if (themePanel && typeof themePanel === 'object') {
+        // Deep merge theme properties
+        merged = this.deepMergePanelObjects(merged, themePanel);
+      }
+    }
+    
+    // Step 3: Merge with dashboard JSON schema (highest priority)
+    // Dashboard JSON overrides both theme and defaults
+    if (config && typeof config === 'object') {
+      merged = this.deepMergePanelObjects(merged, config);
+    }
+    
+    return merged;
+  }
+
+  // Default configuration (kept for backward compatibility, uses panelDefaults)
   defaultConfig() {
-    return {
-      title: 'My Panel',
-      showHeader: true,
-      headerStyle: {
-        padding: '12px 16px',
-        paddingBottom: '0',
-        background: 'transparent',
-        borderBottom: 'none',
-        fontWeight: '600',
-        fontSize: '14px',
-        color: 'rgb(31, 34, 37)',
-        textAlign: 'left',
-        borderRadius: '0'
-      },
-      cardStyle: {
-        background: '#ffffff',
-        borderRadius: '4px',
-        border: 'none',
-        boxShadow: 'none',
-        padding: '0',
-        margin: '0',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden'
-      },
-      contentStyle: {
-        padding: '16px',
-        background: 'transparent',
-        borderRadius: '0',
-        overflow: 'auto',
-        flex: '1',
-        color: 'rgb(31, 34, 37)'
-      },
-      background: {
-        type: 'solid',
-        color: '#ffffff',
-        opacity: 1
-      },
-      layout: {
-        type: 'flex',
-        direction: 'column',
-        gap: 16,
-        justifyContent: 'start',
-        alignItems: 'stretch'
-      },
-      children: []
-    };
+    return { ...panelDefaults };
   }
 
   // Vue component to render
@@ -341,28 +421,26 @@ export default class PanelPlugin extends BasePresentationPlugin {
     this.setupContainer(container);
     this.container = container;
     
-    // Merge config with data source defaults (simplified approach)
-    const mergedConfig = this.mergeConfig(config);
-    this.setConfig({ ...this.getConfig(), ...mergedConfig });
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
+    const mergedWithDataSourceDefaults = this.mergeConfig(config);
+    const mergedConfig = this.mergePanelConfig(mergedWithDataSourceDefaults);
+    this.setConfig(mergedConfig);
     if (data) {
       this.setData(data);
     }
 
       container.innerHTML = '';
 
-    // Get configuration with defaults
-    const currentConfig = this.getConfig();
-    const headerStyle = { ...this.defaultConfig().headerStyle, ...currentConfig.headerStyle };
-    const cardStyle = { ...this.defaultConfig().cardStyle, ...currentConfig.cardStyle };
-    const contentStyle = { ...this.defaultConfig().contentStyle, ...currentConfig.contentStyle };
+    // Use mergedConfig which already has correct priority: defaults < theme < dashboard JSON
+    // mergedConfig.background already contains the correctly merged background from mergePanelConfig
+    const currentConfig = mergedConfig;
+    const headerStyle = { ...(panelDefaults.headerStyle || {}), ...(currentConfig.headerStyle || {}) };
+    const cardStyle = { ...(panelDefaults.cardStyle || {}), ...(currentConfig.cardStyle || {}) };
+    const contentStyle = { ...(panelDefaults.contentStyle || {}), ...(currentConfig.contentStyle || {}) };
 
     // Build panel styles with background support
     let panelStyles: Record<string, any> = {};
-    
-    // Get theme background if available
-    const themeBackground = this.theme?.commonStyles?.panel?.background;
-    
-    // Background resolution from theme
     
     // Check if background is a reference to theme.backgrounds section
     const resolveBackgroundReference = (bgRef: any): any => {
@@ -381,9 +459,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
       return null;
     };
     
-    // Resolve background references
-    const resolvedConfigBackground = resolveBackgroundReference(currentConfig.background);
-    const resolvedThemeBackground = resolveBackgroundReference(themeBackground);
+    // Resolve background reference from merged config (already has correct priority)
+    // mergedConfig.background already contains the correct merged value from:
+    // defaults < theme.commonStyles.panel.background < dashboard JSON.background
+    const resolvedBackground = resolveBackgroundReference(currentConfig.background);
     
     // Check if cardStyle has a transparent background that should be ignored
     const cardBackground = cardStyle.background;
@@ -391,9 +470,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
       cardBackground === 'transparent' || 
       cardBackground === 'rgba(0, 0, 0, 0)';
     
-    // Merge theme background with config background (config takes priority)
-    // Also resolve any string references to theme.backgrounds
-    const mergedBackground = resolvedConfigBackground || resolvedThemeBackground || themeBackground;
+    // Use resolved background from merged config (already has correct priority)
+    const mergedBackground = resolvedBackground || currentConfig.background;
     
     // Handle panel background from config or theme
     if (mergedBackground) {
@@ -542,10 +620,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
   async update(data: any, config?: any): Promise<void> {
     try {
       // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
-      if (!this.shouldPreserveConfig(config)) {
-        // Merge config with data source defaults (simplified approach)
-        const mergedConfig = this.mergeConfig(config);
-        this.setConfig({ ...this.getConfig(), ...mergedConfig });
+      if (!this.shouldPreserveConfig(config) && config) {
+        // Merge config with proper priority: defaults < theme < dashboard JSON
+        const mergedWithDataSourceDefaults = this.mergeConfig(config);
+        const mergedConfig = this.mergePanelConfig(mergedWithDataSourceDefaults);
+        this.setConfig(mergedConfig);
       }
       
       if (data) {

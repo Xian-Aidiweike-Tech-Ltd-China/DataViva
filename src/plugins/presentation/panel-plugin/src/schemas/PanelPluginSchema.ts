@@ -223,7 +223,57 @@ export const PANEL_PLUGIN_SCHEMA = {
           description: 'Panel z-index',
           default: 1
         }
-      }
+      },
+      additionalProperties: true
+    },
+    // Additional styling properties
+    cardStyle: {
+      type: 'object',
+      description: 'Card container styling configuration',
+      properties: {
+        background: { type: 'string', description: 'Background color or gradient' },
+        backgroundColor: { type: 'string', description: 'Background color' },
+        borderRadius: { type: 'string', description: 'Border radius' },
+        border: { type: 'string', description: 'Border' },
+        boxShadow: { type: 'string', description: 'Box shadow' },
+        padding: { type: 'string', description: 'Padding' },
+        margin: { type: 'string', description: 'Margin' },
+        width: { type: 'string', description: 'Width' },
+        height: { type: 'string', description: 'Height' },
+        overflow: { type: 'string', description: 'Overflow' }
+      },
+      additionalProperties: true
+    },
+    headerStyle: {
+      type: 'object',
+      description: 'Header styling configuration',
+      properties: {
+        padding: { type: 'string', description: 'Padding' },
+        paddingBottom: { type: 'string', description: 'Bottom padding' },
+        background: { type: 'string', description: 'Background color or gradient' },
+        backgroundColor: { type: 'string', description: 'Background color' },
+        borderBottom: { type: 'string', description: 'Bottom border' },
+        fontWeight: { type: 'string', description: 'Font weight' },
+        fontSize: { type: 'string', description: 'Font size' },
+        color: { type: 'string', description: 'Text color' },
+        textAlign: { type: 'string', enum: ['left', 'center', 'right'], description: 'Text alignment' },
+        borderRadius: { type: 'string', description: 'Border radius' }
+      },
+      additionalProperties: true
+    },
+    contentStyle: {
+      type: 'object',
+      description: 'Content area styling configuration',
+      properties: {
+        padding: { type: 'string', description: 'Padding' },
+        background: { type: 'string', description: 'Background color or gradient' },
+        backgroundColor: { type: 'string', description: 'Background color' },
+        color: { type: 'string', description: 'Text color' },
+        borderRadius: { type: 'string', description: 'Border radius' },
+        overflow: { type: 'string', description: 'Overflow' },
+        flex: { type: 'string', description: 'Flex value' }
+      },
+      additionalProperties: true
     },
     interactions: {
       type: 'object',
@@ -266,7 +316,7 @@ export const PANEL_PLUGIN_SCHEMA = {
     }
   },
   required: ['title'],
-  additionalProperties: false
+  additionalProperties: true
 };
 
 /**

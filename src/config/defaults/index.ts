@@ -18,4 +18,5 @@ export { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from 
 export { echartsDefaults, echartsOptionsDefaults } from './echarts-defaults';
 export { gisDefaults, DEFAULT_ACCESS_TOKEN } from './gis-defaults';
 export { tableDefaults } from './table-defaults';
+export { panelDefaults } from './panel-defaults';
 
