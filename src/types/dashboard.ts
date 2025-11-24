@@ -618,6 +618,10 @@ export interface InteractionTarget {
 
 export interface ThemeConfig {
   name: string;
+  /**
+   * Optional inheritance chain, pointing to built-in theme IDs or theme file URLs
+   */
+  extends?: string | string[];
   inherit?: boolean;
   /**
    * Extends a built-in theme or another theme
@@ -654,7 +658,7 @@ export interface ThemeConfig {
     table?: Record<string, any>;
     [key: string]: any;
   };
-  backgrounds?: any;
+  backgrounds?: Record<string, any>;
 }
 
 export interface PermissionConfig {

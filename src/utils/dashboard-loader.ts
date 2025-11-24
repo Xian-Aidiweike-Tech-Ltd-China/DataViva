@@ -14,7 +14,8 @@
  *   pages/page1.json, pages/page2.json, etc.
  */
 
-import type { DashboardConfig } from '@/types/dashboard';
+import type { DashboardConfig, ThemeConfig } from '@/types/dashboard';
+import { resolveThemeConfigInput, ThemeInput } from '@/utils/theme-loader';
 
 export interface SplitDashboardManifest {
   $schema?: string;
@@ -23,7 +24,7 @@ export interface SplitDashboardManifest {
   files: {
     metadata?: string;
     dataSources?: string | string[]; // Single file or array of files
-    theme?: string | string[]; // Single file or array of theme files (deep merged)
+    theme?: string | string[] | ThemeConfig; // Theme definition (supports inheritance)
     navigation?: string;
     pages?: string | string[]; // Single file or array of page files
     globalLayout?: string;
@@ -42,7 +43,16 @@ export async function loadSingleFileDashboard(url: string): Promise<DashboardCon
   if (!response.ok) {
     throw new Error(`Failed to load dashboard: ${response.statusText}`);
   }
-  return await response.json();
+  const data = await response.json();
+  const baseUrl = getBaseUrlFromUrl(url);
+  const resolvedTheme = await resolveThemeConfigInput(
+    (data as { theme?: ThemeInput }).theme,
+    baseUrl
+  );
+  if (resolvedTheme) {
+    data.theme = resolvedTheme;
+  }
+  return data as DashboardConfig;
 }
 
 /**
@@ -72,7 +82,16 @@ async function loadJsonFiles(urls: string[]): Promise<any[]> {
   return Promise.all(urls.map(url => loadJsonFile(url)));
 }
 
-// Note: deepMerge function removed - theme merging is now handled by theme-loader.ts
+/**
+ * Derive base URL (directory) from a file URL
+ */
+function getBaseUrlFromUrl(url: string): string | undefined {
+  const lastSlash = url.lastIndexOf('/');
+  if (lastSlash === -1) {
+    return undefined;
+  }
+  return url.substring(0, lastSlash + 1);
+}
 
 /**
  * Combine split dashboard files into a complete dashboard configuration
@@ -140,28 +159,11 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     fileKeys.push('dataSources');
   }
 
-  // Load theme with inheritance support
+  // Load theme (supports inheritance and built-in extensions)
   if (manifest.files.theme) {
-    if (Array.isArray(manifest.files.theme)) {
-      // Multiple theme files - load and merge with inheritance support
-      const themeFiles = manifest.files.theme.map(resolvePath);
-      loadPromises.push(
-        loadJsonFiles(themeFiles).then(async files => {
-          // Use theme-loader to handle inheritance and merging
-          const { loadAndMergeThemes } = await import('./theme-loader');
-          return await loadAndMergeThemes(files, baseUrl);
-        })
-      );
-    } else {
-      // Single theme file - load with inheritance support
-      loadPromises.push(
-        loadJsonFile(resolvePath(manifest.files.theme)).then(async (themeConfig) => {
-          // Use theme-loader to handle inheritance
-          const { loadThemeWithInheritance } = await import('./theme-loader');
-          return await loadThemeWithInheritance(themeConfig, baseUrl);
-        })
-      );
-    }
+    loadPromises.push(
+      resolveThemeConfigInput(manifest.files.theme as ThemeInput, baseUrl)
+    );
     fileKeys.push('theme');
   }
 

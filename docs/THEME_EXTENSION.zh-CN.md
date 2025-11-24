@@ -47,6 +47,52 @@
 - 主题文件的 URL（例如 `"/themes/custom-base/theme-tokens.json"`）
 - 主题 ID/URL 数组（按顺序扩展多个主题）
 
+### 面向插件的编程式主题扩展
+
+插件开发者现在可以在代码中调用 `src/utils/theme-loader.ts` 中的 `resolveThemeConfigInput`，直接加载并扩展内置主题。该工具会自动解析 `extends` 链并合并令牌、背景与通用样式：
+
+```ts
+import { resolveThemeConfigInput } from '@/utils/theme-loader';
+
+const neonFactoryDark = await resolveThemeConfigInput({
+  name: 'Factory Dark Neon',
+  extends: 'factory-dark',
+  tokens: {
+    colors: {
+      accent: '#39ff14'
+    }
+  }
+});
+```
+
+仪表板加载器同样使用该解析器，因此无论是单文件仪表板还是拆分清单，`extends` 定义都会自动生效，无需额外处理。
+
+### 插件自有的内置主题片段
+
+现在每个插件都可以在自己的目录中定义内置主题的片段，而无需修改 `src/config/themes/*`：
+
+- 在 `src/plugins/<category>/<plugin-id>/themes/{themeId}.json` 下创建 JSON 文件
+- JSON 顶层写入插件需要的 `commonStyles` 片段（例如 `chart`、`table`、`button-group`）
+- 构建与运行时平台会自动发现这些文件，并通过 `loadPluginThemeContributions` 把样式合并进对应的内置主题
+
+示例（`src/plugins/presentation/echarts-plugin/themes/factory-dark.json`）：
+
+```json
+{
+  "chart": {
+    "grid": {
+      "left": "12%",
+      "right": "10%"
+    },
+    "axisLabel": {
+      "color": "#e2e8f0"
+    }
+  }
+}
+```
+
+该片段会自动合并到 `factory-dark` 主题的 `theme.commonStyles.chart` 中，无需额外注册或修改全局主题文件。
+
 ### 方法 2：在清单中使用多个主题文件
 
 您还可以通过在仪表板清单中列出多个主题文件来扩展主题：
@@ -205,34 +251,17 @@
 
 主题按顺序合并，您的自定义属性具有最高优先级。
 
-## 插件主题贡献
-
-插件可以自动贡献主题配置，这些配置会与内置主题合并。当应用主题时，平台会：
-
-1. 加载基础主题（内置或自定义）
-2. 发现所有插件的主题贡献
-3. 将插件贡献合并到基础主题中
-4. 应用最终合并的主题
-
-**插件贡献会自动发现**，来源包括：
-- 插件目录中的 `theme-contribution.ts` 文件
-- 包含 JSON 主题文件的 `theme/` 目录
-
-详细信息请参阅 [插件主题贡献指南](./PLUGIN_THEME_CONTRIBUTIONS.zh-CN.md)。
-
 ## 主题合并优先级
 
 合并主题时，优先级为：
 
 1. **基础主题**（来自 `extends` 数组，按顺序）
 2. **当前主题文件**（您的自定义覆盖）
-3. **插件主题贡献**（从所有插件自动发现）
-4. **仪表板 JSON 模式**（最高优先级 - 覆盖所有内容）
+3. **仪表板 JSON 模式**（最高优先级 - 覆盖所有内容）
 
 这确保了：
 - 内置主题提供默认值
 - 您的自定义主题覆盖特定属性
-- 插件为其自身样式提供合理的默认值
 - 仪表板 JSON 仍可以为特定实例覆盖所有内容
 
 ## 示例
@@ -325,4 +354,6 @@
 记住优先级：仪表板 JSON > 自定义主题 > 内置主题 > 默认值
 
 如果仪表板 JSON 有样式，它将覆盖您的主题。从仪表板 JSON 中删除它以使用主题样式。
+
+
 

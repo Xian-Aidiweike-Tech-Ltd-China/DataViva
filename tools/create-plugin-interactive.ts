@@ -971,7 +971,7 @@ describe('${className}', () => {
       if (!hasDefaultExport) console.log(`      - Missing: export default { pluginList, pluginClass }`);
       console.log(`   📝 Plugin will not be auto-discovered without these exports`);
       return;
-    }
+      }
 
     console.log(`   ✅ Plugin will be auto-discovered from plugin-list.ts`);
     console.log(`   📝 No manual registration needed - plugins are automatically discovered!`);

@@ -6,11 +6,10 @@
  * - Extending built-in themes with custom overrides
  * - Creating custom themes from scratch
  * - Merging multiple theme files
- * - Merging plugin theme contributions
  */
 
 import { getBuiltInTheme, isBuiltInTheme, getBuiltInThemeUrls } from '@/config/themes';
-import { discoverPluginThemeContributions, mergePluginThemeContributions } from './plugin-theme-loader';
+import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
 import type { ThemeConfig } from '@/types/dashboard';
 
 /**
@@ -65,6 +64,21 @@ async function loadThemeFile(url: string): Promise<ThemeConfig> {
   return await response.json();
 }
 
+function cloneTheme(theme: ThemeConfig & { backgrounds?: any }): ThemeConfig {
+  return JSON.parse(JSON.stringify(theme));
+}
+
+async function applyPluginContributions(theme: ThemeConfig, themeId: string): Promise<ThemeConfig> {
+  const pluginCommonStyles = await loadPluginThemeContributions(themeId);
+  if (!pluginCommonStyles || Object.keys(pluginCommonStyles).length === 0) {
+    return theme;
+  }
+  const pluginThemeConfig: ThemeConfig = {
+    name: theme.name,
+    commonStyles: pluginCommonStyles
+  };
+  return mergeThemeFiles([theme, pluginThemeConfig]);
+}
 /**
  * Resolve a theme reference to actual theme data
  * 
@@ -78,7 +92,8 @@ async function resolveThemeReference(themeRef: string): Promise<ThemeConfig> {
     if (!builtInTheme) {
       throw new Error(`Built-in theme '${themeRef}' not found`);
     }
-    return builtInTheme;
+    const mergedTheme = await applyPluginContributions(cloneTheme(builtInTheme), themeRef);
+    return mergedTheme;
   }
   
   // Check if it's a URL to built-in theme files
@@ -94,7 +109,8 @@ async function resolveThemeReference(themeRef: string): Promise<ThemeConfig> {
       }
       
       const files = await Promise.all(urls.map(loadThemeFile));
-      return mergeThemeFiles(files);
+      const mergedTheme = mergeThemeFiles(files);
+      return applyPluginContributions(mergedTheme, themeId);
     }
   }
   
@@ -139,26 +155,21 @@ function mergeThemeFiles(files: ThemeConfig[]): ThemeConfig {
 }
 
 /**
- * Load and resolve a theme with inheritance support and plugin contributions
+ * Load and resolve a theme with inheritance support
  * 
  * This function:
  * 1. Loads the base theme file
  * 2. Resolves all extended themes recursively
  * 3. Merges them in order: extended themes first, then base theme
- * 4. Discovers and merges plugin theme contributions
- * 5. Returns the final merged theme
- * 
- * Priority: Extended Themes < Base Theme < Plugin Contributions < Dashboard JSON
+ * 4. Returns the final merged theme
  * 
  * @param themeConfig - Theme configuration (may include extends property)
  * @param baseUrl - Base URL for resolving relative theme file paths
- * @param includePluginContributions - Whether to include plugin theme contributions (default: true)
  * @returns Fully resolved and merged theme configuration
  */
 export async function loadThemeWithInheritance(
   themeConfig: ExtendedThemeConfig | ThemeConfig,
-  baseUrl?: string,
-  includePluginContributions: boolean = true
+  baseUrl?: string
 ): Promise<ThemeConfig> {
   // Helper to resolve relative URLs
   const resolveUrl = (url: string): string => {
@@ -188,45 +199,27 @@ export async function loadThemeWithInheritance(
     const resolvedRef = resolveUrl(ref);
     const extendedTheme = await resolveThemeReference(resolvedRef);
     
-    // Recursively resolve inheritance in extended theme (without plugin contributions - we'll add them at the end)
-    const fullyResolved = await loadThemeWithInheritance(extendedTheme, baseUrl, false);
+    // Recursively resolve inheritance in extended theme
+    const fullyResolved = await loadThemeWithInheritance(extendedTheme, baseUrl);
     extendedThemes.push(fullyResolved);
   }
   
   // Merge: extended themes first (in order), then current theme
   const allThemes = [...extendedThemes, themeConfig];
-  let mergedTheme = mergeThemeFiles(allThemes);
-  
-  // Merge plugin theme contributions if enabled
-  if (includePluginContributions) {
-    try {
-      const pluginContributions = await discoverPluginThemeContributions();
-      if (pluginContributions.length > 0) {
-        mergedTheme = mergePluginThemeContributions(mergedTheme, pluginContributions);
-      }
-    } catch (error) {
-      console.warn('[ThemeLoader] Failed to merge plugin theme contributions:', error);
-      // Continue without plugin contributions if there's an error
-    }
-  }
-  
-  return mergedTheme;
+  return mergeThemeFiles(allThemes);
 }
 
 /**
  * Load multiple theme files and merge them
  * Supports both inheritance and direct file merging
- * Also merges plugin theme contributions
  * 
  * @param themeFiles - Array of theme file URLs or theme configurations
  * @param baseUrl - Base URL for resolving relative paths
- * @param includePluginContributions - Whether to include plugin theme contributions (default: true)
  * @returns Merged theme configuration
  */
 export async function loadAndMergeThemes(
   themeFiles: (string | ExtendedThemeConfig)[],
-  baseUrl?: string,
-  includePluginContributions: boolean = true
+  baseUrl?: string
 ): Promise<ThemeConfig> {
   const resolvedThemes: ThemeConfig[] = [];
   
@@ -234,37 +227,61 @@ export async function loadAndMergeThemes(
     let themeConfig: ExtendedThemeConfig | ThemeConfig;
     
     if (typeof themeFile === 'string') {
-      // Load from URL
-      const resolvedUrl = themeFile.startsWith('/') || themeFile.startsWith('http://') || themeFile.startsWith('https://')
+      const isAbsolute = themeFile.startsWith('/') || themeFile.startsWith('http://') || themeFile.startsWith('https://');
+      const resolvedRef = isAbsolute
         ? themeFile
-        : (baseUrl ? baseUrl + themeFile : themeFile);
-      themeConfig = await loadThemeFile(resolvedUrl);
+        : (isBuiltInTheme(themeFile) ? themeFile : (baseUrl ? baseUrl + themeFile : themeFile));
+      themeConfig = await resolveThemeReference(resolvedRef);
     } else {
       // Already a config object
       themeConfig = themeFile;
     }
     
-    // Resolve inheritance (but don't include plugin contributions yet - we'll do it once at the end)
-    const resolved = await loadThemeWithInheritance(themeConfig, baseUrl, false);
+    // Resolve inheritance
+    const resolved = await loadThemeWithInheritance(themeConfig, baseUrl);
     resolvedThemes.push(resolved);
   }
   
   // Merge all themes
-  let mergedTheme = mergeThemeFiles(resolvedThemes);
-  
-  // Merge plugin theme contributions if enabled
-  if (includePluginContributions) {
-    try {
-      const pluginContributions = await discoverPluginThemeContributions();
-      if (pluginContributions.length > 0) {
-        mergedTheme = mergePluginThemeContributions(mergedTheme, pluginContributions);
-      }
-    } catch (error) {
-      console.warn('[ThemeLoader] Failed to merge plugin theme contributions:', error);
-      // Continue without plugin contributions if there's an error
-    }
+  return mergeThemeFiles(resolvedThemes);
+}
+
+/**
+ * Theme input formats accepted by resolveThemeConfigInput
+ */
+export type ThemeInput = string | string[] | ExtendedThemeConfig | ThemeConfig | null | undefined;
+
+/**
+ * Resolve any supported theme input (string path, theme array, or inline theme definition)
+ * into a fully merged ThemeConfig with inheritance applied.
+ *
+ * @param themeInput - Theme descriptor (ID, URL, inline config, or array of files)
+ * @param baseUrl - Base URL used to resolve relative paths
+ * @returns Resolved theme configuration or undefined when no theme is provided
+ */
+export async function resolveThemeConfigInput(
+  themeInput: ThemeInput,
+  baseUrl?: string
+): Promise<ThemeConfig | undefined> {
+  if (!themeInput) {
+    return undefined;
   }
-  
-  return mergedTheme;
+
+  if (typeof themeInput === 'string') {
+    if (isBuiltInTheme(themeInput)) {
+      return cloneTheme(await resolveThemeReference(themeInput));
+    }
+    return await loadAndMergeThemes([themeInput], baseUrl);
+  }
+
+  if (Array.isArray(themeInput)) {
+    if (themeInput.length === 0) {
+      return undefined;
+    }
+    return await loadAndMergeThemes(themeInput as (string | ExtendedThemeConfig)[], baseUrl);
+  }
+
+  // Inline theme object (with or without extends)
+  return await loadThemeWithInheritance(themeInput, baseUrl);
 }
 

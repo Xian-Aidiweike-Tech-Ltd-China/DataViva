@@ -56,8 +56,8 @@ export function convertConfigToOptions(config: any): any {
   // This prevents default grid from overriding user's grid configuration
   if (!config.grid) {
     options.grid = {
-      left: '3%',
-      right: '4%',
+      left: '15%',
+      right: '10%',
       bottom: '3%',
       top: '10%', // Add default top to ensure proper spacing
       containLabel: true // Default to true to ensure labels are contained within grid

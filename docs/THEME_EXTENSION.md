@@ -47,6 +47,52 @@ The `extends` property can be:
 - A URL to a theme file (e.g., `"/themes/custom-base/theme-tokens.json"`)
 - An array of theme IDs/URLs (extends multiple themes in order)
 
+### Programmatic theme extensions for plugins
+
+Plugin developers can load and extend built-in themes directly from code by calling `resolveThemeConfigInput` in `src/utils/theme-loader.ts`. The helper resolves `extends` chains and merges tokens, backgrounds, and common styles automatically:
+
+```ts
+import { resolveThemeConfigInput } from '@/utils/theme-loader';
+
+const neonFactoryDark = await resolveThemeConfigInput({
+  name: 'Factory Dark Neon',
+  extends: 'factory-dark',
+  tokens: {
+    colors: {
+      accent: '#39ff14'
+    }
+  }
+});
+```
+
+The dashboard loader also uses the same resolver, so `extends` definitions now work for both single-file dashboards and split manifests without any manual wiring.
+
+### Plugin-owned slices of built-in themes
+
+Each plugin can now define its portion of the built-in themes without touching `src/config/themes/*`:
+
+- Add JSON files to `src/plugins/<category>/<plugin-id>/themes/{themeId}.json`
+- Inside the JSON, define the plugin’s `commonStyles` fragment (e.g., `chart`, `table`, `button-group`)
+- During build and at runtime, the platform automatically discovers these files and merges them into the corresponding built-in theme via `loadPluginThemeContributions`
+
+Example (`src/plugins/presentation/echarts-plugin/themes/factory-dark.json`):
+
+```json
+{
+  "chart": {
+    "grid": {
+      "left": "12%",
+      "right": "10%"
+    },
+    "axisLabel": {
+      "color": "#e2e8f0"
+    }
+  }
+}
+```
+
+This snippet becomes part of `theme.commonStyles.chart` for `factory-dark`. No central registration is required; adding/removing the JSON file is enough.
+
 ### Method 2: Multiple Theme Files in Manifest
 
 You can also extend themes by listing multiple theme files in your dashboard manifest:
@@ -205,34 +251,17 @@ You can extend multiple themes by using an array:
 
 Themes are merged in order, with your custom properties having the highest priority.
 
-## Plugin Theme Contributions
-
-Plugins can automatically contribute theme configurations that are merged with built-in themes. When a theme is applied, the platform:
-
-1. Loads the base theme (built-in or custom)
-2. Discovers all plugin theme contributions
-3. Merges plugin contributions into the base theme
-4. Applies the final merged theme
-
-**Plugin contributions are automatically discovered** from:
-- `theme-contribution.ts` files in plugin directories
-- `theme/` directories with JSON theme files
-
-For detailed information, see [Plugin Theme Contributions Guide](./PLUGIN_THEME_CONTRIBUTIONS.md).
-
 ## Theme Merging Priority
 
 When themes are merged, the priority is:
 
 1. **Base themes** (from `extends` array, in order)
 2. **Current theme file** (your custom overrides)
-3. **Plugin theme contributions** (automatically discovered from all plugins)
-4. **Dashboard JSON schema** (highest priority - overrides everything)
+3. **Dashboard JSON schema** (highest priority - overrides everything)
 
 This ensures that:
 - Built-in theme provides defaults
 - Your custom theme overrides specific properties
-- Plugins provide sensible defaults for their own styling
 - Dashboard JSON can still override everything for specific instances
 
 ## Examples
@@ -325,4 +354,6 @@ To see all available built-in themes, check `src/config/themes/themes.json`.
 Remember the priority: Dashboard JSON > Custom Theme > Built-in Theme > Defaults
 
 If dashboard JSON has a style, it will override your theme. Remove it from dashboard JSON to use theme styles.
+
+
 
