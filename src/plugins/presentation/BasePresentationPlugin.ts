@@ -52,6 +52,10 @@ import { getNestedValue, setNestedValue, hasNestedValue } from './helpers/DataAc
  * }
  * ```
  */
+const THEME_KEY_ALIASES: Record<string, string> = {
+  echarts: 'chart'
+};
+
 export abstract class BasePresentationPlugin extends BasePlugin {
   /** Container manager - handles container setup and resize observation */
   protected containerManager: ContainerManager = new ContainerManager();
@@ -146,12 +150,14 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * @protected
    */
   protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
+    const themeKey = THEME_KEY_ALIASES[pluginType] || pluginType;
+    
     if (!this.theme || typeof this.theme !== 'object' || !('commonStyles' in this.theme)) {
       console.warn(`[BasePresentationPlugin] ⚠️ No theme available for ${pluginType}`);
       return pluginConfig;
     }
     
-    const themeStyles = (this.theme as any).commonStyles?.[pluginType];
+    const themeStyles = (this.theme as any).commonStyles?.[themeKey];
     if (!themeStyles || Object.keys(themeStyles).length === 0) {
       console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${pluginType} found`);
       return pluginConfig;

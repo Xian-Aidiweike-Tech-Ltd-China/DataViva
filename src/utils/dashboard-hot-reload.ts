@@ -32,6 +32,7 @@ export class DashboardHotReloader {
   private onReloadCallback: ((dashboard: DashboardConfig) => void) | null = null;
   private lastReloadTime: number = 0;
   private minReloadInterval: number = 2000; // Minimum 2 seconds between reloads
+  private checkCount: number = 0; // Track number of checks for debugging
 
   constructor(config: DashboardHotReloadConfig) {
     this.config = {
@@ -63,15 +64,26 @@ export class DashboardHotReloader {
 
     // Initialize watch info for the main dashboard URL
     this.initializeWatchInfo(dashboardUrl, mode).then(() => {
+      if (this.watchedFiles.size === 0) {
+        console.error('[DashboardHotReload] ❌ No files to watch! Check manifest and file paths.');
+        return;
+      }
+
       // Start polling after initialization
       this.watchInterval = window.setInterval(() => {
-        this.checkForChanges(dashboardUrl, mode);
+        this.checkForChanges(dashboardUrl, mode).catch(error => {
+          console.error('[DashboardHotReload] Error in checkForChanges:', error);
+        });
       }, this.config.interval);
 
       console.log(`[DashboardHotReload] ✅ Started watching dashboard: ${dashboardUrl} (mode: ${mode})`);
-      console.log(`[DashboardHotReload] Currently watching ${this.watchedFiles.size} file(s)`);
+      console.log(`[DashboardHotReload] 📁 Currently watching ${this.watchedFiles.size} file(s):`);
+      this.watchedFiles.forEach((info, url) => {
+        console.log(`  - ${url} (hash: ${info.lastContentHash?.substring(0, 8) || 'none'}, ETag: ${info.lastETag || 'none'})`);
+      });
+      console.log(`[DashboardHotReload] ⏱️  Polling every ${this.config.interval}ms`);
     }).catch((error) => {
-      console.error('[DashboardHotReload] Failed to initialize watch info:', error);
+      console.error('[DashboardHotReload] ❌ Failed to initialize watch info:', error);
     });
   }
 
@@ -223,43 +235,58 @@ export class DashboardHotReloader {
    * Fetch file information (ETag, Last-Modified, content hash)
    */
   private async fetchFileInfo(url: string): Promise<FileWatchInfo> {
+    // For Vite dev server, always use content hash since ETag/Last-Modified may not be reliable
     // Add timestamp to prevent browser caching
     const cacheBuster = `?_t=${Date.now()}`;
     const urlWithCacheBuster = url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}${cacheBuster}`;
     
     try {
-      // Try HEAD request first (more efficient)
-      const headResponse = await fetch(urlWithCacheBuster, { 
-        method: 'HEAD',
-        cache: 'no-store', // Use 'no-store' instead of 'no-cache' to prevent any caching
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0'
+      // Try HEAD request first (more efficient) - but only if we're not in dev mode
+      // In dev mode, Vite may not send proper headers, so we'll use content hash
+      if (!import.meta.env.DEV) {
+        try {
+          const headResponse = await fetch(urlWithCacheBuster, { 
+            method: 'HEAD',
+            cache: 'no-store',
+            headers: {
+              'Cache-Control': 'no-cache, no-store, must-revalidate',
+              'Pragma': 'no-cache',
+              'Expires': '0'
+            }
+          });
+          
+          const etag = headResponse.headers.get('ETag');
+          const lastModified = headResponse.headers.get('Last-Modified');
+          
+          // If we have ETag or Last-Modified, use those
+          if (etag || lastModified) {
+            return {
+              url,
+              lastETag: etag,
+              lastModified: lastModified ? new Date(lastModified).getTime() : null,
+              lastContentHash: null,
+              checkCount: 0,
+            };
+          }
+        } catch (headError) {
+          // HEAD might fail, continue to content hash fallback
+          console.debug(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
         }
-      });
-      
-      const etag = headResponse.headers.get('ETag');
-      const lastModified = headResponse.headers.get('Last-Modified');
-      
-      // If we have ETag or Last-Modified, use those
-      if (etag || lastModified) {
-        return {
-          url,
-          lastETag: etag,
-          lastModified: lastModified ? new Date(lastModified).getTime() : null,
-          lastContentHash: null,
-          checkCount: 0,
-        };
       }
     } catch (headError) {
       // HEAD might fail due to CORS or server not supporting it, continue to fallback
       console.debug(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
     }
 
-    // Fallback: fetch full content and hash it
+    // Always use content hash in dev mode, or as fallback in production
     try {
-      const response = await fetch(urlWithCacheBuster, { 
+      // Use a fresh cache buster for each request to ensure we get the latest content
+      const freshCacheBuster = `?_t=${Date.now()}&_r=${Math.random()}`;
+      const freshUrl = url.includes('?') 
+        ? `${url.split('?')[0]}${freshCacheBuster}` 
+        : `${url}${freshCacheBuster}`;
+      
+      const response = await fetch(freshUrl, { 
         cache: 'no-store',
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -272,6 +299,7 @@ export class DashboardHotReloader {
       }
       const content = await response.text();
       const hash = await this.hashContent(content);
+      
       return {
         url,
         lastETag: null,
@@ -322,6 +350,18 @@ export class DashboardHotReloader {
       return; // Already reloading, skip this check
     }
 
+    if (this.watchedFiles.size === 0) {
+      console.warn('[DashboardHotReload] ⚠️  No files being watched! Re-initializing...');
+      await this.initializeWatchInfo(dashboardUrl, mode);
+      return;
+    }
+
+    this.checkCount++;
+    // Log every 10 checks (every ~20 seconds with 2s interval) to confirm polling is active
+    if (this.checkCount % 10 === 0) {
+      console.log(`[DashboardHotReload] 🔍 Check #${this.checkCount} - Monitoring ${this.watchedFiles.size} file(s)...`);
+    }
+
     let hasChanges = false;
     let changedFile: string | null = null;
 
@@ -333,13 +373,15 @@ export class DashboardHotReloader {
           hasChanges = true;
           changedFile = result.changedFile || url;
         }
+      }).catch(error => {
+        console.error(`[DashboardHotReload] ❌ Error checking file ${url}:`, error);
       }));
     }
     
     await Promise.all(checkPromises);
 
     if (hasChanges && changedFile) {
-      console.log(`[DashboardHotReload] File changed: ${changedFile}`);
+      console.log(`[DashboardHotReload] 🔄 File changed: ${changedFile}`);
       this.scheduleReload(dashboardUrl, mode);
     }
   }
@@ -382,11 +424,19 @@ export class DashboardHotReloader {
       // Try content hash comparison (fallback)
       if (oldInfo.lastContentHash && newInfo.lastContentHash) {
         if (oldInfo.lastContentHash !== newInfo.lastContentHash) {
-          console.log(`[DashboardHotReload] Change detected in ${url} (content hash changed: ${oldInfo.lastContentHash.substring(0, 8)}... → ${newInfo.lastContentHash.substring(0, 8)}...)`);
+          console.log(`[DashboardHotReload] ✅ Change detected in ${url} (content hash changed: ${oldInfo.lastContentHash.substring(0, 8)}... → ${newInfo.lastContentHash.substring(0, 8)}...)`);
           this.watchedFiles.set(url, newInfo);
           return { changed: true, changedFile: url };
         }
         // Hash matches, no change
+        this.watchedFiles.set(url, newInfo);
+        return { changed: false };
+      }
+      
+      // If old had hash but new doesn't (or vice versa), update but don't trigger reload
+      // This can happen if server behavior changes
+      if ((oldInfo.lastContentHash && !newInfo.lastContentHash) || (!oldInfo.lastContentHash && newInfo.lastContentHash)) {
+        console.debug(`[DashboardHotReload] Hash tracking method changed for ${url}, updating watch info`);
         this.watchedFiles.set(url, newInfo);
         return { changed: false };
       }

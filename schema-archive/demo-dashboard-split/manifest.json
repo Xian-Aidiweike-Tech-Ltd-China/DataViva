@@ -5,11 +5,7 @@
   "files": {
     "metadata": "metadata.json",
     "dataSources": "dataSources.json",
-    "theme": [
-      "theme/theme-tokens.json",
-      "theme/theme-common-styles.json",
-      "theme/theme-backgrounds.json"
-    ],
+    "theme": "factory-dark",
     "navigation": "navigation.json",
     "globalBackground": "globalBackground.json",
     "header": "header.json",
