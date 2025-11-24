@@ -161,7 +161,7 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
 
   // Load theme (supports inheritance and built-in extensions)
   if (manifest.files.theme) {
-    loadPromises.push(
+      loadPromises.push(
       resolveThemeConfigInput(manifest.files.theme as ThemeInput, baseUrl)
     );
     fileKeys.push('theme');

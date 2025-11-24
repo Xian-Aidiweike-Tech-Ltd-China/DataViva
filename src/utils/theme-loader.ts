@@ -79,6 +79,7 @@ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Pr
   };
   return mergeThemeFiles([theme, pluginThemeConfig]);
 }
+
 /**
  * Resolve a theme reference to actual theme data
  * 

@@ -7,8 +7,7 @@ import { ConfigManager } from '../../helpers/ConfigManager';
 import type * as echarts from 'echarts';
 
 // Import plugin modules
-import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig } from './schemas';
-import { echartsDefaults } from '@/config/defaults/echarts-defaults';
+import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
 import {
   convertConfigToOptions,
   setupEventHandlers,
@@ -63,10 +62,9 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   
   /** Plugin configuration */
   private config: EChartsPluginConfig = {
-    ...echartsDefaults,
-    renderer: 'canvas' as const,
-    options: echartsDefaults.options || {}
-  } as EChartsPluginConfig;
+    ...DEFAULT_ECHARTS_CONFIG,
+    renderer: 'canvas' as const
+  };
   
   /** ResizeObserver for container size changes */
   private resizeObserver: ResizeObserver | null = null;
@@ -115,11 +113,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
    * @throws Error if ECharts library cannot be loaded
    */
   async initialize(_context?: any, config?: any): Promise<void> {
-    this.config = { 
-      ...echartsDefaults, 
-      options: echartsDefaults.options || {},
-      ...config 
-    } as EChartsPluginConfig;
+    this.config = { ...DEFAULT_ECHARTS_CONFIG, ...config };
     
     // Dynamically import ECharts
     try {
@@ -157,9 +151,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     container.className = (container.className ? container.className + ' ' : '') + 'echarts-container';
     this.container = container;
     
-    // Merge config with proper priority: Defaults < Theme < Dashboard JSON
-    // mergeEChartsConfig now delegates to mergeConfig which handles theme merging
-    const mergedConfigWithDefaults = this.mergeEChartsConfig(config);
+    // Merge config with data source defaults (simplified approach)
+    const mergedConfigWithDefaults = this.mergeConfig(config);
     this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     
     // Store data for later retrieval - but we'll use the data parameter directly during render
@@ -506,8 +499,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     let mergedConfigWithDefaults: any = null;
     if (!this.shouldPreserveConfig(config)) {
-      // Merge config with proper priority: Defaults < Theme < Dashboard JSON
-      mergedConfigWithDefaults = this.mergeEChartsConfig(config);
+      // Merge config with data source defaults (simplified approach)
+      mergedConfigWithDefaults = this.mergeConfig(config);
       this.setConfig({ ...this.getConfig(), ...mergedConfigWithDefaults });
     }
     
@@ -659,19 +652,11 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   }
 
   setTheme(theme: string | object): void {
-    // Store theme object for use in mergeEChartsConfig
-    // This is critical for applying theme.commonStyles.echarts configuration
-    this.theme = theme;
-    
-    // Also apply ECharts theme if chart is already initialized
     if (this.chart && this.echarts) {
       if (typeof theme === 'string') {
         this.chart.setOption({ theme: theme });
-      } else if (typeof theme === 'object' && theme !== null) {
-        // If theme is an object, it might contain ECharts theme name
-        // Check if it has a theme property or use it directly
-        const echartsThemeName = (theme as any).theme || (theme as any).name || 'default';
-        this.chart.setOption({ theme: echartsThemeName });
+      } else if (typeof theme === 'object') {
+        this.chart.setOption({ theme: theme });
       }
     }
   }
@@ -784,21 +769,9 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     return result;
   }
 
-  /**
-   * Merge ECharts configuration with proper priority.
-   * This method now delegates to mergeConfig() which handles theme merging correctly.
-   * 
-   * @param config - Dashboard JSON schema configuration (highest priority)
-   * @returns Merged configuration with proper priority applied
-   * @protected
-   */
-  protected mergeEChartsConfig(config?: any): any {
-    // Use mergeConfig which handles theme merging correctly
-    return this.mergeConfig(config);
-  }
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class
-  // Developers should use this.mergeEChartsConfig() instead for ECharts-specific merging
+  // Developers should use this.mergeConfig() instead
   // @ts-ignore - Method kept for backward compatibility
   private mergeWithDataSourceDefaults(_pluginConfig: any): any {
     // Delegate to base class helper
