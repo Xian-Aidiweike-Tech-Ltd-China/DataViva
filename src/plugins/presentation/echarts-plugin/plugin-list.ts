@@ -16,7 +16,7 @@ export const pluginList: PluginListConfig = {
   icon: '📊',
   tags: ['chart', 'echarts', 'graph', 'visualization'],
   author: 'DataViva Team',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     additionalProperties: true, // Allow any properties - all ECharts options and custom properties can be configured

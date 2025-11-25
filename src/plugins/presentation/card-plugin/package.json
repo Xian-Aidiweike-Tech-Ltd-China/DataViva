@@ -1,6 +1,6 @@
 {
   "name": "card-plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -31,4 +31,3 @@
     "@types/jest": "^27.0.0"
   }
 }
-

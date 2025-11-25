@@ -38,7 +38,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'button-group',
     name: 'Button Group Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Customizable button group plugin with event handling and full style customization',
     author: 'DataViva Team',

@@ -2,6 +2,7 @@ import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
+import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
 
 /**
  * HTTP API Data Source Plugin
@@ -33,42 +34,13 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
   readonly metadata: PluginMetadata = {
     id: 'http-api',
     name: 'HTTP API Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Fetches data from HTTP APIs for visualization components',
     author: 'DataViva Team',
     capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
     category: 'data-source',
-    configSchema: {
-      type: 'object',
-      properties: {
-        endpoints: {
-          type: 'object',
-          description: 'API endpoints configuration',
-          additionalProperties: { type: 'string' }
-        },
-        cacheTTL: {
-          type: 'number',
-          description: 'Cache time-to-live in milliseconds',
-          default: 300000
-        },
-        pollingInterval: {
-          type: 'number',
-          description: 'Polling interval in milliseconds',
-          default: 0
-        },
-        headers: {
-          type: 'object',
-          description: 'Default HTTP headers',
-          additionalProperties: { type: 'string' }
-        },
-        timeout: {
-          type: 'number',
-          description: 'Request timeout in milliseconds',
-          default: 10000
-        }
-      }
-    }
+    configSchema: HTTP_API_PLUGIN_SCHEMA
   };
   // 'control' is a valid PluginType in dashboard.ts
   // which includes: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
@@ -174,15 +146,22 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
     
     // Check cache first (only if caching is enabled)
-    const cacheKey = this.getCacheKey(endpointKey, query);
-    const cached = this.cache.get(cacheKey);
     const cacheConfig = this.getConfig().cache;
     const cacheEnabled = cacheConfig?.enabled !== false; // Default to true if not specified
-    const cacheTTL = this.getConfig().cacheTTL || 300000;
+    
+    let cacheKey: string | null = null;
+    let cached: { data: any; timestamp: number } | undefined;
+    let cacheTTL: number | undefined;
+    
+    if (cacheEnabled) {
+      cacheKey = this.getCacheKey(endpointKey, query);
+      cached = this.cache.get(cacheKey);
+      cacheTTL = this.getConfig().cacheTTL || 300000;
+    }
     
     // console.log(`[${this.metadata.id}] Cache config:`, { cacheEnabled, cacheTTL, cacheConfig });
     
-    if (cacheEnabled && cached && Date.now() - cached.timestamp < cacheTTL) {
+    if (cacheEnabled && cached && cacheTTL && Date.now() - cached.timestamp < cacheTTL) {
       const cachedData = cached.data;
       
       // Emit event for cached data too (for consistency with fresh fetches)
@@ -218,7 +197,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     // Check if there's already a request in flight for this cache key
     // This prevents duplicate requests when multiple components fetch simultaneously
-    const inFlightRequest = this.inFlightRequests.get(cacheKey);
+    const inFlightRequest = cacheEnabled && cacheKey ? this.inFlightRequests.get(cacheKey) : undefined;
     if (inFlightRequest) {
       // Wait for the existing request to complete and return its result
       return await inFlightRequest;
@@ -235,7 +214,9 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     // Store the promise IMMEDIATELY to prevent race conditions
     // This ensures that concurrent calls will see the promise and deduplicate
-    this.inFlightRequests.set(cacheKey, requestPromise);
+    if (cacheEnabled && cacheKey) {
+      this.inFlightRequests.set(cacheKey, requestPromise);
+    }
     
     // Now execute the actual HTTP request asynchronously
     (async () => {
@@ -250,7 +231,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         const data = await response.json();
         
         // Cache the result (only if caching is enabled)
-        if (cacheEnabled) {
+        if (cacheEnabled && cacheKey) {
           this.cache.set(cacheKey, {
             data: data,
             timestamp: Date.now()
@@ -299,7 +280,9 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         });
       } finally {
         // Remove from in-flight requests when done
-        this.inFlightRequests.delete(cacheKey);
+        if (cacheEnabled && cacheKey) {
+          this.inFlightRequests.delete(cacheKey);
+        }
       }
     })();
     

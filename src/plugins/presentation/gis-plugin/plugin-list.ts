@@ -16,7 +16,7 @@ export const pluginList: PluginListConfig = {
   icon: '🗺️',
   tags: ['map', 'gis', '3d', 'cesium', 'geographic'],
   author: 'DataViva Team',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {

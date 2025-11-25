@@ -1,12 +1,18 @@
 {
   "id": "button-group",
   "name": "Button Group Plugin Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "control",
   "category": "presentation",
   "entry": "./src/index",
   "description": "Button Group Plugin Plugin plugin for DataViva platform",
   "author": "DataViva Team",
-  "capabilities": ["render","update","resize","interactive","event-emission"],
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "interactive",
+    "event-emission"
+  ],
   "platformVersion": "1.0.0"
 }

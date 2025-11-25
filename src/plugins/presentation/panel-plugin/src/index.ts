@@ -7,6 +7,7 @@ import type { UnifiedDataSet } from '@/types/data-protocol';
 
 // Import default configuration
 import { panelDefaults } from '@/config/defaults/panel-defaults';
+import { PANEL_PLUGIN_SCHEMA } from './schemas';
 
 // Panel configuration interfaces
 export interface PanelPosition {
@@ -249,69 +250,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'panel-plugin',
     name: 'Panel Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'panel' as PluginType,
     description: 'Container panel plugin for organizing and managing child plugins',
     author: 'DataViva Team',
     capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
     category: 'presentation',
-    configSchema: {
-      type: 'object',
-      properties: {
-        title: { type: 'string', default: 'My Panel' },
-        showHeader: { type: 'boolean', default: true },
-        headerStyle: {
-          type: 'object',
-          properties: {
-            padding: { type: 'string', default: '12px 16px' },
-            paddingBottom: { type: 'string', default: '0' },
-            background: { type: 'string', default: 'transparent' },
-            borderBottom: { type: 'string', default: 'none' },
-            fontWeight: { type: 'string', default: '600' },
-            fontSize: { type: 'string', default: '14px' },
-            color: { type: 'string', default: 'rgb(31, 34, 37)' },
-            textAlign: { type: 'string', default: 'left' },
-            borderRadius: { type: 'string', default: '0' }
-          }
-        },
-        cardStyle: {
-          type: 'object',
-          properties: {
-            background: { type: 'string', default: '#ffffff' },
-            borderRadius: { type: 'string', default: '4px' },
-            border: { type: 'string', default: 'none' },
-            boxShadow: { type: 'string', default: 'none' },
-            padding: { type: 'string', default: '0' },
-            margin: { type: 'string', default: '0' },
-            width: { type: 'string', default: '100%' },
-            height: { type: 'string', default: '100%' },
-            overflow: { type: 'string', default: 'hidden' }
-          }
-        },
-        contentStyle: {
-            type: 'object',
-            properties: {
-            padding: { 
-              type: 'string', 
-              default: '16px',
-              description: 'Padding for the panel content area (e.g., "16px", "12px 16px", "8px 12px 16px 20px")'
-            },
-            paddingTop: { type: 'string', default: '16px' },
-            paddingRight: { type: 'string', default: '16px' },
-            paddingBottom: { type: 'string', default: '16px' },
-            paddingLeft: { type: 'string', default: '16px' },
-            background: { type: 'string', default: 'transparent' },
-            borderRadius: { type: 'string', default: '0' },
-            overflow: { type: 'string', default: 'auto' },
-            flex: { type: 'string', default: '1' },
-            color: { type: 'string', default: 'rgb(31, 34, 37)' }
-          }
-        },
-        background: { type: 'object' },
-        layout: { type: 'object' },
-        children: { type: 'array' }
-      }
-    }
+    configSchema: PANEL_PLUGIN_SCHEMA
   };
 
   // Plugin state
@@ -1001,7 +946,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
                         dataId: dataSourceConfig.id,
                         dataName: dataSourceConfig.id,
                         source: dataSourceConfig.endpoint || 'unknown',
-                        version: '1.0.0'
+                        version: '0.1.0'
                       });
                     } catch (error) {
                       return; // Skip update if transformation fails

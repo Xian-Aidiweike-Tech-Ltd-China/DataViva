@@ -41,7 +41,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'echarts',
     name: 'ECharts Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as PluginType,
     description: 'ECharts-based chart visualization plugin with organized structure',
     author: 'DataViva Team',
@@ -345,7 +345,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 type: initialData.type || 'tabular',
                 data: initialData.data,
                 schema: initialData.schema || { fields: [] },
-                metadata: initialData.metadata || { source: 'unknown', lastUpdated: Date.now(), version: '1.0.0' }
+                metadata: initialData.metadata || { source: 'unknown', lastUpdated: Date.now(), version: '0.1.0' }
               };
               updateChartData(this.chart, unifiedDataSet, mergedConfig);
               

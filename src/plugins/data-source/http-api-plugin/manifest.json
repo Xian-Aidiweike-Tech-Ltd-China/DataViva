@@ -1,13 +1,19 @@
 {
   "id": "http-api",
   "name": "Http Api Plugin Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "data-source",
   "category": "data-source",
   "entry": "./src/index",
   "description": "Http Api Plugin Plugin plugin for DataViva platform",
   "author": "DataViva Team",
-  "capabilities": ["render","update","resize","fetch","poll"],
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "fetch",
+    "poll"
+  ],
   "platformVersion": "1.0.0",
   "directoryName": "http-api-plugin"
 }

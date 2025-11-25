@@ -19,7 +19,7 @@ export default class SimpleCounterPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'simple-counter',
     name: 'Simple Counter',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'A simple counter plugin example',
     author: 'Example Developer',

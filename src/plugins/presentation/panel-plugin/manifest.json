@@ -1,12 +1,17 @@
 {
   "id": "panel",
   "name": "Panel Plugin Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "container",
   "category": "presentation",
   "entry": "./src/index",
   "description": "Panel Plugin Plugin plugin for DataViva platform",
   "author": "DataViva Team",
-  "capabilities": ["render","update","resize","layout"],
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "layout"
+  ],
   "platformVersion": "1.0.0"
 }

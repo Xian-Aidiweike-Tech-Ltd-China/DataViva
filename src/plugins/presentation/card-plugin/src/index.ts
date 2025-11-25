@@ -9,7 +9,7 @@ export default class CardPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'card',
     name: 'Card Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Highly customizable card visualization plugin',
     author: 'DataViva Team',

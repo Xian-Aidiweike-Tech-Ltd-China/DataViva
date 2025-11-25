@@ -15,7 +15,7 @@ export const pluginList: PluginListConfig = {
   icon: '🪟',
   tags: ['modal', 'dialog', 'overlay', 'control'],
   author: 'DataViva Team',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {

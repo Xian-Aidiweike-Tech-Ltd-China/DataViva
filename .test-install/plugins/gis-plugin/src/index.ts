@@ -284,10 +284,6 @@ export default class GisPlugin extends BasePresentationPlugin {
                     coordinateSystem as any,
                     'WGS84'
                   );
-                    original: originalCoords,
-                    transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
-                    height
-                  });
                   longitude = transformed.longitude;
                   latitude = transformed.latitude;
                 }

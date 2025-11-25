@@ -1,13 +1,18 @@
 {
   "id": "card",
   "name": "Card Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "control",
   "category": "presentation",
   "entry": "./src/index",
   "description": "Highly customizable card visualization plugin with icons, text, values, and flexible alignment options",
   "author": "DataViva Team",
-  "capabilities": ["render","update","resize","interactive","customizable"],
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "interactive",
+    "customizable"
+  ],
   "platformVersion": "1.0.0"
 }
-

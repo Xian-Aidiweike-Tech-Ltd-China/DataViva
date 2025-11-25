@@ -160,7 +160,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'modal',
     name: 'Modal Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Highly customizable modal with fixed and draggable modes',
     author: 'DataViva Team',

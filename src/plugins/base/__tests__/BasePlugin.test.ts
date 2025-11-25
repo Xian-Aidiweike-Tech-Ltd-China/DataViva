@@ -10,7 +10,7 @@ class TestPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'test-plugin',
     name: 'Test Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'visualization',
     category: 'presentation',
     description: 'Test plugin',

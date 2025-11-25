@@ -3,6 +3,7 @@
  */
 
 import PanelPlugin from './src/index';
+import { PANEL_PLUGIN_SCHEMA } from './src/schemas';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
@@ -16,62 +17,8 @@ export const pluginList: PluginListConfig = {
   icon: '📦',
   tags: ['container', 'panel', 'layout'],
   author: 'DataViva Team',
-  version: '1.0.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      title: {
-        type: 'string',
-        description: 'Panel title'
-      },
-      layout: {
-        type: 'string',
-        enum: ['flex', 'grid', 'absolute'],
-        default: 'flex'
-      },
-      background: {
-        type: 'string',
-        description: 'Panel background color'
-      },
-      padding: {
-        type: 'string',
-        default: '16px'
-      },
-      headerStyle: {
-        type: 'object',
-        description: 'Header styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          color: { type: 'string' },
-          fontSize: { type: 'string' },
-          fontWeight: { type: 'string' },
-          padding: { type: 'string' },
-          borderBottom: { type: 'string' }
-        }
-      },
-      cardStyle: {
-        type: 'object',
-        description: 'Card styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          border: { type: 'string' },
-          borderRadius: { type: 'string' },
-          padding: { type: 'string' },
-          boxShadow: { type: 'string' }
-        }
-      },
-      contentStyle: {
-        type: 'object',
-        description: 'Content styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          color: { type: 'string' },
-          fontSize: { type: 'string' },
-          padding: { type: 'string' }
-        }
-      }
-    }
-  }
+  version: '0.1.0',
+  configSchema: PANEL_PLUGIN_SCHEMA
 };
 
 export const pluginClass = PanelPlugin;

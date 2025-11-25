@@ -7,7 +7,7 @@ export default class StaticDataPlugin extends BaseDataSourcePlugin {
   readonly metadata: PluginMetadata = {
     id: 'static-data',
     name: 'Static Data Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Provides static data for visualization components',
     author: 'DataViva Team',

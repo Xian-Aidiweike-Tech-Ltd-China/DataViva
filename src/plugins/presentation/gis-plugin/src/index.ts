@@ -31,13 +31,13 @@ import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from '.
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
 // Import default configuration
-import { gisDefaults, DEFAULT_ACCESS_TOKEN } from '@/config/defaults/gis-defaults';
+import { gisDefaults, DEFAULT_ACCESS_TOKEN } from '@/config/defaults/defaults';
 
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'gis',
     name: 'GIS Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'map' as PluginType,
     description: '3D GIS visualization plugin using Cesium with Three.js integration for extended 3D model support',
     author: 'DataViva Team',
@@ -1141,7 +1141,7 @@ export default class GisPlugin extends BasePresentationPlugin {
                 dataId: dataSourceConfig.id,
                 dataName: dataSourceConfig.id,
                 source: dataSourceConfig.endpoint || 'unknown',
-                version: '1.0.0'
+                version: '0.1.0'
               });
             } catch (error) {
               console.error(`[${this.metadata.id}] Failed to transform event data:`, error);

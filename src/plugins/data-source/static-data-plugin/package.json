@@ -1,6 +1,6 @@
 {
   "name": "static-data-plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Static data source plugin for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -10,7 +10,12 @@
     "test": "jest",
     "pack": "npm run build && node scripts/pack.js"
   },
-  "keywords": ["visualization", "data", "static", "plugin"],
+  "keywords": [
+    "visualization",
+    "data",
+    "static",
+    "plugin"
+  ],
   "author": "DataViva Team",
   "license": "MIT",
   "dependencies": {

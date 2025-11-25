@@ -119,7 +119,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'view-switcher',
     name: 'View Switcher Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as PluginType,
     description: 'Container plugin for switching between multiple views with configurable button group and layout',
     author: 'DataViva Team',

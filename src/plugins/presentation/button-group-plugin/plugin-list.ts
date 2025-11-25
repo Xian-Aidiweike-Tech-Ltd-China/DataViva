@@ -22,7 +22,7 @@ export const pluginList: PluginListConfig = {
   icon: '🔘',
   tags: ['button', 'control', 'interactive', 'ui'],
   author: 'DataViva Team',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {

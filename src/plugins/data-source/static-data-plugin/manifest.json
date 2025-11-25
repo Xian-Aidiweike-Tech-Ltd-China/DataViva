@@ -1,13 +1,19 @@
 {
   "id": "static-data",
   "name": "Static Data Plugin Plugin",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "data-source",
   "category": "data-source",
   "entry": "./src/index",
   "description": "Static Data Plugin Plugin plugin for DataViva platform",
   "author": "DataViva Team",
-  "capabilities": ["render","update","resize","fetch","poll"],
+  "capabilities": [
+    "render",
+    "update",
+    "resize",
+    "fetch",
+    "poll"
+  ],
   "platformVersion": "1.0.0",
   "directoryName": "static-data-plugin"
 }

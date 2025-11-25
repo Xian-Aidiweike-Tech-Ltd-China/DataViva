@@ -13,7 +13,7 @@ export const pluginList: PluginListConfig = {
   id: 'view-switcher',
   name: 'View Switcher',
   description: 'Container plugin for switching between multiple views with configurable button group and layout',
-  version: '1.0.0',
+  version: '0.1.0',
   author: 'DataViva Team',
   category: 'presentation',
   type: 'control',

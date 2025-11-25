@@ -649,7 +649,7 @@ type CoordinateSystem = 'WGS84' | 'GCJ02' | 'BD09';
 
 The plugin uses a three-tier configuration system:
 
-1. **Default Values**: `gisDefaults` from `@/config/defaults/gis-defaults`
+1. **Default Values**: `gisDefaults` from `@/config/defaults/defaults`
 2. **Theme Values**: `theme.commonStyles.gis` from theme configuration
 3. **Dashboard JSON**: Configuration from dashboard JSON schema
 

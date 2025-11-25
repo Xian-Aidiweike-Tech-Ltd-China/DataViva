@@ -19,7 +19,7 @@ describe('DataExtractor', () => {
     metadata: {
       source: 'test',
       lastUpdated: Date.now(),
-      version: '1.0.0'
+      version: '0.1.0'
     }
   };
 
@@ -42,7 +42,7 @@ describe('DataExtractor', () => {
         metadata: {
           source: 'test',
           lastUpdated: Date.now(),
-          version: '1.0.0'
+          version: '0.1.0'
         }
       };
       
@@ -69,7 +69,7 @@ describe('DataExtractor', () => {
         metadata: {
           source: 'test',
           lastUpdated: Date.now(),
-          version: '1.0.0'
+          version: '0.1.0'
         }
       };
       

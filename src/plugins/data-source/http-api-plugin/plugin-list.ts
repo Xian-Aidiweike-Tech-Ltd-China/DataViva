@@ -16,7 +16,7 @@ export const pluginList: PluginListConfig = {
   icon: '🌐',
   tags: ['http', 'api', 'data-source', 'fetch'],
   author: 'DataViva Team',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {
