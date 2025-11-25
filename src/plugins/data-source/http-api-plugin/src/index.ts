@@ -145,17 +145,18 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
       };
     }
     
-    // Check cache first (only if caching is enabled)
+    // Always build a request key for in-flight deduplication (independent of cache)
+    const requestKey = this.getCacheKey(endpointKey, query);
+    
+    // Cache settings (optional layer on top of deduplication)
     const cacheConfig = this.getConfig().cache;
     const cacheEnabled = cacheConfig?.enabled !== false; // Default to true if not specified
     
-    let cacheKey: string | null = null;
     let cached: { data: any; timestamp: number } | undefined;
     let cacheTTL: number | undefined;
     
     if (cacheEnabled) {
-      cacheKey = this.getCacheKey(endpointKey, query);
-      cached = this.cache.get(cacheKey);
+      cached = this.cache.get(requestKey);
       cacheTTL = this.getConfig().cacheTTL || 300000;
     }
     
@@ -197,7 +198,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     // Check if there's already a request in flight for this cache key
     // This prevents duplicate requests when multiple components fetch simultaneously
-    const inFlightRequest = cacheEnabled && cacheKey ? this.inFlightRequests.get(cacheKey) : undefined;
+    const inFlightRequest = this.inFlightRequests.get(requestKey);
     if (inFlightRequest) {
       // Wait for the existing request to complete and return its result
       return await inFlightRequest;
@@ -214,9 +215,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     // Store the promise IMMEDIATELY to prevent race conditions
     // This ensures that concurrent calls will see the promise and deduplicate
-    if (cacheEnabled && cacheKey) {
-      this.inFlightRequests.set(cacheKey, requestPromise);
-    }
+    this.inFlightRequests.set(requestKey, requestPromise);
     
     // Now execute the actual HTTP request asynchronously
     (async () => {
@@ -231,8 +230,8 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         const data = await response.json();
         
         // Cache the result (only if caching is enabled)
-        if (cacheEnabled && cacheKey) {
-          this.cache.set(cacheKey, {
+        if (cacheEnabled) {
+          this.cache.set(requestKey, {
             data: data,
             timestamp: Date.now()
           });
@@ -280,9 +279,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         });
       } finally {
         // Remove from in-flight requests when done
-        if (cacheEnabled && cacheKey) {
-          this.inFlightRequests.delete(cacheKey);
-        }
+        this.inFlightRequests.delete(requestKey);
       }
     })();
     

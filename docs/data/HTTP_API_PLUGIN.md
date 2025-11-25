@@ -24,11 +24,22 @@
 
 ## 1. Imports, metadata, and state
 
-```1:111:src/plugins/data-source/http-api-plugin/src/index.ts
+```1:118:src/plugins/data-source/http-api-plugin/src/index.ts
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
+import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
 ...
 export default class HttpApiPlugin extends BaseDataSourcePlugin {
-  readonly metadata: PluginMetadata = { id: 'http-api', ... configSchema };
+  readonly metadata: PluginMetadata = {
+    id: 'http-api',
+    name: 'HTTP API Plugin',
+    version: '0.1.0',
+    type: 'control',
+    description: 'Fetches data from HTTP APIs for visualization components',
+    author: 'DataViva Team',
+    capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
+    category: 'data-source',
+    configSchema: HTTP_API_PLUGIN_SCHEMA
+  };
   private endpoints = new Map<string, string>();
   private cache = new Map<string, { data: any; timestamp: number }>();
   private eventCallbacks = new Set<(data: any) => void>();
@@ -37,7 +48,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
 ```
 
 - Extends `BaseDataSourcePlugin`, which already handles schema-default merging and config normalization.
-- Metadata declares capabilities (`fetch-data`, `polling`, etc.) and exposes a JSON schema (`endpoints`, `cacheTTL`, `pollingInterval`, `headers`, `timeout`).
+- Metadata now imports the canonical schema module (`HTTP_API_PLUGIN_SCHEMA`) and pins `version: '0.1.0'`, so manifests, doc snippets, and runtime validation stay in sync.
 - Internal maps keep track of endpoints, cached payloads, subscriber callbacks, active polling timers, and deduped request promises.
 
 ---
@@ -72,50 +83,109 @@ async initialize(_context?: any, config?: any): Promise<void> {
 
 The core fetcher handles caching, dedupe, retries, and event emission:
 
-```161:310:src/plugins/data-source/http-api-plugin/src/index.ts
+```133:287:src/plugins/data-source/http-api-plugin/src/index.ts
 async fetchData(query?: any): Promise<UnifiedDataResponse> {
   const endpointKey = query?.endpoint || 'default';
   const endpointUrl = this.endpoints.get(endpointKey);
-  if (!endpointUrl) {
-    return { data: [], metadata: { source: `http:${endpointKey}`, timestamp: Date.now() }, errors: [`Endpoint ${endpointKey} not found`] };
-  }
-  const cacheKey = this.getCacheKey(endpointKey, query);
+  ...
+  const requestKey = this.getCacheKey(endpointKey, query);
   const cacheConfig = this.getConfig().cache;
   const cacheEnabled = cacheConfig?.enabled !== false;
-  const cacheTTL = this.getConfig().cacheTTL || 300000;
-  if (cacheEnabled && cached && Date.now() - cached.timestamp < cacheTTL) {
-    schedule data:updated event + notifySubscribers(cachedData);
-    return { data: cachedData, metadata: {..., cached: true} };
+  let cached: { data: any; timestamp: number } | undefined;
+  let cacheTTL: number | undefined;
+  if (cacheEnabled) {
+    cached = this.cache.get(requestKey);
+    cacheTTL = this.getConfig().cacheTTL || 300000;
   }
-  if (this.inFlightRequests.has(cacheKey)) {
-    return await this.inFlightRequests.get(cacheKey)!;
+  if (cacheEnabled && cached && cacheTTL && Date.now() - cached.timestamp < cacheTTL) {
+    const cachedData = cached.data;
+    const config = this.getConfig();
+    if (config?.id) {
+      const { eventBus } = await import('@/core/event-bus');
+      setTimeout(() => {
+        eventBus.emitTyped({
+          type: 'data:updated',
+          timestamp: Date.now(),
+          source: this.metadata.id,
+          pluginId: config.id,
+          data: cachedData,
+          correlationId: `cached-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        });
+      }, 0);
+    }
+    this.notifySubscribers(cachedData);
+    return {
+      data: cachedData,
+      metadata: { source: endpointUrl, timestamp: cached.timestamp, cached: true }
+    };
   }
-  const requestPromise = new Promise<UnifiedDataResponse>(resolve => resolvePromise = resolve);
-  this.inFlightRequests.set(cacheKey, requestPromise);
+
+  const inFlightRequest = this.inFlightRequests.get(requestKey);
+  if (inFlightRequest) {
+    return await inFlightRequest;
+  }
+
+  let requestPromise: Promise<UnifiedDataResponse>;
+  let resolvePromise: (value: UnifiedDataResponse) => void;
+  requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
+    resolvePromise = resolve;
+  });
+  this.inFlightRequests.set(requestKey, requestPromise);
+
   (async () => {
     try {
       const url = this.buildUrl(endpointUrl, query);
       const response = await this.makeRequest(url, query);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
       const data = await response.json();
-      if (cacheEnabled) this.cache.set(cacheKey, { data, timestamp: Date.now() });
+      if (cacheEnabled) {
+        this.cache.set(requestKey, { data, timestamp: Date.now() });
+      }
       this.notifySubscribers(data);
-      emit data:updated for "fetch" responses;
-      resolvePromise({ data, metadata: { source: endpointUrl, timestamp: Date.now(), headers: ..., status: response.status, url } });
+      const config = this.getConfig();
+      if (config?.id) {
+        const { eventBus } = await import('@/core/event-bus');
+        eventBus.emitTyped({
+          type: 'data:updated',
+          timestamp: Date.now(),
+          source: this.metadata.id,
+          pluginId: config.id,
+          data,
+          correlationId: `fetch-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        });
+      }
+      resolvePromise!({
+        data,
+        metadata: {
+          source: endpointUrl,
+          timestamp: Date.now(),
+          headers: Object.fromEntries(response.headers.entries()),
+          status: response.status,
+          url
+        }
+      });
     } catch (error) {
-      resolvePromise({ data: [], metadata: { source: endpointUrl, timestamp: Date.now() }, errors: [error message] });
+      resolvePromise!({
+        data: [],
+        metadata: { source: endpointUrl, timestamp: Date.now() },
+        errors: [error instanceof Error ? error.message : 'Unknown error occurred']
+      });
     } finally {
-      this.inFlightRequests.delete(cacheKey);
+      this.inFlightRequests.delete(requestKey);
     }
   })();
+
   return await requestPromise;
 }
 ```
 
 Highlights:
-- **Cache**: keyed by `endpointKey + JSON.stringify(query)`. Cached responses still emit events to keep listeners synchronized.
-- **In-flight dedupe**: concurrent callers share the same promise. The promise is inserted *before* the async request starts to avoid race conditions.
-- **Retry logic** is delegated to `makeRequest` (detailed later).
-- **Event emission**: for both cached and fresh responses, the plugin asynchronously emits `data:updated` and calls local subscribers so both event-flow and direct callbacks receive updates.
+- **Request key** is always computed, so deduplication works even when caching is disabled.
+- **Cache layer** is optional; cached hits still trigger subscriber callbacks and a deferred `data:updated` event.
+- **Promise insertion** happens before the async fetch, ensuring concurrent callers share the same promise.
+- **Event emission** occurs for both cached and fresh responses, keeping dashboards synchronized whether they listen via events or direct callbacks.
 
 ---
 
@@ -370,3 +440,12 @@ These functions operate on sample data and return `DataSchema` objects or transf
 - If you override config at runtime via `setConfig`, the plugin automatically restarts polling timers based on the new interval and ensures endpoints map stays current.
 
 With this walkthrough you can reason about every stage of the HTTP data-source pipeline—config merging, caching, retries, polling, and event emission—and extend the plugin with confidence.
+
+---
+
+## 中文补充
+
+- **元数据**：`version` 更新为 `0.1.0`，`configSchema` 由 `HTTP_API_PLUGIN_SCHEMA` 提供，确保 schema、插件注册和文档一致。
+- **请求去重**：无论缓存是否启用都会生成 `requestKey`，在 `inFlightRequests` 中共享同一个 Promise，防止并发重复请求。
+- **缓存策略**：`cache.enabled !== false` 时才读取/写入缓存；命中缓存同样会 `notifySubscribers` 并通过事件总线异步发送 `data:updated`。
+- **轮询管理**：`startPolling/startEndpointPolling` 会根据 dashboard JSON 的 `polling` 配置动态重启定时器，`setConfig` 改动后自动刷新。

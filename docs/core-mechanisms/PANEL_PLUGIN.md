@@ -8,6 +8,7 @@
 
 ## 0. Contents
 
+0. [Metadata & schema wiring](#metadata--schema-wiring)
 1. [Deep merge helper](#1-deepmergepanelobjects)
 2. [Panel config merge](#2-mergepanelconfig)
 3. [Render lifecycle](#3-render)
@@ -15,6 +16,26 @@
 5. [Child rendering + inheritance](#5-renderchildplugins--inheritance)
 6. [Resize + observers](#6-resize--observers)
 7. [Reference checklist](#7-reference-checklist)
+
+---
+
+## Metadata & schema wiring
+
+```249:260:src/plugins/presentation/panel-plugin/src/index.ts
+readonly metadata: PluginMetadata = {
+  id: 'panel-plugin',
+  name: 'Panel Plugin',
+  version: '0.1.0',
+  type: 'panel',
+  description: 'Container panel plugin for organizing and managing child plugins',
+  capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
+  category: 'presentation',
+  configSchema: PANEL_PLUGIN_SCHEMA
+};
+```
+
+- Declares the canonical version (`0.1.0`) and panel capabilities so registries, manifests, and runtime metadata stay synchronized.
+- `configSchema: PANEL_PLUGIN_SCHEMA` imports the shared schema module under `src/plugins/presentation/panel-plugin/src/schemas`, eliminating duplicate inline JSON and guaranteeing dashboards validate against the same source.
 
 ---
 
@@ -340,3 +361,11 @@ private setupContainerResizeObserver(): void {
 6. **Cleanup** — When adding new observers or event listeners inside `renderChildPlugins`, make sure to store cleanup callbacks with each `childPlugin` entry so removal/destroy is graceful.
 
 With this walkthrough you can now extend or debug `PanelPlugin` with confidence, knowing exactly where data/config flows are controlled and how child plugins inherit state.
+
+---
+
+## 中文补充
+
+- **元数据**：`version` 更新为 `0.1.0`，`configSchema` 指向 `PANEL_PLUGIN_SCHEMA`，与代码和 schema 目录保持一致。
+- **配置优先级**：`panelDefaults → theme.commonStyles.panel → dashboard JSON`，其中 `mergePanelConfig` 负责深合并面板层级的样式。
+- **生命周期**：`render` 负责容器/子插件挂载，`updateConfig` 与 `updateData` 加入容器与深度对比保护，`setupContainerResizeObserver` 统一监听尺寸变化。

@@ -39,7 +39,7 @@ All plugins follow the same architecture and can be extended or replaced by thir
 **Plugin ID**: `echarts`  
 **Type**: `chart`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -179,7 +179,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
 **Plugin ID**: `table`  
 **Type**: `table`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -304,7 +304,7 @@ A powerful data table visualization plugin with sorting, filtering, pagination, 
 **Plugin ID**: `gis-plugin`  
 **Type**: `map`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -441,7 +441,7 @@ A powerful GIS visualization plugin that combines CesiumJS and Three.js to suppo
 **Plugin ID**: `panel`  
 **Type**: `container`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -499,7 +499,7 @@ Container panel for grouping other plugins and organizing dashboard layouts.
 **Plugin ID**: `card`  
 **Type**: `control`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -580,7 +580,7 @@ Highly customizable card visualization plugin with icons, text, values, and flex
 **Plugin ID**: `button-group`  
 **Type**: `control`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -680,7 +680,7 @@ Customizable button group plugin with event handling and full style customizatio
 **Plugin ID**: `modal`  
 **Type**: `control`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -752,7 +752,7 @@ Highly customizable modal with fixed and draggable modes for displaying content 
 **Plugin ID**: `view-switcher`  
 **Type**: `control`  
 **Category**: `visualization`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -968,7 +968,7 @@ A highly customizable container plugin for switching between multiple views insi
 **Plugin ID**: `http-api-plugin`  
 **Type**: `data-source`  
 **Category**: `data-source`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 
@@ -1044,7 +1044,7 @@ Fetch data from HTTP/HTTPS APIs with support for polling, caching, and transform
 **Plugin ID**: `static-data-plugin`  
 **Type**: `data-source`  
 **Category**: `data-source`  
-**Version**: `1.0.0`
+**Version**: `0.1.0`
 
 #### Description
 

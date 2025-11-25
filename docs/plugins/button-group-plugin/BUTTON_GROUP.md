@@ -22,7 +22,7 @@
 
 ## 1. Imports & metadata
 
-```1:48:src/plugins/presentation/button-group-plugin/src/index.ts
+```1:52:src/plugins/presentation/button-group-plugin/src/index.ts
 import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
@@ -30,6 +30,8 @@ import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_G
 export default class ButtonGroupPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'button-group',
+    name: 'Button Group Plugin',
+    version: '0.1.0',
     type: 'control',
     description: 'Customizable button group plugin...',
     capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
@@ -38,7 +40,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
 ```
 
 - Pulls Vue helpers (`createApp`, `Fragment`, `reactive`) and loads defaults/validation schema.
-- Metadata declares that the plugin is interactive and can emit events.
+- Metadata now advertises the canonical `name`, `version: '0.1.0'`, and the same schema module used elsewhere (keeps docs, manifests, and runtime validation aligned).
 
 ---
 
@@ -313,3 +315,11 @@ private handleButtonClick(button: ButtonConfig): void {
 5. **Leave Vue mounted**: `render` (and `createVueApp`) should only be called for the initial mount or after destroy; all subsequent changes should mutate `reactiveState.config`/`activeButtonId` instead of remounting.
 
 With this walkthrough you can now extend or troubleshoot `ButtonGroupPlugin` confidently, understanding how configuration, styling, and events flow through the plugin.
+
+---
+
+## 中文速记
+
+- **插件元数据**：`id/name/version/configSchema` 全部在代码中定义，版本统一为 `0.1.0`。
+- **配置合并**：`DEFAULT_BUTTON_GROUP_CONFIG → theme.commonStyles.button-group → dashboard JSON`，并在 `shouldPreserveConfig` 返回 `false` 时才写入 reactive state。
+- **交互广播**：`handleButtonClick` 会更新 `activeButtonId`、调用 `handleInteraction`、并依据 `action` 广播事件/导航/自定义回调，中文读者可快速定位交互入口。

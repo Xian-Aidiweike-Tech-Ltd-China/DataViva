@@ -659,6 +659,8 @@ The plugin uses a three-tier configuration system:
 - Handles undefined/null values
 - Maintains type safety
 
+> 中文提示：默认值模块已更名为 `@/config/defaults/defaults`，因此优先级仍为“默认值 → 主题 → Dashboard JSON”，但引用路径需要保持同步。
+
 ### Coordinate Transformation
 
 **Transformation Flow**:

@@ -24,23 +24,27 @@
 
 ## 1. Imports & metadata
 
-```1:22:src/plugins/presentation/card-plugin/src/index.ts
+```1:30:src/plugins/presentation/card-plugin/src/index.ts
 import { createApp, reactive, computed } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import Card from './components/Card.vue';
+import CardPluginSchema from './schemas';
 ...
 export default class CardPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'card',
     name: 'Card Plugin',
+    version: '0.1.0',
     type: 'control',
     description: 'Highly customizable card visualization plugin',
-    capabilities: [...]
+    author: 'DataViva Team',
+    capabilities: ['render', 'update', 'resize', 'interactive'],
+    configSchema: CardPluginSchema
   };
 ```
 
-- Pulls in Vue to render the card component and extends the base plugin for theme/data-source merging.
-- Describes capabilities (`render`, `update`, `interactive`, etc.) for registry/inspector tooling.
+- Pulls in Vue to render the card component, extends the base plugin for theme/data-source merging, and now imports the canonical schema module so metadata stays in sync with `schemas/index.ts`.
+- Metadata explicitly records `version: '0.1.0'` to match `package.json`/`manifest.json`, and exposes `configSchema: CardPluginSchema` so registry tooling and runtime validation read the same structure.
 
 ---
 
@@ -240,3 +244,11 @@ setTheme(_theme: string | object): void {}
 5. **Strip redundant data fields**: remove `title/icon/subtitle` from incoming data when config already sets them, so the UI doesn’t show conflicting values.
 
 With this walkthrough you can extend or debug `CardPlugin` confidently, knowing exactly where each guardrail lives and how config/data transformations are applied.
+
+---
+
+## Chinese quick reference（中文更新摘要）
+
+- **元数据**：`metadata.version` 现为 `0.1.0`，`configSchema` 指向 `CardPluginSchema`，与 `package.json`、`manifest.json` 和 `schemas/` 目录保持一致。
+- **配置优先级**：遵循 `defaults.ts → theme.commonStyles.card → dashboard JSON`，并在渲染/更新时去除 panel 专属字段。
+- **Vue 挂载**：首次渲染与已有实例更新分别复用 reactive state，确保深度合并样式且不重复挂载组件。
