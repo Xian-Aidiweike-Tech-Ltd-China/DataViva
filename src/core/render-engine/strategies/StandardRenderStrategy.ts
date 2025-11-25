@@ -6,6 +6,7 @@
 
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { pluginRegistry } from '@/config/plugin-registry';
+import { PluginUtils } from '@/core/plugin-system/plugin-utils';
 import type {
   RenderContext,
   RenderResult,
@@ -161,6 +162,9 @@ export class StandardRenderStrategy implements IRenderStrategy {
 
   /**
    * Update a plugin
+   * 
+   * Optimized to separate data updates from config updates.
+   * Only updates config if it has actually changed.
    */
   async update(
     context: RenderContext,
@@ -172,13 +176,63 @@ export class StandardRenderStrategy implements IRenderStrategy {
       return;
     }
 
+    // Check if plugin supports separated update methods (BasePresentationPlugin)
+    const hasUpdateData = typeof context.instance.updateData === 'function';
+    const hasUpdateConfig = typeof context.instance.updateConfig === 'function';
+
+    try {
+      // OPTIMIZATION: Use separated update methods if available
+      if (hasUpdateData && hasUpdateConfig) {
+        // Separate data and config updates for better performance
+        
+        // Update data if provided
+        if (data !== undefined) {
+          await context.instance.updateData(data);
+          // Update context.data after successful update
+          context.data = data;
+        }
+        
+        // Update config only if provided AND changed
+        if (config !== undefined) {
+          // Compare with current config to avoid unnecessary updates
+          const currentConfig = context.config;
+          
+          // Quick reference check
+          if (config !== currentConfig) {
+            // Deep comparison to detect actual changes
+            const configChanged = !PluginUtils.deepEqual(config, currentConfig);
+            
+            if (configChanged) {
+              await context.instance.updateConfig(config);
+              // Update context.config after successful update
+              context.config = config;
+            }
+            // If config hasn't changed, skip updateConfig() entirely
+          }
+          // If same reference, skip updateConfig() entirely
+        }
+      } else {
+        // Fallback to unified update() method for plugins without separated methods
     if (!context.instance.update) {
       console.warn(`[StandardRenderStrategy] Plugin has no update method: ${context.pluginId}`);
       return;
     }
 
-    try {
-      await context.instance.update(data || context.data, config || context.config);
+        const dataToUpdate = data !== undefined ? data : context.data;
+        // CRITICAL: Only pass config if explicitly provided (not undefined)
+        // This prevents data-only updates from triggering config merging
+        const configToUpdate = config !== undefined ? config : undefined;
+        
+        await context.instance.update(dataToUpdate, configToUpdate);
+        
+        // Update context if values were provided
+        if (config !== undefined) {
+          context.config = config;
+        }
+        if (data !== undefined) {
+          context.data = data;
+        }
+      }
     } catch (error) {
       console.error(`[StandardRenderStrategy] Error updating plugin ${context.pluginId}:`, error);
       throw error;

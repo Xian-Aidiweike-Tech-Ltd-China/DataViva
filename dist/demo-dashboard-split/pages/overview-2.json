@@ -41,7 +41,7 @@
                 "roll": 0
               },
               "preserveHeight": 4000
-            },
+            }
           },
           {
             "id": "view-antenna-closeup-2",
@@ -61,7 +61,7 @@
                 "roll": 0
               },
               "duration": 2.5
-            },
+            }
           }
         ],
         "layout": {

@@ -121,96 +121,12 @@
         }
       }
     },
-    "echarts": {
-      "options": {
-        "grid": {
-          "left": "12%",
-          "right": "8%",
-          "top": "15%",
-          "bottom": "10%",
-          "containLabel": true,
-          "backgroundColor": "transparent"
-        },
-        "xAxis": {
-          "axisLabel": {
-            "show": true,
-            "color": "rgba(255, 255, 255, 0.95)",
-            "fontSize": 13,
-            "fontWeight": "500"
-          },
-          "axisLine": {
-            "lineStyle": {
-              "color": "rgba(255, 255, 255, 0.2)",
-              "width": 1
-            }
-          },
-          "splitLine": {
-            "lineStyle": {
-              "color": "rgba(255, 255, 255, 0.08)",
-              "type": "dashed"
-            }
-          }
-        },
-        "yAxis": {
-          "axisLabel": {
-            "show": true,
-            "color": "rgba(255, 255, 255, 0.95)",
-            "fontSize": 13,
-            "fontWeight": "500"
-          },
-          "axisLine": {
-            "lineStyle": {
-              "color": "rgba(255, 255, 255, 0.2)",
-              "width": 1
-            }
-          },
-          "splitLine": {
-            "lineStyle": {
-              "color": "rgba(255, 255, 255, 0.08)",
-              "type": "dashed"
-            }
-          }
-        },
-        "legend": {
-          "show": true,
-          "orient": "horizontal",
-          "left": "center",
-          "textStyle": {
-            "color": "rgba(255, 255, 255, 0.95)",
-            "fontSize": 12,
-            "fontWeight": "500"
-          },
-          "top": "2%",
-          "itemGap": 15,
-          "itemWidth": 12,
-          "itemHeight": 12
-        },
-        "tooltip": {
-          "backgroundColor": "rgba(26, 32, 44, 0.95)",
-          "borderColor": "rgba(59, 130, 246, 0.5)",
-          "textStyle": {
-            "color": "#e2e8f0"
-          }
-        },
-        "color": [
-          "#3b82f6",
-          "#8b5cf6",
-          "#10b981",
-          "#f59e0b",
-          "#ef4444",
-          "#06b6d4",
-          "#ec4899",
-          "#84cc16"
-        ]
-      },
-      "theme": "dark",
-      "responsive": true
-    },
     "navigation": {
       "buttonStyle": {
-        "padding": "12px 24px",
+        "padding": "8px 20px",
         "fontSize": "16px",
         "fontWeight": "600",
+        "size": "tiny",
         "letterSpacing": "0.5px",
         "border": "2px solid transparent",
         "borderImage": "linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1",

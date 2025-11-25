@@ -1,4 +1,5 @@
 <template>
+  <n-config-provider>
   <div id="app">
     <main class="app-main">
       <dashboard-viewer />
@@ -6,10 +7,12 @@
     <!-- Modal portal container for teleporting modals outside the layout system -->
     <div id="modal-root"></div>
   </div>
+  </n-config-provider>
 </template>
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
+import { NConfigProvider } from 'naive-ui';
 import DashboardViewer from './components/DashboardViewer.vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import { corePlatform } from '@/core/platform/CorePlatform';

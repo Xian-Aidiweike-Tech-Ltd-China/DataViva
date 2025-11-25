@@ -53,7 +53,8 @@ import { getNestedValue, setNestedValue, hasNestedValue } from './helpers/DataAc
  * ```
  */
 const THEME_KEY_ALIASES: Record<string, string> = {
-  echarts: 'chart'
+  echarts: 'chart',
+  'panel-plugin': 'panel'
 };
 
 export abstract class BasePresentationPlugin extends BasePlugin {
@@ -121,24 +122,6 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${pluginType} found`);
       return pluginConfig;
     }
-    
-    // DEBUG: Log theme styles being merged
-    console.log(`[BasePresentationPlugin] 🎨 Merging theme styles for ${pluginType}:`, {
-      themeStyles: {
-        striped: themeStyles.striped,
-        compact: themeStyles.compact,
-        backgroundColor: themeStyles.backgroundColor,
-        hasHeaderStyle: !!themeStyles.headerStyle,
-        headerStyle: themeStyles.headerStyle,
-        hasRowStyle: !!themeStyles.rowStyle,
-        rowStyle: themeStyles.rowStyle
-      },
-      pluginConfig: {
-        striped: pluginConfig.striped,
-        hasHeaderStyle: !!pluginConfig.headerStyle,
-        headerStyle: pluginConfig.headerStyle
-      }
-    });
     
     // Deep merge style objects (headerStyle, rowStyle, etc.)
     const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
@@ -230,38 +213,6 @@ export abstract class BasePresentationPlugin extends BasePlugin {
         merged.styles[key] = merged[key];
         }
       }
-    });
-    
-    // DEBUG: Log final merged result with full details
-    console.log(`[BasePresentationPlugin] ✅ Final merged config for ${pluginType}:`, {
-      title: merged.title,
-      hasParentConfig: !!this.parent,
-      parentConfigTitle: this.parent?.title,
-      instanceConfigTitle: pluginConfig?.title,
-      striped: merged.striped ?? merged.styles?.striped,
-      bordered: merged.bordered ?? merged.styles?.bordered,
-      size: merged.size ?? merged.styles?.size,
-      loading: merged.loading ?? merged.styles?.loading,
-      compact: merged.compact,
-      backgroundColor: merged.backgroundColor,
-      hasHeaderStyle: !!merged.headerStyle,
-      headerStyle: merged.headerStyle ? {
-        backgroundColor: merged.headerStyle.backgroundColor,
-        color: merged.headerStyle.color,
-        fontSize: merged.headerStyle.fontSize,
-        fontWeight: merged.headerStyle.fontWeight,
-        letterSpacing: merged.headerStyle.letterSpacing,
-        borderBottom: merged.headerStyle.borderBottom
-      } : null,
-      hasRowStyle: !!merged.rowStyle,
-      rowStyle: merged.rowStyle ? {
-        color: merged.rowStyle.color,
-        fontSize: merged.rowStyle.fontSize,
-        backgroundColor: merged.rowStyle.backgroundColor
-      } : null,
-      hoverBackgroundColor: merged.hoverBackgroundColor,
-      stripedBackgroundColor: merged.stripedBackgroundColor,
-      scrollbarThumbColor: merged.scrollbarThumbColor
     });
     
     return merged;
@@ -436,6 +387,81 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    */
   protected shouldPreserveConfig(config?: any): boolean {
     return ConfigManager.shouldPreserveConfig(config);
+  }
+
+  /**
+   * Update plugin data only (lightweight path)
+   * 
+   * This method handles data-only updates without config merging overhead.
+   * Use this for frequent data updates (polling, events, etc.).
+   * 
+   * @param data - New data to set
+   * @protected
+   */
+  protected async updateData(data: any): Promise<void> {
+    if (data !== undefined && data !== null) {
+      const extractedData = this.extractData(data);
+      this.setData(extractedData);
+    }
+  }
+
+  /**
+   * Update plugin configuration only (heavyweight path)
+   * 
+   * This method handles config updates with proper merging and change detection.
+   * Only updates if config actually changed to avoid unnecessary operations.
+   * 
+   * @param config - New configuration to merge and apply
+   * @protected
+   */
+  protected async updateConfig(config: any): Promise<void> {
+    if (!config || this.shouldPreserveConfig(config)) {
+      return;
+    }
+
+    const currentConfig = this.getConfig();
+    
+    // Quick path: same reference, skip update
+    if (config === currentConfig) {
+      return;
+    }
+
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    const mergedWithDataSourceDefaults = this.mergeConfig(config);
+    
+    // For plugins that have additional merging (like panel-plugin), 
+    // they should override this method to call their specific merge method
+    // For now, we use the base merged config
+    const mergedConfig = mergedWithDataSourceDefaults;
+    
+    // Only update if merged config is actually different from current
+    if (!this.deepEqual(mergedConfig, currentConfig)) {
+      this.setConfig(mergedConfig);
+    }
+  }
+
+  /**
+   * Default update implementation that calls updateData and updateConfig separately
+   * 
+   * This provides backward compatibility while allowing plugins to override
+   * updateData() and updateConfig() for optimized paths.
+   * 
+   * Plugins can override this method for custom update logic, or override
+   * updateData() and updateConfig() for fine-grained control.
+   * 
+   * @param data - New data to set
+   * @param config - New configuration to merge and apply
+   */
+  async update(data: any, config?: any): Promise<void> {
+    // Update config first if provided
+    if (config !== undefined) {
+      await this.updateConfig(config);
+    }
+    
+    // Update data if provided
+    if (data !== undefined) {
+      await this.updateData(data);
+    }
   }
 
   /**

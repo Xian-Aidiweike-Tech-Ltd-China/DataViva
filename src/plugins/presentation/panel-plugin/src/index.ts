@@ -363,13 +363,16 @@ export default class PanelPlugin extends BasePresentationPlugin {
   /**
    * Merge Panel configuration with proper priority:
    * 1. Default values (panelDefaults) - lowest priority
-   * 2. Built-in theme (theme.commonStyles.panel) - medium priority
+   * 2. Built-in theme (theme.commonStyles.panel) - medium priority (already merged in mergeConfig)
    * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * NOTE: Theme is already merged in mergeConfig() via mergeThemeStyles(),
+   * so we only need to merge defaults and the incoming config (which already has theme merged).
    * 
    * This ensures that dashboard JSON schema overrides built-in theme and default values,
    * and built-in theme overrides default values.
    * 
-   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @param config - Configuration already merged with data source defaults and theme (from mergeConfig)
    * @returns Merged configuration with proper priority applied
    * @protected
    */
@@ -377,18 +380,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
     // Step 1: Start with default values (lowest priority)
     let merged: any = { ...panelDefaults };
     
-    // Step 2: Merge with built-in theme (medium priority)
-    // Theme overrides defaults
-    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
-      const themePanel = (this.theme as any).commonStyles?.panel;
-      if (themePanel && typeof themePanel === 'object') {
-        // Deep merge theme properties
-        merged = this.deepMergePanelObjects(merged, themePanel);
-      }
-    }
+    // Step 2: Skip theme merge - already done in mergeConfig() via mergeThemeStyles()
+    // The config parameter already has theme.commonStyles.panel merged
     
     // Step 3: Merge with dashboard JSON schema (highest priority)
-    // Dashboard JSON overrides both theme and defaults
+    // config already has theme merged, so we just merge it with defaults
     if (config && typeof config === 'object') {
       merged = this.deepMergePanelObjects(merged, config);
     }
@@ -565,15 +561,18 @@ export default class PanelPlugin extends BasePresentationPlugin {
       
       contentDiv.style.cssText = this.generateStyleCSS(contentDivStyles);
 
-    // Render child plugins
+    // IMPORTANT: Mount parent elements to DOM FIRST before rendering children
+    // This ensures child plugins can correctly measure parent container dimensions
+    panelDiv.appendChild(contentDiv);
+    container.appendChild(panelDiv);
+
+    // Render child plugins AFTER parent is mounted to DOM
+    // This allows child plugins to correctly calculate layout based on parent dimensions
     if (currentConfig.children && currentConfig.children.length > 0) {
       await this.renderChildPlugins(contentDiv);
     } else {
       contentDiv.textContent = 'No child plugins configured';
     }
-
-      panelDiv.appendChild(contentDiv);
-      container.appendChild(panelDiv);
       
       // Set up ResizeObserver to watch for panel container size changes
       // This ensures child plugins resize when the panel container changes size
@@ -614,37 +613,120 @@ export default class PanelPlugin extends BasePresentationPlugin {
   }
 
   /**
-   * Update the panel
-   * Uses RenderEngine to update child plugins for consistency
+   * Update plugin configuration with panel-specific merging
+   * 
+   * Overrides base updateConfig() to use mergePanelConfig() for proper panel config merging.
+   * Only updates if config actually changed to avoid unnecessary operations.
+   * 
+   * @param config - New configuration to merge and apply
+   * @protected
    */
-  async update(data: any, config?: any): Promise<void> {
-    try {
-      // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
-      if (!this.shouldPreserveConfig(config) && config) {
+  protected async updateConfig(config: any): Promise<void> {
+    if (!config || this.shouldPreserveConfig(config)) {
+      return;
+    }
+
+    // Check if container is ready
+    if (!this.container) {
+      console.warn('[PanelPlugin] updateConfig() called but container is not ready. Skipping update.');
+      return;
+    }
+
+    const currentConfig = this.getConfig();
+    
+    // Quick path: same reference, skip update
+    if (config === currentConfig) {
+      return;
+    }
+
         // Merge config with proper priority: defaults < theme < dashboard JSON
         const mergedWithDataSourceDefaults = this.mergeConfig(config);
         const mergedConfig = this.mergePanelConfig(mergedWithDataSourceDefaults);
+    
+    // Only update if merged config is actually different from current
+    if (!this.deepEqual(mergedConfig, currentConfig)) {
         this.setConfig(mergedConfig);
       }
-      
-      if (data) {
-        this.setData(data);
-      }
-      
-      // Update child plugins directly using stored instances
-      // Note: We use instances directly because RenderEngine doesn't support multiple instances
-      // of the same plugin type (same pluginId) in its context tracking
-      // Only pass config to children if it was provided
+  }
+
+  /**
+   * Update plugin data and child plugins
+   * 
+   * Overrides base updateData() to also update child plugins.
+   * 
+   * @param data - New data to set
+   * @protected
+   */
+  protected async updateData(data: any): Promise<void> {
+    // Check if container is ready
+    if (!this.container) {
+      console.warn('[PanelPlugin] updateData() called but container is not ready. Skipping update.');
+      return;
+    }
+
+    // Update data using base implementation
+    await super.updateData(data);
+    
+    // Update child plugins with new data
       for (const child of this.childPlugins) {
         try {
           if (child.instance && child.instance.update) {
-            await child.instance.update(data, (config && Object.keys(config).length > 0) ? config : child.config.config);
+          // Pass data only, preserve child's existing config
+          await child.instance.update(data, undefined);
           }
         } catch (error) {
-          // Error updating child plugin, continue with others
+        // Error updating child plugin, log but continue with others
+        console.warn(`[PanelPlugin] Error updating child plugin ${child.config.id}:`, error);
+      }
+    }
+  }
+
+  /**
+   * Update the panel
+   * Uses separated updateData() and updateConfig() methods for better performance
+   */
+  async update(data: any, config?: any): Promise<void> {
+    try {
+      // Check if container is ready
+      if (!this.container) {
+        console.warn('[PanelPlugin] update() called but container is not ready. Skipping update.');
+        return;
+      }
+
+      // Update config first if provided (will check for changes internally)
+      if (config !== undefined) {
+        await this.updateConfig(config);
+      }
+      
+      // Update data if provided (will also update child plugins)
+      if (data !== undefined) {
+        await this.updateData(data);
+      }
+      
+      // If config was provided, also update child plugins with config
+      // (but only if config actually changed - handled by updateConfig)
+      if (config !== undefined && !this.shouldPreserveConfig(config)) {
+        for (const child of this.childPlugins) {
+          try {
+            if (child.instance && child.instance.update) {
+              // Pass child's config to preserve its specific configuration
+              await child.instance.update(undefined, child.config.config);
+      }
+    } catch (error) {
+            // Error updating child plugin, log but continue with others
+            console.warn(`[PanelPlugin] Error updating child plugin ${child.config.id} config:`, error);
+          }
         }
       }
     } catch (error) {
+      // Log error but don't throw to prevent unhandled promise rejections
+      console.error('[PanelPlugin] Error in update():', error);
+      // Re-throw only if it's a critical error that should be handled upstream
+      if (error instanceof Error && error.message.includes('Container')) {
+        // Container errors are non-critical, just log
+        return;
+      }
+      // For other errors, re-throw but wrap to ensure it's handled
       throw error;
     }
   }

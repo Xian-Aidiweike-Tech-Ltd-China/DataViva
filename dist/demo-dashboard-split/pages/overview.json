@@ -41,7 +41,7 @@
                 "roll": 0
               },
               "preserveHeight": 4000
-            },
+            }
           },
           {
             "id": "view-antenna-closeup",
@@ -61,7 +61,7 @@
                 "roll": 0
               },
               "duration": 2.5
-            },
+            }
           }
         ],
         "layout": {
@@ -151,10 +151,46 @@
               "chartType": "line",
               "xAxis": {
                 "type": "category",
-                "dataField": "dates"
+                "dataField": "dates",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "yAxis": {
-                "type": "value"
+                "type": "value",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "series": [
                 {
@@ -267,11 +303,31 @@
                 }
               ],
               "legend": {
+                "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
                   "物料1",
                   "物料2",
                   "物料3"
-                ]
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                },
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
+              },
+              "grid": {
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -348,10 +404,46 @@
               "chartType": "bar",
               "xAxis": {
                 "type": "category",
-                "dataField": "dates"
+                "dataField": "dates",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "yAxis": {
-                "type": "value"
+                "type": "value",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "series": [
                 {
@@ -419,11 +511,31 @@
                 }
               ],
               "legend": {
+                "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
                   "材料A",
                   "材料B",
                   "材料C"
-                ]
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                },
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
+              },
+              "grid": {
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -500,10 +612,46 @@
               "chartType": "line",
               "xAxis": {
                 "type": "category",
-                "dataField": "dates"
+                "dataField": "dates",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "yAxis": {
-                "type": "value"
+                "type": "value",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "series": [
                 {
@@ -619,11 +767,31 @@
                 }
               ],
               "legend": {
+                "show": true,
+                "orient": "horizontal",
+                "left": "center",
                 "data": [
                   "资源X",
                   "资源Y",
                   "资源Z"
-                ]
+                ],
+                "textStyle": {
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                },
+                "top": "2%",
+                "itemGap": 15,
+                "itemWidth": 12,
+                "itemHeight": 12
+              },
+              "grid": {
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
+                "backgroundColor": "transparent"
               },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
@@ -1115,10 +1283,46 @@
               "chartType": "bar",
               "xAxis": {
                 "type": "category",
-                "dataField": "products"
+                "dataField": "products",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "yAxis": {
-                "type": "value"
+                "type": "value",
+                "axisLabel": {
+                  "show": true,
+                  "color": "rgba(255, 255, 255, 0.95)",
+                  "fontSize": 13,
+                  "fontWeight": "500"
+                },
+                "axisLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.2)",
+                    "width": 1
+                  }
+                },
+                "splitLine": {
+                  "lineStyle": {
+                    "color": "rgba(255, 255, 255, 0.08)",
+                    "type": "dashed"
+                  }
+                }
               },
               "series": [
                 {
@@ -1158,6 +1362,14 @@
                   }
                 }
               ],
+              "grid": {
+                "left": "12%",
+                "right": "8%",
+                "top": "15%",
+                "bottom": "10%",
+                "containLabel": true,
+                "backgroundColor": "transparent"
+              },
               "$schema": "./schemas/panel-plugin-schema.json"
             }
           }

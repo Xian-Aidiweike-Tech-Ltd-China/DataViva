@@ -284,7 +284,6 @@ export default class GisPlugin extends BasePresentationPlugin {
                     coordinateSystem as any,
                     'WGS84'
                   );
-                  console.log(`[GisPlugin] Transforming initialView from ${coordinateSystem} to WGS84:`, {
                     original: originalCoords,
                     transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
                     height

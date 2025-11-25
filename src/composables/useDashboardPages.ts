@@ -653,7 +653,6 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
         // Increment update key to force re-render
         requestAnimationFrame(() => {
           dashboardUpdateKey.value++;
-          console.log('[DashboardViewer] Dashboard updated (key:', dashboardUpdateKey.value + '), pages:', newVal.pages?.length);
         });
       }
     }, { immediate: true, deep: true, flush: 'post' });

@@ -14,7 +14,6 @@ app.use(express.json());
 
 // Health endpoint
 app.get('/api/health', (req, res) => {
-  console.log('🏥 Health check requested');
   res.json({
     status: 'healthy',
     timestamp: Date.now(),
@@ -24,7 +23,6 @@ app.get('/api/health', (req, res) => {
 
 // Metrics endpoint
 app.get('/api/metrics', (req, res) => {
-  console.log('📊 Metrics requested');
   res.json({
     requests: { total: 0, successful: 0, failed: 0 },
     uptime: process.uptime(),

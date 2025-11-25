@@ -32,7 +32,6 @@ export class DashboardHotReloader {
   private onReloadCallback: ((dashboard: DashboardConfig) => void) | null = null;
   private lastReloadTime: number = 0;
   private minReloadInterval: number = 2000; // Minimum 2 seconds between reloads
-  private checkCount: number = 0; // Track number of checks for debugging
 
   constructor(config: DashboardHotReloadConfig) {
     this.config = {
@@ -64,26 +63,15 @@ export class DashboardHotReloader {
 
     // Initialize watch info for the main dashboard URL
     this.initializeWatchInfo(dashboardUrl, mode).then(() => {
-      if (this.watchedFiles.size === 0) {
-        console.error('[DashboardHotReload] ❌ No files to watch! Check manifest and file paths.');
-        return;
-      }
-
       // Start polling after initialization
       this.watchInterval = window.setInterval(() => {
-        this.checkForChanges(dashboardUrl, mode).catch(error => {
-          console.error('[DashboardHotReload] Error in checkForChanges:', error);
-        });
+        this.checkForChanges(dashboardUrl, mode);
       }, this.config.interval);
 
       console.log(`[DashboardHotReload] ✅ Started watching dashboard: ${dashboardUrl} (mode: ${mode})`);
-      console.log(`[DashboardHotReload] 📁 Currently watching ${this.watchedFiles.size} file(s):`);
-      this.watchedFiles.forEach((info, url) => {
-        console.log(`  - ${url} (hash: ${info.lastContentHash?.substring(0, 8) || 'none'}, ETag: ${info.lastETag || 'none'})`);
-      });
-      console.log(`[DashboardHotReload] ⏱️  Polling every ${this.config.interval}ms`);
+      console.log(`[DashboardHotReload] Currently watching ${this.watchedFiles.size} file(s)`);
     }).catch((error) => {
-      console.error('[DashboardHotReload] ❌ Failed to initialize watch info:', error);
+      console.error('[DashboardHotReload] Failed to initialize watch info:', error);
     });
   }
 
@@ -280,13 +268,7 @@ export class DashboardHotReloader {
 
     // Always use content hash in dev mode, or as fallback in production
     try {
-      // Use a fresh cache buster for each request to ensure we get the latest content
-      const freshCacheBuster = `?_t=${Date.now()}&_r=${Math.random()}`;
-      const freshUrl = url.includes('?') 
-        ? `${url.split('?')[0]}${freshCacheBuster}` 
-        : `${url}${freshCacheBuster}`;
-      
-      const response = await fetch(freshUrl, { 
+      const response = await fetch(urlWithCacheBuster, { 
         cache: 'no-store',
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -299,7 +281,6 @@ export class DashboardHotReloader {
       }
       const content = await response.text();
       const hash = await this.hashContent(content);
-      
       return {
         url,
         lastETag: null,
@@ -350,18 +331,6 @@ export class DashboardHotReloader {
       return; // Already reloading, skip this check
     }
 
-    if (this.watchedFiles.size === 0) {
-      console.warn('[DashboardHotReload] ⚠️  No files being watched! Re-initializing...');
-      await this.initializeWatchInfo(dashboardUrl, mode);
-      return;
-    }
-
-    this.checkCount++;
-    // Log every 10 checks (every ~20 seconds with 2s interval) to confirm polling is active
-    if (this.checkCount % 10 === 0) {
-      console.log(`[DashboardHotReload] 🔍 Check #${this.checkCount} - Monitoring ${this.watchedFiles.size} file(s)...`);
-    }
-
     let hasChanges = false;
     let changedFile: string | null = null;
 
@@ -373,15 +342,13 @@ export class DashboardHotReloader {
           hasChanges = true;
           changedFile = result.changedFile || url;
         }
-      }).catch(error => {
-        console.error(`[DashboardHotReload] ❌ Error checking file ${url}:`, error);
       }));
     }
     
     await Promise.all(checkPromises);
 
     if (hasChanges && changedFile) {
-      console.log(`[DashboardHotReload] 🔄 File changed: ${changedFile}`);
+      console.log(`[DashboardHotReload] File changed: ${changedFile}`);
       this.scheduleReload(dashboardUrl, mode);
     }
   }

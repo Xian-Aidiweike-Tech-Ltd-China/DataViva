@@ -142,24 +142,31 @@ const hasError = computed(() => {
 });
 
 /**
- * Direct plugin data update function
+ * Direct plugin data update function (lightweight path)
  * 
  * Bypasses Vue reactivity for performance - directly updates the plugin
  * when data changes come from events or props.
+ * 
+ * OPTIMIZATION: Passes undefined for config to trigger data-only update path.
+ * The plugin's update() method will call updateData() which is optimized
+ * for frequent data updates without config merging overhead.
  * 
  * @param data - Data to update the plugin with
  * @private
  */
 const updatePluginData = async (data: any): Promise<void> => {
-  if (!pluginInstance && !containerRef.value) {
-    console.warn(`[PluginRenderer] Cannot update plugin ${props.pluginId}: instance or container not ready`);
-    return;
-  }
-  
-  // Check if context exists before updating
+  // Check if context exists before updating (this is the authoritative check)
   const context = renderEngine.getContext(enginePluginId.value);
   if (!context) {
     // Context doesn't exist yet, skip update (will be handled during initial render)
+    // This is expected during initialization, so we don't log a warning
+    return;
+  }
+  
+  // Verify container is ready - use context.container as authoritative source
+  // context.container is more reliable than containerRef.value for updates
+  if (!context.container) {
+    console.warn(`[PluginRenderer] Cannot update plugin ${props.pluginId}: context container not ready`);
     return;
   }
   
@@ -193,22 +200,38 @@ const updatePluginData = async (data: any): Promise<void> => {
 };
 
 const initializePlugin = async (initialData?: any) => {
+  // Wait for container ref to be available
   if (!containerRef.value) {
-    console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId}`);
+    // Retry a few times before giving up
+    let retries = 0;
+    const maxRetries = 50; // 500ms total wait time
+    while (!containerRef.value && retries < maxRetries) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      retries++;
+    }
+    
+    if (!containerRef.value) {
+      console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId} after ${maxRetries * 10}ms`);
     return;
+    }
   }
-
-  
 
   // Wait for container to have dimensions (skip for modal plugins which are teleported and hidden in grid)
   if (props.pluginId !== 'modal') {
     if (containerRef.value.clientWidth === 0 || containerRef.value.clientHeight === 0) {
+      let dimensionRetries = 0;
+      const maxDimensionRetries = 100; // 1 second total wait time
       await new Promise<void>((resolve) => {
         const checkDimensions = () => {
           if (containerRef.value && containerRef.value.clientWidth > 0 && containerRef.value.clientHeight > 0) {
             resolve();
-          } else {
+          } else if (dimensionRetries < maxDimensionRetries) {
+            dimensionRetries++;
             setTimeout(checkDimensions, 10);
+          } else {
+            // Still proceed even if dimensions are 0 - some plugins can handle it
+            console.warn(`[PluginRenderer] Container dimensions still 0 for plugin: ${props.pluginId}, proceeding anyway`);
+            resolve();
           }
         };
         checkDimensions();
@@ -319,6 +342,8 @@ watch(() => props.config, async (newConfig) => {
         })
       : currentData;
     
+    // OPTIMIZATION: Plugin's update() method will call updateConfig() which checks
+    // if config actually changed before merging and updating, avoiding unnecessary operations.
     await renderEngine.update(enginePluginId.value, transformedData, newConfig);
   } catch (err) {
     console.error(`Error updating plugin ${enginePluginId.value}:`, err);
@@ -411,14 +436,15 @@ const handleDataUpdate = (event: any) => {
     // Debounce only the plugin update (not the reactive state) to prevent jerky behavior
     // This ensures data is always available in reactive state, but plugin updates are smoothed
     dataUpdateDebounceTimer = setTimeout(() => {
-      // If plugin instance is ready, update with the latest pending data
-      if (pluginInstance && pendingUpdateData !== null) {
+      // Check if plugin context is ready (more reliable than pluginInstance variable)
+      const context = renderEngine.getContext(enginePluginId.value);
+      if (context && pendingUpdateData !== null) {
         // DIRECT UPDATE - bypass Vue watch for better performance
         updatePluginData(pendingUpdateData).catch(err => {
           console.error(`[PluginRenderer] Error in direct data update:`, err);
         });
         pendingUpdateData = null; // Clear after update
-      } else if (!pluginInstance) {
+      } else if (!context) {
         // Queue the update for when plugin is initialized
         pendingDataUpdates.push({
           data: clonedData,
