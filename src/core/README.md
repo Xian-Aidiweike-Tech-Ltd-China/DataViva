@@ -130,7 +130,7 @@ export class MyPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'my-plugin',
     name: 'My Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'visualization',
     description: 'Example plugin'
   };

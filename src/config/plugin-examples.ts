@@ -52,7 +52,7 @@ const newChartPlugin = {
     },
     required: ['data']
   },
-  version: '1.0.0',
+  version: '0.1.0',
   author: 'Your Name'
 };
 
@@ -87,7 +87,7 @@ const newDataSourcePlugin = {
     },
     required: ['url']
   },
-  version: '1.0.0',
+  version: '0.1.0',
   author: 'Your Name'
 };
 
@@ -120,7 +120,7 @@ const newUtilityPlugin = {
     },
     required: ['inputFormat', 'outputFormat']
   },
-  version: '1.0.0',
+  version: '0.1.0',
   author: 'Your Name'
 };
 

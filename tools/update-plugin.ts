@@ -29,10 +29,11 @@ interface UpdateOptions {
 
 /**
  * Check if plugin exists in production
+ * Checks both metadata.ts and plugin-list.ts for plugin ID
  */
 function pluginExists(productionPath: string, pluginId: string): { exists: boolean; path: string; category?: string } {
   const pluginsPath = path.join(productionPath, 'src', 'plugins');
-  const categories = ['presentation', 'data-source', 'utility'];
+  const categories = ['presentation', 'data-source', 'utility', 'theme', 'extension'];
   
   for (const category of categories) {
     const categoryPath = path.join(pluginsPath, category);
@@ -41,6 +42,18 @@ function pluginExists(productionPath: string, pluginId: string): { exists: boole
       for (const entry of entries) {
         if (entry.isDirectory()) {
           const pluginPath = path.join(categoryPath, entry.name);
+          
+          // Try metadata.ts first
+          const metadataPath = path.join(pluginPath, 'src', 'metadata.ts');
+          if (fs.existsSync(metadataPath)) {
+            const content = fs.readFileSync(metadataPath, 'utf-8');
+            const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
+            if (idMatch && idMatch[1] === pluginId) {
+              return { exists: true, path: pluginPath, category };
+            }
+          }
+          
+          // Fallback to plugin-list.ts
           const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
           if (fs.existsSync(pluginListPath)) {
             const content = fs.readFileSync(pluginListPath, 'utf-8');
@@ -295,20 +308,39 @@ function extractPluginFromArchive(archivePath: string, extractDir: string): stri
 }
 
 /**
- * Get plugin information
+ * Get plugin information from metadata.ts or plugin-list.ts
  */
 function getPluginInfo(pluginPath: string): { id: string; category: string; directoryName: string; version: string | null } {
-  const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
-  if (!fs.existsSync(pluginListPath)) {
-    throw new Error(`plugin-list.ts not found in: ${pluginPath}`);
-  }
-
-  const content = fs.readFileSync(pluginListPath, 'utf-8');
-  const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
-  const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
+  let id: string = path.basename(pluginPath);
+  let category: string = 'presentation';
   
-  const id = idMatch ? idMatch[1] : path.basename(pluginPath);
-  const category = categoryMatch ? categoryMatch[1] : 'visualization';
+  // Try metadata.ts first (single source of truth)
+  const metadataPath = path.join(pluginPath, 'src', 'metadata.ts');
+  if (fs.existsSync(metadataPath)) {
+    const metadataContent = fs.readFileSync(metadataPath, 'utf-8');
+    const idMatch = metadataContent.match(/id:\s*['"]([^'"]+)['"]/);
+    const categoryMatch = metadataContent.match(/category:\s*['"]([^'"]+)['"]/);
+    
+    if (idMatch) id = idMatch[1];
+    if (categoryMatch) category = categoryMatch[1];
+  }
+  
+  // Fallback to plugin-list.ts
+  const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
+  if (fs.existsSync(pluginListPath)) {
+    const content = fs.readFileSync(pluginListPath, 'utf-8');
+    const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
+    const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
+    
+    if (!id || id === path.basename(pluginPath)) {
+      if (idMatch) id = idMatch[1];
+    }
+    if (category === 'presentation') {
+      if (categoryMatch) category = categoryMatch[1];
+    }
+  } else if (!fs.existsSync(metadataPath)) {
+    throw new Error(`Neither metadata.ts nor plugin-list.ts found in: ${pluginPath}`);
+  }
   
   // Get directory name
   const manifestPath = path.join(pluginPath, 'manifest.json');

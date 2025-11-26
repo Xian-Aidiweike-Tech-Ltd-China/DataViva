@@ -52,7 +52,7 @@ The following fields are removed if they match their default values:
 
 ```bash
 python3 tools/optimize-structure.py public/demo-dashboard.json
-```
+```ts
 
 **Result**: Creates `demo-dashboard.structured.json` with defaults removed
 
@@ -60,7 +60,7 @@ python3 tools/optimize-structure.py public/demo-dashboard.json
 
 ```bash
 python3 tools/optimize-structure.py public/demo-dashboard.json --minify
-```
+```ts
 
 **Result**: Creates minified version with defaults removed
 
@@ -68,7 +68,7 @@ python3 tools/optimize-structure.py public/demo-dashboard.json --minify
 
 ```bash
 python3 tools/optimize-structure.py public/demo-dashboard.json -o public/demo-dashboard.optimized.json
-```
+```ts
 
 ## ✅ Benefits
 
@@ -102,7 +102,7 @@ ls -lh public/demo-dashboard*.json
 
 # Validate against schema
 npm run validate-dashboard public/demo-dashboard.structured.json
-```
+```ts
 
 ## 📋 Optimization Checklist
 

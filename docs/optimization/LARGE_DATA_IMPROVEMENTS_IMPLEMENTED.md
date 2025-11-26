@@ -19,7 +19,7 @@ This document summarizes the improvements implemented to enhance the platform's 
 ```bash
 # Set custom request size limit
 export REQUEST_SIZE_LIMIT=100mb
-```
+```ts
 
 **Benefits**:
 - Allows handling larger datasets without hitting size limits
@@ -48,7 +48,7 @@ GET /api/table/sources/:sourceId/data?page=1&pageSize=100
 
 // Streaming mode for large datasets
 GET /api/table/sources/:sourceId/data?page=1&pageSize=1000&stream=true
-```
+```ts
 
 **Benefits**:
 - Reduced memory usage for large datasets
@@ -80,7 +80,7 @@ const data = await plugin.fetchData({
   endpoint: 'large-data',
   stream: true 
 });
-```
+```ts
 
 **Benefits**:
 - Prevents memory exhaustion with large API responses
@@ -115,7 +115,7 @@ const chunkSize = calculateOptimalChunkSize(
   estimatedItemSize,
   maxMemoryMB
 );
-```
+```ts
 
 **Benefits**:
 - Memory-efficient processing of large datasets
@@ -153,7 +153,7 @@ const { result, memoryBefore, memoryAfter, memoryDelta } = await monitorMemory(
 if (isMemoryHigh(500)) {
   console.warn('Memory usage is high!');
 }
-```
+```ts
 
 **Benefits**:
 - Real-time memory monitoring
@@ -179,7 +179,7 @@ if (isMemoryHigh(500)) {
     itemHeight: 40 // Row height in pixels
   }
 }
-```
+```ts
 
 **Benefits**:
 - Better performance for large tables
@@ -231,7 +231,7 @@ New environment variables for configuration:
 1. **Update Request Size Limits** (if needed):
    ```bash
    export REQUEST_SIZE_LIMIT=100mb
-   ```
+   ```ts
 
 2. **Enable Streaming for Large Datasets**:
    ```typescript
@@ -240,7 +240,7 @@ New environment variables for configuration:
      endpoint: 'large-data',
      stream: true 
    });
-   ```
+   ```ts
 
 3. **Use Chunked Processing**:
    ```typescript
@@ -249,7 +249,7 @@ New environment variables for configuration:
    await processInChunks(largeArray, 1000, async (chunk) => {
      // Process chunk
    });
-   ```
+   ```ts
 
 4. **Enable Virtual Scrolling for Large Tables**:
    ```typescript

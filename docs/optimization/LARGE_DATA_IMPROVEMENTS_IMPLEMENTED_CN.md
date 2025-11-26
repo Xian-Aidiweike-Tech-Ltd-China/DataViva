@@ -19,7 +19,7 @@
 ```bash
 # 设置自定义请求大小限制
 export REQUEST_SIZE_LIMIT=100mb
-```
+```ts
 
 **优势**:
 - 允许处理更大的数据集而不会遇到大小限制
@@ -48,7 +48,7 @@ GET /api/table/sources/:sourceId/data?page=1&pageSize=100
 
 // 大型数据集的流式模式
 GET /api/table/sources/:sourceId/data?page=1&pageSize=1000&stream=true
-```
+```ts
 
 **优势**:
 - 减少大型数据集的内存使用
@@ -80,7 +80,7 @@ const data = await plugin.fetchData({
   endpoint: 'large-data',
   stream: true 
 });
-```
+```ts
 
 **优势**:
 - 防止大型 API 响应导致内存耗尽
@@ -115,7 +115,7 @@ const chunkSize = calculateOptimalChunkSize(
   estimatedItemSize,
   maxMemoryMB
 );
-```
+```ts
 
 **优势**:
 - 大型数据集的内存高效处理
@@ -153,7 +153,7 @@ const { result, memoryBefore, memoryAfter, memoryDelta } = await monitorMemory(
 if (isMemoryHigh(500)) {
   console.warn('内存使用过高！');
 }
-```
+```ts
 
 **优势**:
 - 实时内存监控
@@ -179,7 +179,7 @@ if (isMemoryHigh(500)) {
     itemHeight: 40 // 行高（像素）
   }
 }
-```
+```ts
 
 **优势**:
 - 大型表格的性能更好
@@ -231,7 +231,7 @@ if (isMemoryHigh(500)) {
 1. **更新请求大小限制**（如需要）:
    ```bash
    export REQUEST_SIZE_LIMIT=100mb
-   ```
+   ```ts
 
 2. **为大型数据集启用流式传输**:
    ```typescript
@@ -240,7 +240,7 @@ if (isMemoryHigh(500)) {
      endpoint: 'large-data',
      stream: true 
    });
-   ```
+   ```ts
 
 3. **使用分块处理**:
    ```typescript
@@ -249,7 +249,7 @@ if (isMemoryHigh(500)) {
    await processInChunks(largeArray, 1000, async (chunk) => {
      // 处理块
    });
-   ```
+   ```ts
 
 4. **为大型表格启用虚拟滚动**:
    ```typescript

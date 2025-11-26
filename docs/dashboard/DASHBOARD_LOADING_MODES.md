@@ -32,7 +32,7 @@ await dashboardStore.loadDashboardFromUrl('/demo-dashboard.json', 'single');
   "navigation": { ... },
   "pages": [ ... ]
 }
-```
+```ts
 
 ---
 
@@ -111,7 +111,7 @@ The manifest file defines the structure and references to all other files:
     "url": "ws://api.example.com/stream"
   }
 }
-```
+```ts
 
 **Alternative: Multiple Data Source Files**
 
@@ -200,7 +200,7 @@ await dashboardStore.loadDashboardFromUrl('/dashboard-split/', 'auto');
 
 // Explicitly use split-file mode
 await dashboardStore.loadDashboardFromUrl('/dashboard-split/manifest.json', 'split');
-```
+```ts
 
 ---
 
@@ -257,7 +257,7 @@ URL → Is it a .json file?
 1. **Create directory structure**:
    ```bash
    mkdir -p public/dashboard-split/pages
-   ```
+   ```ts
 
 2. **Create manifest.json** with file references
 
@@ -276,7 +276,7 @@ URL → Is it a .json file?
    
    // After
    await dashboardStore.loadDashboardFromUrl('/dashboard-split/', 'auto');
-   ```
+   ```ts
 
 ---
 
@@ -305,13 +305,13 @@ Store method that supports both modes:
 ```typescript
 // App.vue
 await dashboardStore.loadDashboardFromUrl('/demo-dashboard.json', 'auto');
-```
+```ts
 
 ### Example 2: Split Files
 ```typescript
 // App.vue
 await dashboardStore.loadDashboardFromUrl('/dashboard-split/', 'auto');
-```
+```ts
 
 ### Example 3: Explicit Mode Selection
 ```typescript

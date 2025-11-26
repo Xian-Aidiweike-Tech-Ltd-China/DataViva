@@ -1,31 +1,25 @@
 /**
  * Static Data Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import StaticDataPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'static-data',
-  name: 'Static Data Plugin',
-  category: 'data-source',
-  type: 'data-source',
-  description: 'Provide static or inline data',
-  capabilities: ['provide', 'transform'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '💾',
-  tags: ['static', 'data-source', 'inline'],
-  author: 'DataViva Team',
-  version: '0.1.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      data: {
-        description: 'Static data to provide'
-      }
-    },
-    required: ['data']
-  }
+  tags: ['static', 'data-source', 'inline']
 };
 
 export const pluginClass = StaticDataPlugin;

@@ -66,7 +66,7 @@
 {
   "enableRefresh": true  // 启用自动刷新
 }
-```
+```ts
 
 **重要：**
 - 必须设置为 `true` 才能启用轮询
@@ -84,7 +84,7 @@
   "enableRefresh": true,
   "refreshInterval": 10000  // 每 10 秒刷新一次
 }
-```
+```ts
 
 **重要：**
 - 只有当 `enableRefresh: true` 时才会使用
@@ -290,7 +290,7 @@ if (enableRefresh) {
   "enableRefresh": true,  // ← 必须设置
   "refreshInterval": 10000
 }
-```
+```ts
 
 ### Q2: enableRefresh: true 但 refreshInterval 未设置会怎样？
 
@@ -301,7 +301,7 @@ if (enableRefresh) {
   "enableRefresh": true
   // refreshInterval 未设置 → 默认 5000ms
 }
-```
+```ts
 
 ### Q3: refreshInterval: 0 会怎样？
 
@@ -312,7 +312,7 @@ if (enableRefresh) {
   "enableRefresh": true,
   "refreshInterval": 0  // ← 轮询被禁用
 }
-```
+```ts
 
 ### Q4: 如何临时禁用轮询？
 
@@ -321,7 +321,7 @@ if (enableRefresh) {
 {
   "enableRefresh": false
 }
-```
+```ts
 
 **方法 2：** 设置 `refreshInterval: 0`
 ```json
@@ -329,7 +329,7 @@ if (enableRefresh) {
   "enableRefresh": true,
   "refreshInterval": 0
 }
-```
+```ts
 
 ### Q5: 多个图表使用同一数据源，会重复请求吗？
 

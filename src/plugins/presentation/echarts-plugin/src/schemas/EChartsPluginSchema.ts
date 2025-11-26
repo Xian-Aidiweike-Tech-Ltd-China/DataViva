@@ -249,7 +249,7 @@ export function validateEChartsConfig(config: any): { isValid: boolean; errors?:
 /**
  * Default ECharts plugin configuration
  * 
- * @deprecated Use echartsDefaults from '@/config/defaults/echarts-defaults' instead.
+ * @deprecated Use DEFAULT_ECHARTS_OPTIONS or DEFAULT_PLUGIN_CONFIG from './config/defaults' instead.
  * This export is kept for backward compatibility.
  */
 export const DEFAULT_ECHARTS_CONFIG = {

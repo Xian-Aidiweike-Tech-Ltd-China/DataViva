@@ -175,7 +175,7 @@ export class PluginLoader {
         default: class MockPlugin {
           id = 'mock-plugin';
           name = 'Mock Plugin';
-          version = '1.0.0';
+          version = '0.1.0';
           type = 'utility';
           
           async initialize() {}

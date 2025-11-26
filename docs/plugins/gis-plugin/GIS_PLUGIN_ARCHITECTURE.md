@@ -237,7 +237,7 @@ cameraManager.flyTo({
   latitude: 34.26101,
   height: 1500
 });
-```
+```ts
 
 ### 2. Coordinate System Management
 
@@ -258,7 +258,7 @@ coordinateManager.updateConfig({
   output: 'WGS84',
   autoDetect: true
 });
-```
+```ts
 
 ### 3. Entity Management
 
@@ -275,7 +275,7 @@ coordinateManager.updateConfig({
 const visibilityController = new EntityVisibilityController(viewer);
 visibilityController.showEntities(['entity-1', 'entity-2']);
 visibilityController.hideEntities(['entity-3']);
-```
+```ts
 
 ### 4. Model Loading
 

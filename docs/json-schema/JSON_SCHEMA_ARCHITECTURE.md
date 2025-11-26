@@ -266,7 +266,7 @@ return adapter.adapt(data, format, { autoDetect: true });
 
 // 3. Fall back to legacy conversion
 return legacyConverter.convert(data, format);
-```
+```ts
 
 ## Benefits of Schema-Driven Architecture
 

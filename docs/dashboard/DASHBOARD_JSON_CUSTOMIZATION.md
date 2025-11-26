@@ -27,7 +27,7 @@ The dashboard JSON schema uses **open objects** for plugin configuration:
     }
   }
 }
-```
+```ts
 
 **Key Points:**
 - ✅ `config` object accepts **any properties** (no restrictions)
@@ -67,7 +67,7 @@ Plugin uses config directly
     }
   }
 }
-```
+```ts
 
 2. **RenderEngine passes config**:
 ```typescript
@@ -77,7 +77,7 @@ await instance.render(
   context.data,
   context.config  // ✅ Full config object passed directly
 );
-```
+```ts
 
 3. **Plugin receives config**:
 ```typescript
@@ -89,7 +89,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   const customProperty = config.customProperty;  // ✅ Any property works!
   const nested = config.nested.deep.config;      // ✅ Nested objects work!
 }
-```
+```ts
 
 ## What Can Be Customized
 
@@ -132,7 +132,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 ### 2. Plugin Styles (`styles`)
 
@@ -158,7 +158,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     "--custom-spacing": "20px"
   }
 }
-```
+```ts
 
 ### 3. Complete Example: ECharts Plugin
 
@@ -400,7 +400,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     "boxShadow": "0 2px 8px rgba(0, 0, 0, 0.1)"
   }
 }
-```
+```ts
 
 **Key Points:**
 - ✅ **All ECharts options** can be configured in `config.options`
@@ -466,7 +466,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 ### 5. Complete Example: Panel Plugin
 
@@ -516,7 +516,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 ## Real-World Examples from Dashboard
 
@@ -562,7 +562,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 ### Example 2: Table with Full Configuration
 
@@ -675,7 +675,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 ## Validation and Schema
 
@@ -704,7 +704,7 @@ export const pluginList: PluginListConfig = {
     additionalProperties: true  // ✅ Allows any custom properties!
   }
 };
-```
+```ts
 
 ### Dashboard Schema Validation
 
@@ -784,7 +784,7 @@ The dashboard schema validates structure but **allows any properties** in `confi
     }
   }
 }
-```
+```ts
 
 ## Limitations
 
@@ -802,6 +802,55 @@ The dashboard schema validates structure but **allows any properties** in `confi
 4. **All Content**: Titles, labels, text, icons, etc.
 5. **All Layout**: Positioning, sizing, alignment, gaps, etc.
 
+## Styling System Priority
+
+The platform implements a **three-layer styling system** that ensures all properties can be configured via dashboard JSON while providing sensible defaults and theme support:
+
+**Priority Order (highest to lowest):**
+1. **Dashboard JSON Schema** - Your configuration (highest priority, overrides everything)
+2. **Built-in Theme** - Theme-specific styling (`theme.commonStyles[pluginType]`)
+3. **Plugin Defaults** - Base default values (`src/config/defaults.ts`)
+
+### How It Works
+
+When you configure a plugin in dashboard JSON:
+
+```json
+{
+  "id": "my-plugin",
+  "pluginId": "panel-plugin",
+  "config": {
+    "cardStyle": {
+      "backgroundColor": "#1a1a1a",
+      "borderRadius": "12px"
+    }
+  }
+}
+```ts
+
+The system merges configurations in this order:
+1. Starts with plugin defaults (e.g., `borderRadius: '4px'`)
+2. Applies theme styles (e.g., `backgroundColor: 'rgba(255, 255, 255, 0.05)'`)
+3. **Your dashboard JSON overrides everything** (e.g., `backgroundColor: '#1a1a1a'`, `borderRadius: '12px'`)
+
+**Result:** Your JSON configuration always takes precedence, ensuring complete control.
+
+### Deep Merging
+
+Nested style objects are deeply merged, so you can override specific properties:
+
+```json
+{
+  "config": {
+    "cardStyle": {
+      "borderRadius": "12px"  // Only overrides borderRadius, keeps other properties from theme/defaults
+    }
+  }
+}
+```
+
+For detailed information, see [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md).
+
 ## Summary
 
 ✅ **Everything is customizable via dashboard JSON**  
@@ -811,6 +860,7 @@ The dashboard schema validates structure but **allows any properties** in `confi
 ✅ **Plugins respect all configuration properties**  
 ✅ **Nested objects are fully supported**  
 ✅ **No restrictions on property names or values**  
+✅ **Dashboard JSON has highest priority** - overrides themes and defaults
 
 **The dashboard JSON schema is designed for complete customization - you have full control over every aspect of plugin appearance and behavior through JSON configuration!**
 

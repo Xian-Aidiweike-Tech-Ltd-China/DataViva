@@ -44,7 +44,7 @@ import type {
 import { HybridGeometryRenderer } from '../features/geometry';
 import { HybridModelLoader } from '../features/models';
 import { CesiumThreeJSIntegrator } from '../utils';
-import { DEFAULT_ACCESS_TOKEN } from '../schemas/GISPluginSchema';
+import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
 import type { CesiumMapProps, CesiumMapEmits } from '../types/CesiumMapComponent';
 
 export interface CesiumMapController {

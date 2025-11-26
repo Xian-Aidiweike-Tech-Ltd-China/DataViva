@@ -38,7 +38,7 @@ The gis-plugin is experiencing rendering problems. This document diagnoses the i
 ```bash
 # Verify Cesium is installed
 yarn list cesium
-```
+```ts
 
 ### 3. Container Element Issues
 **Error**: `Container element is required`
@@ -83,7 +83,7 @@ for page in dashboard.get('pages', []):
 
 if not gis_plugins:
     print("❌ No gis-plugin found in dashboard")
-```
+```ts
 
 ### Step 2: Check Browser Console
 Look for these errors:
@@ -104,7 +104,7 @@ yarn list vue
 
 # Check if Three.js is installed (for Three.js integration)
 yarn list three
-```
+```ts
 
 ## Solutions
 
@@ -144,7 +144,7 @@ Add this configuration to `demo-dashboard.json`:
     "entities": []
   }
 }
-```
+```ts
 
 ### Solution 2: Fix Cesium Loading
 
@@ -153,7 +153,7 @@ If Cesium fails to load:
 1. **Install Cesium**:
    ```bash
    yarn add cesium
-   ```
+   ```ts
 
 2. **Check Vite Configuration**:
    Ensure Cesium is properly configured in `vite.config.ts`:
@@ -166,7 +166,7 @@ If Cesium fails to load:
        // ... other plugins
      ]
    });
-   ```
+   ```ts
 
 ### Solution 3: Fix Container Issues
 
@@ -178,7 +178,7 @@ if (!container || !container.isConnected) {
   console.error('Container is not valid');
   return;
 }
-```
+```ts
 
 ### Solution 4: Fix Cesium Ion Token
 
@@ -192,7 +192,7 @@ If you see "No Cesium Ion access token provided":
        "accessToken": "your-token-here"
      }
    }
-   ```
+   ```ts
 
 ### Solution 5: Fix Coordinate Issues
 
@@ -239,7 +239,7 @@ If you see coordinate validation errors:
     }
   }
 }
-```
+```ts
 
 ### Test 2: With Entities
 ```javascript

@@ -2,20 +2,10 @@ import { createApp, reactive, computed } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import Card from './components/Card.vue';
 import type { CardConfig } from './types';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 export default class CardPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'card',
-    name: 'Card Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType,
-    description: 'Highly customizable card visualization plugin',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
-    category: 'presentation'
-  };
+  readonly metadata = PLUGIN_METADATA;
 
   private app: any = null;
   // container and currentConfig are defined in base class

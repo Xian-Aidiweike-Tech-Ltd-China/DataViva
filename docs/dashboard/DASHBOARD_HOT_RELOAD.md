@@ -55,7 +55,7 @@ export const dashboardHotReloader = new DashboardHotReloader({
   debounceMs: parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE || '500', 10),
   useETag: true, // Use ETag headers when available
 });
-```
+```ts
 
 **Environment Variables:**
 - `VITE_DASHBOARD_HOT_RELOAD` - Set to `"false"` to disable hot reload (default: enabled)
@@ -75,7 +75,7 @@ const customReloader = new DashboardHotReloader({
   debounceMs: 300, // Wait 300ms before reloading
   useETag: true,
 });
-```
+```ts
 
 ## Usage
 
@@ -105,7 +105,7 @@ dashboardHotReloader.startWatching(
 
 // Stop watching
 dashboardHotReloader.stopWatching();
-```
+```ts
 
 ## Supported Modes
 
@@ -183,7 +183,7 @@ location ~ \.json$ {
     FileETag MTime Size
     Header set Cache-Control "no-cache"
 </FilesMatch>
-```
+```ts
 
 ## Troubleshooting
 

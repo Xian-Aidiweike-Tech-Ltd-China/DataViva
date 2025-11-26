@@ -19,7 +19,7 @@
   "author": "Your Name",
   "license": "MIT",
   "dependencies": {
-    "dataviva": "^1.0.0"
+    "dataviva": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "^4.0.0",

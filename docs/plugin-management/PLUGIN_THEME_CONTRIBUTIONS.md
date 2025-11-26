@@ -58,7 +58,7 @@ const myPluginThemeContribution: Partial<ThemeConfig> = {
 };
 
 export default myPluginThemeContribution;
-```
+```ts
 
 **Advantages:**
 - Type-safe (TypeScript)
@@ -91,7 +91,7 @@ my-plugin/
     }
   }
 }
-```
+```ts
 
 **Advantages:**
 - Simple JSON format
@@ -131,7 +131,7 @@ const echartsThemeContribution: Partial<ThemeConfig> = {
     }
   }
 };
-```
+```ts
 
 This ensures that:
 - ECharts charts have sensible defaults
@@ -159,7 +159,7 @@ Plugin theme contributions follow the same structure as regular themes:
   },
   backgrounds?: { ... }       // Background configurations
 }
-```
+```ts
 
 ## Best Practices
 
@@ -173,7 +173,7 @@ commonStyles: {
     // Your styles
   }
 }
-```
+```ts
 
 ### 2. Provide Sensible Defaults
 
@@ -189,7 +189,7 @@ commonStyles: {
     }
   }
 }
-```
+```ts
 
 ### 3. Don't Override Everything
 
@@ -216,7 +216,7 @@ commonStyles: {
     // ... too many specific values
   }
 }
-```
+```ts
 
 ### 4. Consider Theme Compatibility
 
@@ -242,7 +242,7 @@ commonStyles: {
     }
   }
 }
-```
+```ts
 
 ### 5. Document Your Contributions
 

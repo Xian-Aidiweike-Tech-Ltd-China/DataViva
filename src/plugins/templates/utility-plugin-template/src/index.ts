@@ -1,6 +1,5 @@
 import { BasePlugin } from '@/plugins/base/BasePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * Template for creating a new utility plugin
@@ -28,31 +27,8 @@ import type { PluginType } from '@/types/dashboard';
  */
 
 export default class MyUtilityPlugin extends BasePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-utility-plugin',
-    name: 'My Utility Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType, // Change to appropriate type
-    description: 'A template utility plugin for the DataViva platform',
-    author: 'Your Name',
-    capabilities: ['process', 'emit-events'], // Add your plugin's capabilities
-    category: 'utility', // Must be 'utility' for utility plugins
-    configSchema: {
-      type: 'object',
-      properties: {
-        // Define your plugin's configuration schema
-        enabled: {
-          type: 'boolean',
-          description: 'Enable the plugin',
-          default: true
-        },
-        options: {
-          type: 'object',
-          description: 'Plugin options'
-        }
-      }
-    }
-  };
+  /** Plugin metadata - imported from metadata.ts (single source of truth) */
+  readonly metadata = PLUGIN_METADATA;
 
   // Plugin state - add your private properties here
   // private isInitialized: boolean = false;

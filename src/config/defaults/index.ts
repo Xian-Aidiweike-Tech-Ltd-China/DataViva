@@ -8,6 +8,7 @@
  * 3. Default values (lowest priority)
  */
 
+// Core/system defaults (not plugin-specific)
 export { headerDefaults } from './header-defaults';
 export { dashboardContainerDefaults } from './dashboard-container-defaults';
 export { globalBackgroundDefaults } from './global-background-defaults';
@@ -15,8 +16,10 @@ export { pageBackgroundDefaults } from './page-background-defaults';
 export { navigationDefaults } from './navigation-defaults';
 export { pageDefaults, pageContainerDefaults, pageGridDefaults } from './page-defaults';
 export { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from './plugin-defaults';
-export { echartsDefaults, echartsOptionsDefaults } from './echarts-defaults';
-export { gisDefaults, DEFAULT_ACCESS_TOKEN } from './defaults';
-export { tableDefaults } from './table-defaults';
-export { panelDefaults } from './panel-defaults';
+
+// Note: Plugin-specific defaults have been moved to their respective plugin directories:
+// - panel-plugin: src/plugins/presentation/panel-plugin/src/config/defaults.ts
+// - table-plugin: src/plugins/presentation/table-plugin/src/config/defaults.ts
+// - gis-plugin: src/plugins/presentation/gis-plugin/src/config/defaults.ts
+// - echarts-plugin: src/plugins/presentation/echarts-plugin/src/config/defaults.ts
 

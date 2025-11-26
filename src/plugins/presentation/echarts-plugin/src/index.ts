@@ -1,7 +1,6 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
 import { ConfigManager } from '../../helpers/ConfigManager';
+import { PLUGIN_METADATA } from './metadata';
 
 // Import ECharts types
 import type * as echarts from 'echarts';
@@ -38,17 +37,27 @@ import type { EChartsPluginConfig } from './types';
  */
 export default class EchartsPlugin extends BasePresentationPlugin {
   /** Plugin metadata */
-  readonly metadata: PluginMetadata = {
-    id: 'echarts',
-    name: 'ECharts Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType,
-    description: 'ECharts-based chart visualization plugin with organized structure',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'interactive', 'export'],
-    category: 'presentation',
-    configSchema: ECHARTS_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
+
+  /**
+   * Get plugin-specific default values
+   * 
+   * Returns default configuration values for the ECharts plugin.
+   * These defaults are the base layer that everything else builds upon.
+   * 
+   * Priority order:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles.chart or theme.commonStyles.echarts)
+   * 3. Plugin defaults (lowest priority, this method)
+   * 
+   * @returns Default ECharts plugin configuration
+   * @protected
+   */
+  protected getPluginDefaults(): any {
+    // Import defaults from plugin's config directory
+    const { getDefaultPluginConfig } = require('./config/defaults');
+    return getDefaultPluginConfig();
+  }
 
   // Plugin state
   /** ECharts instance */

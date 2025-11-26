@@ -15,7 +15,7 @@ export class DataSourcePlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'data-source-example',
     name: 'Example Data Source',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as const,
     description: 'Example data source plugin demonstrating the new architecture',
     author: 'Platform Team',
@@ -158,7 +158,7 @@ export class VisualizationPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'visualization-example',
     name: 'Example Visualization',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'chart' as const,
     description: 'Example visualization plugin demonstrating data consumption',
     author: 'Platform Team',
@@ -295,7 +295,7 @@ export class PanelPlugin extends BasePlugin {
   readonly metadata: PluginMetadata = {
     id: 'panel-example',
     name: 'Example Panel',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'control' as const,
     description: 'Example panel plugin demonstrating coordination',
     author: 'Platform Team',

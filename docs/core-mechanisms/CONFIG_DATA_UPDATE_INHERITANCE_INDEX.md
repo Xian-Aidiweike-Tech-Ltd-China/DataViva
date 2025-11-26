@@ -32,14 +32,24 @@
 **源代码：** `src/plugins/presentation/BasePresentationPlugin.ts`
 
 **功能：**
-- 合并数据源默认值和主题样式
+- 合并插件默认值、数据源默认值和主题样式
 - 主题样式合并
 - 配置更新（带变化检测）
 
 **关键方法：**
-- `mergeConfig()` - 合并数据源默认值和主题样式
+- `getPluginDefaults()` - 获取插件默认值（插件可覆盖）
+- `mergeConfig()` - 合并插件默认值、数据源默认值、主题样式和 dashboard JSON
 - `mergeThemeStyles()` - 合并主题样式
 - `updateConfig()` - 配置更新（带变化检测）
+
+**优先级顺序：**
+1. Dashboard JSON Schema（最高优先级）
+2. Built-in Theme（`theme.commonStyles[pluginType]`）
+3. Data Source Defaults
+4. Plugin Defaults（最低优先级）
+
+**相关文档：**
+- [Styling System](./STYLING_SYSTEM.md) - 三层样式系统详细文档
 
 ---
 
@@ -269,6 +279,7 @@
 
 ### 我想了解...
 - **配置如何合并？** → 查看 `core-mechanisms/CONFIG_MANAGER.md` 和 `core-mechanisms/BASE_PRESENTATION_PLUGIN.md`
+- **样式系统如何工作？** → 查看 `core-mechanisms/STYLING_SYSTEM.md`（三层样式系统）
 - **数据如何更新？** → 查看 `core-mechanisms/BASE_PRESENTATION_PLUGIN.md` 和 `core-mechanisms/PLUGIN_RENDERER.md`
 - **配置如何更新？** → 查看 `core-mechanisms/BASE_PRESENTATION_PLUGIN.md` 和 `core-mechanisms/STANDARD_RENDER_STRATEGY.md`
 - **数据如何遗传给子插件？** → 查看 `core-mechanisms/PANEL_PLUGIN.md` (数据遗传部分)

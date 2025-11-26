@@ -1,49 +1,31 @@
 /**
  * Plugin List Configuration Template
  * 
- * This file registers your plugin with the system.
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
  * 
  * Instructions:
  * 1. Replace 'MyPresentationPlugin' with your plugin class name
- * 2. Update the pluginList object with your plugin information
- * 3. Update the importPath if your main file is in a different location
+ * 2. Update metadata in src/metadata.ts (all plugin info goes there)
+ * 3. Only update icon and tags here (plugin-list specific fields)
+ * 4. Update the importPath if your main file is in a different location
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import MyPresentationPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'my-visualization-plugin', // Unique plugin ID (lowercase, hyphens only)
-  name: 'My Visualization Plugin', // Display name
-  category: 'presentation', // Plugin category: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension'
-  type: 'chart', // Plugin type: 'chart' | 'map' | 'table' | 'kpi' | 'control' | 'navigation' | etc.
-  description: 'A template visualization plugin for the DataViva platform',
-  capabilities: ['render', 'update', 'resize', 'interactive'], // Your plugin's capabilities
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index', // Path to your main plugin file (relative to this file)
   icon: '📊', // Icon emoji or character
-  tags: ['chart', 'visualization', 'template'], // Tags for categorization
-  author: 'Your Name', // Plugin author
-  version: '0.1.0', // Plugin version
-  configSchema: {
-    type: 'object',
-    properties: {
-      // Define your plugin's configuration schema
-      title: {
-        type: 'string',
-        description: 'Plugin title',
-        default: 'My Visualization'
-      },
-      data: {
-        type: 'array',
-        description: 'Data to visualize'
-      },
-      options: {
-        type: 'object',
-        description: 'Visualization options'
-      }
-    },
-    required: ['data'] // Specify required configuration properties
-  }
+  tags: ['chart', 'visualization', 'template'] // Tags for categorization
 };
 
 export const pluginClass = MyPresentationPlugin;

@@ -395,7 +395,7 @@ Package your plugin as an npm package:
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "dataviva": "^1.0.0"
+    "dataviva": "^0.1.0"
   }
 }
 ```

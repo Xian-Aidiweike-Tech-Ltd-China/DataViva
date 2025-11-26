@@ -19,7 +19,7 @@ Use the plugin creator tool to generate a new plugin:
 
 ```bash
 yarn create-plugin
-```
+```ts
 
 Or manually create a plugin following the structure in `docs/PLUGIN_DEVELOPMENT.md`.
 
@@ -28,7 +28,7 @@ Or manually create a plugin following the structure in `docs/PLUGIN_DEVELOPMENT.
 1. **Start the development server**:
    ```bash
    yarn dev:all
-   ```
+   ```ts
 
 2. **Access the dashboard**:
    ```
@@ -54,13 +54,15 @@ Before building, validate your plugin:
 
 ```bash
 yarn validate-plugins
-```
+```ts
 
 This checks:
 - Plugin structure
-- Required files (plugin-list.ts, src/index.ts)
+- Required files (plugin-list.ts, src/index.ts, src/metadata.ts)
+- Metadata structure (validates use of metadata.ts)
 - Configuration schema
 - TypeScript types
+- Interface compliance
 
 ---
 
@@ -72,12 +74,12 @@ Package a specific plugin for production (default: packages source files without
 
 ```bash
 yarn build:plugin [plugin-id]
-```
+```ts
 
 Example:
 ```bash
 yarn build:plugin echarts
-```
+```ts
 
 This will:
 1. Copy plugin source files and assets
@@ -88,13 +90,13 @@ This will:
 
 ```bash
 yarn build:plugin [plugin-id] --compile
-```
+```ts
 
 To skip type checking during compilation:
 
 ```bash
 yarn build:plugin [plugin-id] --compile --skip-type-check
-```
+```ts
 
 ### Option 2: Build All Plugins
 
@@ -102,7 +104,7 @@ Build all plugins at once:
 
 ```bash
 yarn build:plugins
-```
+```ts
 
 ### Build Output Structure
 
@@ -111,12 +113,13 @@ After building, your plugin will be in:
 ```
 dist/plugins/[plugin-id]/
 ├── src/                 # Plugin source files (TypeScript)
+│   ├── metadata.ts      # Plugin metadata (REQUIRED - single source of truth)
 │   ├── index.ts         # Main plugin class
 │   ├── components/      # Vue components (if any)
 │   ├── utils/           # Utilities (if any)
 │   ├── types/           # TypeScript types (if any)
 │   └── schemas/         # Configuration schemas (if any)
-├── plugin-list.ts       # Plugin registration file
+├── plugin-list.ts       # Plugin registration file (REQUIRED - uses metadata.ts)
 ├── package.json         # Plugin package info
 ├── manifest.json        # Plugin manifest (if exists)
 ├── README.md            # Documentation (if exists)
@@ -145,7 +148,7 @@ Each plugin can have its own `package.json` with build scripts:
     "dev": "tsc --watch"
   }
 }
-```
+```ts
 
 ---
 
@@ -165,17 +168,21 @@ If you have direct access to the production file system:
 
 ```bash
 yarn install:plugin [plugin-id] [production-path]
-```
+```ts
 
 Example:
 ```bash
 yarn install:plugin echarts /var/www/dashboard
-```
+```ts
 
 This will:
 1. Copy the built plugin to `[production-path]/src/plugins/[category]/[plugin-id]/`
-2. Update `src/plugins/index.ts` to register the plugin
-3. Rebuild the production system (if needed)
+2. Validate plugin structure (checks for `metadata.ts` and `plugin-list.ts`)
+3. Verify metadata structure (warns if not using new `metadata.ts` structure)
+4. **Auto-discovery**: Plugin is automatically discovered via Vite's `import.meta.glob`
+5. Rebuild the production system (if `--rebuild` flag is used)
+
+**Note**: No manual registration needed! Plugins are automatically discovered if they have a `plugin-list.ts` file.
 
 #### Method 2: Manual Installation
 
@@ -183,32 +190,23 @@ This will:
    ```bash
    # From your development machine
    cp -r dist/plugins/[plugin-id] [production-path]/src/plugins/[category]/
-   ```
+   ```ts
 
-2. **Register the plugin**:
-   Edit `[production-path]/src/plugins/index.ts`:
-   ```typescript
-   // Add import
-   import myPluginList from './[category]/[plugin-id]/plugin-list';
-   
-   // Add to pluginLists array
-   export const pluginLists = [
-     // ... existing plugins
-     myPluginList.pluginList,
-   ];
-   
-   // Add to pluginClasses object
-   export const pluginClasses = {
-     // ... existing plugins
-     '[plugin-id]': myPluginList.pluginClass,
-   };
-   ```
+2. **Verify plugin structure**:
+   Ensure your plugin has:
+   - `plugin-list.ts` (required for auto-discovery)
+   - `src/index.ts` (main plugin class)
+   - `src/metadata.ts` (recommended - single source of truth for metadata)
 
-3. **Rebuild production**:
+3. **Auto-discovery**:
+   Plugins are automatically discovered via Vite's `import.meta.glob` in `src/plugins/index.ts`.
+   **No manual registration needed!** Just ensure your plugin has a `plugin-list.ts` file.
+
+4. **Rebuild production**:
    ```bash
    cd [production-path]
    yarn build
-   ```
+   ```ts
 
 4. **Restart the production server** (if needed)
 
@@ -219,7 +217,7 @@ For plugins that need to be loaded without rebuilding:
 1. **Build plugin as standalone bundle**:
    ```bash
    yarn build:plugin [plugin-id] --standalone
-   ```
+   ```ts
 
 2. **Host the plugin bundle**:
    - Upload the plugin bundle to a CDN or static file server
@@ -231,7 +229,7 @@ For plugins that need to be loaded without rebuilding:
    
    // Load plugin from URL
    await pluginLoader.loadPluginFromUrl('https://cdn.example.com/plugins/my-plugin/manifest.json');
-   ```
+   ```ts
 
 ### Post-Installation Verification
 
@@ -241,7 +239,13 @@ After installation, verify the plugin:
    ```bash
    # In production system
    yarn validate-plugins
-   ```
+   ```ts
+   
+   This validates:
+   - Plugin structure and required files
+   - Metadata structure (checks for `metadata.ts` usage)
+   - Interface compliance
+   - TypeScript types
 
 2. **Test in dashboard**:
    - Create a test dashboard JSON with your plugin

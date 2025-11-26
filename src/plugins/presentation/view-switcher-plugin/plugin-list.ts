@@ -1,27 +1,25 @@
 /**
  * View Switcher Plugin List
  * 
- * This file exports the plugin list and plugin class for the view-switcher plugin.
- * It follows the standard plugin registration pattern.
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import ViewSwitcherPlugin from './src/index';
-import { VIEW_SWITCHER_PLUGIN_SCHEMA } from './src/schemas';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'view-switcher',
-  name: 'View Switcher',
-  description: 'Container plugin for switching between multiple views with configurable button group and layout',
-  version: '0.1.0',
-  author: 'DataViva Team',
-  category: 'presentation',
-  type: 'control',
-  icon: '🔄',
-  tags: ['container', 'view', 'switch', 'tab', 'navigation'],
-  capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'interactive'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index',
-  configSchema: VIEW_SWITCHER_PLUGIN_SCHEMA
+  icon: '🔄',
+  tags: ['container', 'view', 'switch', 'tab', 'navigation']
 };
 
 export const pluginClass = ViewSwitcherPlugin;

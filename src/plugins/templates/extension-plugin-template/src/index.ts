@@ -1,6 +1,5 @@
 import { BasePlugin } from '@/plugins/base/BasePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * Template for creating a new extension plugin
@@ -29,31 +28,8 @@ import type { PluginType } from '@/types/dashboard';
  */
 
 export default class MyExtensionPlugin extends BasePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-extension-plugin',
-    name: 'My Extension Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType, // Extension plugins typically use 'control' type
-    description: 'A template extension plugin for the DataViva platform',
-    author: 'Your Name',
-    capabilities: ['extend', 'intercept', 'hook'], // Add your plugin's capabilities
-    category: 'extension', // Must be 'extension' for extension plugins
-    configSchema: {
-      type: 'object',
-      properties: {
-        // Define your extension configuration schema
-        enabled: {
-          type: 'boolean',
-          description: 'Enable the extension',
-          default: true
-        },
-        options: {
-          type: 'object',
-          description: 'Extension options'
-        }
-      }
-    }
-  };
+  /** Plugin metadata - imported from metadata.ts (single source of truth) */
+  readonly metadata = PLUGIN_METADATA;
 
   // Extension state
   private hooks: Map<string, Function[]> = new Map();

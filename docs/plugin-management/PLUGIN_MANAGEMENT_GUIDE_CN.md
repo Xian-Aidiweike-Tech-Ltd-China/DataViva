@@ -32,7 +32,9 @@
 
 - ✅ 跨平台支持（Linux、macOS、Windows）
 - ✅ 多种安装方法（本地、归档、远程）
-- ✅ 自动插件注册
+- ✅ 自动插件发现（无需手动注册）
+- ✅ 元数据结构验证（支持新的 `metadata.ts` 结构）
+- ✅ 向后兼容（支持旧的内联元数据）
 - ✅ 备份和恢复支持
 - ✅ 校验和验证以确保安全
 - ✅ 进度跟踪和错误处理
@@ -64,7 +66,7 @@ yarn update:plugin my-plugin dist/plugins/my-plugin /var/www/dashboard --rebuild
 
 ```bash
 yarn build:plugin [plugin-id]
-```
+```ts
 
 **功能:**
 - 打包插件源文件
@@ -81,7 +83,7 @@ yarn build:plugin [plugin-id]
 
 ```bash
 yarn build:plugins
-```
+```ts
 
 构建在 `src/plugins/` 目录中找到的所有插件。
 
@@ -93,7 +95,7 @@ yarn build:plugins
 
 ```bash
 yarn install:plugin [plugin-id] [production-path]
-```
+```ts
 
 **何时使用:**
 - 从开发环境安装
@@ -106,7 +108,7 @@ yarn install:plugin [plugin-id] [production-path]
 
 ```bash
 yarn install:from-archive [archive-path]
-```
+```ts
 
 **何时使用:**
 - 一次安装多个插件
@@ -119,7 +121,7 @@ yarn install:from-archive [archive-path]
 
 ```bash
 yarn install:plugin:remote [plugin-url] [production-path]
-```
+```ts
 
 **何时使用:**
 - 自动化部署
@@ -136,24 +138,24 @@ yarn install:plugin:remote [plugin-url] [production-path]
 
 ```bash
 yarn update:plugin [plugin-id] [source] [production-path]
-```
+```ts
 
 ### 更新源
 
 1. **本地目录:**
    ```bash
    yarn update:plugin echarts dist/plugins/echarts /var/www/dashboard
-   ```
+   ```ts
 
 2. **归档文件:**
    ```bash
    yarn update:plugin echarts echarts.tar.gz /var/www/dashboard
-   ```
+   ```ts
 
 3. **远程 URL:**
    ```bash
    yarn update:plugin echarts https://example.com/plugins/echarts.tar.gz /var/www/dashboard
-   ```
+   ```ts
 
 ### 更新安全功能
 
@@ -174,7 +176,7 @@ yarn update:plugin [plugin-id] [source] [production-path]
 2. **生成校验和:**
    ```bash
    sha256sum plugin.tar.gz > plugin.tar.gz.sha256
-   ```
+   ```ts
 
 3. **使用验证安装:**
    ```bash
@@ -182,7 +184,7 @@ yarn update:plugin [plugin-id] [source] [production-path]
      https://example.com/plugins/plugin.tar.gz \
      /var/www/dashboard \
      --checksum $(cat plugin.tar.gz.sha256)
-   ```
+   ```ts
 
 ### 远程安装功能
 
@@ -210,27 +212,27 @@ mkdir -p src/plugins/presentation/.backups
 # 复制插件
 cp -r src/plugins/presentation/my-plugin \
   src/plugins/presentation/.backups/my-plugin-$(date +%Y%m%d-%H%M%S)
-```
+```ts
 
 ### 恢复流程
 
 1. **列出可用备份:**
    ```bash
    ls -la src/plugins/presentation/.backups/
-   ```
+   ```ts
 
 2. **从备份恢复:**
    ```bash
    rm -rf src/plugins/presentation/my-plugin
    cp -r src/plugins/presentation/.backups/my-plugin-20240101-120000 \
      src/plugins/presentation/my-plugin
-   ```
+   ```ts
 
 3. **重建并重启:**
    ```bash
    yarn build
    # 重启生产服务器
-   ```
+   ```ts
 
 ## 故障排除
 
@@ -241,9 +243,10 @@ cp -r src/plugins/presentation/my-plugin \
 **问题:** `❌ Plugin not found: [plugin-id]`
 
 **解决方案:**
-- 验证插件 ID 与 `plugin-list.ts` 中的 `id` 匹配
+- 验证插件 ID 与 `plugin-list.ts` 或 `metadata.ts` 中的 `id` 匹配
 - 检查插件是否已构建: `ls dist/plugins/[plugin-id]`
 - 确保插件存在于源中: `ls src/plugins/*/[plugin-id]`
+- 验证插件有 `plugin-list.ts` 文件（自动发现所需）
 
 #### 安装失败
 
@@ -252,7 +255,9 @@ cp -r src/plugins/presentation/my-plugin \
 **解决方案:**
 - 检查生产路径存在且可写
 - 验证 `src/plugins/` 目录存在
-- 确保 manifest.json 是有效的 JSON
+- 确保插件有 `plugin-list.ts` 文件
+- 验证 `src/metadata.ts` 存在（推荐）或使用旧的内联元数据
+- 确保 manifest.json 是有效的 JSON（如果存在）
 - 检查文件权限
 
 #### 更新失败
@@ -283,7 +288,7 @@ cp -r src/plugins/presentation/my-plugin \
 # 设置调试环境变量
 export DEBUG=1
 yarn install:plugin my-plugin /var/www/dashboard
-```
+```ts
 
 ## 最佳实践
 
@@ -293,29 +298,29 @@ yarn install:plugin my-plugin /var/www/dashboard
    ```bash
    yarn build:plugin my-plugin
    # 部署前本地测试
-   ```
+   ```ts
 
 2. **创建归档文件:**
    ```bash
    yarn build:plugin my-plugin --archive
-   ```
+   ```ts
 
 3. **验证归档文件:**
    ```bash
    tar -tzf dist/plugins/my-plugin.tar.gz
-   ```
+   ```ts
 
 ### 生产部署
 
 1. **始终使用校验和:**
    ```bash
    yarn install:plugin:remote [url] [path] --checksum [hash]
-   ```
+   ```ts
 
 2. **启用自动重建:**
    ```bash
    yarn install:plugin my-plugin /var/www/dashboard --rebuild
-   ```
+   ```ts
 
 3. **安装后验证:**
    ```bash

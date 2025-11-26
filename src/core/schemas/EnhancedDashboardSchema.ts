@@ -257,7 +257,7 @@ export class SchemaMigration {
    */
   static migrateLegacyConfig(legacyConfig: any): EnhancedDashboardConfig {
     const enhanced: EnhancedDashboardConfig = {
-      version: legacyConfig.version || '1.0.0',
+      version: legacyConfig.version || '0.1.0',
       metadata: legacyConfig.metadata || {
         title: 'Migrated Dashboard',
         createdAt: new Date().toISOString()

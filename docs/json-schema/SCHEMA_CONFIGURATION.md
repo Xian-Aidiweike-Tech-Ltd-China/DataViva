@@ -13,7 +13,7 @@ Set the `DASHBOARD_SCHEMA_PATH` environment variable:
 ```bash
 # In .env file or shell
 DASHBOARD_SCHEMA_PATH=public/dashboard-schema.json
-```
+```ts
 
 **Supported formats:**
 - Relative path: `public/dashboard-schema.json` (relative to project root)
@@ -25,7 +25,7 @@ Pass the schema path as the second argument to the validator:
 
 ```bash
 npx tsx tools/dashboard-validator.ts public/demo-dashboard.json public/custom-schema.json
-```
+```ts
 
 ### 3. Default Fallback
 
@@ -57,7 +57,7 @@ private loadSchema(): void {
     throw new Error(`Failed to load schema: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
-```
+```ts
 
 ### Dashboard JSON Files
 
@@ -69,7 +69,7 @@ The `$schema` property in dashboard JSON files is **user-defined** and used for 
   "version": "2.0.0",
   ...
 }
-```
+```ts
 
 This is a **reference** for IDEs and editors, not used by the validation tool.
 
@@ -80,7 +80,7 @@ This is a **reference** for IDEs and editors, not used by the validation tool.
 ```bash
 # Uses default: public/dashboard-schema.json
 npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
-```
+```ts
 
 ### Example 2: Custom Schema via Environment Variable
 
@@ -90,14 +90,14 @@ export DASHBOARD_SCHEMA_PATH=public/custom-schema.json
 
 # Run validator
 npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
-```
+```ts
 
 ### Example 3: Custom Schema via Command Line
 
 ```bash
 # Pass schema path as second argument
 npx tsx tools/dashboard-validator.ts public/demo-dashboard.json public/custom-schema.json
-```
+```ts
 
 ### Example 4: Absolute Path
 

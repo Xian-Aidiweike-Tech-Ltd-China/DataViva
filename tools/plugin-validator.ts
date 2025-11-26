@@ -12,6 +12,7 @@
  */
 
 import * as path from 'path';
+import * as fs from 'fs';
 import * as ts from 'typescript';
 import { glob } from 'glob';
 
@@ -147,6 +148,27 @@ class PluginValidator {
 
   private extractPluginInfo(sourceFile: ts.SourceFile, pluginPath: string): PluginInfo | null {
     let pluginInfo: PluginInfo | null = null;
+    let usesMetadataFile = false;
+
+    // Check if plugin imports PLUGIN_METADATA from metadata.ts
+    const visitImports = (node: ts.Node) => {
+      if (ts.isImportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+        const importPath = node.moduleSpecifier.text;
+        if (importPath.includes('./metadata') || importPath.includes('../metadata')) {
+          const namedImports = node.importClause?.namedBindings;
+          if (namedImports && ts.isNamedImports(namedImports)) {
+            const hasPLUGIN_METADATA = namedImports.elements.some(
+              el => ts.isImportSpecifier(el) && el.name.text === 'PLUGIN_METADATA'
+            );
+            if (hasPLUGIN_METADATA) {
+              usesMetadataFile = true;
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visitImports);
+    };
+    visitImports(sourceFile);
 
     const visit = (node: ts.Node) => {
       if (ts.isClassDeclaration(node) && node.name) {
@@ -162,6 +184,34 @@ class PluginValidator {
           );
 
           if (metadataProperty && ts.isPropertyDeclaration(metadataProperty)) {
+            // Check if it uses PLUGIN_METADATA (new structure)
+            if (metadataProperty.initializer && ts.isIdentifier(metadataProperty.initializer)) {
+              if (metadataProperty.initializer.text === 'PLUGIN_METADATA') {
+                usesMetadataFile = true;
+                // Try to read metadata from metadata.ts file
+                const pluginDir = path.dirname(pluginPath);
+                const metadataPath = path.join(pluginDir, 'metadata.ts');
+                if (fs.existsSync(metadataPath)) {
+                  try {
+                    const metadataContent = fs.readFileSync(metadataPath, 'utf-8');
+                    const metadata = this.extractMetadataFromFile(metadataContent);
+                    if (metadata) {
+                      pluginInfo = {
+                        name: className,
+                        path: pluginPath,
+                        metadata,
+                        sourceFile
+                      };
+                      return;
+                    }
+                  } catch (err) {
+                    // Continue to inline extraction
+                  }
+                }
+              }
+            }
+            
+            // Fallback: extract inline metadata (old structure)
             const metadata = this.extractMetadataValue(metadataProperty);
             if (metadata) {
               pluginInfo = {
@@ -170,6 +220,9 @@ class PluginValidator {
                 metadata,
                 sourceFile
               };
+              if (!usesMetadataFile) {
+                // This is a warning that will be added in validateMetadata
+              }
             }
           }
         }
@@ -179,6 +232,33 @@ class PluginValidator {
 
     visit(sourceFile);
     return pluginInfo;
+  }
+
+  private extractMetadataFromFile(content: string): any {
+    // Simple regex extraction for metadata.ts file
+    const metadata: any = {};
+    
+    const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
+    if (idMatch) metadata.id = idMatch[1];
+    
+    const nameMatch = content.match(/name:\s*['"]([^'"]+)['"]/);
+    if (nameMatch) metadata.name = nameMatch[1];
+    
+    const versionMatch = content.match(/version:\s*['"]([^'"]+)['"]/);
+    if (versionMatch) metadata.version = versionMatch[1];
+    
+    const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
+    if (categoryMatch) metadata.category = categoryMatch[1];
+    
+    const capabilitiesMatch = content.match(/capabilities:\s*\[([^\]]+)\]/);
+    if (capabilitiesMatch) {
+      metadata.capabilities = capabilitiesMatch[1]
+        .split(',')
+        .map(c => c.trim().replace(/['"]/g, ''))
+        .filter(c => c);
+    }
+    
+    return Object.keys(metadata).length > 0 ? metadata : null;
   }
 
   private extractMetadataValue(property: ts.PropertyDeclaration): any {
@@ -225,6 +305,36 @@ class PluginValidator {
   }
 
   private validateMetadata(metadata: any, result: ValidationResult): void {
+    // Check if plugin uses metadata.ts structure
+    const pluginDir = path.dirname(result.pluginPath);
+    const metadataPath = path.join(pluginDir, 'metadata.ts');
+    const usesMetadataFile = fs.existsSync(metadataPath);
+    
+    if (usesMetadataFile) {
+      // Validate metadata.ts structure
+      try {
+        const metadataContent = fs.readFileSync(metadataPath, 'utf-8');
+        const hasPLUGIN_METADATA = /export\s+(const|let)\s+PLUGIN_METADATA/.test(metadataContent);
+        if (hasPLUGIN_METADATA) {
+          // Check if plugin class imports it
+          const sourceContent = fs.readFileSync(result.pluginPath, 'utf-8');
+          const importsMetadata = /from\s+['"]\.\/metadata['"]/.test(sourceContent) ||
+                                  /PLUGIN_METADATA/.test(sourceContent);
+          if (importsMetadata) {
+            // Good - using new structure
+          } else {
+            result.warnings.push('metadata.ts exists but plugin class doesn\'t import PLUGIN_METADATA');
+          }
+        } else {
+          result.warnings.push('metadata.ts exists but missing PLUGIN_METADATA export');
+        }
+      } catch (err) {
+        result.warnings.push('Could not read metadata.ts file');
+      }
+    } else {
+      result.warnings.push('Plugin should use metadata.ts structure (see docs/plugin-development/PLUGIN_METADATA.md)');
+    }
+    
     const requiredFields = ['id', 'name', 'version', 'type', 'description', 'author', 'capabilities'];
     
     for (const field of requiredFields) {

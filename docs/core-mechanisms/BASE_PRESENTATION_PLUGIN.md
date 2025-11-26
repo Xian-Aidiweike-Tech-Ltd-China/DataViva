@@ -34,7 +34,7 @@ const THEME_KEY_ALIASES: Record<string, string> = {
   echarts: 'chart',
   'panel-plugin': 'panel'
 };
-```
+```ts
 
 - The helper imports delineate the three responsibilities of the base class: **config merging** (`ConfigManager`), **DOM state** (`ContainerManager` + `LifecycleManager`), and **data extraction** (`DataExtractor`/`DataAccessUtils`).
 - `THEME_KEY_ALIASES` patches historical naming mismatches (e.g. component id `panel-plugin` but theme key `panel`). Any new presentation plugin that wants custom theme routing should extend this map instead of overriding theme logic.
@@ -55,7 +55,7 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   setParent(parent: any): void {
     this.parent = parent;
   }
-```
+```ts
 
 - Extends `BasePlugin` so it inherits the core plugin API (`initialize`, `setData`, events, etc.).
 - Instantiates `ContainerManager`/`LifecycleManager` eagerly because every visualization needs container sizing + lifecycle tracking.
@@ -106,7 +106,7 @@ protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
   ...
   return merged;
 }
-```
+```ts
 
 - Workflow: copy **theme defaults**, merge structured `styles`, then overlay **instance config**.
 - `excludeKeys` prevents theme defaults from stomping instance-specific semantics (titles, ids, data payloads).
@@ -117,22 +117,51 @@ protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
 
 ## 4. Config pipeline
 
-### 4.1 `mergeConfig`
+### 4.1 `getPluginDefaults`
 
-```279:296:src/plugins/presentation/BasePresentationPlugin.ts
-protected mergeConfig(config?: any): any {
-  const mergedWithDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
-  if (this.theme && this.metadata?.id) {
-    return this.mergeThemeStyles(mergedWithDefaults, this.metadata.id);
-  }
-  return mergedWithDefaults;
+```270:274:src/plugins/presentation/BasePresentationPlugin.ts
+protected getPluginDefaults(): any {
+  // Default implementation returns empty object
+  // Plugins should override this to provide their defaults
+  return {};
 }
 ```
 
-- Two-stage merge: data-source defaults → theme styles. Instance config (`config`) is always the base that the others enrich.
-- Parent configs deliberately excluded: `this.parent` remains orthogonal so dashboards cannot accidentally push layout metadata across plugin boundaries.
+- Plugins override this method to provide their default configuration values.
+- Defaults are the base layer that everything else builds upon.
+- Each plugin maintains defaults in `src/config/defaults.ts` within its own directory.
 
-### 4.2 `mergeConfigWithStyles`
+### 4.2 `mergeConfig`
+
+```300:331:src/plugins/presentation/BasePresentationPlugin.ts
+protected mergeConfig(config?: any): any {
+  // Step 1: Start with plugin defaults (lowest priority)
+  const pluginDefaults = this.getPluginDefaults();
+  let merged: any = { ...pluginDefaults };
+  
+  // Step 2: Merge with data source defaults
+  const dataSourceDefaults = ConfigManager.mergeWithDataSourceDefaults({});
+  merged = this.deepMerge(merged, dataSourceDefaults);
+  
+  // Step 3: Merge with built-in theme styles
+  if (this.theme && this.metadata?.id) {
+    merged = this.mergeThemeStyles(merged, this.metadata.id);
+  }
+  
+  // Step 4: Finally, merge instance config (dashboard JSON) - highest priority
+  const instanceConfig = config || {};
+  merged = this.deepMerge(merged, instanceConfig);
+  
+  return merged;
+}
+```ts
+
+- **Four-stage merge** with clear priority: Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON Schema
+- Priority order ensures dashboard JSON always has final say, while providing sensible defaults and theme support.
+- Parent configs deliberately excluded: `this.parent` remains orthogonal so dashboards cannot accidentally push layout metadata across plugin boundaries.
+- See [Styling System](./STYLING_SYSTEM.md) for detailed documentation on the three-layer styling architecture.
+
+### 4.3 `mergeConfigWithStyles`
 
 ```309:315:src/plugins/presentation/BasePresentationPlugin.ts
 protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys: string[] = [...]): any {
@@ -142,7 +171,7 @@ protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys: stri
 
 - Simple delegate to `ConfigManager` that performs keyed deep merges (so `cardStyle` overlays field-by-field). Useful when child classes need to merge parent styles with instance overrides.
 
-### 4.3 `shouldPreserveConfig`
+### 4.4 `shouldPreserveConfig`
 
 ```388:390:src/plugins/presentation/BasePresentationPlugin.ts
 protected shouldPreserveConfig(config?: any): boolean {
@@ -187,7 +216,7 @@ protected async updateData(data: any): Promise<void> {
     this.setData(extractedData);
   }
 }
-```
+```ts
 
 - Defensive null check avoids clearing datasets accidentally.
 - Uses the same extraction path as initial render so data transforms stay deterministic.
@@ -226,7 +255,7 @@ async update(data: any, config?: any): Promise<void> {
     await this.updateData(data);
   }
 }
-```
+```ts
 
 - Render engine always calls this entry point; passing `undefined` for config enables “data-only” hot paths.
 - Order matters: config first so data rendering always sees the latest styling/layout context.
@@ -253,7 +282,7 @@ protected markNotLoading(): void { this.lifecycleManager.markNotLoading(); }
 protected isInitialized(): boolean { return this.lifecycleManager.getInitialized(); }
 protected isRendered(): boolean { return this.lifecycleManager.getRendered(); }
 protected isLoading(): boolean { return this.lifecycleManager.getLoading(); }
-```
+```ts
 
 - `setupContainer` guarantees consistent padding, pointer-events, etc. for every visualization; always call it before mutating DOM.
 - Lifecycle helpers are thin proxies around `LifecycleManager`, keeping state transitions centralized (so RenderEngine can query statuses uniformly).
@@ -302,7 +331,7 @@ async destroy(): Promise<void> {
   this.containerManager.destroy();
   this.lifecycleManager.reset();
 }
-```
+```ts
 
 - `destroy` is idempotent and only tears down shared managers; subclasses should `await super.destroy()` before disposing of their own artifacts (chart instances, observers, etc.).
 - Clearing the managers ensures `RenderEngine` can recycle plugin instances without stale state or lingering resize observers.

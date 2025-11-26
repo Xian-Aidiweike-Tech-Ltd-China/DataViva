@@ -35,7 +35,7 @@ await renderEngine.render(pluginId, container, data, options);
 
 // Explicit update
 await renderEngine.update(pluginId, newData);
-```
+```ts
 
 ### 2. Event Flow (Asynchronous, Decoupled)
 
@@ -70,7 +70,7 @@ eventBus.onTyped('data:updated', (event) => {
     updatePlugin(event.data);
   }
 });
-```
+```ts
 
 ## Implementation Strategy
 
@@ -168,7 +168,7 @@ async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> 
   
   return unifiedData;
 }
-```
+```ts
 
 **After**:
 ```typescript
@@ -179,7 +179,7 @@ async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> 
   // ✅ Only return data, no event emission
   return unifiedData;
 }
-```
+```ts
 
 ### Step 2: Keep Events in Polling Only
 
@@ -200,7 +200,7 @@ private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<voi
     });
   }
 }
-```
+```ts
 
 ### Step 3: Update Documentation
 

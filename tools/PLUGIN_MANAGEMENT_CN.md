@@ -302,9 +302,31 @@ yarn update:plugin echarts dist/plugins/echarts /var/www/dashboard --no-backup
 
 所有安装和更新工具自动：
 - 将插件文件复制到正确的类别目录
-- 在 `src/plugins/index.ts` 中注册插件
-- 将插件添加到 `pluginLists` 数组
-- 将插件添加到 `pluginClasses` 对象
+- 验证插件结构（检查 `metadata.ts` 和 `plugin-list.ts`）
+- 验证插件元数据结构
+- **自动发现**：插件通过 Vite 的 `import.meta.glob` 在 `src/plugins/index.ts` 中自动发现
+- 无需手动注册 - 只需确保插件有 `plugin-list.ts` 文件
+
+### 元数据结构支持
+
+安装和更新工具支持两种元数据结构：
+
+1. **新结构（推荐）**：使用 `src/metadata.ts` 作为单一数据源
+   - 工具首先检查 `metadata.ts` 获取插件信息
+   - 验证 `plugin-list.ts` 是否使用来自 `metadata.ts` 的 `PLUGIN_METADATA`
+   - 如果插件不使用新结构，会发出警告
+
+2. **旧结构**：插件类中的内联元数据
+   - 为向后兼容仍受支持
+   - 如果未找到 `metadata.ts`，工具会回退到从 `plugin-list.ts` 读取
+
+**新结构的优势：**
+- ✅ 无重复 - 元数据只定义一次
+- ✅ 发现期间无需实例化插件
+- ✅ 更好的类型安全性和一致性
+- ✅ 更易于维护
+
+详细信息请参阅[插件元数据系统](../docs/plugin-development/PLUGIN_METADATA_CN.md)。
 
 ## 备份和恢复
 

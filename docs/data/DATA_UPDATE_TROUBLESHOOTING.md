@@ -240,7 +240,7 @@ eventBus.onTyped('data:updated', handleChildDataUpdate);
     }]
   }
 }
-```
+```ts
 
 ---
 

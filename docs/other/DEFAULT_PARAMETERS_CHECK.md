@@ -98,7 +98,7 @@ For future reference, these are the defaults defined in the schema:
     "hidden": false  // Default
   }]
 }
-```
+```ts
 
 ## 💡 Best Practices
 
@@ -114,7 +114,7 @@ For future reference, these are the defaults defined in the schema:
     }
   }
 }
-```
+```ts
 
 ### ❌ DON'T: Specify Default Values
 
@@ -129,7 +129,7 @@ For future reference, these are the defaults defined in the schema:
     }
   }
 }
-```
+```ts
 
 ## 🛠️ How to Check for Defaults
 

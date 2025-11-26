@@ -37,7 +37,7 @@ private entityVisibilityController: EntityVisibilityController | null = null;
 private eventUnsubscribers: (() => void)[] = [];
 private dataSourceConfig: any = null;
 private storedEntities: any[] = [];
-```
+```ts
 
 #### Key Methods
 
@@ -61,7 +61,7 @@ await plugin.initialize(null, {
     height: 1500
   }
 });
-```
+```ts
 
 ##### `render(container: HTMLElement, data: any, config?: any): Promise<void>`
 
@@ -152,7 +152,7 @@ Transforms UnifiedDataSet to entity array.
 
 ```typescript
 constructor(viewer: Cesium.Viewer, cesium: typeof Cesium)
-```
+```ts
 
 #### Key Methods
 
@@ -171,7 +171,7 @@ interface FlyToOptions {
   roll?: number;
   duration?: number;
 }
-```
+```ts
 
 ##### `setView(options: ViewOptions): void`
 
@@ -193,7 +193,7 @@ Gets current camera position.
 
 ```typescript
 constructor(coordinateSystemConfig?: any)
-```
+```ts
 
 #### Key Methods
 
@@ -227,7 +227,7 @@ Updates coordinate system configuration.
 
 ```typescript
 constructor(viewer: Cesium.Viewer)
-```
+```ts
 
 #### Key Methods
 
@@ -272,7 +272,7 @@ private cesium: typeof Cesium | null = null;
 private loaders: Map<string, any> = new Map();
 private loaderClasses: Map<string, Promise<any>> = new Map();
 private dracoLoader!: DRACOLoader;
-```
+```ts
 
 #### Key Methods
 
@@ -312,7 +312,7 @@ interface ModelLoadOptions {
   castShadow?: boolean;
   receiveShadow?: boolean;
 }
-```
+```ts
 
 **Result**:
 ```typescript
@@ -325,7 +325,7 @@ interface ModelLoadResult {
   center?: THREE.Vector3;
   animations?: THREE.AnimationClip[];
 }
-```
+```ts
 
 ##### `loadWithCesium(url: string, format: string, options: ModelLoadOptions): Promise<ModelLoadResult>`
 
@@ -395,7 +395,7 @@ interface TransformOptions {
   validateInput?: boolean; // Validate input (default: true)
   validateOutput?: boolean; // Validate output (default: true)
 }
-```
+```ts
 
 ##### `transform3D(coordinate: Coordinate3D, from: CoordinateSystem, to: CoordinateSystem, options?: TransformOptions): Coordinate3D`
 
@@ -430,7 +430,7 @@ interface DetectionContext {
   region?: string; // Geographic region
   metadata?: any; // Additional metadata
 }
-```
+```ts
 
 ---
 
@@ -559,7 +559,7 @@ interface Props {
   onMapReady?: (viewer: Cesium.Viewer) => void;
   onEntitySelected?: (entity: Cesium.Entity) => void;
 }
-```
+```ts
 
 #### Key Methods
 
@@ -639,7 +639,7 @@ interface Coordinate3D extends Coordinate {
 }
 
 type CoordinateSystem = 'WGS84' | 'GCJ02' | 'BD09';
-```
+```ts
 
 ---
 

@@ -4,6 +4,8 @@
 
 `HttpApiPlugin` is the default HTTP/HTTPS data-source provider. It merges schema defaults, manages per-endpoint polling, caches responses, deduplicates concurrent requests, and emits `data:updated` events so presentation plugins can reactively refresh. This document walks the source file top-to-bottom and explains how each subsystem works.
 
+> **Note**: All code blocks in this document are TypeScript. Code references use the format `startLine:endLine:filepath` which automatically applies TypeScript syntax highlighting based on the `.ts` file extension.
+
 ---
 
 ## Contents
@@ -24,31 +26,72 @@
 
 ## 1. Imports, metadata, and state
 
-```1:118:src/plugins/data-source/http-api-plugin/src/index.ts
+```1:48:src/plugins/data-source/http-api-plugin/src/index.ts
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
-import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
-...
+import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
+import { PLUGIN_METADATA } from './metadata';
+
+/**
+ * HTTP API Data Source Plugin
+ * 
+ * Fetches data from HTTP REST APIs with support for:
+ * - Multiple endpoints configuration
+ * - Automatic polling with configurable intervals
+ * - Response caching with TTL
+ * - Event-based data updates
+ * - Authentication headers
+ * - Request timeout handling
+ */
 export default class HttpApiPlugin extends BaseDataSourcePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'http-api',
-    name: 'HTTP API Plugin',
-    version: '0.1.0',
-    type: 'control',
-    description: 'Fetches data from HTTP APIs for visualization components',
-    author: 'DataViva Team',
-    capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
-    category: 'data-source',
-    configSchema: HTTP_API_PLUGIN_SCHEMA
-  };
-  private endpoints = new Map<string, string>();
-  private cache = new Map<string, { data: any; timestamp: number }>();
-  private eventCallbacks = new Set<(data: any) => void>();
-  private pollingIntervals = new Map<string, NodeJS.Timeout>();
-  private inFlightRequests = new Map<string, Promise<UnifiedDataResponse>>();
+  /** Plugin metadata describing capabilities and configuration */
+  readonly metadata = PLUGIN_METADATA;
+  
+  /** Map of endpoint keys to URLs */
+  private endpoints: Map<string, string> = new Map();
+  
+  /** Cache map storing data and timestamps for TTL checking */
+  private cache: Map<string, { data: any; timestamp: number }> = new Map();
+  
+  /** Set of callback functions to notify on data updates */
+  private eventCallbacks: Set<(data: any) => void> = new Set();
+  
+  /** Map of polling interval timers per endpoint */
+  private pollingIntervals: Map<string, NodeJS.Timeout> = new Map();
+  
+  /** Map of in-flight requests to prevent duplicate requests */
+  private inFlightRequests: Map<string, Promise<UnifiedDataResponse>> = new Map();
+```
+
+The plugin uses a centralized metadata structure:
+
+```1:22:src/plugins/data-source/http-api-plugin/src/metadata.ts
+/**
+ * HTTP API Plugin Metadata
+ * 
+ * This file contains the plugin metadata - the single source of truth.
+ * It's imported by both the plugin class and plugin-list.ts to avoid duplication.
+ */
+
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
+
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'http-api',
+  name: 'HTTP API Plugin',
+  version: '0.1.0',
+  type: 'control' as PluginType,
+  description: 'Fetches data from HTTP APIs for visualization components',
+  author: 'DataViva Team',
+  capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
+  category: 'data-source',
+  configSchema: HTTP_API_PLUGIN_SCHEMA
+};
 ```
 
 - Extends `BaseDataSourcePlugin`, which already handles schema-default merging and config normalization.
-- Metadata now imports the canonical schema module (`HTTP_API_PLUGIN_SCHEMA`) and pins `version: '0.1.0'`, so manifests, doc snippets, and runtime validation stay in sync.
+- **Metadata structure**: The plugin uses `PLUGIN_METADATA` from `./metadata.ts` as the single source of truth, eliminating duplication between the plugin class and `plugin-list.ts`. This ensures consistency across schema definitions, plugin registration, and runtime validation.
+- **Version**: Pinned to `0.1.0` across all metadata, manifests, and documentation.
 - Internal maps keep track of endpoints, cached payloads, subscriber callbacks, active polling timers, and deduped request promises.
 
 ---
@@ -440,12 +483,3 @@ These functions operate on sample data and return `DataSchema` objects or transf
 - If you override config at runtime via `setConfig`, the plugin automatically restarts polling timers based on the new interval and ensures endpoints map stays current.
 
 With this walkthrough you can reason about every stage of the HTTP data-source pipeline—config merging, caching, retries, polling, and event emission—and extend the plugin with confidence.
-
----
-
-## 中文补充
-
-- **元数据**：`version` 更新为 `0.1.0`，`configSchema` 由 `HTTP_API_PLUGIN_SCHEMA` 提供，确保 schema、插件注册和文档一致。
-- **请求去重**：无论缓存是否启用都会生成 `requestKey`，在 `inFlightRequests` 中共享同一个 Promise，防止并发重复请求。
-- **缓存策略**：`cache.enabled !== false` 时才读取/写入缓存；命中缓存同样会 `notifySubscribers` 并通过事件总线异步发送 `data:updated`。
-- **轮询管理**：`startPolling/startEndpointPolling` 会根据 dashboard JSON 的 `polling` 配置动态重启定时器，`setConfig` 改动后自动刷新。

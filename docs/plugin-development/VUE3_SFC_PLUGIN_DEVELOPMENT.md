@@ -112,21 +112,29 @@ button:hover {
 ### 2. Use the SFC in Your Plugin
 
 ```typescript
+// src/metadata.ts
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'my-vue-sfc-plugin',
+  name: 'My Vue SFC Plugin',
+  version: '0.1.0',
+  type: 'chart' as PluginType,
+  description: 'A Vue 3 SFC plugin example',
+  author: 'Your Name',
+  capabilities: ['render', 'update', 'resize'],
+  category: 'presentation'
+};
+
 // src/index.ts
 import { createApp, reactive } from 'vue';
 import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
 import MyPluginComponent from './components/MyPluginComponent.vue';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 export default class MyVueSFCPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-vue-sfc-plugin',
-    name: 'My Vue SFC Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType,
-    description: 'A Vue 3 SFC plugin example',
-    author: 'Your Name',
+  readonly metadata = PLUGIN_METADATA;
     capabilities: ['render', 'update', 'resize', 'interactive'],
     category: 'visualization'
   };
@@ -245,7 +253,7 @@ export default class MyVueSFCPlugin extends BasePresentationPlugin {
     }
   }
 }
-```
+```ts
 
 ## Real-World Examples
 
@@ -276,7 +284,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   
   this.app.mount(container);
 }
-```
+```ts
 
 **Card.vue** (800+ lines):
 - Full `<template>` with complex UI
@@ -301,7 +309,7 @@ const app = createApp({
 });
 
 app.mount(container);
-```
+```ts
 
 **CesiumMap.vue** (2400+ lines):
 - Complex 3D map rendering
@@ -565,7 +573,7 @@ this.vueApp = createApp(MyComponent, { ... });
 const MyComponent = await import('./components/MyComponent.vue');
 
 this.vueApp = createApp(MyComponent.default, { ... });
-```
+```ts
 
 ## Multiple Components
 

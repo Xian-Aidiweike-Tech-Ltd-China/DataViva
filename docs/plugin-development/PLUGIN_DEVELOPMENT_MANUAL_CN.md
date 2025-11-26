@@ -117,24 +117,39 @@ yarn create-plugin
 mkdir -p src/plugins/visualization/my-plugin/src
 ```
 
-2. **创建插件类** (`src/index.ts`)：
+2. **创建插件元数据** (`src/metadata.ts`)：
 ```typescript
-import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+/**
+ * 我的插件元数据
+ * 
+ * 此文件包含插件元数据 - 单一数据源。
+ * 它被插件类和 plugin-list.ts 导入以避免重复。
+ */
+
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import { MY_PLUGIN_SCHEMA } from './schemas';
 
-export default class MyPlugin extends BaseVisualizationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-plugin',
-    name: '我的插件',
-    version: '1.0.0',
-    type: 'chart' as PluginType,
-    description: '我的自定义插件',
-    author: '您的姓名',
-    capabilities: ['render', 'update', 'resize'],
-    category: 'visualization',
-    configSchema: { /* ... */ }
-  };
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'my-plugin',
+  name: '我的插件',
+  version: '0.1.0',
+  type: 'chart' as PluginType,
+  description: '我的自定义插件',
+  author: '您的姓名',
+  capabilities: ['render', 'update', 'resize'],
+  category: 'presentation',
+  configSchema: MY_PLUGIN_SCHEMA
+};
+```
+
+3. **创建插件类** (`src/index.ts`)：
+```typescript
+import { BasePresentationPlugin } from '../../BasePresentationPlugin';
+import { PLUGIN_METADATA } from './metadata';
+
+export default class MyPlugin extends BasePresentationPlugin {
+  readonly metadata = PLUGIN_METADATA;
 
   async initialize(config?: any): Promise<void> { /* ... */ }
   async render(container: HTMLElement, data: any, config?: any): Promise<void> { /* ... */ }
@@ -145,24 +160,35 @@ export default class MyPlugin extends BaseVisualizationPlugin {
 }
 ```
 
-3. **创建插件列表** (`plugin-list.ts`)：
+4. **创建插件列表** (`plugin-list.ts`)：
 ```typescript
+/**
+ * 我的插件列表配置
+ * 
+ * 此文件使用 metadata.ts 作为单一数据源。
+ * 仅定义插件列表特定字段（importPath, icon, tags）。
+ */
+
 import MyPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'my-plugin',
-  name: '我的插件',
-  category: 'visualization',
-  type: 'chart',
-  description: '我的自定义插件',
-  capabilities: ['render', 'update', 'resize'],
-  configSchema: { /* ... */ }
+  // 从 metadata.ts 展开所有元数据字段
+  ...PLUGIN_METADATA,
+  // 确保 category 已定义（PluginListConfig 要求）
+  category: PLUGIN_METADATA.category || 'presentation',
+  // 仅插件列表特定字段
+  importPath: './src/index',
+  icon: '📊',
+  tags: ['chart', 'visualization']
 };
 
 export const pluginClass = MyPlugin;
 export default { pluginList, pluginClass };
 ```
+
+> **注意**：有关元数据架构的详细信息，请参阅[插件元数据系统](./PLUGIN_METADATA_CN.md)。
 
 4. **注册插件** (`src/plugins/index.ts`)：
 ```typescript
@@ -188,6 +214,7 @@ export const pluginClasses = {
 ```
 my-plugin/
 ├── src/
+│   ├── metadata.ts           # 插件元数据（必需）
 │   └── index.ts              # 主插件类（必需）
 ├── plugin-list.ts            # 插件注册（必需）
 ├── package.json              # 插件元数据（必需）
@@ -217,11 +244,14 @@ my-plugin/
 
 ### 文件描述
 
+#### `src/metadata.ts`（必需）
+导出 `PLUGIN_METADATA` 的插件元数据文件。这是插件信息的单一数据源，被插件类和 `plugin-list.ts` 导入。详细信息请参阅[插件元数据系统](./PLUGIN_METADATA_CN.md)。
+
 #### `src/index.ts`（必需）
-扩展 `BasePlugin` 或 `BaseVisualizationPlugin` 的主插件类。
+扩展 `BasePlugin` 或 `BasePresentationPlugin` 的主插件类。从 `metadata.ts` 导入并使用 `PLUGIN_METADATA`。
 
 #### `plugin-list.ts`（必需）
-导出 `pluginList` 和 `pluginClass` 的插件注册文件。
+导出 `pluginList` 和 `pluginClass` 的插件注册文件。从 `metadata.ts` 导入 `PLUGIN_METADATA` 并将其展开到 `pluginList` 中，仅添加插件列表特定字段（importPath, icon, tags）。
 
 #### `package.json`（必需）
 包含名称、版本、依赖项的插件元数据。
@@ -722,14 +752,48 @@ const config = this.getConfig();
 // 设置配置
 this.setConfig({ ...config, title: '新标题' });
 
-// 获取默认配置
-const defaultConfig = this.getDefaultConfig();
+// 获取插件默认值（通过 getPluginDefaults()）
+protected getPluginDefaults(): any {
+  return { ...myPluginDefaults };
+}
 
 // 验证配置
 if (!this.validateConfig(config)) {
   throw new Error('无效配置');
 }
 ```
+
+### 插件默认值
+
+每个插件应该在 `src/config/defaults.ts` 中定义默认值，并通过覆盖 `getPluginDefaults()` 方法提供：
+
+```typescript
+// src/config/defaults.ts
+export const myPluginDefaults = {
+  title: 'My Plugin',
+  cardStyle: {
+    borderRadius: '8px',
+    padding: '16px'
+  }
+};
+
+// src/index.ts
+import { myPluginDefaults } from './config/defaults';
+
+export default class MyPlugin extends BasePresentationPlugin {
+  protected getPluginDefaults(): any {
+    return { ...myPluginDefaults };
+  }
+}
+```
+
+**优先级顺序（从高到低）：**
+1. **仪表板 JSON 模式** - 用户配置（最高优先级）
+2. **内置主题** - 主题特定样式（`theme.commonStyles[pluginType]`）
+3. **数据源默认值** - 来自数据源 `dataMapping`
+4. **插件默认值** - 基础默认值（`getPluginDefaults()`）
+
+详细信息请参阅[样式系统架构](../core-mechanisms/STYLING_SYSTEM_CN.md)。
 
 ### 配置验证
 
@@ -855,7 +919,7 @@ async render(container: HTMLElement, data: any, config?: MyPluginConfig): Promis
  * const plugin = new MyPlugin();
  * await plugin.initialize({ title: '我的图表' });
  * await plugin.render(container, data);
- * ```
+ * ```ts
  */
 export default class MyPlugin extends BaseVisualizationPlugin {
   // ...
@@ -964,7 +1028,7 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -1028,9 +1092,16 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
 
 ### 插件主题贡献
 
-插件可以贡献默认样式，这些样式会自动与内置主题合并。这允许插件提供合理的默认值，同时仍允许主题和仪表板作者覆盖它们。
+插件可以提供默认值，这些默认值会自动与内置主题和仪表板 JSON 合并。这允许插件提供合理的默认值，同时仍允许主题和仪表板作者覆盖它们。
 
-**优先级**：内置主题 < 插件贡献 < 仪表板 JSON
+**优先级顺序（从高到低）：**
+1. **仪表板 JSON 模式** - 用户配置（最高优先级）
+2. **内置主题** - 主题特定样式（`theme.commonStyles[pluginType]`）
+3. **插件默认值** - 基础默认值（`src/config/defaults.ts`）
+
+详细信息请参阅[样式系统架构](../core-mechanisms/STYLING_SYSTEM_CN.md)。
+
+**注意**：上述优先级已更新为三层样式系统。请参阅[样式系统架构](../core-mechanisms/STYLING_SYSTEM_CN.md)了解详细信息。
 
 #### 创建主题贡献
 

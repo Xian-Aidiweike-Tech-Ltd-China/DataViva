@@ -29,7 +29,7 @@ public/demo-dashboard-split/
 Updated `SplitDashboardManifest` interface to support theme as either a string or array:
 ```typescript
 theme?: string | string[]; // Single file or array of theme files (deep merged)
-```
+```ts
 
 ### 2. Loader Logic Enhancement
 **File**: `src/utils/dashboard-loader.ts`
@@ -51,7 +51,7 @@ theme?: string | string[]; // Single file or array of theme files (deep merged)
 Changed from:
 ```json
 "theme": "theme.json"
-```
+```ts
 
 To:
 ```json
@@ -60,7 +60,7 @@ To:
   "theme/theme-common-styles.json",
   "theme/theme-backgrounds.json"
 ]
-```
+```ts
 
 ### 4. Theme Files Split
 Created three separate theme files:
@@ -79,7 +79,7 @@ Example of single file usage (still works):
     "theme": "theme.json"
   }
 }
-```
+```ts
 
 Example of multiple files (new feature):
 ```json
@@ -92,7 +92,7 @@ Example of multiple files (new feature):
     ]
   }
 }
-```
+```ts
 
 ## 🎯 Benefits
 

@@ -78,7 +78,7 @@ const transformedData = dataToUpdate && props.config
 
 ```typescript
 await renderEngine.update(enginePluginId.value, transformedData, undefined);
-```
+```ts
 - **关键**：传递 `undefined` 作为配置
 - 这确保插件知道这是纯数据更新，保留现有样式
 - 触发插件的 `updateData()` 方法（轻量级路径）

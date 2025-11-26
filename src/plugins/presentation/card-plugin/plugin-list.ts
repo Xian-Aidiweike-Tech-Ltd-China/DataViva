@@ -1,24 +1,25 @@
 /**
  * Card Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import CardPlugin from './src/index';
-import CardPluginSchema from './src/schemas';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'card',
-  name: 'Card Plugin',
-  category: 'presentation',
-  type: 'control',
-  description: 'Highly customizable card visualization plugin with icons, text, values, and flexible alignment options',
-  capabilities: ['render', 'update', 'resize', 'interactive', 'customizable'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '🃏',
-  tags: ['card', 'kpi', 'info', 'display', 'control', 'metric'],
-  author: 'DataViva Team',
-  version: '0.1.0',
-  configSchema: CardPluginSchema
+  tags: ['card', 'kpi', 'info', 'display', 'control', 'metric']
 };
 
 export const pluginClass = CardPlugin;

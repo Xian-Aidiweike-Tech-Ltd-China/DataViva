@@ -1,6 +1,5 @@
 import { BasePlugin } from '@/plugins/base/BasePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * Template for creating a new theme plugin
@@ -28,39 +27,8 @@ import type { PluginType } from '@/types/dashboard';
  */
 
 export default class MyThemePlugin extends BasePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-theme-plugin',
-    name: 'My Theme Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType, // Theme plugins typically use 'control' type
-    description: 'A template theme plugin for the DataViva platform',
-    author: 'Your Name',
-    capabilities: ['apply-theme', 'provide-tokens', 'style-injection'],
-    category: 'theme', // Must be 'theme' for theme plugins
-    configSchema: {
-      type: 'object',
-      properties: {
-        // Define your theme configuration schema
-        name: {
-          type: 'string',
-          description: 'Theme name',
-          default: 'My Theme'
-        },
-        colors: {
-          type: 'object',
-          description: 'Color palette'
-        },
-        fonts: {
-          type: 'object',
-          description: 'Font configuration'
-        },
-        tokens: {
-          type: 'object',
-          description: 'Design tokens'
-        }
-      }
-    }
-  };
+  /** Plugin metadata - imported from metadata.ts (single source of truth) */
+  readonly metadata = PLUGIN_METADATA;
 
   // Theme state
   private themeTokens: Record<string, any> = {};

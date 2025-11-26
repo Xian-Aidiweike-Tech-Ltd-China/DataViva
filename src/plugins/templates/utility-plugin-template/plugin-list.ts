@@ -1,27 +1,25 @@
+/**
+ * Utility Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
+ */
+
 import MyUtilityPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'my-utility-plugin',
-  name: 'My Utility Plugin',
-  category: 'utility', // Must be 'utility' for utility plugins
-  type: 'control', // or appropriate type
-  description: 'A template utility plugin',
-  capabilities: ['process', 'emit-events'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'utility',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '🔧',
-  tags: ['utility', 'service'],
-  author: 'Your Name',
-  version: '0.1.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      enabled: {
-        type: 'boolean',
-        default: true
-      }
-    }
-  }
+  tags: ['utility', 'service']
 };
 
 export const pluginClass = MyUtilityPlugin;

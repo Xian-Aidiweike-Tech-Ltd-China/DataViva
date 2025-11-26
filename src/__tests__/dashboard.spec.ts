@@ -2,7 +2,7 @@ import { DashboardConfig } from '@/types/dashboard';
 
 describe('Dashboard Schema Validation', () => {
   const validDashboard: DashboardConfig = {
-    version: '1.0.0',
+    version: '0.1.0',
     metadata: {
       title: 'Test Dashboard',
       description: 'Test description',

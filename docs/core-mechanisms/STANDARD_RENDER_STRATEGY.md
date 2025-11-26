@@ -21,35 +21,104 @@ export class StandardRenderStrategy implements IRenderStrategy {
   constructor(config: RenderEngineConfig) {
     this.config = config;
   }
-```
+```ts
 
 - Depends on `pluginRegistry` + `pluginLoader` for dynamic class resolution, and `PluginUtils` for deep comparisons during update.
 - Stores the render-engine config for future hooks (e.g., advanced strategies might use it for logging or feature flags).
 
 ---
 
-## 2. Composite plugin id handling
+## 2. Composite plugin ID handling
 
-```32:72:src/core/render-engine/strategies/StandardRenderStrategy.ts
+The strategy handles composite plugin IDs by extracting the base plugin type and resolving it against the plugin registry, including handling plugins with `-plugin` suffix.
+
+### 2.1 Extracting base plugin type
+
+```40:78:src/core/render-engine/strategies/StandardRenderStrategy.ts
 private extractBasePluginType(pluginId: string): string {
+  // If pluginId contains a dash and looks like a composite ID (e.g., "echarts-panel-child-123"),
+  // extract the base plugin type (the part before the first meaningful separator)
+  // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", "table-modal-instance-789",
+  // "button-group-modal-instance-modal-tabs", "panel-instance-energy-consumption-panel", etc.
   const dashIndex = pluginId.indexOf('-');
   if (dashIndex > 0) {
+    // Split into parts to check for composite ID patterns
     const parts = pluginId.split('-');
+    
+    // Separator keywords that indicate a composite ID
     const separatorKeywords = ['panel', 'modal', 'instance', 'child', 'view'];
+    
+    // Special case: check for "view-switcher" pattern (view followed by switcher)
     if (parts.length >= 2 && parts[1] === 'view' && parts[2] === 'switcher') {
-      return parts[0];
+      // For "table-view-switcher-viewId-..." pattern, extract "table" as base type
+      const baseType = parts[0];
+      // Try to find in registry with common variations
+      return this.resolvePluginId(baseType);
     }
-    const separatorIndex = parts.findIndex((part, index) => index > 0 && separatorKeywords.includes(part));
+    
+    // Find the first occurrence of a separator keyword
+    const separatorIndex = parts.findIndex((part, index) => 
+      index > 0 && separatorKeywords.includes(part)
+    );
+    
     if (separatorIndex > 0) {
-      return parts.slice(0, separatorIndex).join('-');
+      // Extract base plugin type (all parts before the separator)
+      // e.g., "button-group-modal-instance-..." -> "button-group"
+      // e.g., "echarts-panel-child-..." -> "echarts"
+      // e.g., "panel-instance-..." -> "panel"
+      const baseType = parts.slice(0, separatorIndex).join('-');
+      // Try to find in registry with common variations
+      return this.resolvePluginId(baseType);
     }
   }
-  return pluginId;
+  // Not a composite ID, return as-is (but still try to resolve variations)
+  return this.resolvePluginId(pluginId);
 }
 ```
 
+### 2.2 Resolving plugin ID variations
+
+```80:106:src/core/render-engine/strategies/StandardRenderStrategy.ts
+/**
+ * Resolve plugin ID by checking registry with common variations
+ * 
+ * Tries the base ID first, then common variations like "-plugin" suffix
+ * This handles cases where plugin IDs have suffixes (e.g., "panel-plugin" vs "panel")
+ */
+private resolvePluginId(baseType: string): string {
+  // First, try the base type as-is
+  if (pluginRegistry.hasPlugin(baseType)) {
+    return baseType;
+  }
+  
+  // Try common variations
+  const variations = [
+    `${baseType}-plugin`,  // e.g., "panel" -> "panel-plugin"
+    `${baseType}-plugin-plugin`, // unlikely but handle it
+  ];
+  
+  for (const variation of variations) {
+    if (pluginRegistry.hasPlugin(variation)) {
+      return variation;
+    }
+  }
+  
+  // If no variation found, return the base type (will fail later with a clearer error)
+  return baseType;
+}
+```ts
+
+**How it works:**
 - Allows the render engine to treat IDs such as `echarts-panel-child-1739` or `button-group-modal-instance-foo` as variants of their base plugin (e.g., `echarts`, `button-group`).
-- Needed because panel children, modal clones, and view switchers append suffixes to ensure uniqueness, but the registry/loader keys are still the base plugin ids.
+- Handles plugins with `-plugin` suffix: when extracting `panel` from `panel-instance-energy-consumption-panel`, it automatically resolves to `panel-plugin` if that's the registered ID.
+- Needed because panel children, modal clones, and view switchers append suffixes to ensure uniqueness, but the registry/loader keys may have different naming conventions (e.g., `panel-plugin` vs `panel`).
+
+**Example flow:**
+1. Input: `panel-instance-energy-consumption-panel`
+2. Extract base type: `panel`
+3. Check registry: `panel` not found
+4. Try variation: `panel-plugin` found ✓
+5. Return: `panel-plugin`
 
 ---
 
@@ -104,7 +173,7 @@ async render(context: RenderContext): Promise<RenderResult> {
     return { success: false, error: error instanceof Error ? error.message : 'Unknown error', instance: null };
   }
 }
-```
+```ts
 
 - Looks up plugin metadata first for validation/logging.
 - Loads plugin class lazily; supports both statically bundled and dynamically loaded plugins.
@@ -163,7 +232,7 @@ async update(context: RenderContext, data?: UnifiedDataSet | any, config?: any):
     throw error;
   }
 }
-```
+```ts
 
 - First branch (**preferred**): plugin exposes `updateData` + `updateConfig` (i.e., extends `BasePresentationPlugin`). Here we gain:
   - Data-only updates skip config merges entirely (`context.instance.updateConfig` never runs).

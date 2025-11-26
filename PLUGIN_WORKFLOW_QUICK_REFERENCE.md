@@ -74,6 +74,7 @@ yarn build
 ```
 src/plugins/[category]/[plugin-name]/
 ├── src/
+│   ├── metadata.ts           # Plugin metadata (REQUIRED - single source of truth)
 │   ├── index.ts              # Main plugin class
 │   ├── components/           # Vue components (optional)
 │   ├── utils/                # Utilities (optional)

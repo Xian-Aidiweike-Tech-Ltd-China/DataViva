@@ -125,7 +125,7 @@ This pattern works with:
     ]
   }
 }
-```
+```ts
 
 ## Key Properties for View Switching
 
@@ -159,7 +159,7 @@ If you want to ensure only one view shows at a time, make each view hide the oth
   "hideEvent": "show-view-1",
   "config": { ... }
 }
-```
+```ts
 
 Or use a more sophisticated pattern where each view hides all others:
 
@@ -180,7 +180,7 @@ Or use a more sophisticated pattern where each view hides all others:
   "hideEvent": "hide-all-views",
   "config": { ... }
 }
-```
+```ts
 
 And update button group to emit `hide-all-views` before showing the selected view.
 
@@ -236,7 +236,7 @@ Panel Plugin also supports the same view switching pattern. You can use it stand
     ]
   }
 }
-```
+```ts
 
 ### Nesting Panel Inside Modal
 

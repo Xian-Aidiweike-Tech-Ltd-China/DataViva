@@ -9,7 +9,7 @@ The platform uses a **two-stage transformation system** that allows:
 
 ## Architecture Overview
 
-```
+```ts
 ┌─────────────────────────────────────────────────────────────┐
 │                    DATA SOURCE LAYER                        │
 │  (Any structure: JSON, CSV, API, Database, etc.)            │
@@ -90,7 +90,7 @@ The platform uses a **two-stage transformation system** that allows:
     ]
   }
 }
-```
+```ts
 
 ### Automatic Transformation
 
@@ -111,7 +111,7 @@ async fetchData(): Promise<UnifiedDataSet> {
     }
   );
 }
-```
+```ts
 
 ### UnifiedDataSet Format
 
@@ -147,7 +147,7 @@ interface UnifiedDataPoint {
     quality: 'good' | 'warning' | 'error';
   };
 }
-```
+```ts
 
 **Key Point**: The `value` field in `UnifiedDataPoint` can contain **any structure** - it's not restricted!
 
@@ -178,7 +178,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   // Use the data directly
   this.renderVisualization(extractedData);
 }
-```
+```ts
 
 ### Custom Field Mapping
 
@@ -211,7 +211,7 @@ You can specify exactly how fields should be mapped:
     ]
   }
 }
-```
+```ts
 
 ### Pattern Detection
 

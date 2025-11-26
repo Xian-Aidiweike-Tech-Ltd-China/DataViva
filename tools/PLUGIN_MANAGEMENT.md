@@ -302,9 +302,31 @@ See `scripts/README.md` for detailed usage instructions.
 
 All installation and update tools automatically:
 - Copy plugin files to the correct category directory
-- Register the plugin in `src/plugins/index.ts`
-- Add plugin to `pluginLists` array
-- Add plugin to `pluginClasses` object
+- Validate plugin structure (checks for `metadata.ts` and `plugin-list.ts`)
+- Verify plugin metadata structure
+- **Auto-discovery**: Plugins are automatically discovered via Vite's `import.meta.glob` in `src/plugins/index.ts`
+- No manual registration needed - just ensure your plugin has a `plugin-list.ts` file
+
+### Metadata Structure Support
+
+Installation and update tools support both metadata structures:
+
+1. **New Structure (Recommended)**: Uses `src/metadata.ts` as single source of truth
+   - Tools check `metadata.ts` first for plugin information
+   - Validates that `plugin-list.ts` uses `PLUGIN_METADATA` from `metadata.ts`
+   - Warns if plugin doesn't use the new structure
+
+2. **Legacy Structure**: Inline metadata in plugin class
+   - Still supported for backward compatibility
+   - Tools fall back to reading from `plugin-list.ts` if `metadata.ts` not found
+
+**Benefits of New Structure:**
+- ✅ No duplication - metadata defined once
+- ✅ No plugin instantiation needed during discovery
+- ✅ Better type safety and consistency
+- ✅ Easier maintenance
+
+See [Plugin Metadata System](../docs/plugin-development/PLUGIN_METADATA.md) for details.
 
 ## Backup and Recovery
 

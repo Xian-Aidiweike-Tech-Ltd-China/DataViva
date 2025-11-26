@@ -332,7 +332,7 @@ export class DataSourceManager {
           dataId: config.id,
           dataName: config.id,
           source: config.endpoint || 'unknown',
-          version: '1.0.0'
+          version: '0.1.0'
         });
         
         // Validate data quality
@@ -400,7 +400,7 @@ export class DataSourceManager {
           dataId: config.id,
           dataName: config.id,
           source: config.endpoint || 'unknown',
-          version: '1.0.0'
+          version: '0.1.0'
         });
         
         // Validate data quality

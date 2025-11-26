@@ -75,7 +75,7 @@ Add defaults to data source definition:
     }
   }
 }
-```
+```ts
 
 ### 2. Plugin Config Schema
 
@@ -102,7 +102,7 @@ Add defaults to plugin configuration:
     }
   }
 }
-```
+```ts
 
 ### 3. Layout Schema
 
@@ -121,7 +121,7 @@ Consider adding default for layout type:
     }
   }
 }
-```
+```ts
 
 ## Impact Analysis
 

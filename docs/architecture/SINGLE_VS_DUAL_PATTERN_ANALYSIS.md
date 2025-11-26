@@ -49,7 +49,7 @@ onMounted(async () => {
   // Plugin must be ready to receive event
   // Potential delay if plugin not initialized
 });
-```
+```ts
 
 **Issues:**
 - ❌ Event bus overhead for every operation
@@ -72,7 +72,7 @@ onMounted(async () => {
 
 // Polling updates: Events (decoupled)
 eventBus.onTyped('data:updated', handleUpdate); // Only for async updates
-```
+```ts
 
 **Benefits:**
 - ✅ No event overhead for initial renders
@@ -101,7 +101,7 @@ onMounted(async () => {
   // Plugin initialization happens asynchronously
   await initializePlugin(); // Might happen after event
 });
-```
+```ts
 
 **Issues:**
 - ❌ Events may arrive before plugin is ready
@@ -132,7 +132,7 @@ onMounted(async () => {
 
 // Polling: Events (plugin already initialized)
 eventBus.onTyped('data:updated', handleUpdate); // Plugin ready, safe
-```
+```ts
 
 **Benefits:**
 - ✅ Deterministic execution order
@@ -157,7 +157,7 @@ eventBus.emitTyped({
 
 // No way to know if event was processed successfully
 // No way to propagate errors synchronously
-```
+```ts
 
 **Issues:**
 - ❌ Fire-and-forget pattern makes error handling hard
@@ -179,7 +179,7 @@ try {
 
 // Event flow: Errors in event payload (acceptable for async)
 eventBus.emitTyped({ type: 'data:updated', data, error });
-```
+```ts
 
 **Benefits:**
 - ✅ Synchronous error propagation for initial render
@@ -210,7 +210,7 @@ eventBus.onTyped('data:updated', (event) => {
     // Type narrowing required
   }
 });
-```
+```ts
 
 **Issues:**
 - ❌ Type information lost in events
@@ -231,7 +231,7 @@ async render(container: HTMLElement, data: UnifiedDataSet, config?: any) {
 
 // Event flow: Acceptable type loss (async operations)
 eventBus.emitTyped({ type: 'data:updated', data: any });
-```
+```ts
 
 **Benefits:**
 - ✅ Full type safety for initial render
@@ -259,7 +259,7 @@ onMounted(async () => {
   // Step 4: Handle event queue if plugin not ready
   // Step 5: Debug why data didn't arrive
 });
-```
+```ts
 
 **Issues:**
 - ❌ More complex mental model
@@ -278,7 +278,7 @@ onMounted(async () => {
   // Polling: Events (when needed)
   eventBus.onTyped('data:updated', handleUpdate);
 });
-```
+```ts
 
 **Benefits:**
 - ✅ Clearer intent (direct = synchronous, events = async)
@@ -332,7 +332,7 @@ Total Complexity = Direct Flow Complexity + Event Flow Complexity
 // Total time: ~100-200ms (event overhead)
 // Race conditions: Possible
 // Error handling: Complex
-```
+```ts
 
 **Dual Pattern:**
 ```typescript
@@ -341,7 +341,7 @@ Total Complexity = Direct Flow Complexity + Event Flow Complexity
 // Total time: ~50-100ms (no event overhead)
 // Race conditions: None
 // Error handling: Simple try-catch
-```
+```ts
 
 **Result:** Dual pattern is 2x faster and more reliable
 
@@ -351,7 +351,7 @@ Total Complexity = Direct Flow Complexity + Event Flow Complexity
 ```typescript
 // Polling: Events (same as initial)
 // Works fine, but unnecessary overhead
-```
+```ts
 
 **Dual Pattern:**
 ```typescript

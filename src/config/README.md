@@ -47,7 +47,7 @@ export const pluginList: PluginListConfig = {
   icon: '📊',
   tags: ['chart', 'visualization'],
   author: 'Your Name',
-  version: '1.0.0',
+  version: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {

@@ -73,7 +73,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
   renderer?: 'canvas' | 'svg';  // Renderer type (default: 'canvas')
   responsive?: boolean;    // Enable responsive chart (default: true)
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -100,7 +100,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
     }
   }
 }
-```
+```ts
 
 **Bar Chart**:
 ```json
@@ -121,7 +121,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
     }
   }
 }
-```
+```ts
 
 **Pie Chart**:
 ```json
@@ -143,7 +143,7 @@ Powerful chart visualization plugin based on Apache ECharts, supporting all char
     }
   }
 }
-```
+```ts
 
 #### Supported Chart Types
 
@@ -231,7 +231,7 @@ A powerful data table visualization plugin with sorting, filtering, pagination, 
   cardStyle?: object;      // Card styling
   contentStyle?: object;   // Content styling
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -253,7 +253,7 @@ A powerful data table visualization plugin with sorting, filtering, pagination, 
     ]
   }
 }
-```
+```ts
 
 **Advanced Table with Pagination**:
 ```json
@@ -283,7 +283,7 @@ A powerful data table visualization plugin with sorting, filtering, pagination, 
     }
   }
 }
-```
+```ts
 
 #### API Methods
 
@@ -355,7 +355,7 @@ A powerful GIS visualization plugin that combines CesiumJS and Three.js to suppo
     autoDetect?: boolean;
   };
 }
-```
+```ts
 
 #### Supported 3D Model Formats
 
@@ -395,7 +395,7 @@ A powerful GIS visualization plugin that combines CesiumJS and Three.js to suppo
     }
   }
 }
-```
+```ts
 
 **Map with 3D Models**:
 ```json
@@ -422,7 +422,7 @@ A powerful GIS visualization plugin that combines CesiumJS and Three.js to suppo
     }
   }
 }
-```
+```ts
 
 #### API Methods
 
@@ -474,7 +474,7 @@ Container panel for grouping other plugins and organizing dashboard layouts.
   cardStyle?: object;      // Card styling
   contentStyle?: object;   // Content styling
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -490,7 +490,7 @@ Container panel for grouping other plugins and organizing dashboard layouts.
     "padding": "16px"
   }
 }
-```
+```ts
 
 ---
 
@@ -549,7 +549,7 @@ Highly customizable card visualization plugin with icons, text, values, and flex
     descriptionField?: string;
   };
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -571,7 +571,7 @@ Highly customizable card visualization plugin with icons, text, values, and flex
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -622,7 +622,7 @@ Customizable button group plugin with event handling and full style customizatio
   enableActiveState?: boolean;
   activeButtonId?: string;
 }
-```
+```ts
 
 **Button Configuration**:
 ```typescript
@@ -638,7 +638,7 @@ Customizable button group plugin with event handling and full style customizatio
   visible?: boolean;      // Show/hide button
   buttonStyle?: object;    // Button styling
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -671,7 +671,7 @@ Customizable button group plugin with event handling and full style customizatio
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -721,7 +721,7 @@ Highly customizable modal with fixed and draggable modes for displaying content 
   openEventName?: string;  // Event to open modal
   closeEventName?: string; // Event to close modal
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -743,7 +743,7 @@ Highly customizable modal with fixed and draggable modes for displaying content 
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -814,7 +814,7 @@ A highly customizable container plugin for switching between multiple views insi
     onViewChange?: string;   // Event name to emit when view changes
   };
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -867,7 +867,7 @@ A highly customizable container plugin for switching between multiple views insi
     }
   }
 }
-```
+```ts
 
 **Advanced Configuration with Grid Layout**:
 ```json
@@ -925,7 +925,7 @@ A highly customizable container plugin for switching between multiple views insi
     }
   }
 }
-```
+```ts
 
 **Absolute Positioning for Child Plugins**:
 ```json
@@ -957,7 +957,7 @@ A highly customizable container plugin for switching between multiple views insi
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -1001,7 +1001,7 @@ Fetch data from HTTP/HTTPS APIs with support for polling, caching, and transform
   body?: any;              // Request body (for POST/PUT)
   pollingInterval?: number;  // Polling interval in milliseconds
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -1016,7 +1016,7 @@ Fetch data from HTTP/HTTPS APIs with support for polling, caching, and transform
     "method": "GET"
   }
 }
-```
+```ts
 
 **POST Request with Polling**:
 ```json
@@ -1035,7 +1035,7 @@ Fetch data from HTTP/HTTPS APIs with support for polling, caching, and transform
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -1067,7 +1067,7 @@ Provide static or inline data for testing, demos, or fixed data sources.
 {
   data: any;               // Static data to provide (required)
 }
-```
+```ts
 
 #### Usage Examples
 
@@ -1085,7 +1085,7 @@ Provide static or inline data for testing, demos, or fixed data sources.
     ]
   }
 }
-```
+```ts
 
 ---
 
@@ -1122,7 +1122,7 @@ export const pluginList: PluginListConfig = {
 };
 
 export const pluginClass = PluginClass;
-```
+```ts
 
 ### Base Classes
 
@@ -1148,7 +1148,7 @@ Plugins can bind to data sources:
     }
   }
 }
-```
+```ts
 
 ### Event Communication
 
@@ -1166,7 +1166,7 @@ Plugins can communicate via events:
     }]
   }
 }
-```
+```ts
 
 ### Plugin Composition
 
@@ -1184,7 +1184,7 @@ Plugins can be composed together:
     ]
   }
 }
-```
+```ts
 
 ---
 
@@ -1223,7 +1223,7 @@ const myPluginThemeContribution: Partial<ThemeConfig> = {
 };
 
 export default myPluginThemeContribution;
-```
+```ts
 
 **Method 2: Using `theme/` directory**:
 ```

@@ -266,7 +266,7 @@ const result = await renderEngine.render(
 if (result.success) {
   console.log(`Rendered in ${result.duration}ms`);
 }
-```
+```ts
 
 ---
 
@@ -403,14 +403,14 @@ async initialize(config?: any): Promise<void>
 async render(container: HTMLElement, data: any, config?: any): Promise<void>
 async update(data: any, config?: any): Promise<void>
 async destroy(): Promise<void>
-```
+```ts
 
 Visualization plugins additionally need:
 
 ```typescript
 resize(): void
 setTheme(theme: string | object): void
-```
+```ts
 
 ### Plugin Types
 
@@ -517,7 +517,7 @@ this.onTypedEvent('data:updated', (event) => {
     }
   ]
 }
-```
+```ts
 
 ### Components
 

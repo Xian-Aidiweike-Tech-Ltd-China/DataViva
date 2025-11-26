@@ -22,7 +22,7 @@ describe('PanelPlugin', () => {
   it('should have correct metadata', () => {
     expect(plugin.id).toBe('panel-plugin');
     expect(plugin.name).toBe('Panel Plugin');
-    expect(plugin.version).toBe('1.0.0');
+    expect(plugin.version).toBe('0.1.0');
     expect(plugin.type).toBe('panel');
   });
 

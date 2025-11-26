@@ -1886,7 +1886,7 @@ eventBus.on('navigateToPage', handlePageNavigation);
 const loadExampleDashboard = async () => {
   try {
     const exampleDashboard: DashboardConfig = {
-      version: '1.0.0',
+      version: '0.1.0',
       metadata: {
         title: 'Example Dashboard',
         description: 'A sample dashboard to demonstrate the DataViva platform',

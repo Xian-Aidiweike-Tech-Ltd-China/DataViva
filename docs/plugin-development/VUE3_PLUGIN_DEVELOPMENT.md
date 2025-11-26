@@ -53,24 +53,29 @@ const containerStyle = computed(() => ({
 ### 2. Use Vue 3 in Your Plugin
 
 ```typescript
+// src/metadata.ts
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'my-vue-plugin',
+  name: 'My Vue Plugin',
+  version: '0.1.0',
+  type: 'chart' as PluginType,
+  description: 'A Vue 3 plugin example',
+  author: 'Your Name',
+  capabilities: ['render', 'update', 'resize'],
+  category: 'presentation'
+};
+
 // src/index.ts
 import { createApp, reactive } from 'vue';
 import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
 import MyComponent from './components/MyComponent.vue';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 export default class MyVuePlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-vue-plugin',
-    name: 'My Vue Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType,
-    description: 'A Vue 3 plugin example',
-    author: 'Your Name',
-    capabilities: ['render', 'update', 'resize'],
-    category: 'visualization'
-  };
+  readonly metadata = PLUGIN_METADATA;
 
   private vueApp: any = null;
   private reactiveState: { config: any; data: any } | null = null;
@@ -275,7 +280,7 @@ function handleClick() {
   emit('click', props.data);
 }
 </script>
-```
+```ts
 
 ## Real-World Examples
 
@@ -304,7 +309,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   
   this.app.mount(container);
 }
-```
+```ts
 
 ### Example 2: Button Group Plugin (Vue Render Function)
 
@@ -333,7 +338,7 @@ private createVueApp(): void {
   
   this.vueApp.mount(this.containerDiv);
 }
-```
+```ts
 
 ### Example 3: Table Plugin (Vue with watchEffect)
 
@@ -431,7 +436,7 @@ watch(() => props.data, (newData) => {
   // Handle data updates
 }, { deep: true });
 </script>
-```
+```ts
 
 ## Vue 3 vs. Plain HTML
 
@@ -467,7 +472,7 @@ Make sure your `package.json` includes Vue 3:
     "vue-tsc": "^1.0.0"
   }
 }
-```
+```ts
 
 ## TypeScript Support
 

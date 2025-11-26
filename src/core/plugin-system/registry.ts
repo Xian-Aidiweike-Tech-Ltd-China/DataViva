@@ -122,7 +122,7 @@ export class PluginRegistry {
     
     // Version format
     if (manifest.version && !/^\d+\.\d+\.\d+$/.test(manifest.version)) {
-      errors.push('version must be in semver format (e.g., 1.0.0)');
+      errors.push('version must be in semver format (e.g., 0.1.0)');
     }
     
     // ID format

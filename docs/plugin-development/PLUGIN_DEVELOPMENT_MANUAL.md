@@ -102,7 +102,7 @@ A plugin is a self-contained module that extends the platform's functionality. P
 
 ```bash
 yarn create-plugin
-```
+```ts
 
 Follow the prompts to:
 1. Select plugin type (visualization/data-source)
@@ -115,26 +115,41 @@ Follow the prompts to:
 1. **Create Plugin Directory**:
 ```bash
 mkdir -p src/plugins/visualization/my-plugin/src
-```
+```ts
 
-2. **Create Plugin Class** (`src/index.ts`):
+2. **Create Plugin Metadata** (`src/metadata.ts`):
 ```typescript
-import { BaseVisualizationPlugin } from '../../BaseVisualizationPlugin';
+/**
+ * My Plugin Metadata
+ * 
+ * This file contains the plugin metadata - the single source of truth.
+ * It's imported by both the plugin class and plugin-list.ts to avoid duplication.
+ */
+
 import type { PluginMetadata } from '@/types/plugin';
 import type { PluginType } from '@/types/dashboard';
+import { MY_PLUGIN_SCHEMA } from './schemas';
 
-export default class MyPlugin extends BaseVisualizationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-plugin',
-    name: 'My Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType,
-    description: 'My custom plugin',
-    author: 'Your Name',
-    capabilities: ['render', 'update', 'resize'],
-    category: 'visualization',
-    configSchema: { /* ... */ }
-  };
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'my-plugin',
+  name: 'My Plugin',
+  version: '0.1.0',
+  type: 'chart' as PluginType,
+  description: 'My custom plugin',
+  author: 'Your Name',
+  capabilities: ['render', 'update', 'resize'],
+  category: 'presentation',
+  configSchema: MY_PLUGIN_SCHEMA
+};
+```ts
+
+3. **Create Plugin Class** (`src/index.ts`):
+```typescript
+import { BasePresentationPlugin } from '../../BasePresentationPlugin';
+import { PLUGIN_METADATA } from './metadata';
+
+export default class MyPlugin extends BasePresentationPlugin {
+  readonly metadata = PLUGIN_METADATA;
 
   async initialize(config?: any): Promise<void> { /* ... */ }
   async render(container: HTMLElement, data: any, config?: any): Promise<void> { /* ... */ }
@@ -143,26 +158,37 @@ export default class MyPlugin extends BaseVisualizationPlugin {
   resize(): void { /* ... */ }
   setTheme(theme: string | object): void { /* ... */ }
 }
-```
+```ts
 
-3. **Create Plugin List** (`plugin-list.ts`):
+4. **Create Plugin List** (`plugin-list.ts`):
 ```typescript
+/**
+ * My Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ */
+
 import MyPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'my-plugin',
-  name: 'My Plugin',
-  category: 'visualization',
-  type: 'chart',
-  description: 'My custom plugin',
-  capabilities: ['render', 'update', 'resize'],
-  configSchema: { /* ... */ }
+  // Spread all metadata fields from metadata.ts
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
+  importPath: './src/index',
+  icon: '📊',
+  tags: ['chart', 'visualization']
 };
 
 export const pluginClass = MyPlugin;
 export default { pluginList, pluginClass };
-```
+```ts
+
+> **Note**: See [Plugin Metadata System](./PLUGIN_METADATA.md) for detailed information about the metadata architecture.
 
 4. **Register Plugin** (`src/plugins/index.ts`):
 ```typescript
@@ -188,6 +214,7 @@ export const pluginClasses = {
 ```
 my-plugin/
 ├── src/
+│   ├── metadata.ts           # Plugin metadata (REQUIRED)
 │   └── index.ts              # Main plugin class (REQUIRED)
 ├── plugin-list.ts            # Plugin registration (REQUIRED)
 ├── package.json              # Plugin metadata (REQUIRED)
@@ -217,11 +244,14 @@ my-plugin/
 
 ### File Descriptions
 
+#### `src/metadata.ts` (Required)
+Plugin metadata file that exports `PLUGIN_METADATA`. This is the single source of truth for plugin information, imported by both the plugin class and `plugin-list.ts`. See [Plugin Metadata System](./PLUGIN_METADATA.md) for details.
+
 #### `src/index.ts` (Required)
-Main plugin class that extends `BasePlugin` or `BaseVisualizationPlugin`.
+Main plugin class that extends `BasePlugin` or `BasePresentationPlugin`. Imports and uses `PLUGIN_METADATA` from `metadata.ts`.
 
 #### `plugin-list.ts` (Required)
-Plugin registration file that exports `pluginList` and `pluginClass`.
+Plugin registration file that exports `pluginList` and `pluginClass`. Imports `PLUGIN_METADATA` from `metadata.ts` and spreads it into `pluginList`, adding only plugin-list specific fields (importPath, icon, tags).
 
 #### `package.json` (Required)
 Plugin metadata including name, version, dependencies.
@@ -270,7 +300,7 @@ abstract initialize(context?, config?): Promise<void>
 abstract render(container, data, config?): Promise<void>
 abstract update(data, config?): Promise<void>
 abstract destroy(): Promise<void>
-```
+```ts
 
 #### Helper Methods
 
@@ -283,7 +313,7 @@ protected async transformData(
 ): Promise<UnifiedDataSet>
 
 protected validateData(data: UnifiedDataSet): DataValidationResult
-```
+```ts
 
 **Plugin Communication**:
 ```typescript
@@ -305,7 +335,7 @@ protected subscribeToBroadcasts(
   callback: (payload: any) => void,
   options?: { scope? }
 ): () => void
-```
+```ts
 
 **Events**:
 ```typescript
@@ -318,7 +348,7 @@ protected handleInteraction(
 
 protected emitTypedEvent<T extends PluginEvent>(event: T): void
 protected onTypedEvent<T>(eventType: T, callback: (event) => void): void
-```
+```ts
 
 **Utilities**:
 ```typescript
@@ -327,7 +357,7 @@ protected throttle<T>(func: T, limit: number): T
 protected deepClone<T>(obj: T): T
 protected deepEqual(obj1: any, obj2: any): boolean
 protected generateId(): string
-```
+```ts
 
 ### BasePresentationPlugin
 
@@ -340,7 +370,7 @@ protected generateId(): string
 ```typescript
 abstract resize(): void
 abstract setTheme(theme: string | object): void
-```
+```ts
 
 #### Simplified Helper Methods (NEW!)
 
@@ -349,19 +379,28 @@ abstract setTheme(theme: string | object): void
 protected setupContainer(container: HTMLElement, customStyles?: Record<string, string>): void
 protected getContainer(): HTMLElement | null
 protected observeResize(callback: (width: number, height: number) => void, debounceMs?: number): void
-```
+```ts
 
 **Configuration Management**:
 ```typescript
-protected mergeConfig(config?: any): any  // Merges with data source defaults automatically
+protected getPluginDefaults(): any  // Override to provide plugin defaults
+protected mergeConfig(config?: any): any  // Merges: defaults → data source → theme → dashboard JSON
 protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys?: string[]): any
 protected shouldPreserveConfig(config?: any): boolean  // Checks if config should be preserved
-```
+```ts
+
+**Styling System Priority** (handled automatically by `mergeConfig()`):
+1. **Dashboard JSON Schema** (highest priority - overrides everything)
+2. **Built-in Theme** (`theme.commonStyles[pluginType]`)
+3. **Data Source Defaults** (from data source `dataMapping`)
+4. **Plugin Defaults** (lowest priority - from `getPluginDefaults()`)
+
+See [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md) for detailed information.
 
 **Data Extraction**:
 ```typescript
 protected extractData(data: any): any  // Extracts from UnifiedDataSet format automatically
-```
+```ts
 
 **Lifecycle Management**:
 ```typescript
@@ -525,7 +564,7 @@ async initialize(context?: any, config?: any): Promise<void> {
   // Initialize state
   this.isInitialized = true;
 }
-```
+```ts
 
 #### 4. Rendering
 
@@ -568,7 +607,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
     throw error;
   }
 }
-```
+```ts
 
 **Key Simplifications**:
 - ✅ **Container setup**: `setupContainer()` handles all default styling automatically
@@ -608,7 +647,7 @@ async update(data: any, config?: any): Promise<void> {
     config: this.getConfig()
   });
 }
-```
+```ts
 
 **Key Simplifications**:
 - ✅ **Config preservation**: `shouldPreserveConfig()` automatically detects data-only updates
@@ -643,7 +682,7 @@ async destroy(): Promise<void> {
     this.handleError(error as Error);
   }
 }
-```
+```ts
 
 **Key Simplifications**:
 - ✅ **Container cleanup**: `super.destroy()` handles container cleanup automatically
@@ -675,7 +714,7 @@ interface UnifiedDataSet {
   data: any[];
   schema?: any;
 }
-```
+```ts
 
 #### Receiving Data
 
@@ -691,7 +730,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   const chartData = this.transformDataForChart(this.getData());
   this.renderChart(chartData);
 }
-```
+```ts
 
 #### Transforming Data
 
@@ -706,7 +745,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     yField: 'value'
   }
 });
-```
+```ts
 
 #### Data Validation
 
@@ -716,7 +755,7 @@ const validation = this.validateData(unifiedData);
 if (validation.errors.length > 0) {
   console.error('Data validation errors:', validation.errors);
 }
-```
+```ts
 
 ---
 
@@ -736,7 +775,7 @@ const data = await this.requestFromPlugin(
   [{ source: 'api-endpoint' }],
   { timeout: 5000 }
 );
-```
+```ts
 
 #### 2. Broadcast/Subscribe
 
@@ -766,7 +805,7 @@ const unsubscribe = this.subscribeToBroadcasts(
 this.on('destroy', () => {
   unsubscribe();
 });
-```
+```ts
 
 #### 3. Typed Events
 
@@ -783,7 +822,7 @@ this.onTypedEvent('data:updated', (event) => {
   console.log('Data updated:', event.data);
   this.update(event.data);
 });
-```
+```ts
 
 ---
 
@@ -836,7 +875,7 @@ const defaultConfig = this.getDefaultConfig();
 if (!this.validateConfig(config)) {
   throw new Error('Invalid configuration');
 }
-```
+```ts
 
 ### Configuration Validation
 
@@ -913,7 +952,7 @@ async destroy(): Promise<void> {
     this.container.innerHTML = '';
   }
 }
-```
+```ts
 
 ### 4. Performance Optimization
 
@@ -962,7 +1001,7 @@ async render(container: HTMLElement, data: any, config?: MyPluginConfig): Promis
  * const plugin = new MyPlugin();
  * await plugin.initialize({ title: 'My Chart' });
  * await plugin.render(container, data);
- * ```
+ * ```ts
  */
 export default class MyPlugin extends BaseVisualizationPlugin {
   // ...
@@ -1071,7 +1110,7 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -1135,9 +1174,14 @@ export default class SimpleChartPlugin extends BaseVisualizationPlugin {
 
 ### Plugin Theme Contributions
 
-Plugins can contribute default styling that is automatically merged with built-in themes. This allows plugins to provide sensible defaults while still allowing themes and dashboard authors to override them.
+Plugins can provide default values that are automatically merged with built-in themes and dashboard JSON. This allows plugins to provide sensible defaults while still allowing themes and dashboard authors to override them.
 
-**Priority**: Built-in Theme < Plugin Contributions < Dashboard JSON
+**Priority Order (highest to lowest):**
+1. **Dashboard JSON Schema** - User configuration (highest priority)
+2. **Built-in Theme** - Theme-specific styling (`theme.commonStyles[pluginType]`)
+3. **Plugin Defaults** - Base default values (`src/config/defaults.ts`)
+
+For detailed information, see [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md).
 
 #### Creating Theme Contributions
 
@@ -1160,7 +1204,7 @@ const myPluginThemeContribution: Partial<ThemeConfig> = {
 };
 
 export default myPluginThemeContribution;
-```
+```ts
 
 **Benefits**:
 - ✅ Automatic discovery - no manual registration needed
@@ -1183,7 +1227,7 @@ class CustomAdapter {
     return mappedData;
   }
 }
-```
+```ts
 
 ### Plugin Dependencies
 
@@ -1194,7 +1238,7 @@ readonly metadata: PluginMetadata = {
   // ...
   dependencies: ['required-plugin-id']
 };
-```
+```ts
 
 ### Dynamic Plugin Loading
 
@@ -1204,7 +1248,7 @@ Load plugins at runtime:
 const pluginModule = await import('./my-plugin');
 const PluginClass = pluginModule.default;
 const instance = new PluginClass();
-```
+```ts
 
 ### Plugin Testing
 

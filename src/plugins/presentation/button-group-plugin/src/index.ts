@@ -1,7 +1,6 @@
 import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
 import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
 
@@ -35,17 +34,7 @@ const DEFAULT_BUTTON_STYLE: ResolvedButtonStyle = {
 };
 
 export default class ButtonGroupPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'button-group',
-    name: 'Button Group Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType,
-    description: 'Customizable button group plugin with event handling and full style customization',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
-    category: 'presentation',
-    configSchema: BUTTON_GROUP_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
 
   private config: ButtonGroupConfig = { ...DEFAULT_BUTTON_GROUP_CONFIG };
   protected container: HTMLElement | undefined = undefined;

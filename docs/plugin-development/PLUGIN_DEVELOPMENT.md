@@ -8,7 +8,7 @@ This guide explains how to develop new plugins for the DataViva platform. The pl
 
 ### 1. Create Plugin Directory Structure
 
-```
+```ts
 src/plugins/visualization/my-new-plugin/
 ├── src/
 │   ├── index.ts              # Main plugin class (REQUIRED)
@@ -30,20 +30,28 @@ src/plugins/visualization/my-new-plugin/
 **Use the simplified approach with helper methods:**
 
 ```typescript
+// src/metadata.ts
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
+
+export const PLUGIN_METADATA: PluginMetadata = {
+  id: 'my-new-plugin',
+  name: 'My New Plugin',
+  version: '0.1.0',
+  type: 'chart' as PluginType,
+  description: 'My plugin description',
+  author: 'Your Name',
+  capabilities: ['render', 'update', 'resize'],
+  category: 'presentation',
+  configSchema: { /* ... */ }
+};
+
+// src/index.ts
 import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
+import { PLUGIN_METADATA } from './metadata';
 
 export default class MyNewPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-new-plugin',
-    name: 'My New Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType,
-    description: 'My plugin description',
-    author: 'Your Name',
-    capabilities: ['render', 'update', 'resize'],
-    category: 'visualization',
-    configSchema: { /* ... */ }
-  };
+  readonly metadata = PLUGIN_METADATA;
 
   async initialize(config?: any): Promise<void> {
     this.setConfig(config || {});
@@ -119,7 +127,7 @@ export default class MyNewPlugin extends BasePresentationPlugin {
     }
   }
 }
-```
+```ts
 
 **Key Benefits of Simplified Approach**:
 - ✅ **No manual container styling**: `setupContainer()` handles it automatically
@@ -168,7 +176,7 @@ export const pluginList: PluginListConfig = {
 export const pluginClass = MyNewPlugin;
 
 export default { pluginList, pluginClass };
-```
+```ts
 
 ### 4. That's It! 🎉
 
@@ -249,7 +257,7 @@ configSchema: {
   },
   required: ['title']
 }
-```
+```ts
 
 ## Plugin Capabilities
 
@@ -355,7 +363,7 @@ async destroy(): Promise<void> {
   // Clean up DOM elements
   // Release memory
 }
-```
+```ts
 
 ### 5. Performance
 
@@ -385,7 +393,7 @@ Create a dashboard JSON with your plugin:
     }
   ]
 }
-```
+```ts
 
 ### 2. Unit Testing
 
@@ -402,7 +410,7 @@ describe('MyNewPlugin', () => {
     expect(plugin).toBeDefined();
   });
 });
-```
+```ts
 
 ## Troubleshooting
 

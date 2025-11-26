@@ -1,8 +1,6 @@
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
-import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * HTTP API Data Source Plugin
@@ -31,19 +29,7 @@ import { HTTP_API_PLUGIN_SCHEMA } from './schemas/HttpApiPluginSchema';
  */
 export default class HttpApiPlugin extends BaseDataSourcePlugin {
   /** Plugin metadata describing capabilities and configuration */
-  readonly metadata: PluginMetadata = {
-    id: 'http-api',
-    name: 'HTTP API Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType,
-    description: 'Fetches data from HTTP APIs for visualization components',
-    author: 'DataViva Team',
-    capabilities: ['fetch-data', 'transform-data', 'cache-data', 'real-time-updates', 'polling'],
-    category: 'data-source',
-    configSchema: HTTP_API_PLUGIN_SCHEMA
-  };
-  // 'control' is a valid PluginType in dashboard.ts
-  // which includes: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
+  readonly metadata = PLUGIN_METADATA;
   
   /** Map of endpoint keys to URLs */
   private endpoints: Map<string, string> = new Map();

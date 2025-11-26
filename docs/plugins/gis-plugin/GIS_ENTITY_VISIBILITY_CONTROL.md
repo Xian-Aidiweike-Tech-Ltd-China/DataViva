@@ -24,7 +24,7 @@ Toggle visibility of a single entity by ID.
   "entityId": "antenna-model",
   "visible": true  // Optional: if not provided, toggles current state
 }
-```
+```ts
 
 ### 2. Single Entity Show
 Show a single entity by ID.
@@ -36,7 +36,7 @@ Show a single entity by ID.
 {
   "entityId": "antenna-model"
 }
-```
+```ts
 
 ### 3. Single Entity Hide
 Hide a single entity by ID.
@@ -48,7 +48,7 @@ Hide a single entity by ID.
 {
   "entityId": "antenna-model"
 }
-```
+```ts
 
 ### 4. Multiple Entities Control
 Control multiple entities at once using an array of IDs.
@@ -61,7 +61,7 @@ Control multiple entities at once using an array of IDs.
   "entityIds": ["antenna-model", "building-model", "tower-model"],
   "visible": true  // For toggle event
 }
-```
+```ts
 
 ### 5. Feature Type Toggle
 Control all entities of a specific type (e.g., all models, all points).
@@ -74,7 +74,7 @@ Control all entities of a specific type (e.g., all models, all points).
   "featureType": "model",  // Entity type to match
   "visible": true
 }
-```
+```ts
 
 ## Button Group Configuration Examples
 
@@ -100,7 +100,7 @@ Control all entities of a specific type (e.g., all models, all points).
     ]
   }
 }
-```
+```ts
 
 ### Example 2: Show/Hide Multiple Entities
 
@@ -132,7 +132,7 @@ Control all entities of a specific type (e.g., all models, all points).
     ]
   }
 }
-```
+```ts
 
 ### Example 3: Toggle Feature Type
 
@@ -166,7 +166,7 @@ Control all entities of a specific type (e.g., all models, all points).
     ]
   }
 }
-```
+```ts
 
 ### Example 4: Complete Dashboard with GIS and Controls
 
@@ -242,7 +242,7 @@ Control all entities of a specific type (e.g., all models, all points).
     }
   ]
 }
-```
+```ts
 
 ## How It Works
 

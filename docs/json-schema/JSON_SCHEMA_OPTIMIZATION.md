@@ -46,7 +46,7 @@ This document summarizes the comprehensive optimization of the dashboard JSON sc
     }
   }
 }
-```
+```ts
 
 **After:**
 ```json
@@ -77,7 +77,7 @@ This document summarizes the comprehensive optimization of the dashboard JSON sc
     }
   }
 }
-```
+```ts
 
 **Benefits:**
 - Centralized design system
@@ -98,7 +98,7 @@ This document summarizes the comprehensive optimization of the dashboard JSON sc
     "zIndex": 10
   }
 }
-```
+```ts
 
 **After (Unified):**
 ```json
@@ -109,7 +109,7 @@ This document summarizes the comprehensive optimization of the dashboard JSON sc
     "zIndex": 10
   }
 }
-```
+```ts
 
 **Benefits:**
 - Better responsive behavior
@@ -129,7 +129,7 @@ This document summarizes the comprehensive optimization of the dashboard JSON sc
 **Usage:**
 ```bash
 npm run validate-dashboard [dashboard-file]
-```
+```ts
 
 **Output Example:**
 ```
@@ -156,7 +156,7 @@ Status: ✅ Valid
     "retryAttempts": 3
   }
 }
-```
+```ts
 
 **Benefits:**
 - Graceful degradation on plugin failures
@@ -208,7 +208,7 @@ interface ThemeTokens {
     fontWeights: Record<string, string | number>;
   };
 }
-```
+```ts
 
 ### **Validation Rules**
 - **Version**: Semantic versioning pattern

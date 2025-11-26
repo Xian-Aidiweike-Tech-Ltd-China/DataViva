@@ -173,7 +173,7 @@ const availablePlugins = ref([
 // Dashboard configuration
 const dashboardConfig = computed({
   get: () => dashboardStore.currentDashboard || {
-    version: '1.0.0',
+    version: '0.1.0',
     metadata: {
       title: 'New Dashboard',
       description: '',

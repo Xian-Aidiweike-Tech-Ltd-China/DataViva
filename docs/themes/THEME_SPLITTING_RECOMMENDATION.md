@@ -20,7 +20,7 @@
 
 ### Proposed Structure
 
-```
+```ts
 public/demo-dashboard-split/
   ├── theme-tokens.json      (design tokens: colors, spacing, typography)
   ├── theme-common-styles.json (component styles: panel, header, table, chart, etc.)

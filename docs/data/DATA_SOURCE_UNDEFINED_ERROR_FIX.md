@@ -55,7 +55,7 @@ The error occurs when:
     }
   }
 }
-```
+```ts
 
 ### ✅ Fix 2: Verified Data Source Structure
 

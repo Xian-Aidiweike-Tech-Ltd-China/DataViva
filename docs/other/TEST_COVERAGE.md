@@ -137,7 +137,7 @@ yarn test:watch
 
 ```bash
 yarn test path/to/test/file.test.ts
-```
+```ts
 
 ## Test Scripts
 
@@ -186,7 +186,7 @@ describe('FeatureName', () => {
     });
   });
 });
-```
+```ts
 
 ### Best Practices
 
@@ -214,7 +214,7 @@ test:
     - yarn install
     - yarn type-check
     - yarn test:coverage
-```
+```ts
 
 ## Troubleshooting
 

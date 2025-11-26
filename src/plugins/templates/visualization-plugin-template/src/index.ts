@@ -1,6 +1,5 @@
 import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * Template for creating a new visualization plugin
@@ -10,43 +9,15 @@ import type { PluginType } from '@/types/dashboard';
  * 
  * Instructions:
  * 1. Replace 'MyVisualizationPlugin' with your plugin class name
- * 2. Update the metadata object with your plugin information
+ * 2. Update metadata in src/metadata.ts (single source of truth)
  * 3. Implement the required methods: initialize, render, update, destroy, resize, setTheme
  * 4. Add your custom logic and dependencies
  * 5. Update package.json with your plugin information
  */
 
 export default class MyPresentationPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-visualization-plugin',
-    name: 'My Visualization Plugin',
-    version: '0.1.0',
-    type: 'chart' as PluginType, // Change to appropriate type: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation'
-    description: 'A template visualization plugin for the DataViva platform',
-    author: 'Your Name',
-    capabilities: ['render', 'update', 'resize', 'interactive'], // Add your plugin's capabilities
-    category: 'presentation', // Plugin category - supports visual, audial, haptic, and other presentation modalities
-    configSchema: {
-      type: 'object',
-      properties: {
-        // Define your plugin's configuration schema
-        title: {
-          type: 'string',
-          description: 'Plugin title',
-          default: 'My Visualization'
-        },
-        data: {
-          type: 'array',
-          description: 'Data to visualize'
-        },
-        options: {
-          type: 'object',
-          description: 'Visualization options'
-        }
-      },
-      required: ['data'] // Specify required configuration properties
-    }
-  };
+  /** Plugin metadata - imported from metadata.ts (single source of truth) */
+  readonly metadata = PLUGIN_METADATA;
 
   // Plugin state - add your private properties here
   // protected container?: HTMLElement;

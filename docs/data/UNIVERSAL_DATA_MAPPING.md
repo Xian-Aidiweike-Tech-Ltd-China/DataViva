@@ -85,7 +85,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
   "dates": ["2024-01-01", "2024-01-02", "2024-01-03"],
   "values": [100, 150, 200]
 }
-```
+```ts
 **Maps to**: Bar, Line, Area charts
 
 ### 2. Multi-Series Data
@@ -97,7 +97,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
     {"name": "Series B", "data": [200, 250]}
   ]
 }
-```
+```ts
 **Maps to**: Multi-series Line, Bar charts
 
 ### 3. Key-Value Objects
@@ -107,7 +107,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
   "offline": 67,
   "fault": 18
 }
-```
+```ts
 **Maps to**: Pie, Donut, Bar charts
 
 ### 4. Object Arrays
@@ -116,7 +116,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
   {"name": "Product A", "value": 100, "category": "Electronics"},
   {"name": "Product B", "value": 150, "category": "Clothing"}
 ]
-```
+```ts
 **Maps to**: Table, Funnel, Pie, Bar, Line, Scatter charts
 
 ### 5. Coordinate Arrays
@@ -124,7 +124,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
 [
   [1, 91], [2, 82], [3, 87], [4, 95]
 ]
-```
+```ts
 **Maps to**: Scatter, Bubble, Line charts
 
 ### 6. Hierarchical Data
@@ -141,7 +141,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
     }
   ]
 }
-```
+```ts
 **Maps to**: Treemap, Sunburst, Sankey charts
 
 ### 7. Graph Data
@@ -155,7 +155,7 @@ console.log(analysis.recommendations.chartTypes); // Recommended chart types
     {"source": "A", "target": "B", "weight": 5}
   ]
 }
-```
+```ts
 **Maps to**: Graph, Network charts
 
 ## Usage Examples
@@ -198,7 +198,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     }
   ]
 });
-```
+```ts
 
 ## Integration with Existing System
 
@@ -218,7 +218,7 @@ if (!patternResult.series) {
 if (!universalResult.series) {
   // Legacy mapping methods
 }
-```
+```ts
 
 ### Data Source Integration
 Data sources can now return any structure:
@@ -230,7 +230,7 @@ const data2 = [{name: "A", value: 100}];               // Object array
 const data3 = [[1,10], [2,20], [3,30]];               // Coordinate array
 const data4 = { online: 100, offline: 50 };           // Key-value object
 const data5 = { series: [{name: "A", data: [1,2,3]}] }; // Multi-series
-```
+```ts
 
 ## Benefits
 
@@ -306,7 +306,7 @@ const data5 = { series: [{name: "A", data: [1,2,3]}] }; // Multi-series
     }
   }
 }
-```
+```ts
 
 ## Error Handling
 

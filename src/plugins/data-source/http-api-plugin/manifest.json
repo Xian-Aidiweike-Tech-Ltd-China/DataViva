@@ -14,6 +14,6 @@
     "fetch",
     "poll"
   ],
-  "platformVersion": "1.0.0",
+  "platformVersion": "0.1.0",
   "directoryName": "http-api-plugin"
 }

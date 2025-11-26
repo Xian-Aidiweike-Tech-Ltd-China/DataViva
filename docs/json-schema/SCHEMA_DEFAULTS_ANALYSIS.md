@@ -320,7 +320,7 @@ This report identifies parameter values in `demo-dashboard.json` that appear con
     }
   }
 }
-```
+```ts
 
 ## Impact Analysis
 
@@ -355,7 +355,7 @@ This report identifies parameter values in `demo-dashboard.json` that appear con
     }
   }
 }
-```
+```ts
 
 **After**: Only specify if different from default
 ```json

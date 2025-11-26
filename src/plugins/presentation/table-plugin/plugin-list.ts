@@ -1,79 +1,25 @@
 /**
  * Table Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import TablePlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'table',
-  name: 'Table Plugin',
-  category: 'presentation',
-  type: 'table',
-  description: 'Data table visualization plugin',
-  capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '📋',
-  tags: ['table', 'data', 'grid', 'list'],
-  author: 'DataViva Team',
-  version: '0.1.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      columns: {
-        type: 'array',
-        description: 'Table column definitions'
-      },
-      data: {
-        type: 'array',
-        description: 'Table data'
-      },
-      pagination: {
-        type: 'boolean',
-        default: true
-      },
-      sorting: {
-        type: 'boolean',
-        default: true
-      },
-      filtering: {
-        type: 'boolean',
-        default: true
-      },
-      headerStyle: {
-        type: 'object',
-        description: 'Header styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          color: { type: 'string' },
-          fontSize: { type: 'string' },
-          fontWeight: { type: 'string' },
-          padding: { type: 'string' }
-        }
-      },
-      cardStyle: {
-        type: 'object',
-        description: 'Card styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          border: { type: 'string' },
-          borderRadius: { type: 'string' },
-          padding: { type: 'string' },
-          boxShadow: { type: 'string' }
-        }
-      },
-      contentStyle: {
-        type: 'object',
-        description: 'Content styling configuration',
-        properties: {
-          backgroundColor: { type: 'string' },
-          color: { type: 'string' },
-          fontSize: { type: 'string' },
-          padding: { type: 'string' }
-        }
-      }
-    }
-  }
+  tags: ['table', 'data', 'grid', 'list']
 };
 
 export const pluginClass = TablePlugin;

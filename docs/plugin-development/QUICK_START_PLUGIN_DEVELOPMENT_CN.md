@@ -75,9 +75,11 @@ yarn create-plugin --name my-chart --type visualization --plugin-type chart --vu
 
 ## 📚 需要更多帮助？
 
-- 查看 [PLUGIN_DEVELOPMENT.md](./PLUGIN_DEVELOPMENT.md) 获取详细文档
-- 查看 `src/plugins/presentation/` 中的现有插件作为示例
-- 阅读模板文件中的注释获取详细说明
+- 📖 [插件结构指南](../plugin-management/PLUGIN_STRUCTURE_GUIDE_CN.md) - 插件结构可视化指南
+- 📋 [插件元数据系统](./PLUGIN_METADATA_CN.md) - 了解元数据架构
+- 📘 [PLUGIN_DEVELOPMENT.md](./PLUGIN_DEVELOPMENT.md) - 详细文档
+- 🔍 查看 `src/plugins/presentation/` 中的现有插件作为示例
+- 💬 阅读模板文件中的注释获取详细说明
 
 ## 💡 提示
 

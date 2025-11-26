@@ -55,7 +55,7 @@ export function transformDataForPlugin(
   }
   return extractedData;
 }
-```
+```ts
 
 Key steps:
 
@@ -180,7 +180,7 @@ function applyTransformation(value: any, type: string, config?: any): any {
       return value;
   }
 }
-```
+```ts
 
 - Currently contains stubs for `filter/aggregate/custom` so dashboards can already describe the desired transformation; implementations can be added without changing the API.
 - Scale transformation (multiply) is commonly used for unit conversions (e.g., W → kW).

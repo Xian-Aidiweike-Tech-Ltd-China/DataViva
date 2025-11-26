@@ -23,7 +23,7 @@ Different chart types have unique data requirements:
   "dates": ["2.03", "2.04", "2.05"],
   "waterConsumption": [1.9, 2.3, 2.1]
 }
-```
+```ts
 **Best for**: Bar, Line, Area charts  
 **Mapping**: Direct array pairing
 
@@ -36,7 +36,7 @@ Different chart types have unique data requirements:
     {"name": "物料2", "data": [269, 190, 241]}
   ]
 }
-```
+```ts
 **Best for**: Line charts with multiple series  
 **Mapping**: Extract multiple series from nested structure
 
@@ -47,7 +47,7 @@ Different chart types have unique data requirements:
   "offline": 67,
   "fault": 18
 }
-```
+```ts
 **Best for**: Pie, Donut charts  
 **Mapping**: Object to name-value pairs
 
@@ -57,7 +57,7 @@ Different chart types have unique data requirements:
   {"metric": "噪声", "value": "30 dB"},
   {"metric": "温度", "value": "25°C"}
 ]
-```
+```ts
 **Best for**: Table, List charts  
 **Mapping**: Direct object array
 
@@ -66,7 +66,7 @@ Different chart types have unique data requirements:
 [
   [1, 91], [2, 82], [3, 87]
 ]
-```
+```ts
 **Best for**: Scatter, Bubble charts  
 **Mapping**: Direct coordinate pairs
 
@@ -148,7 +148,7 @@ const recommendations = ChartConfigHelper.generateConfig(unifiedData, 'line');
     }
   }
 }
-```
+```ts
 
 ## Benefits
 

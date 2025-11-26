@@ -1,35 +1,25 @@
+/**
+ * Theme Plugin List Configuration
+ * 
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
+ */
+
 import MyThemePlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
 export const pluginList: PluginListConfig = {
-  id: 'my-theme-plugin',
-  name: 'My Theme Plugin',
-  category: 'theme', // Must be 'theme' for theme plugins
-  type: 'control', // Theme plugins typically use 'control' type
-  description: 'A template theme plugin',
-  capabilities: ['apply-theme', 'provide-tokens', 'style-injection'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'theme',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '🎨',
-  tags: ['theme', 'styling', 'colors'],
-  author: 'Your Name',
-  version: '0.1.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      name: {
-        type: 'string',
-        default: 'My Theme'
-      },
-      colors: {
-        type: 'object',
-        description: 'Color palette'
-      },
-      fonts: {
-        type: 'object',
-        description: 'Font configuration'
-      }
-    }
-  }
+  tags: ['theme', 'styling', 'colors']
 };
 
 export const pluginClass = MyThemePlugin;

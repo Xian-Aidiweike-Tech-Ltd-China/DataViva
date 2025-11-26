@@ -1,78 +1,25 @@
 /**
  * Button Group Plugin List Configuration
  * 
- * This file exports the plugin configuration for automatic discovery and registration.
- * No manual registration in core files is required.
+ * This file uses metadata from metadata.ts as the single source of truth.
+ * Only plugin-list specific fields (importPath, icon, tags) are defined here.
+ * 
+ * No plugin instantiation needed - metadata is imported statically!
  */
 
 import ButtonGroupPlugin from './src/index';
+import { PLUGIN_METADATA } from './src/metadata';
 import type { PluginListConfig } from '@/types/plugin-list';
 
-/**
- * Button Group Plugin Configuration
- */
 export const pluginList: PluginListConfig = {
-  id: 'button-group',
-  name: 'Button Group Plugin',
-  category: 'presentation',
-  type: 'control',
-  description: 'Customizable button group plugin with event handling and full style customization',
-  capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
+  // Spread all metadata fields (id, name, version, type, description, author, capabilities, category, configSchema)
+  ...PLUGIN_METADATA,
+  // Ensure category is defined (required by PluginListConfig)
+  category: PLUGIN_METADATA.category || 'presentation',
+  // Plugin-list specific fields only
   importPath: './src/index',
   icon: '🔘',
-  tags: ['button', 'control', 'interactive', 'ui'],
-  author: 'DataViva Team',
-  version: '0.1.0',
-  configSchema: {
-    type: 'object',
-    properties: {
-      buttons: {
-        type: 'array',
-        description: 'Array of button configurations',
-        minItems: 1,
-        items: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            label: { type: 'string' },
-            icon: { type: 'string' },
-            action: {
-              type: 'string',
-              enum: ['event', 'navigate', 'custom', 'callback']
-            },
-            eventName: { type: 'string' },
-            target: { type: 'string' },
-            customHandler: { type: 'string' },
-            disabled: { type: 'boolean' },
-            tooltip: { type: 'string' },
-            visible: { type: 'boolean' },
-            buttonStyle: { type: 'object' }
-          },
-          required: ['id', 'label', 'action']
-        }
-      },
-      layout: {
-        type: 'object',
-        properties: {
-          type: { type: 'string', enum: ['horizontal', 'vertical'] },
-          direction: { type: 'string' },
-          wrap: { type: 'boolean' },
-          gap: { type: ['string', 'number'] }
-        }
-      },
-      alignment: {
-        type: 'object',
-        properties: {
-          horizontal: { type: 'string' },
-          vertical: { type: 'string' }
-        }
-      },
-      containerStyle: { type: 'object' },
-      enableActiveState: { type: 'boolean' },
-      activeButtonId: { type: 'string' }
-    },
-    required: ['buttons']
-  }
+  tags: ['button', 'control', 'interactive', 'ui']
 };
 
 /**

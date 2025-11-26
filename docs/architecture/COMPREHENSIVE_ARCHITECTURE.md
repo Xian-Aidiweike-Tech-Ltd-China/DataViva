@@ -79,7 +79,7 @@ The platform follows four core architectural principles:
 
 The platform follows a strict three-layer architecture:
 
-```
+```ts
 ┌─────────────────────────────────────────────────────────┐
 │              Presentation Layer (Plugins)                │
 │  Visualization Plugins: Charts, Tables, Maps, etc.     │
@@ -230,7 +230,7 @@ register(manifest, factory): Promise<boolean>
 unregister(pluginId): Promise<boolean>
 getPlugin(pluginId): IPlugin | null
 getAllPlugins(): IPlugin[]
-```
+```ts
 
 #### Plugin Loader (`plugin-loader.ts`)
 
@@ -248,7 +248,7 @@ getAllPlugins(): IPlugin[]
 import { pluginClasses } from '@/plugins/index';
 const PluginClass = pluginClasses['echarts'];
 const instance = new PluginClass();
-```
+```ts
 
 #### Plugin Communication (`communication.ts`)
 
@@ -270,7 +270,7 @@ broadcast('data-refresh', payload, { scope: 'dashboard' });
 
 // Subscribe to broadcasts
 subscribe('data-refresh', (payload) => { ... });
-```
+```ts
 
 ### 2. Event Bus (`src/core/event-bus/`)
 
@@ -294,7 +294,7 @@ eventBus.on('plugin:loaded', (data) => { ... });
 
 // Remove listener
 eventBus.off('plugin:loaded', handler);
-```
+```ts
 
 #### Typed Events (`typed-events.ts`)
 
@@ -339,7 +339,7 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
   'json',
   { dataId: 'my-data', dataName: 'My Dataset' }
 );
-```
+```ts
 
 #### UnifiedDataSet Format
 
@@ -359,7 +359,7 @@ interface UnifiedDataSet {
   data: any[];
   schema?: any;
 }
-```
+```ts
 
 ### 4. Data Adapters (`src/core/data-adapters/`)
 
@@ -384,7 +384,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     yField: 'value'
   }
 });
-```
+```ts
 
 #### Pattern Detection
 
@@ -423,7 +423,7 @@ const result = await renderEngine.render(
   data,
   { config, theme }
 );
-```
+```ts
 
 ### 6. API Gateway (`src/core/api-gateway/`)
 
@@ -489,7 +489,7 @@ abstract initialize(context?, config?): Promise<void>
 abstract render(container, data, config?): Promise<void>
 abstract update(data, config?): Promise<void>
 abstract destroy(): Promise<void>
-```
+```ts
 
 **Helper Methods**:
 - `transformData()` - Transform raw data to unified format
@@ -508,7 +508,7 @@ abstract destroy(): Promise<void>
 ```typescript
 abstract resize(): void
 abstract setTheme(theme: string | object): void
-```
+```ts
 
 ### Plugin Registration
 
@@ -529,7 +529,7 @@ export const pluginList: PluginListConfig = {
 };
 
 export const pluginClass = MyPluginClass;
-```
+```ts
 
 #### Plugin Index (`src/plugins/index.ts`)
 
@@ -548,7 +548,7 @@ export const pluginClasses = {
   // ... existing plugins
   'my-plugin': myPluginList.pluginClass,
 };
-```
+```ts
 
 ### Plugin Lifecycle
 
@@ -596,13 +596,13 @@ export const pluginClasses = {
     }
   }]
 }
-```
+```ts
 
 2. **Data Source Plugin** fetches data:
 ```typescript
 // HttpApiPlugin fetches from /api/data
 const rawData = await fetch('/api/data');
-```
+```ts
 
 3. **Data Transformer** converts to UnifiedDataSet:
 ```typescript
@@ -611,7 +611,7 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
   'json',
   { dataId: 'chart-1-data' }
 );
-```
+```ts
 
 4. **Data Adapter** maps to ECharts format:
 ```typescript
@@ -619,12 +619,12 @@ const echartsData = UniversalDataMapper.mapData(unifiedData, {
   chartType: 'bar',
   dataFormat: { xField: 'category', yField: 'value' }
 });
-```
+```ts
 
 5. **Visualization Plugin** renders:
 ```typescript
 await echartsPlugin.render(container, echartsData, config);
-```
+```ts
 
 ---
 
@@ -644,7 +644,7 @@ const result = await this.requestFromPlugin(
   [parameters],
   { timeout: 5000 }
 );
-```
+```ts
 
 #### 2. Broadcast/Subscribe (One-to-Many)
 
@@ -662,7 +662,7 @@ const unsubscribe = this.subscribeToBroadcasts(
   'data-refresh',
   (payload) => { ... }
 );
-```
+```ts
 
 #### 3. Typed Events (Platform-Wide)
 
@@ -676,7 +676,7 @@ this.handleInteraction('click', elementId, data);
 this.onTypedEvent('data:updated', (event) => {
   console.log('Data updated:', event);
 });
-```
+```ts
 
 ---
 
@@ -855,12 +855,12 @@ this.onTypedEvent('data:updated', (event) => {
 1. **Install Dependencies**:
 ```bash
 yarn install
-```
+```ts
 
 2. **Start Development Server**:
 ```bash
 yarn dev:all  # Starts both frontend and backend
-```
+```ts
 
 3. **Access Dashboard**:
 ```
@@ -872,7 +872,7 @@ http://localhost:3002
 1. **Use Plugin Template**:
 ```bash
 yarn create-plugin
-```
+```ts
 
 2. **Or Create Manually**:
    - Create plugin directory in `src/plugins/visualization/`
@@ -891,29 +891,29 @@ yarn create-plugin
 ```bash
 yarn validate-plugins
 yarn validate-dashboard
-```
+```ts
 
 2. **Build**:
 ```bash
 yarn build
-```
+```ts
 
 3. **Preview**:
 ```bash
 yarn preview
-```
+```ts
 
 ### Testing
 
 1. **Run Tests**:
 ```bash
 yarn test
-```
+```ts
 
 2. **Watch Mode**:
 ```bash
 yarn test:watch
-```
+```ts
 
 3. **Coverage**:
 ```bash

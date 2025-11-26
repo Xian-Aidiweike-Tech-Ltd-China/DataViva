@@ -1,13 +1,11 @@
 import { h } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 // import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
 // Import default configuration
-import { panelDefaults } from '@/config/defaults/panel-defaults';
-import { PANEL_PLUGIN_SCHEMA } from './schemas';
+import { panelDefaults } from './config/defaults';
+import { PLUGIN_METADATA } from './metadata';
 
 // Panel configuration interfaces
 export interface PanelPosition {
@@ -247,17 +245,25 @@ const PanelComponent = {
  * ```
  */
 export default class PanelPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'panel-plugin',
-    name: 'Panel Plugin',
-    version: '0.1.0',
-    type: 'panel' as PluginType,
-    description: 'Container panel plugin for organizing and managing child plugins',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'layout', 'child-management'],
-    category: 'presentation',
-    configSchema: PANEL_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
+
+  /**
+   * Get plugin-specific default values
+   * 
+   * Returns default configuration values for the Panel plugin.
+   * These defaults are the base layer that everything else builds upon.
+   * 
+   * Priority order:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles.panel)
+   * 3. Plugin defaults (lowest priority, this method)
+   * 
+   * @returns Default Panel plugin configuration
+   * @protected
+   */
+  protected getPluginDefaults(): any {
+    return { ...panelDefaults };
+  }
 
   // Plugin state
   private childPlugins: ChildPluginInstance[] = [];
@@ -306,35 +312,16 @@ export default class PanelPlugin extends BasePresentationPlugin {
   }
 
   /**
-   * Merge Panel configuration with proper priority:
-   * 1. Default values (panelDefaults) - lowest priority
-   * 2. Built-in theme (theme.commonStyles.panel) - medium priority (already merged in mergeConfig)
-   * 3. Dashboard JSON schema (config) - highest priority
+   * @deprecated This method is no longer needed.
+   * BasePresentationPlugin.mergeConfig() now handles all merging with correct priority:
+   * Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON Schema
    * 
-   * NOTE: Theme is already merged in mergeConfig() via mergeThemeStyles(),
-   * so we only need to merge defaults and the incoming config (which already has theme merged).
-   * 
-   * This ensures that dashboard JSON schema overrides built-in theme and default values,
-   * and built-in theme overrides default values.
-   * 
-   * @param config - Configuration already merged with data source defaults and theme (from mergeConfig)
-   * @returns Merged configuration with proper priority applied
-   * @protected
+   * Plugins should override getPluginDefaults() instead to provide their defaults.
    */
   protected mergePanelConfig(config?: any): any {
-    // Step 1: Start with default values (lowest priority)
-    let merged: any = { ...panelDefaults };
-    
-    // Step 2: Skip theme merge - already done in mergeConfig() via mergeThemeStyles()
-    // The config parameter already has theme.commonStyles.panel merged
-    
-    // Step 3: Merge with dashboard JSON schema (highest priority)
-    // config already has theme merged, so we just merge it with defaults
-    if (config && typeof config === 'object') {
-      merged = this.deepMergePanelObjects(merged, config);
-    }
-    
-    return merged;
+    // Base class mergeConfig already handles everything correctly
+    // This method is kept for backward compatibility but just returns the config as-is
+    return config;
   }
 
   // Default configuration (kept for backward compatibility, uses panelDefaults)
@@ -362,10 +349,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
     this.setupContainer(container);
     this.container = container;
     
-    // Merge config with proper priority: defaults < theme < dashboard JSON
-    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
-    const mergedWithDataSourceDefaults = this.mergeConfig(config);
-    const mergedConfig = this.mergePanelConfig(mergedWithDataSourceDefaults);
+    // Merge config with proper priority: plugin defaults < data source defaults < theme < dashboard JSON
+    // BasePresentationPlugin.mergeConfig() now handles all merging automatically
+    const mergedConfig = this.mergeConfig(config);
     this.setConfig(mergedConfig);
     if (data) {
       this.setData(data);
@@ -584,9 +570,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
       return;
     }
 
-        // Merge config with proper priority: defaults < theme < dashboard JSON
-        const mergedWithDataSourceDefaults = this.mergeConfig(config);
-        const mergedConfig = this.mergePanelConfig(mergedWithDataSourceDefaults);
+        // Merge config with proper priority: plugin defaults < data source defaults < theme < dashboard JSON
+        // BasePresentationPlugin.mergeConfig() now handles all merging automatically
+        const mergedConfig = this.mergeConfig(config);
     
     // Only update if merged config is actually different from current
     if (!this.deepEqual(mergedConfig, currentConfig)) {

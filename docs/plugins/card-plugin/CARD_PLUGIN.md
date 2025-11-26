@@ -41,7 +41,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     capabilities: ['render', 'update', 'resize', 'interactive'],
     configSchema: CardPluginSchema
   };
-```
+```ts
 
 - Pulls in Vue to render the card component, extends the base plugin for theme/data-source merging, and now imports the canonical schema module so metadata stays in sync with `schemas/index.ts`.
 - Metadata explicitly records `version: '0.1.0'` to match `package.json`/`manifest.json`, and exposes `configSchema: CardPluginSchema` so registry tooling and runtime validation read the same structure.
@@ -54,7 +54,7 @@ export default class CardPlugin extends BasePresentationPlugin {
 private app: any = null;
 private reactiveState: { config: CardConfig; data: any } | null = null;
 private instanceConfigPanelProperties = { title?: string; icon?: string; subtitle?: string };
-```
+```ts
 
 - `app` holds the mounted Vue instance; `reactiveState` feeds reactive props to the Vue component.
 - `instanceConfigPanelProperties` stores the card’s own `title/icon/subtitle`. These are treated as sacred—parents/themes are never allowed to override them. The values persist across re-renders/updates so debounced updates don’t lose the instance-defined text.
@@ -71,7 +71,7 @@ defaultConfig(): CardConfig {
 async initialize(_, config?: CardConfig): Promise<void> {
   this.currentConfig = { ...this.defaultConfig(), ...config };
 }
-```
+```ts
 
 - Provides baseline styling/value. `initialize` simply merges defaults with whatever config the dashboard provided.
 
@@ -96,7 +96,7 @@ if (config?.title !== undefined) mergedConfigWithDefaults.title = config.title;
 const mergedConfig = this.mergeConfigWithStyles(cleanedBaseConfig, mergedConfigWithDefaults, [...styleKeys]);
 ... final cleanup of panel-specific keys ...
 this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
-```
+```ts
 
 Key takeaways:
 - Start from the previous reactive config if it exists (preserves styles across hot reloads), otherwise `currentConfig`.
@@ -112,7 +112,7 @@ const isAlreadyTransformed = data && typeof data === 'object' && (data.value !==
 const cleanedData = isAlreadyTransformed ? { ...data } : (this.extractData(data) || {});
 if (mergedConfig.title !== undefined) delete cleanedData.title;
 ...
-```
+```ts
 
 - Handles both the “already transformed” data (fields like `value`, `name`, etc.) and UnifiedDataSet objects by using `extractData` from the base class.
 - Removes `title/icon/subtitle` from the data payload if they’re explicitly set in config, so UI never shows conflicting values.
@@ -182,7 +182,7 @@ else if (existingCardStyle)
 ... repeat for titleStyle/subtitleStyle/valueStyle/iconStyle/descriptionStyle ...
 this.reactiveState.data = cleanedData;
 ensureCardStyleExists();
-```
+```ts
 
 - Updates reactive config without remounting the Vue app.
 - Panel-specific keys are only applied if the new instance config explicitly set them; otherwise they’re removed.

@@ -48,7 +48,7 @@ src/plugins/
 
 ```bash
 yarn create-plugin-interactive
-```
+```ts
 
 When prompted:
 - **Plugin type**: Choose `3. Utility`
@@ -65,7 +65,7 @@ The tool will:
 1. **Create directory**:
    ```bash
    mkdir -p src/plugins/utility/voice-recognition-plugin/src
-   ```
+   ```ts
 
 2. **Copy template**:
    ```bash

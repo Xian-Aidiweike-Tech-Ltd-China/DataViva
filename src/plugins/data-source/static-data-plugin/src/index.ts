@@ -1,29 +1,9 @@
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
+import { PLUGIN_METADATA } from './metadata';
 
 export default class StaticDataPlugin extends BaseDataSourcePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'static-data',
-    name: 'Static Data Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType,
-    description: 'Provides static data for visualization components',
-    author: 'DataViva Team',
-    capabilities: ['fetch-data', 'transform-data'],
-    category: 'data-source',
-    configSchema: {
-      type: 'object',
-      properties: {
-        data: {
-          type: 'object',
-          description: 'Static data to be served by this plugin'
-        }
-      },
-      required: ['data']
-    }
-  };
+  readonly metadata = PLUGIN_METADATA;
   
   // Plugin state
   private data: any = {};

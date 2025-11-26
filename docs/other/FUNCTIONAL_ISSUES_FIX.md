@@ -14,7 +14,7 @@ This document summarizes the functional issues found and fixed in `demo-dashboar
 - This caused "Invalid data source configuration for panel" errors
 
 **Error Message**:
-```
+```ts
 Invalid data source configuration for panel: Error: Invalid data source configuration for panel
 ```
 
@@ -61,7 +61,7 @@ Invalid data source configuration for panel: Error: Invalid data source configur
     }
   }]
 }
-```
+```ts
 
 **Fix Applied**:
 - Verified all panel plugin children have valid `dataSource` string references
@@ -106,6 +106,39 @@ The following errors are from browser extensions and not related to the dashboar
 - `Cannot redefine property: metadata` (page-script.js)
 - These are external and don't affect dashboard functionality
 
+### ✅ Issue 4: Plugin ID Resolution for Composite IDs
+
+**Problem**:
+- Panel plugin instances with composite IDs like `panel-instance-energy-consumption-panel` were failing to resolve
+- The `extractBasePluginType` method extracted `panel` from the composite ID
+- But the actual plugin ID in the registry is `panel-plugin`
+- This caused "Plugin not found in registry: panel" errors
+
+**Error Message**:
+```
+[StandardRenderStrategy] Plugin not found in registry: panel (from panel-instance-energy-consumption-panel)
+```
+
+**Root Cause**:
+- Composite plugin IDs (e.g., `panel-instance-...`, `echarts-panel-child-...`) need base type extraction
+- Some plugins have `-plugin` suffix in their registered ID (e.g., `panel-plugin`)
+- The extraction logic didn't account for this suffix variation
+
+**Fix Applied**:
+- Added `resolvePluginId()` method to `StandardRenderStrategy`
+- Method checks registry for base type first, then tries common variations like `{baseType}-plugin`
+- Handles cases where plugin IDs have suffixes (e.g., `panel` → `panel-plugin`)
+
+**Files Affected**:
+- `src/core/render-engine/strategies/StandardRenderStrategy.ts` - Added plugin ID resolution with variation support
+
+**Example Flow**:
+1. Input: `panel-instance-energy-consumption-panel`
+2. Extract base type: `panel`
+3. Check registry: `panel` not found
+4. Try variation: `panel-plugin` found ✓
+5. Return: `panel-plugin`
+
 ## Summary
 
 | Issue | Status | Fix Applied |
@@ -114,6 +147,7 @@ The following errors are from browser extensions and not related to the dashboar
 | Invalid data source config | ✅ Fixed | All data sources now valid |
 | Broken data source references | ✅ Fixed | All references verified |
 | Panel plugin data sources | ✅ Fixed | All children have valid references |
+| Plugin ID resolution for composite IDs | ✅ Fixed | Added variation resolution in StandardRenderStrategy |
 
 **Result**: All functional issues have been resolved. The dashboard is ready for use.
 

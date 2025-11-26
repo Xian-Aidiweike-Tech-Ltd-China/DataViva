@@ -91,36 +91,36 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   }
   
   /**
-   * Merge theme styles with plugin config and normalize structure
+   * Merge theme styles with base config and normalize structure
    * 
    * This method:
-   * 1. Merges theme.commonStyles[pluginType] with plugin config
+   * 1. Merges theme.commonStyles[pluginType] with base config (which already includes plugin defaults)
    * 2. Normalizes the structure so all style properties are at the top level
    * 3. Ensures Vue components can access properties directly without checking nested locations
    * 
-   * Priority: Common/Theme < Parent Config < Instance Config
+   * Priority: Base Config (includes plugin defaults) < Built-in Theme
    * 
-   * - Common/Theme styles act as defaults
-   * - Parent config (if provided) overrides common/theme
-   * - Instance config (plugin-specific) overrides both parent and common/theme
+   * - Base config (plugin defaults) acts as the foundation
+   * - Built-in theme overrides base config defaults
+   * - Instance config (dashboard JSON) will override theme after this method returns
    * 
-   * @param pluginConfig - Plugin configuration from dashboard JSON (instance config - highest priority)
+   * @param baseConfig - Base configuration (already includes plugin defaults and data source defaults)
    * @param pluginType - Plugin type (e.g., 'table', 'card', 'panel') - used to access theme.commonStyles[pluginType]
-   * @returns Normalized merged configuration with all styles at top level
+   * @returns Normalized merged configuration with theme styles applied on top of base config
    * @protected
    */
-  protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
+  protected mergeThemeStyles(baseConfig: any, pluginType: string): any {
     const themeKey = THEME_KEY_ALIASES[pluginType] || pluginType;
     
     if (!this.theme || typeof this.theme !== 'object' || !('commonStyles' in this.theme)) {
       console.warn(`[BasePresentationPlugin] ⚠️ No theme available for ${pluginType}`);
-      return pluginConfig;
+      return baseConfig;
     }
     
     const themeStyles = (this.theme as any).commonStyles?.[themeKey];
     if (!themeStyles || Object.keys(themeStyles).length === 0) {
       console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${pluginType} found`);
-      return pluginConfig;
+      return baseConfig;
     }
     
     // Deep merge style objects (headerStyle, rowStyle, etc.)
@@ -131,14 +131,16 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     // This ensures dashboard JSON configuration takes precedence over theme defaults
     const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type', 'title', 'icon', 'subtitle'];
     
-    // Start with theme styles as base (theme provides defaults)
+    // Start with base config (which already includes plugin defaults)
     // Extract properties from both themeStyles and themeStyles.styles
-    const merged: any = {};
+    const merged: any = { ...baseConfig };
     
     // First, copy all top-level theme properties (excluding styles object, style keys, and excluded keys)
-    // CRITICAL: Do NOT copy title, icon, subtitle from theme - they should ONLY come from plugin config
+    // CRITICAL: Do NOT copy title, icon, subtitle from theme - they should ONLY come from dashboard JSON
+    // Theme overrides base config defaults, but dashboard JSON will override theme later
     Object.keys(themeStyles).forEach(key => {
       if (key !== 'styles' && !styleKeys.includes(key) && !excludeKeys.includes(key)) {
+        // Theme overrides base config
         merged[key] = themeStyles[key];
       }
     });
@@ -153,64 +155,39 @@ export abstract class BasePresentationPlugin extends BasePlugin {
       });
     }
     
-    // Deep merge style objects from theme
+    // Deep merge style objects from theme (theme overrides base config style objects)
     styleKeys.forEach(key => {
       if (themeStyles[key] && typeof themeStyles[key] === 'object') {
-        merged[key] = { ...themeStyles[key] };
+        // Deep merge: base config style object as base, theme style object overrides
+        merged[key] = {
+          ...(baseConfig[key] || {}),
+          ...themeStyles[key]
+        };
+      } else if (baseConfig[key] && typeof baseConfig[key] === 'object') {
+        // Keep base config style object if theme doesn't have it
+        merged[key] = { ...baseConfig[key] };
       }
     });
     
-    // Initialize styles object from theme (for backward compatibility)
-    merged.styles = { ...(themeStyles.styles || {}) };
+    // Merge styles object (for backward compatibility)
+    merged.styles = {
+      ...(baseConfig.styles || {}),
+      ...(themeStyles.styles || {})
+    };
     
     // NOTE: Parent config is NOT merged here - it's passed separately via this.parent
     // Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
     // This ensures clear separation and prevents unintended inheritance
     
-    // Step 2: Override with instance config (instance config takes highest precedence)
-    // Instance config overrides both parent config and common/theme
-    Object.keys(pluginConfig).forEach(key => {
-      if (excludeKeys.includes(key)) {
-        // Preserve plugin-specific keys from plugin config
-        merged[key] = pluginConfig[key];
-        return;
-      }
-      
-      if (styleKeys.includes(key)) {
-        // Deep merge style objects - theme as base, plugin config overrides
-        merged[key] = {
-          ...(merged[key] || {}),
-          ...(pluginConfig[key] || {})
-        };
-      } else if (key === 'styles') {
-        // Deep merge styles object - merge into both top level and styles object
-        if (pluginConfig.styles && typeof pluginConfig.styles === 'object') {
-          Object.keys(pluginConfig.styles).forEach(styleKey => {
-            // Add to top level for easy access
-            if (!styleKeys.includes(styleKey) && !excludeKeys.includes(styleKey)) {
-              merged[styleKey] = pluginConfig.styles[styleKey];
-            }
-            // Also add to styles object for backward compatibility
-            merged.styles[styleKey] = pluginConfig.styles[styleKey];
-          });
-        }
-      } else {
-        // Simple override for other properties - plugin config overrides theme
-        merged[key] = pluginConfig[key];
-        // Also add to styles object for backward compatibility (if not a style key)
-        if (!styleKeys.includes(key) && !excludeKeys.includes(key)) {
-          merged.styles[key] = pluginConfig[key];
-        }
-      }
-    });
-    
+    // Dashboard JSON config will be merged after this method returns, overriding theme
+    // So we don't merge pluginConfig here - that happens in mergeConfig()
     // Ensure styles object is fully populated with all top-level style properties
     // This ensures backward compatibility while maintaining normalized top-level structure
     Object.keys(merged).forEach(key => {
       if (!styleKeys.includes(key) && key !== 'styles' && !excludeKeys.includes(key)) {
         // Ensure styles object has this property (for backward compatibility)
         if (merged.styles[key] === undefined) {
-        merged.styles[key] = merged[key];
+          merged.styles[key] = merged[key];
         }
       }
     });
@@ -254,14 +231,35 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   }
 
   /**
-   * Merge config with data source defaults and theme styles
+   * Get plugin-specific default values
    * 
-   * Handles merging plugin config with:
-   * 1. Data source defaults (from data source dataMapping)
-   * 2. Common/Theme styles (from theme.commonStyles[pluginType])
-   * 3. Instance config (from dashboard JSON pages - specific component instance)
+   * Plugins can override this method to provide their default configuration values.
+   * Defaults are the base layer that everything else builds upon.
    * 
-   * Priority: Data source defaults < Common/Theme < Instance Config
+   * Priority order:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles[pluginType])
+   * 3. Plugin defaults (lowest priority, this method)
+   * 
+   * @returns Default configuration object for this plugin
+   * @protected
+   */
+  protected getPluginDefaults(): any {
+    // Default implementation returns empty object
+    // Plugins should override this to provide their defaults
+    return {};
+  }
+
+  /**
+   * Merge config with plugin defaults, data source defaults, and theme styles
+   * 
+   * Handles merging plugin config with proper priority:
+   * 1. Plugin defaults (from getPluginDefaults()) - lowest priority
+   * 2. Data source defaults (from data source dataMapping)
+   * 3. Built-in theme (from theme.commonStyles[pluginType])
+   * 4. Instance config (from dashboard JSON pages - specific component instance) - highest priority
+   * 
+   * Priority: Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON Schema
    * 
    * NOTE: Parent config is NOT merged here - it's passed separately via this.parent
    * Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
@@ -270,29 +268,83 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * Events are also NOT merged - they are instance-specific. Parent events can be accessed via this.parent.events
    * if needed, but plugins should explicitly decide whether to inherit them.
    * 
-   * This is fully abstracted - plugins don't need to think about theme merging.
+   * This is fully abstracted - plugins don't need to think about merging logic.
    * 
    * @param config - Plugin configuration from dashboard JSON (instance config - highest priority)
-   * @returns Merged configuration with data source defaults and theme styles applied
+   * @returns Merged configuration with all layers applied in correct priority order
    * @protected
    */
   protected mergeConfig(config?: any): any {
-    // Step 1: Merge with data source defaults
-    const mergedWithDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
+    // Step 1: Start with plugin defaults (lowest priority)
+    const pluginDefaults = this.getPluginDefaults();
+    let merged: any = { ...pluginDefaults };
     
-    // Step 2: Automatically merge theme styles if available
+    // Step 2: Merge with data source defaults
+    // Data source defaults override plugin defaults
+    // Pass config so ConfigManager can extract dataSource/dataSourceConfig
+    const dataSourceDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
+    merged = this.deepMerge(merged, dataSourceDefaults);
+    
+    // Step 3: Merge with built-in theme styles if available
     // Use metadata.id as the plugin type (e.g., 'table', 'panel', 'card')
     // This maps to theme.commonStyles[pluginType]
-    // Priority: Theme < Instance Config
+    // Theme overrides plugin defaults and data source defaults
     if (this.theme && this.metadata?.id) {
-      return this.mergeThemeStyles(mergedWithDefaults, this.metadata.id);
+      // Merge theme with current merged config (which includes defaults and data source defaults)
+      merged = this.mergeThemeStyles(merged, this.metadata.id);
     }
+    
+    // Step 4: Finally, merge instance config (dashboard JSON) - highest priority
+    // Dashboard JSON overrides everything: plugin defaults, data source defaults, and theme
+    const instanceConfig = config || {};
+    merged = this.deepMerge(merged, instanceConfig);
     
     // NOTE: Parent config is NOT merged here - it's passed separately via this.parent
     // Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }
     // This ensures clear separation and prevents unintended inheritance
     
-    return mergedWithDefaults;
+    return merged;
+  }
+  
+  /**
+   * Deep merge helper function
+   * Merges source into target, with source taking precedence
+   * 
+   * @param target - Target object (base)
+   * @param source - Source object (overrides)
+   * @returns Merged object
+   * @private
+   */
+  private deepMerge(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMerge(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
   }
 
   /**

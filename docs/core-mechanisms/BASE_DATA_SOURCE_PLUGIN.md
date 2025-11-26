@@ -30,7 +30,7 @@ import { ConfigManager } from '../presentation/helpers/ConfigManager';
  * Base class for all data source plugins
  * ...
  */
-```
+```ts
 
 - Extends `BasePlugin` so all data-source plugins share the same lifecycle + event surface as presentation plugins.
 - Pulls in `ConfigManager` only for lightweight helpers (`shouldPreserveConfig`); the rest of the logic is defined locally because data-source config needs schema awareness.
@@ -50,7 +50,7 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
     return this.normalizeConfig(merged);
   }
 }
-```
+```ts
 
 - The base class exists solely to normalize/merge config. Actual transport logic (HTTP requests, polling, etc.) belongs to concrete subclasses.
 - `mergeConfig` is protected so concrete plugins can call it manually (e.g., when supporting async setter logic).
@@ -118,7 +118,7 @@ protected normalizeConfig(config: any): any {
   }
   return normalized;
 }
-```
+```ts
 
 - Keeps legacy and new configuration formats in sync: a dashboard author can specify either `pollingInterval` or `polling.interval` and the plugin will see both.
 - Cache settings use the same mirroring pattern (`cache.ttl` ↔ `cacheTTL`).
@@ -158,7 +158,7 @@ protected mergeConfigWithPreservation(
 protected shouldPreserveConfig(config?: any): boolean {
   return ConfigManager.shouldPreserveConfig(config);
 }
-```
+```ts
 
 - Delegates to the shared helper so data-source plugins follow the same “empty config means data-only update” contract as presentation plugins.
 - Most render strategies call this before invoking expensive merge work.

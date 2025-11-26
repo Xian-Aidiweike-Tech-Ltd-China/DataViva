@@ -17,7 +17,7 @@ This document follows the file **top-to-bottom**, quoting each block and explain
  */
 
 export class ConfigManager {
-```
+```ts
 
 - The helpers live inside a single exported class for namespacing, not state. Everything is static so there is no risk of shared mutable config.
 
@@ -63,7 +63,7 @@ static mergeWithDataSourceDefaults(pluginConfig: any): any {
   }
   return merged;
 }
-```
+```ts
 
 - Begins with a shallow clone so the caller’s object isn’t mutated (important for Vue reactivity).
 - Accepts both `dataSource` and `dataSourceConfig` because older dashboards used different property names.
@@ -128,7 +128,7 @@ static mergeConfigWithStylePreservation(
   });
   return merged;
 }
-```
+```ts
 
 - `panelSpecificKeys` embeds the business rule directly: titles, headers, layout metadata, and card-level styling should **never** trickle in from theme/parent configs.
 - The merge starts from `newConfig` (instance config) because dashboard JSON must win. We only copy `baseConfig` values for keys the instance left undefined.

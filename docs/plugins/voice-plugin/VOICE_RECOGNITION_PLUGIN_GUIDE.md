@@ -64,7 +64,7 @@ export const pluginList: PluginListConfig = {
 
 export const pluginClass = VoiceRecognitionPlugin;
 export default { pluginList, pluginClass };
-```
+```ts
 
 ### Example Implementation:
 ```typescript
@@ -204,7 +204,7 @@ export default class VoiceRecognitionPlugin extends BasePlugin {
     this.recognition = null;
   }
 }
-```
+```ts
 
 ## Option 2: Presentation Plugin with Control Type
 
@@ -251,18 +251,18 @@ src/plugins/presentation/voice-recognition-plugin/
 1. **Create the utility directory** (if it doesn't exist):
    ```bash
    mkdir -p src/plugins/utility
-   ```
+   ```ts
 
 2. **Create your plugin**:
    ```bash
    yarn create-plugin-interactive
    # Choose: type = utility (or create manually)
-   ```
+   ```ts
 
 3. **Or create manually**:
    ```bash
    mkdir -p src/plugins/utility/voice-recognition-plugin/src
-   ```
+   ```ts
 
 4. **Follow the standard plugin structure** (same as other plugins)
 

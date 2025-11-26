@@ -8,8 +8,7 @@
 
 import { createApp, h, ref } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 import type {
   ViewSwitcherPluginConfig,
   ViewSwitcherButtonGroupConfig,
@@ -116,17 +115,7 @@ interface ChildPluginInstance {
  * ```
  */
 export default class ViewSwitcherPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'view-switcher',
-    name: 'View Switcher Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType,
-    description: 'Container plugin for switching between multiple views with configurable button group and layout',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'layout', 'child-management', 'interactive'],
-    category: 'presentation',
-    configSchema: VIEW_SWITCHER_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
 
   private activeViewId: string | null = null;
   private childPlugins: ChildPluginInstance[] = [];

@@ -2,6 +2,9 @@
  * Enhanced JSON Schema for GIS Plugin with Coordinate System Support
  */
 
+// Import DEFAULT_ACCESS_TOKEN from plugin defaults
+import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
+
 export const GIS_PLUGIN_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
   title: "GIS Plugin Configuration",
@@ -3196,10 +3199,11 @@ function detectModelTypeFromUrl(url: string): string | null {
   return supportedTypes.includes(extension || '') ? extension || null : null;
 }
 
-/**
- * Default Cesium Ion access token (from schema default)
- */
-export const DEFAULT_ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A";
+// Import DEFAULT_ACCESS_TOKEN from plugin defaults
+import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
+
+// Re-export for backward compatibility
+export { DEFAULT_ACCESS_TOKEN };
 
 /**
  * Default configuration for GIS Plugin

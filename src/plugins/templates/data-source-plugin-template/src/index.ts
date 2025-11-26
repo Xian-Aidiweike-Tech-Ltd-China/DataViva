@@ -1,7 +1,6 @@
 import { BasePlugin } from '@/plugins/base/BasePlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
+import { PLUGIN_METADATA } from './metadata';
 
 /**
  * Template for creating a new data source plugin
@@ -11,48 +10,15 @@ import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-
  * 
  * Instructions:
  * 1. Replace 'MyDataSourcePlugin' with your plugin class name
- * 2. Update the metadata object with your plugin information
+ * 2. Update metadata in src/metadata.ts (single source of truth)
  * 3. Implement the required methods: initialize, render, update, destroy
  * 4. Add your custom data fetching logic
  * 5. Update package.json with your plugin information
  */
 
 export default class MyDataSourcePlugin extends BasePlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'my-data-source-plugin',
-    name: 'My Data Source Plugin',
-    version: '0.1.0',
-    type: 'control' as PluginType, // Data source plugins typically use 'control' type
-    description: 'A template data source plugin for the DataViva platform',
-    author: 'Your Name',
-    capabilities: ['fetch-data', 'transform-data', 'cache-data'], // Add your plugin's capabilities
-    category: 'data-source', // Plugin category
-    configSchema: {
-      type: 'object',
-      properties: {
-        // Define your plugin's configuration schema
-        source: {
-          type: 'string',
-          description: 'Data source identifier',
-          default: 'my-source'
-        },
-        connection: {
-          type: 'object',
-          description: 'Connection configuration',
-          properties: {
-            host: { type: 'string' },
-            port: { type: 'number' },
-            credentials: { type: 'object' }
-          }
-        },
-        options: {
-          type: 'object',
-          description: 'Data fetching options'
-        }
-      },
-      required: ['source'] // Specify required configuration properties
-    }
-  };
+  /** Plugin metadata - imported from metadata.ts (single source of truth) */
+  readonly metadata = PLUGIN_METADATA;
 
   // Plugin state - add your private properties here
   // private _config: any = {};

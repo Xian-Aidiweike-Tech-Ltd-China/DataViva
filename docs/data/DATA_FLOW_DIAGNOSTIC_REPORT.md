@@ -62,7 +62,7 @@ const dataToRender = dataSourceConfig.value ? dataSourceData.value : props.dataB
 if (fetchedInitialData && dataSourceConfig.value) {
   dataSourceData.value = fetchedInitialData;
 }
-```
+```ts
 
 **Fix Needed:** Pass `fetchedInitialData` directly to `initializePlugin()` instead of relying on reactive ref.
 
@@ -103,7 +103,7 @@ const dataToRender = (() => {
   // Fall back to reactive ref
   return dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
 })();
-```
+```ts
 
 ### Fix #2: Ensure Data is Available Before Plugin Initialization
 
@@ -120,7 +120,7 @@ if (fetchedInitialData && dataSourceConfig.value) {
 
 // Then call initializePlugin
 await initializePlugin();
-```
+```ts
 
 ### Fix #3: Add Debug Logging
 

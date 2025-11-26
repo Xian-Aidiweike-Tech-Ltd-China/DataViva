@@ -98,7 +98,7 @@ export const pluginList: PluginListConfig = {
 
 export const pluginClass = PluginClass;
 export default { pluginList, pluginClass };
-```
+```ts
 
 ### Compliance Check
 

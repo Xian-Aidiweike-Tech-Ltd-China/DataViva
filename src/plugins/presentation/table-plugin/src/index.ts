@@ -1,13 +1,12 @@
 import { createApp, reactive, h, watchEffect } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 
 // Import plugin modules
 import { TABLE_PLUGIN_SCHEMA, validateTableConfig } from './schemas';
 
 // Import default configuration
-import { tableDefaults } from '@/config/defaults/table-defaults';
+import { tableDefaults } from './config/defaults';
 import {
   sortData,
   filterData,
@@ -21,17 +20,25 @@ import {
 import type { TablePluginConfig, TablePluginState } from './types';
 
 export default class TablePlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'table',
-    name: 'Table Plugin',
-    version: '0.1.0',
-    type: 'table' as PluginType,
-    description: 'Data table visualization plugin with sorting, filtering, and pagination using Naive UI',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'sort', 'filter', 'pagination', 'export'],
-    category: 'presentation',
-    configSchema: TABLE_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
+
+  /**
+   * Get plugin-specific default values
+   * 
+   * Returns default configuration values for the Table plugin.
+   * These defaults are the base layer that everything else builds upon.
+   * 
+   * Priority order:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles.table)
+   * 3. Plugin defaults (lowest priority, this method)
+   * 
+   * @returns Default Table plugin configuration
+   * @protected
+   */
+  protected getPluginDefaults(): any {
+    return { ...tableDefaults };
+  }
 
   // Plugin state
   protected container: HTMLElement | undefined = undefined;

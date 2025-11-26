@@ -29,7 +29,7 @@ public/demo-dashboard-split/
 更新了 `SplitDashboardManifest` 接口以支持主题作为字符串或数组：
 ```typescript
 theme?: string | string[]; // 单个文件或主题文件数组（深度合并）
-```
+```ts
 
 ### 2. 加载器逻辑增强
 **文件**: `src/utils/dashboard-loader.ts`
@@ -60,7 +60,7 @@ theme?: string | string[]; // 单个文件或主题文件数组（深度合并�
   "theme/theme-common-styles.json",
   "theme/theme-backgrounds.json"
 ]
-```
+```ts
 
 ### 4. 主题文件拆分
 创建了三个独立的主题文件：
@@ -92,7 +92,7 @@ theme?: string | string[]; // 单个文件或主题文件数组（深度合并�
     ]
   }
 }
-```
+```ts
 
 ## 🎯 优势
 

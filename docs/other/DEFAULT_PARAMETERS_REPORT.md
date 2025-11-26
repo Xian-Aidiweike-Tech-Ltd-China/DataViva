@@ -69,7 +69,7 @@ All fields listed above can be safely removed because:
 #### Option 1: Automatic (Recommended)
 ```bash
 python3 tools/optimize-structure.py public/demo-dashboard.json
-```
+```ts
 
 This tool automatically:
 - Removes all fields matching schema defaults

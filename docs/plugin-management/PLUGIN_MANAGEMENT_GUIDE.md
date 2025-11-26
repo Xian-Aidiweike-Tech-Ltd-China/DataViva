@@ -32,7 +32,9 @@ Plugin management tools are command-line utilities that automate the process of:
 
 - ✅ Cross-platform support (Linux, macOS, Windows)
 - ✅ Multiple installation methods (local, archive, remote)
-- ✅ Automatic plugin registration
+- ✅ Automatic plugin discovery (no manual registration needed)
+- ✅ Metadata structure validation (supports new `metadata.ts` structure)
+- ✅ Backward compatibility (works with legacy inline metadata)
 - ✅ Backup and recovery support
 - ✅ Checksum verification for security
 - ✅ Progress tracking and error handling
@@ -64,7 +66,7 @@ yarn update:plugin my-plugin dist/plugins/my-plugin /var/www/dashboard --rebuild
 
 ```bash
 yarn build:plugin [plugin-id]
-```
+```ts
 
 **What it does:**
 - Packages plugin source files
@@ -81,7 +83,7 @@ yarn build:plugin [plugin-id]
 
 ```bash
 yarn build:plugins
-```
+```ts
 
 Builds all plugins found in `src/plugins/` directories.
 
@@ -93,7 +95,7 @@ Install from locally built plugin:
 
 ```bash
 yarn install:plugin [plugin-id] [production-path]
-```
+```ts
 
 **When to use:**
 - Installing from development environment
@@ -106,7 +108,7 @@ Install from archive file:
 
 ```bash
 yarn install:from-archive [archive-path]
-```
+```ts
 
 **When to use:**
 - Installing multiple plugins at once
@@ -119,7 +121,7 @@ Install from remote URL:
 
 ```bash
 yarn install:plugin:remote [plugin-url] [production-path]
-```
+```ts
 
 **When to use:**
 - Automated deployments
@@ -136,24 +138,24 @@ yarn install:plugin:remote [plugin-url] [production-path]
 
 ```bash
 yarn update:plugin [plugin-id] [source] [production-path]
-```
+```ts
 
 ### Update Sources
 
 1. **Local Directory:**
    ```bash
    yarn update:plugin echarts dist/plugins/echarts /var/www/dashboard
-   ```
+   ```ts
 
 2. **Archive File:**
    ```bash
    yarn update:plugin echarts echarts.tar.gz /var/www/dashboard
-   ```
+   ```ts
 
 3. **Remote URL:**
    ```bash
    yarn update:plugin echarts https://example.com/plugins/echarts.tar.gz /var/www/dashboard
-   ```
+   ```ts
 
 ### Update Safety Features
 
@@ -174,7 +176,7 @@ yarn update:plugin [plugin-id] [source] [production-path]
 2. **Generate Checksums:**
    ```bash
    sha256sum plugin.tar.gz > plugin.tar.gz.sha256
-   ```
+   ```ts
 
 3. **Install with Verification:**
    ```bash
@@ -182,7 +184,7 @@ yarn update:plugin [plugin-id] [source] [production-path]
      https://example.com/plugins/plugin.tar.gz \
      /var/www/dashboard \
      --checksum $(cat plugin.tar.gz.sha256)
-   ```
+   ```ts
 
 ### Remote Installation Features
 
@@ -210,27 +212,27 @@ mkdir -p src/plugins/presentation/.backups
 # Copy plugin
 cp -r src/plugins/presentation/my-plugin \
   src/plugins/presentation/.backups/my-plugin-$(date +%Y%m%d-%H%M%S)
-```
+```ts
 
 ### Recovery Procedure
 
 1. **List available backups:**
    ```bash
    ls -la src/plugins/presentation/.backups/
-   ```
+   ```ts
 
 2. **Restore from backup:**
    ```bash
    rm -rf src/plugins/presentation/my-plugin
    cp -r src/plugins/presentation/.backups/my-plugin-20240101-120000 \
      src/plugins/presentation/my-plugin
-   ```
+   ```ts
 
 3. **Rebuild and restart:**
    ```bash
    yarn build
    # Restart production server
-   ```
+   ```ts
 
 ## Troubleshooting
 
@@ -283,7 +285,7 @@ Enable verbose output:
 # Set debug environment variable
 export DEBUG=1
 yarn install:plugin my-plugin /var/www/dashboard
-```
+```ts
 
 ## Best Practices
 
@@ -293,29 +295,29 @@ yarn install:plugin my-plugin /var/www/dashboard
    ```bash
    yarn build:plugin my-plugin
    # Test locally before deployment
-   ```
+   ```ts
 
 2. **Create Archive:**
    ```bash
    yarn build:plugin my-plugin --archive
-   ```
+   ```ts
 
 3. **Verify Archive:**
    ```bash
    tar -tzf dist/plugins/my-plugin.tar.gz
-   ```
+   ```ts
 
 ### Production Deployment
 
 1. **Always Use Checksums:**
    ```bash
    yarn install:plugin:remote [url] [path] --checksum [hash]
-   ```
+   ```ts
 
 2. **Enable Auto-Rebuild:**
    ```bash
    yarn install:plugin my-plugin /var/www/dashboard --rebuild
-   ```
+   ```ts
 
 3. **Validate After Installation:**
    ```bash

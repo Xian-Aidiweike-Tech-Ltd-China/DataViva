@@ -133,7 +133,7 @@ router.get('/sources/:sourceId/data', (req, res) => {
   
   res.json(response);
 });
-```
+```ts
 
 **Issue**: The entire dataset is loaded into memory (`dataStore[sourceId]`) and then filtered/sorted/paginated. For large datasets, this is inefficient.
 
@@ -158,7 +158,7 @@ router.get('/sources/:sourceId/data', (req, res) => {
     // Default transformation for unknown types
     return this.defaultTransform(rawData, sourceType, options);
   }
-```
+```ts
 
 **Issue**: The entire dataset is transformed in memory. For large arrays, this can cause performance issues.
 
@@ -181,7 +181,7 @@ router.get('/sources/:sourceId/data', (req, res) => {
       }
     };
   }
-```
+```ts
 
 **Issue**: Pagination happens after the entire dataset is loaded. The full response is still in memory.
 

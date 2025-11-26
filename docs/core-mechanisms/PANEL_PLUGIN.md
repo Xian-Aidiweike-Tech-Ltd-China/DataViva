@@ -32,7 +32,7 @@ readonly metadata: PluginMetadata = {
   category: 'presentation',
   configSchema: PANEL_PLUGIN_SCHEMA
 };
-```
+```ts
 
 - Declares the canonical version (`0.1.0`) and panel capabilities so registries, manifests, and runtime metadata stay synchronized.
 - `configSchema: PANEL_PLUGIN_SCHEMA` imports the shared schema module under `src/plugins/presentation/panel-plugin/src/schemas`, eliminating duplicate inline JSON and guaranteeing dashboards validate against the same source.
@@ -61,7 +61,7 @@ private deepMergePanelObjects(target: any, source: any): any {
   });
   return result;
 }
-```
+```ts
 
 - Allows panel configs to contain nested objects (`headerStyle`, `layout.gap`, etc.) without losing defaults. Arrays are *not* merged; incoming arrays replace the target entirely.
 - Used everywhere a "panel defaults < theme < dashboard" overlay is required.
@@ -106,7 +106,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   const headerStyle = { ...(panelDefaults.headerStyle || {}), ...(currentConfig.headerStyle || {}) };
   const cardStyle = { ...(panelDefaults.cardStyle || {}), ...(currentConfig.cardStyle || {}) };
   const contentStyle = { ...(panelDefaults.contentStyle || {}), ...(currentConfig.contentStyle || {}) };
-```
+```ts
 
 - Delegates to the base class to merge **data defaults + theme** before layering panel defaults.
 - Clones styles early so later DOM styling logic can mutate without touching `panelDefaults`.
@@ -130,7 +130,7 @@ if (mergedBackground) {
     panelStyles.backgroundColor = cardBg startsWith(...) ? cardBg : undefined;
   }
 }
-```
+```ts
 
 - Supports theme references (`background: "monitoring"`) by looking up `theme.backgrounds`.
 - Ensures background settings never conflict with `cardStyle` (if a background image is applied, card background is stripped to avoid double-stacking).
@@ -231,7 +231,7 @@ async update(data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 - Respects the same order as `BasePresentationPlugin.update` (config first, data second).
 - After a *real* config change it explicitly replays each child’s own configuration so nested plugins stay in sync with mutated layouts.

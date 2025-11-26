@@ -39,7 +39,7 @@
 ## 📈 **Performance Impact**
 
 ### **File Size Optimization**
-```
+```ts
 Original:  45.7KB (100%)
 Optimized: 28.2KB (62%)
 Reduction: 17.5KB (38.3%)

@@ -53,7 +53,7 @@ This document proposes a redesign of table configuration properties in `demo-das
     "scrollbarThumbHoverColor": "rgba(59, 130, 246, 0.7)"
   }
 }
-```
+```ts
 
 ## Issues with Current Structure
 
@@ -157,7 +157,7 @@ This document proposes a redesign of table configuration properties in `demo-das
     }
   }
 }
-```
+```ts
 
 ### Option 2: Keep Current Structure but Add Missing Props
 
@@ -200,7 +200,7 @@ This document proposes a redesign of table configuration properties in `demo-das
     }
   }
 }
-```
+```ts
 
 ## Mapping to Naive UI Props
 

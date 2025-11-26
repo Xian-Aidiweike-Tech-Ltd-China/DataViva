@@ -72,7 +72,7 @@ export abstract class BasePlugin {
       dependencies: this.metadata.dependencies ? Object.fromEntries(this.metadata.dependencies.map(dep => [dep, 'latest'])) : undefined,
       configSchema: this.metadata.configSchema,
       capabilities: this.metadata.capabilities,
-      platformVersion: '1.0.0'
+      platformVersion: '0.1.0'
     };
   }
   

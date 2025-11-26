@@ -25,7 +25,7 @@ The app automatically loads the main dashboard:
 ```javascript
 // src/App.vue
 const response = await fetch('/demo-dashboard.json');
-```
+```ts
 
 ### **Manual Switching**
 Use the dashboard switcher script:
@@ -39,7 +39,7 @@ npm run switch-dashboard backup
 
 # Show available options
 npm run switch-dashboard
-```
+```ts
 
 ### **Direct File Editing**
 You can also manually edit `src/App.vue` to change the dashboard file:
@@ -49,7 +49,7 @@ const response = await fetch('/demo-dashboard.json');
 
 // Load backup dashboard
 const response = await fetch('/demo-dashboard.json.backup');
-```
+```ts
 
 ## 🎨 **Optimized Dashboard Features**
 

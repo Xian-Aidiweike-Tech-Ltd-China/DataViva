@@ -253,16 +253,27 @@ const neonFactoryDark = await resolveThemeConfigInput({
 
 ## 主题合并优先级
 
+平台实现了**三层样式系统**：
+
+**优先级顺序（从高到低）：**
+1. **仪表板 JSON 模式** - 用户配置（最高优先级，覆盖所有内容）
+2. **内置主题** - 主题特定样式（`theme.commonStyles[pluginType]`）
+3. **插件默认值** - 基础默认值（`src/config/defaults.ts`）
+
 合并主题时，优先级为：
 
-1. **基础主题**（来自 `extends` 数组，按顺序）
-2. **当前主题文件**（您的自定义覆盖）
-3. **仪表板 JSON 模式**（最高优先级 - 覆盖所有内容）
+1. **插件默认值**（来自每个插件的 `src/config/defaults.ts`）
+2. **基础主题**（来自 `extends` 数组，按顺序）
+3. **当前主题文件**（您的自定义覆盖）
+4. **仪表板 JSON 模式**（最高优先级 - 覆盖所有内容）
 
 这确保了：
-- 内置主题提供默认值
+- 插件默认值提供基础层
+- 内置主题提供主题特定样式
 - 您的自定义主题覆盖特定属性
 - 仪表板 JSON 仍可以为特定实例覆盖所有内容
+
+详细信息请参阅[样式系统架构](../core-mechanisms/STYLING_SYSTEM_CN.md)。
 
 ## 示例
 
@@ -351,7 +362,7 @@ const neonFactoryDark = await resolveThemeConfigInput({
 
 ### 样式未覆盖？
 
-记住优先级：仪表板 JSON > 自定义主题 > 内置主题 > 默认值
+记住优先级：仪表板 JSON > 内置主题 > 插件默认值
 
 如果仪表板 JSON 有样式，它将覆盖您的主题。从仪表板 JSON 中删除它以使用主题样式。
 

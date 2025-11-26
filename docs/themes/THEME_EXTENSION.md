@@ -63,7 +63,7 @@ const neonFactoryDark = await resolveThemeConfigInput({
     }
   }
 });
-```
+```ts
 
 The dashboard loader also uses the same resolver, so `extends` definitions now work for both single-file dashboards and split manifests without any manual wiring.
 
@@ -89,7 +89,7 @@ Example (`src/plugins/presentation/echarts-plugin/themes/factory-dark.json`):
     }
   }
 }
-```
+```ts
 
 This snippet becomes part of `theme.commonStyles.chart` for `factory-dark`. No central registration is required; adding/removing the JSON file is enough.
 
@@ -108,7 +108,7 @@ You can also extend themes by listing multiple theme files in your dashboard man
     ]
   }
 }
-```
+```ts
 
 Files are merged in order, with later files overriding earlier ones.
 
@@ -154,7 +154,7 @@ Create a theme from scratch by defining all three files:
     }
   }
 }
-```
+```ts
 
 **theme-common-styles.json**:
 ```json
@@ -186,7 +186,7 @@ Create a theme from scratch by defining all three files:
     }
   }
 }
-```
+```ts
 
 **theme-backgrounds.json**:
 ```json
@@ -202,7 +202,7 @@ Create a theme from scratch by defining all three files:
     }
   }
 }
-```
+```ts
 
 ### Using in Dashboard Manifest
 
@@ -218,7 +218,7 @@ Reference your custom theme in the dashboard manifest:
     ]
   }
 }
-```
+```ts
 
 Or use a single combined theme file:
 
@@ -228,7 +228,7 @@ Or use a single combined theme file:
     "theme": "themes/my-custom-theme.json"
   }
 }
-```
+```ts
 
 ## Advanced: Extending Multiple Themes
 
@@ -247,22 +247,33 @@ You can extend multiple themes by using an array:
     }
   }
 }
-```
+```ts
 
 Themes are merged in order, with your custom properties having the highest priority.
 
 ## Theme Merging Priority
 
+The platform implements a **three-layer styling system**:
+
+**Priority Order (highest to lowest):**
+1. **Dashboard JSON Schema** - User configuration (highest priority, overrides everything)
+2. **Built-in Theme** - Theme-specific styling (`theme.commonStyles[pluginType]`)
+3. **Plugin Defaults** - Base default values (`src/config/defaults.ts`)
+
 When themes are merged, the priority is:
 
-1. **Base themes** (from `extends` array, in order)
-2. **Current theme file** (your custom overrides)
-3. **Dashboard JSON schema** (highest priority - overrides everything)
+1. **Plugin defaults** (from `src/config/defaults.ts` in each plugin)
+2. **Base themes** (from `extends` array, in order)
+3. **Current theme file** (your custom overrides)
+4. **Dashboard JSON schema** (highest priority - overrides everything)
 
 This ensures that:
-- Built-in theme provides defaults
+- Plugin defaults provide the base layer
+- Built-in theme provides theme-specific styling
 - Your custom theme overrides specific properties
 - Dashboard JSON can still override everything for specific instances
+
+For detailed information, see [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md).
 
 ## Examples
 
@@ -280,7 +291,7 @@ This ensures that:
     }
   }
 }
-```
+```ts
 
 ### Example 2: Extend and Override ECharts Configuration
 
@@ -300,7 +311,7 @@ This ensures that:
     }
   }
 }
-```
+```ts
 
 ### Example 3: Create Theme with Partial Extension
 
@@ -351,9 +362,11 @@ To see all available built-in themes, check `src/config/themes/themes.json`.
 
 ### Styles not overriding?
 
-Remember the priority: Dashboard JSON > Custom Theme > Built-in Theme > Defaults
+Remember the priority: Dashboard JSON > Built-in Theme > Plugin Defaults
 
 If dashboard JSON has a style, it will override your theme. Remove it from dashboard JSON to use theme styles.
+
+For detailed information about the three-layer styling system, see [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md).
 
 
 

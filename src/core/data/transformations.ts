@@ -76,7 +76,7 @@ export const csvTransformation: DataTransformation = {
       metadata: {
         source: 'csv',
         lastUpdated: Date.now(),
-        version: '1.0.0',
+        version: '0.1.0',
         description: 'Data imported from CSV',
         tags: ['csv-import']
       }
@@ -156,7 +156,7 @@ export const jsonTransformation: DataTransformation = {
       metadata: {
         source: 'json',
         lastUpdated: Date.now(),
-        version: '1.0.0',
+        version: '0.1.0',
         description: 'Data imported from JSON',
         tags: ['json-import']
       }
@@ -230,7 +230,7 @@ export const timeSeriesTransformation: DataTransformation = {
       metadata: {
         source: 'timeseries',
         lastUpdated: Date.now(),
-        version: '1.0.0',
+        version: '0.1.0',
         description: 'Time series data',
         tags: ['time-series']
       }
@@ -296,7 +296,7 @@ export const geospatialTransformation: DataTransformation = {
       metadata: {
         source: 'geospatial',
         lastUpdated: Date.now(),
-        version: '1.0.0',
+        version: '0.1.0',
         description: 'Geospatial data',
         tags: ['geospatial']
       }

@@ -60,7 +60,7 @@ Here's how to add Three.js scenes to your existing dashboard:
   "globalBackground": {
     "type": "map",
     "pluginId": "gis-plugin",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "config": {
       "title": "Global Factory Map",
       "accessToken": "your-cesium-token",

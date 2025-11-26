@@ -11,7 +11,7 @@ Set the `VITE_DASHBOARD_URL` environment variable to specify which dashboard to 
 ```bash
 # In .env file
 VITE_DASHBOARD_URL=/demo-dashboard.json
-```
+```ts
 
 **Supported formats:**
 - Single file: `/demo-dashboard.json`
@@ -37,7 +37,7 @@ if (!dashboardUrl) {
 }
 
 await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
-```
+```ts
 
 ### Environment Variable
 - **Variable name**: `VITE_DASHBOARD_URL`
@@ -51,12 +51,12 @@ await dashboardStore.loadDashboardFromUrl(dashboardUrl, 'auto');
 1. Create or edit `.env` file in project root:
    ```bash
    VITE_DASHBOARD_URL=/my-custom-dashboard.json
-   ```
+   ```ts
 
 2. Restart the development server:
    ```bash
    yarn dev
-   ```
+   ```ts
 
 ### Method 2: Create .env File
 
@@ -64,7 +64,7 @@ Create a `.env` file in the project root:
 ```bash
 # .env
 VITE_DASHBOARD_URL=/demo-dashboard.json
-```
+```ts
 
 **Note**: Direct code editing is no longer recommended. Use environment variables for configuration.
 
@@ -89,7 +89,7 @@ VITE_DASHBOARD_URL=/demo-dashboard.json
 ```bash
 # .env
 VITE_DASHBOARD_URL=/demo-dashboard-split/
-```
+```ts
 
 **Note**: The split dashboard (`/demo-dashboard-split/`) is currently configured as the default in `.env`.
 
@@ -97,7 +97,7 @@ VITE_DASHBOARD_URL=/demo-dashboard-split/
 ```bash
 # .env
 VITE_DASHBOARD_URL=/dashboards/production-dashboard.json
-```
+```ts
 
 ## Current Implementation
 

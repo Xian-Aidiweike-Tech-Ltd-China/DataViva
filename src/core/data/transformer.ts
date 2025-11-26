@@ -234,7 +234,7 @@ export class DataTransformer {
       metadata: {
         source: options?.source || sourceType,
         lastUpdated: Date.now(),
-        version: options?.version || '1.0.0',
+        version: options?.version || '0.1.0',
         description: `Auto-transformed data from ${sourceType}`,
         tags: ['auto-transformed']
       }

@@ -32,7 +32,7 @@
 Simply minify the JSON to remove whitespace:
 ```bash
 python3 tools/optimize-dashboard.py public/demo-dashboard.json
-```
+```ts
 
 **Result**: File size reduces from 180 KB to 148 KB
 
@@ -42,7 +42,7 @@ python3 tools/optimize-dashboard.py public/demo-dashboard.json
 Remove redundant fields and minify:
 ```bash
 python3 tools/optimize-dashboard.py public/demo-dashboard.json -o public/demo-dashboard.optimized.json
-```
+```ts
 
 **Result**: File size reduces from 180 KB to ~147 KB
 
@@ -52,7 +52,7 @@ python3 tools/optimize-dashboard.py public/demo-dashboard.json -o public/demo-da
 Remove descriptions, redundant fields, and minify:
 ```bash
 python3 tools/optimize-dashboard.py public/demo-dashboard.json --remove-descriptions
-```
+```ts
 
 **Note**: This removes documentation but saves additional space.
 
@@ -76,7 +76,7 @@ python3 tools/optimize-dashboard.py public/demo-dashboard.json --no-minify
 ### Aggressive (Remove Descriptions)
 ```bash
 python3 tools/optimize-dashboard.py public/demo-dashboard.json --remove-descriptions
-```
+```ts
 
 ## 📈 Optimization Results
 
@@ -119,12 +119,12 @@ python3 tools/optimize-dashboard.py public/demo-dashboard.json --remove-descript
 1. **Backup First**: Always backup before optimization
    ```bash
    cp public/demo-dashboard.json public/schema-archive/demo-dashboard.json.bk-$(date +%Y%m%d-%H%M%S)
-   ```
+   ```ts
 
 2. **Validation**: Optimized files should still validate against the schema
    ```bash
    npm run validate-dashboard public/demo-dashboard.optimized.json
-   ```
+   ```ts
 
 3. **Compatibility**: Minified JSON is still valid JSON and works identically
 

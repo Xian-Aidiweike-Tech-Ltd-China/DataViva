@@ -16,7 +16,7 @@
   "rowStyle": { ... },
   ...
 }
-```
+```ts
 
 **之后:**
 ```json
@@ -44,7 +44,7 @@
   },
   ...
 }
-```
+```ts
 
 ### 2. 插件配置 (`overview.json`)
 
@@ -70,7 +70,7 @@ headerStyle?: {
   borderBottom?: string;        // 新增
   borderImage?: string;         // 新增
 };
-```
+```ts
 
 ## Naive UI DataTable 属性映射
 
@@ -117,7 +117,7 @@ headerStyle?: {
     "compact": true
   }
 }
-```
+```ts
 
 **新格式:**
 ```json
@@ -129,7 +129,7 @@ headerStyle?: {
     }
   }
 }
-```
+```ts
 
 ### 插件配置
 
@@ -144,7 +144,7 @@ headerStyle?: {
     }
   }
 }
-```
+```ts
 
 **新格式:**
 ```json

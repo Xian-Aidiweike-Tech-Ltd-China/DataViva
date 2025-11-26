@@ -7,6 +7,7 @@
 ```
 my-plugin-plugin/
 ├── src/
+│   ├── metadata.ts          # 📋 必需 - 插件元数据（单一数据源）
 │   ├── index.ts              # ⭐ 主文件 - 您的插件逻辑在这里
 │   ├── components/           # 🎨 Vue 组件（可选）
 │   │   ├── MyComponent.vue
@@ -30,9 +31,11 @@ my-plugin-plugin/
 **这是您 90% 工作的地方！**
 
 ```typescript
+import { PLUGIN_METADATA } from './metadata';
+
 export default class MyPlugin extends BasePresentationPlugin {
-  // 1. 定义元数据（插件信息）
-  readonly metadata = { ... };
+  // 1. 使用 metadata.ts 中的元数据（单一数据源）
+  readonly metadata = PLUGIN_METADATA;
   
   // 2. 实现 render() - 显示您的可视化
   async render(container, data, config) { ... }
@@ -44,20 +47,37 @@ export default class MyPlugin extends BasePresentationPlugin {
 }
 ```
 
+> **注意**：有关元数据架构的详细信息，请参阅[插件元数据系统](../plugin-development/PLUGIN_METADATA_CN.md)。
+
 **您需要做什么：**
 - ✅ 在 `render()` 中添加渲染逻辑
 - ✅ 在 `update()` 中添加更新逻辑（通常只需重新渲染）
 - ❌ 不用担心容器设置、配置合并、数据提取 - 这是自动的！
 
-### 2. `plugin-list.ts` - 插件注册 📌
+### 2. `src/metadata.ts` - 插件元数据 📋
 
-**由创建工具自动生成！**
+**必需 - 插件信息的单一数据源！**
 
-此文件告诉系统有关您的插件的信息：
-- 插件 ID 和名称
-- 类型（图表、表格等）
-- 功能（渲染、更新、调整大小等）
-- 配置模式
+此文件包含所有插件元数据：
+- 插件 ID、名称、版本
+- 类型、类别、描述
+- 功能和配置架构
+
+**为什么使用单独文件？**
+- 消除插件类和 plugin-list 之间的重复
+- 无需实例化插件即可读取元数据
+- 更好的性能和类型安全
+
+详细信息请参阅[插件元数据系统](../plugin-development/PLUGIN_METADATA_CN.md)。
+
+### 3. `plugin-list.ts` - 插件注册 📌
+
+**使用 `metadata.ts` 中的元数据！**
+
+此文件导入并展开 `metadata.ts` 中的元数据，仅添加插件列表特定字段：
+- `importPath` - 插件类路径
+- `icon` - 插件图标表情符号
+- `tags` - 搜索/发现标签
 
 **您很少需要手动编辑此文件。**
 

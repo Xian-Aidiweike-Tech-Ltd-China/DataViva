@@ -56,7 +56,7 @@ Reference the theme files in your dashboard manifest:
     ]
   }
 }
-```
+```ts
 
 ### In Single File Mode
 
@@ -119,7 +119,7 @@ The `themes.json` file serves as a registry of all available built-in themes. It
     }
   ]
 }
-```
+```ts
 
 ## Adding New Built-in Themes
 
@@ -166,7 +166,7 @@ Defines the theme name and design tokens:
     }
   }
 }
-```
+```ts
 
 ### theme-common-styles.json
 
@@ -188,7 +188,7 @@ Defines component-specific styles:
     "chart": { ... }
   }
 }
-```
+```ts
 
 ### theme-backgrounds.json
 

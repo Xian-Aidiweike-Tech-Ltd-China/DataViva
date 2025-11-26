@@ -51,7 +51,7 @@ private vueApp: any = null;
 private reactiveState: { state: TablePluginState; config: TablePluginConfig } | null = null;
 ...
 private deepMergeTableObjects(target: any, source: any): any { ... }
-```
+```ts
 
 - Keeps an internal `config` snapshot (starting from `tableDefaults` + enforced selection/export defaults) and a `state` object that tracks filtered/sorted/paginated data.
 - `reactiveState` mirrors `state + config` for Vue to consume; `vueApp` is the mounted Vue instance.
@@ -72,7 +72,7 @@ protected mergeTableConfig(config?: any): any {
   }
   return merged;
 }
-```
+```ts
 
 - Priority order: `tableDefaults` < `theme.commonStyles.table` < dashboard JSON config.
 - Uses the deep merge helper so nested style objects (`styles`, `headerStyle`, etc.) overlay correctly.
@@ -94,7 +94,7 @@ async initialize(config?: any): Promise<void> {
   this.state.isLoading = true;
   this.state.isInitialized = true;
 }
-```
+```ts
 
 - Merges configs, validates via `TABLE_PLUGIN_SCHEMA`, and pre-processes column definitions.
 - Sets initial loading state; data itself is supplied later via `render` or `update`.
@@ -149,7 +149,7 @@ this.reactiveState.state = ...copies of processed arrays...
 if (config && Object.keys(config).length > 0) {
   this.reactiveState.config = { ...this.reactiveState.config, ...this.config };
 }
-```
+```ts
 
 - Ensures updates only run when a Vue instance is mounted (render complete).
 - Configs update only when explicitly provided; data-only refreshes skip costly merges.
@@ -169,7 +169,7 @@ setTheme(theme: string | object): void {
     this.reactiveState.config = { ...mergedConfig };
   }
 }
-```
+```ts
 
 - If a theme change arrives after render, the plugin recomputes the merged config and updates the reactive state so Vue components restyle live.
 
@@ -199,7 +199,7 @@ getSelectedRows(), clearSelection()
 sort(columnKey, order) { this.state.sortOrder = [...]; this.processData(); re-render HTML fallback }
 filter(columnKey, value) { this.state.filters[columnKey] = value; ... }
 clearFilters(), setPage(), setPageSize() follow the same pattern.
-```
+```ts
 
 - After mutating state, call `processData()` to recompute filtered/sorted/paginated arrays.
 - Legacy code regenerates static HTML + attaches event listeners. When using the Vue path, these methods primarily keep state in sync; the Vue component responds via reactivity.
@@ -221,7 +221,7 @@ private processData(): void {
     : this.state.sortedData;
   this.state.data = this.state.paginatedData;
 }
-```
+```ts
 
 - Supports multiple incoming data formats: panel-child payloads (`{ data, columns }`), unified data (arrays under `.data[0].value`), or raw arrays.
 - Each stage (filter/sort/paginate) pulls from shared utility helpers.
@@ -255,7 +255,7 @@ private createVueApp(): void {
     this.vueApp.mount(tableContainer);
   }).catch(() => this.createVueAppFallback());
 }
-```
+```ts
 
 - Dynamically imports the Vue SFC to keep bundle size manageable.
 - Passes reactive config/data props to the component; `handleTableEvent` is a placeholder for future event hooks.

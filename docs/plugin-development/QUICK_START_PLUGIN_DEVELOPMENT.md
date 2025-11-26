@@ -8,7 +8,7 @@ Just run this command and follow the prompts:
 
 ```bash
 yarn create-plugin-interactive
-```
+```ts
 
 The interactive creator will:
 - ✅ Guide you through each step
@@ -23,7 +23,7 @@ The interactive creator will:
 
 ```bash
 yarn create-plugin --name my-chart --type visualization --plugin-type chart --vue-component --utils --types --schema
-```
+```ts
 
 ## 📝 What You Need to Do After Creation
 
@@ -48,7 +48,7 @@ yarn create-plugin --name my-chart --type visualization --plugin-type chart --vu
      
      this.markRendered();
    }
-   ```
+   ```ts
 
 3. **Add update logic (if needed):**
    ```typescript
@@ -59,7 +59,7 @@ yarn create-plugin --name my-chart --type visualization --plugin-type chart --vu
        await this.render(this.getContainer()!, data, config);
      }
    }
-   ```
+   ```ts
 
 4. **Test your plugin:**
    ```bash
@@ -75,7 +75,8 @@ Your plugin is:
 
 ## 📚 Need More Help?
 
-- 📖 [Plugin Structure Guide](./PLUGIN_STRUCTURE_GUIDE.md) - Visual guide to plugin structure
+- 📖 [Plugin Structure Guide](../plugin-management/PLUGIN_STRUCTURE_GUIDE.md) - Visual guide to plugin structure
+- 📋 [Plugin Metadata System](./PLUGIN_METADATA.md) - Understanding the metadata architecture
 - 📘 [PLUGIN_DEVELOPMENT.md](./PLUGIN_DEVELOPMENT.md) - Detailed documentation
 - 🔍 Check existing plugins in `src/plugins/presentation/` for examples
 - 💬 Read the template file comments for detailed explanations

@@ -37,7 +37,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     capabilities: ['render', 'update', 'resize', 'interactive', 'event-emission'],
     configSchema: BUTTON_GROUP_PLUGIN_SCHEMA
   };
-```
+```ts
 
 - Pulls Vue helpers (`createApp`, `Fragment`, `reactive`) and loads defaults/validation schema.
 - Metadata now advertises the canonical `name`, `version: '0.1.0'`, and the same schema module used elsewhere (keeps docs, manifests, and runtime validation aligned).
@@ -93,7 +93,7 @@ async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
   }
   this.createVueApp();
 }
-```
+```ts
 
 - Validates container, applies base container styles, then uses `BasePresentationPlugin.mergeConfig` to blend data-source defaults + theme.
 - `setConfig` updates the base-class config; the local `this.config` maintains the plugin’s snapshot.
@@ -119,7 +119,7 @@ async update(_data: any, config?: any): Promise<void> {
     }
   }
 }
-```
+```ts
 
 - No data handling (buttons don’t consume data); `update` is purely config-driven.
 - If config is provided, merges it via the same `mergeConfig` path, updates `reactiveState.config`, and recomputes container styles when layout/alignment changes.
@@ -164,7 +164,7 @@ private createVueApp(): void {
   });
   this.vueApp.mount(containerDiv);
 }
-```
+```ts
 
 - Destroys any previously mounted app to avoid duplicate button sets.
 - Creates a new `containerDiv` with styles computed by `getContainerStyle`.

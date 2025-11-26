@@ -11,6 +11,8 @@
 - `CONFIG_MANAGER.md` - 配置管理器（数据源默认值合并、样式合并）
 - `BASE_PRESENTATION_PLUGIN.md` - 基础展示插件（配置合并、更新机制）
 - `BASE_DATA_SOURCE_PLUGIN.md` - 基础数据源插件（Schema 默认值合并）
+- `STYLING_SYSTEM.md` - 样式系统架构（三层样式系统：默认值、主题、Dashboard JSON）
+- `STYLING_SYSTEM_CN.md` - 样式系统架构（中文版）
 - `STANDARD_RENDER_STRATEGY.md` - 标准渲染策略（分离更新、变化检测）
 - `PLUGIN_RENDERER.md` - 插件渲染器组件（数据更新、配置监听）
 - `PLUGIN_DATA_TRANSFORMER.md` - 数据转换器（数据格式转换）
@@ -26,6 +28,10 @@
 - `PLUGIN_DEVELOPMENT.md` - 插件开发基础
 - `PLUGIN_DEVELOPMENT_MANUAL.md` - 插件开发手册（英文）
 - `PLUGIN_DEVELOPMENT_MANUAL_CN.md` - 插件开发手册（中文）
+- `PLUGIN_METADATA.md` - 插件元数据系统（英文）
+- `PLUGIN_METADATA_CN.md` - 插件元数据系统（中文）
+- `PLUGIN_SCRIPT_UPDATES.md` - 插件脚本更新说明（英文）
+- `PLUGIN_SCRIPT_UPDATES_CN.md` - 插件脚本更新说明（中文）
 - `PLUGIN_DEVELOPMENT_BUILD_INSTALL.md` - 插件构建和安装
 - `QUICK_START_PLUGIN_DEVELOPMENT.md` - 快速入门（英文）
 - `QUICK_START_PLUGIN_DEVELOPMENT_CN.md` - 快速入门（中文）
@@ -218,8 +224,10 @@
 ### 我想了解...
 
 - **配置如何合并？** → `core-mechanisms/CONFIG_MANAGER.md`
+- **样式系统如何工作？** → `core-mechanisms/STYLING_SYSTEM.md`
 - **数据如何更新？** → `core-mechanisms/BASE_PRESENTATION_PLUGIN.md`
 - **如何开发插件？** → `plugin-development/PLUGIN_DEVELOPMENT_MANUAL.md`
+- **插件元数据如何定义？** → `plugin-development/PLUGIN_METADATA.md`
 - **插件如何管理？** → `plugin-management/PLUGIN_MANAGEMENT_GUIDE.md`
 - **平台架构是什么？** → `architecture/PLATFORM_ARCHITECTURE.md`
 - **主题如何扩展？** → `themes/THEME_EXTENSION.md`

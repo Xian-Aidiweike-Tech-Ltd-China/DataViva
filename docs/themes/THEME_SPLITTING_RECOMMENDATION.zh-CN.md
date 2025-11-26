@@ -20,7 +20,7 @@
 
 ### 建议的结构
 
-```
+```ts
 public/demo-dashboard-split/
   ├── theme-tokens.json      (设计令牌: 颜色、间距、字体)
   ├── theme-common-styles.json (组件样式: 面板、头部、表格、图表等)

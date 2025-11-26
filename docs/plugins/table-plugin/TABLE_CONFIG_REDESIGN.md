@@ -16,7 +16,7 @@ The table configuration in `demo-dashboard-split` has been redesigned to properl
   "rowStyle": { ... },
   ...
 }
-```
+```ts
 
 **After:**
 ```json
@@ -44,7 +44,7 @@ The table configuration in `demo-dashboard-split` has been redesigned to properl
   },
   ...
 }
-```
+```ts
 
 ### 2. Plugin Configuration (`overview.json`)
 
@@ -70,7 +70,7 @@ headerStyle?: {
   borderBottom?: string;        // Added
   borderImage?: string;         // Added
 };
-```
+```ts
 
 ## Naive UI DataTable Props Mapping
 
@@ -117,7 +117,7 @@ headerStyle?: {
     "compact": true
   }
 }
-```
+```ts
 
 **New format:**
 ```json
@@ -129,7 +129,7 @@ headerStyle?: {
     }
   }
 }
-```
+```ts
 
 ### For Plugin Configuration
 
@@ -144,7 +144,7 @@ headerStyle?: {
     }
   }
 }
-```
+```ts
 
 **New format:**
 ```json

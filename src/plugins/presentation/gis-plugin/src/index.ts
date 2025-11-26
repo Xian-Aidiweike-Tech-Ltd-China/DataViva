@@ -1,6 +1,5 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import type { PluginMetadata } from '@/types/plugin';
-import type { PluginType } from '@/types/dashboard';
+import { PLUGIN_METADATA } from './metadata';
 // import type { ValidationResult } from '@/types/data-protocol';
 
 // Import Cesium types
@@ -31,20 +30,28 @@ import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from '.
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
 // Import default configuration
-import { gisDefaults, DEFAULT_ACCESS_TOKEN } from '@/config/defaults/defaults';
+import { gisDefaults, DEFAULT_ACCESS_TOKEN } from './config/defaults';
 
 export default class GisPlugin extends BasePresentationPlugin {
-  readonly metadata: PluginMetadata = {
-    id: 'gis',
-    name: 'GIS Plugin',
-    version: '0.1.0',
-    type: 'map' as PluginType,
-    description: '3D GIS visualization plugin using Cesium with Three.js integration for extended 3D model support',
-    author: 'DataViva Team',
-    capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis', 'hybrid-models'],
-    category: 'presentation',
-    configSchema: GIS_PLUGIN_SCHEMA
-  };
+  readonly metadata = PLUGIN_METADATA;
+
+  /**
+   * Get plugin-specific default values
+   * 
+   * Returns default configuration values for the GIS plugin.
+   * These defaults are the base layer that everything else builds upon.
+   * 
+   * Priority order:
+   * 1. Dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles.gis)
+   * 3. Plugin defaults (lowest priority, this method)
+   * 
+   * @returns Default GIS plugin configuration
+   * @protected
+   */
+  protected getPluginDefaults(): any {
+    return { ...gisDefaults };
+  }
   
   // Plugin state
   private viewer: Cesium.Viewer | null = null;

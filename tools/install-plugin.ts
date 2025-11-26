@@ -24,41 +24,58 @@ function findBuiltPlugin(pluginId: string): string | null {
 }
 
 /**
- * Get plugin category from plugin-list.ts
+ * Get plugin category from metadata.ts or plugin-list.ts
  */
 function getPluginCategory(pluginPath: string): string {
+  // Try metadata.ts first (single source of truth)
+  const metadataPath = path.join(pluginPath, 'src', 'metadata.ts');
+  if (fs.existsSync(metadataPath)) {
+    const content = fs.readFileSync(metadataPath, 'utf-8');
+    const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
+    if (categoryMatch) {
+      return categoryMatch[1];
+    }
+  }
+
+  // Fallback to plugin-list.ts
   const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
-  if (!fs.existsSync(pluginListPath)) {
-    // Try to infer from path
-    if (pluginPath.includes('presentation')) return 'presentation';
-    if (pluginPath.includes('data-source')) return 'data-source';
-    if (pluginPath.includes('utility')) return 'utility';
-    return 'visualization';
+  if (fs.existsSync(pluginListPath)) {
+    const content = fs.readFileSync(pluginListPath, 'utf-8');
+    const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
+    if (categoryMatch) {
+      return categoryMatch[1];
+    }
   }
 
-  // Read plugin-list.ts to get category
-  const content = fs.readFileSync(pluginListPath, 'utf-8');
-  const categoryMatch = content.match(/category:\s*['"]([^'"]+)['"]/);
-  if (categoryMatch) {
-    return categoryMatch[1];
-  }
-
-  return 'visualization';
+  // Try to infer from path
+  if (pluginPath.includes('presentation')) return 'presentation';
+  if (pluginPath.includes('data-source')) return 'data-source';
+  if (pluginPath.includes('utility')) return 'utility';
+  return 'presentation';
 }
 
 /**
- * Get plugin ID from plugin-list.ts
+ * Get plugin ID from metadata.ts or plugin-list.ts
  */
 function getPluginId(pluginPath: string): string {
-  const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
-  if (!fs.existsSync(pluginListPath)) {
-    return path.basename(pluginPath);
+  // Try metadata.ts first (single source of truth)
+  const metadataPath = path.join(pluginPath, 'src', 'metadata.ts');
+  if (fs.existsSync(metadataPath)) {
+    const content = fs.readFileSync(metadataPath, 'utf-8');
+    const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
+    if (idMatch) {
+      return idMatch[1];
+    }
   }
 
-  const content = fs.readFileSync(pluginListPath, 'utf-8');
-  const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
-  if (idMatch) {
-    return idMatch[1];
+  // Fallback to plugin-list.ts
+  const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
+  if (fs.existsSync(pluginListPath)) {
+    const content = fs.readFileSync(pluginListPath, 'utf-8');
+    const idMatch = content.match(/id:\s*['"]([^'"]+)['"]/);
+    if (idMatch) {
+      return idMatch[1];
+    }
   }
 
   return path.basename(pluginPath);
@@ -131,16 +148,35 @@ function copyDirectory(src: string, dest: string): void {
  * 
  * Plugins are now automatically discovered via Vite's import.meta.glob in src/plugins/index.ts.
  * No manual registration is needed - just ensure the plugin has a plugin-list.ts file.
+ * 
+ * Also validates that plugins use the new metadata.ts structure.
  */
 function registerPlugin(productionPath: string, pluginId: string, category: string, directoryName: string): void {
-  const pluginListPath = path.join(
+  const pluginPath = path.join(
     productionPath,
     'src',
     'plugins',
     category,
-    directoryName,
-    'plugin-list.ts'
+    directoryName
   );
+  
+  const pluginListPath = path.join(pluginPath, 'plugin-list.ts');
+  const metadataPath = path.join(pluginPath, 'src', 'metadata.ts');
+  
+  // Check for metadata.ts (new structure)
+  if (fs.existsSync(metadataPath)) {
+    const metadataContent = fs.readFileSync(metadataPath, 'utf-8');
+    const hasPLUGIN_METADATA = /export\s+(const|let)\s+PLUGIN_METADATA/.test(metadataContent);
+    
+    if (hasPLUGIN_METADATA) {
+      console.log(`✓ Plugin uses metadata.ts (single source of truth)`);
+    } else {
+      console.warn(`⚠️  metadata.ts found but missing PLUGIN_METADATA export`);
+    }
+  } else {
+    console.warn(`⚠️  metadata.ts not found - plugin should use new metadata structure`);
+    console.warn(`   See: docs/plugin-development/PLUGIN_METADATA.md`);
+  }
   
   if (!fs.existsSync(pluginListPath)) {
     console.warn(`⚠️  plugin-list.ts not found at: ${pluginListPath}`);
@@ -153,6 +189,10 @@ function registerPlugin(productionPath: string, pluginId: string, category: stri
   const hasPluginList = /export\s+(const|let)\s+pluginList/.test(content);
   const hasPluginClass = /export\s+(const|let)\s+pluginClass/.test(content);
   const hasDefaultExport = /export\s+default/.test(content);
+  
+  // Check if plugin-list.ts uses metadata.ts
+  const usesMetadata = /from\s+['"]\.\/src\/metadata['"]/.test(content) || 
+                       /PLUGIN_METADATA/.test(content);
 
   if (!hasPluginList || !hasPluginClass || !hasDefaultExport) {
     console.warn(`⚠️  plugin-list.ts may be missing required exports:`);
@@ -161,6 +201,12 @@ function registerPlugin(productionPath: string, pluginId: string, category: stri
     if (!hasDefaultExport) console.warn(`   - Missing: export default { pluginList, pluginClass }`);
     console.warn(`   Plugin will not be auto-discovered without these exports`);
     return;
+  }
+  
+  if (usesMetadata) {
+    console.log(`✓ plugin-list.ts uses metadata.ts (recommended structure)`);
+  } else {
+    console.warn(`⚠️  plugin-list.ts doesn't use metadata.ts - consider migrating to new structure`);
   }
 
   console.log(`✓ Plugin will be auto-discovered from plugin-list.ts`);

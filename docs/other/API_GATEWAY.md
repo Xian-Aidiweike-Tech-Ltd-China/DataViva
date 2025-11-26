@@ -224,7 +224,7 @@ apiGateway.registerRoute({
 
 ```bash
 curl http://localhost:3001/api/health
-```
+```ts
 
 Response:
 ```json
@@ -248,7 +248,7 @@ Response:
 
 ```bash
 curl http://localhost:3001/api/metrics
-```
+```ts
 
 Response:
 ```json
@@ -283,7 +283,7 @@ Response:
   "uptime": 3600000,
   "timestamp": 1640995200000
 }
-```
+```ts
 
 ## Error Handling
 
@@ -324,7 +324,7 @@ The API Gateway provides standardized error responses:
   "message": "Route GET /api/unknown not found",
   "code": "ROUTE_NOT_FOUND"
 }
-```
+```ts
 
 ## Best Practices
 
@@ -370,7 +370,7 @@ monitoring: {
   enabled: true,
   logLevel: 'debug'
 }
-```
+```ts
 
 ### Health Check Failures
 

@@ -34,13 +34,14 @@ export class StandardRenderStrategy implements IRenderStrategy {
    * 
    * Handles composite IDs like "echarts-panel-child-123" by extracting the base type "echarts"
    * Also handles plugin types with dashes like "button-group-modal-instance-modal-tabs" -> "button-group"
+   * Also handles plugins with "-plugin" suffix like "panel-instance-..." -> "panel-plugin"
    * This allows multiple instances of the same plugin type with unique IDs
    */
   private extractBasePluginType(pluginId: string): string {
     // If pluginId contains a dash and looks like a composite ID (e.g., "echarts-panel-child-123"),
     // extract the base plugin type (the part before the first meaningful separator)
     // Common patterns: "echarts-panel-child-123", "table-panel-instance-456", "table-modal-instance-789",
-    // "button-group-modal-instance-modal-tabs", etc.
+    // "button-group-modal-instance-modal-tabs", "panel-instance-energy-consumption-panel", etc.
     const dashIndex = pluginId.indexOf('-');
     if (dashIndex > 0) {
       // Split into parts to check for composite ID patterns
@@ -52,7 +53,9 @@ export class StandardRenderStrategy implements IRenderStrategy {
       // Special case: check for "view-switcher" pattern (view followed by switcher)
       if (parts.length >= 2 && parts[1] === 'view' && parts[2] === 'switcher') {
         // For "table-view-switcher-viewId-..." pattern, extract "table" as base type
-        return parts[0];
+        const baseType = parts[0];
+        // Try to find in registry with common variations
+        return this.resolvePluginId(baseType);
       }
       
       // Find the first occurrence of a separator keyword
@@ -64,11 +67,42 @@ export class StandardRenderStrategy implements IRenderStrategy {
         // Extract base plugin type (all parts before the separator)
         // e.g., "button-group-modal-instance-..." -> "button-group"
         // e.g., "echarts-panel-child-..." -> "echarts"
-        return parts.slice(0, separatorIndex).join('-');
+        // e.g., "panel-instance-..." -> "panel"
+        const baseType = parts.slice(0, separatorIndex).join('-');
+        // Try to find in registry with common variations
+        return this.resolvePluginId(baseType);
       }
     }
-    // Not a composite ID, return as-is
-    return pluginId;
+    // Not a composite ID, return as-is (but still try to resolve variations)
+    return this.resolvePluginId(pluginId);
+  }
+
+  /**
+   * Resolve plugin ID by checking registry with common variations
+   * 
+   * Tries the base ID first, then common variations like "-plugin" suffix
+   * This handles cases where plugin IDs have suffixes (e.g., "panel-plugin" vs "panel")
+   */
+  private resolvePluginId(baseType: string): string {
+    // First, try the base type as-is
+    if (pluginRegistry.hasPlugin(baseType)) {
+      return baseType;
+    }
+    
+    // Try common variations
+    const variations = [
+      `${baseType}-plugin`,  // e.g., "panel" -> "panel-plugin"
+      `${baseType}-plugin-plugin`, // unlikely but handle it
+    ];
+    
+    for (const variation of variations) {
+      if (pluginRegistry.hasPlugin(variation)) {
+        return variation;
+      }
+    }
+    
+    // If no variation found, return the base type (will fail later with a clearer error)
+    return baseType;
   }
 
   /**

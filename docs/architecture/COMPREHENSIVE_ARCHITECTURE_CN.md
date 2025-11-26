@@ -294,7 +294,7 @@ eventBus.on('plugin:loaded', (data) => { ... });
 
 // 移除监听器
 eventBus.off('plugin:loaded', handler);
-```
+```ts
 
 #### 类型化事件 (`typed-events.ts`)
 
@@ -384,7 +384,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     yField: 'value'
   }
 });
-```
+```ts
 
 #### 模式检测
 

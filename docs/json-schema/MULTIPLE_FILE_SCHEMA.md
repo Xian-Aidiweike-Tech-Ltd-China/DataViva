@@ -66,7 +66,7 @@ public/
   },
   "required": ["version", "metadata", "navigation", "pages"]
 }
-```
+```ts
 
 ### Example: Referenced Schema
 
@@ -92,7 +92,7 @@ public/
   },
   "required": ["title", "createdAt"]
 }
-```
+```ts
 
 ### Path Resolution
 
@@ -154,7 +154,7 @@ public/
     ]
   }
 }
-```
+```ts
 
 ### Example: Definitions File
 
@@ -185,7 +185,7 @@ public/
     }
   }
 }
-```
+```ts
 
 ### Example: Properties File
 
@@ -205,7 +205,7 @@ public/
     }
   }
 }
-```
+```ts
 
 ---
 
@@ -222,17 +222,17 @@ public/
        }
      }
    }
-   ```
+   ```ts
 
 2. Set the schema path:
    ```bash
    DASHBOARD_SCHEMA_PATH=public/dashboard-schema.json
-   ```
+   ```ts
 
 3. Run validator:
    ```bash
    npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
-   ```
+   ```ts
 
 ### Using Manifest-Based Split Schemas
 
@@ -245,17 +245,17 @@ public/
        "properties": "schemas/properties.json"
      }
    }
-   ```
+   ```ts
 
 2. Set the manifest path:
    ```bash
    DASHBOARD_SCHEMA_PATH=public/dashboard-schema-manifest.json
-   ```
+   ```ts
 
 3. Run validator:
    ```bash
    npx tsx tools/dashboard-validator.ts public/demo-dashboard.json
-   ```
+   ```ts
 
 ---
 
@@ -332,7 +332,7 @@ public/
     }
   }
 }
-```
+```ts
 
 ### Example 2: Nested References
 
@@ -354,7 +354,7 @@ public/
     }
   }
 }
-```
+```ts
 
 ### Example 3: Manifest with Multiple Files
 
