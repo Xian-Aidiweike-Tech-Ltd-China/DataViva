@@ -125,6 +125,17 @@
 }
 ```
 
+> **兼容性提示：** 如果 Dashboard 已经提供 `endpoints` 对象（例如 `{ default, backup }`），`convertToPluginConfig()` 会直接复用它；如果只提供了单个 `endpoint` 字符串，`normalizeEndpointsConfig()` 会自动将其包装为 `{ endpoints: { default: ... } }`。
+
+```typescript
+// src/core/data-sources/DataSourceManager.ts:191:269
+const endpointsConfig = this.normalizeEndpointsConfig(config);
+if (endpointsConfig) {
+  pluginConfig.endpoints = endpointsConfig;
+}
+```
+
+
 ### 转换逻辑
 
 ```typescript

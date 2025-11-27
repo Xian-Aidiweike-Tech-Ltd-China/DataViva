@@ -6,7 +6,7 @@ import { PLUGIN_METADATA } from './metadata';
 import type * as echarts from 'echarts';
 
 // Import plugin modules
-import { ECHARTS_PLUGIN_SCHEMA, validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
+import { validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
 import {
   convertConfigToOptions,
   setupEventHandlers,
@@ -111,6 +111,72 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     if (this.chart) {
       this.chart.hideLoading();
     }
+  }
+
+  /**
+   * Log a summarized view of the incoming data payload to assist debugging.
+   */
+  private logIncomingData(payload: any, context: { phase: 'render' | 'update'; chartType?: string }): void {
+    if (!payload) {
+      return;
+    }
+
+    try {
+      const preview = this.createDataPreview(payload);
+      // Use console.debug so logs can be filtered easily
+      console.debug('[echarts-plugin] Data received', {
+        phase: context.phase,
+        chartType: context.chartType || 'unknown',
+        preview
+      });
+    } catch (error) {
+      console.warn('[echarts-plugin] Failed to log incoming data payload:', error);
+    }
+  }
+
+  /**
+   * Create a lightweight preview of the payload to avoid logging huge objects.
+   */
+  private createDataPreview(payload: any, depth: number = 0): any {
+    if (payload === null || payload === undefined) {
+      return payload;
+    }
+
+    if (depth > 2) {
+      if (Array.isArray(payload)) {
+        return `[Array(${payload.length})]`;
+      }
+      return typeof payload;
+    }
+
+    if (Array.isArray(payload)) {
+      return {
+        type: 'array',
+        length: payload.length,
+        sample: payload.slice(0, 3).map(item => this.createDataPreview(item, depth + 1))
+      };
+    }
+
+    if (typeof payload === 'object') {
+      const keys = Object.keys(payload);
+      const sample: Record<string, any> = {};
+      keys.slice(0, 5).forEach(key => {
+        sample[key] = this.createDataPreview(payload[key], depth + 1);
+      });
+
+      if (keys.length > 5) {
+        sample.__truncated = true;
+      }
+
+      // Special handling for UnifiedDataSet-like objects
+      if ('data' in payload && Array.isArray((payload as any).data)) {
+        sample.__dataLength = (payload as any).data.length;
+      }
+
+      return sample;
+    }
+
+    return payload;
   }
 
   /**
@@ -257,6 +323,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       
       if (initialData) {
+        this.logIncomingData(initialData, {
+          phase: 'render',
+          chartType: mergedConfig?.chartType || 'bar'
+        });
         // Check if this is UnifiedDataSet format (has data array, schema, and metadata)
         isUnifiedDataSet = initialData.data && 
                           Array.isArray(initialData.data) && 
@@ -568,13 +638,17 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // Use data parameter if provided, otherwise fall back to config.data
       const chartData = data || (mergedConfigWithDefaults?.data);
       if (chartData) {
+        this.logIncomingData(chartData, {
+          phase: 'update',
+          chartType: currentConfig?.chartType || 'bar'
+        });
         // CRITICAL: For data updates, only update the series data, not the entire chart
         // This ensures smooth animation instead of full re-render
-        const currentConfig = this.getConfig();
+        const dataUpdateConfig = this.getConfig();
         
         // Check if this is UnifiedDataSet format
         if (chartData.data && Array.isArray(chartData.data) && chartData.schema && chartData.metadata) {
-          updateChartData(this.chart, chartData, currentConfig);
+          updateChartData(this.chart, chartData, dataUpdateConfig);
         } else {
           // Extract data from unified format if needed
           let extractedData = chartData;
@@ -583,7 +657,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             extractedData = chartData.data[0].value;
           }
           
-          updateChartData(this.chart, extractedData, currentConfig);
+          updateChartData(this.chart, extractedData, dataUpdateConfig);
         }
       }
 

@@ -26,7 +26,8 @@
 
 ## 1. Imports, metadata, and state
 
-```1:48:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:1:48
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
 import { PLUGIN_METADATA } from './metadata';
@@ -41,6 +42,20 @@ import { PLUGIN_METADATA } from './metadata';
  * - Event-based data updates
  * - Authentication headers
  * - Request timeout handling
+ * 
+ * @class HttpApiPlugin
+ * @extends BaseDataSourcePlugin
+ * @category data-source
+ * @example
+ * ```typescript
+ * const plugin = new HttpApiPlugin();
+ * await plugin.initialize(null, {
+ *   endpoints: { default: 'https://api.example.com/data' },
+ *   polling: { enabled: true, interval: 10000 },
+ *   cacheTTL: 300000
+ * });
+ * const data = await plugin.fetchData();
+ * ```
  */
 export default class HttpApiPlugin extends BaseDataSourcePlugin {
   /** Plugin metadata describing capabilities and configuration */
@@ -60,11 +75,13 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
   
   /** Map of in-flight requests to prevent duplicate requests */
   private inFlightRequests: Map<string, Promise<UnifiedDataResponse>> = new Map();
+  // private _config: any = {};
 ```
 
 The plugin uses a centralized metadata structure:
 
-```1:22:src/plugins/data-source/http-api-plugin/src/metadata.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/metadata.ts:1:22
 /**
  * HTTP API Plugin Metadata
  * 
@@ -98,9 +115,11 @@ export const PLUGIN_METADATA: PluginMetadata = {
 
 ## 2. `initialize`
 
-```106:127:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:90:112
 async initialize(_context?: any, config?: any): Promise<void> {
-  const mergedConfig = this.mergeConfig(config);
+  const normalizedConfig = this.normalizeEndpointConfig(config);
+  const mergedConfig = this.mergeConfig(normalizedConfig);
   super.setConfig(mergedConfig);
   const currentConfig = this.getConfig();
   if (currentConfig.endpoints) {
@@ -114,144 +133,312 @@ async initialize(_context?: any, config?: any): Promise<void> {
 }
 ```
 
-- Calls `BaseDataSourcePlugin.mergeConfig` which merges schema defaults, dashboard overrides, and normalizes structures (`pollingInterval` ↔ `polling.interval`).
+- `normalizeEndpointConfig()` promotes legacy single-string configs to `{ endpoints: { default: ... } }` before merging.
+- `BaseDataSourcePlugin.mergeConfig` still combines schema defaults, dashboard overrides, and normalizes structures (`pollingInterval` ↔ `polling.interval`).
 - Registers all endpoints into an in-memory map for fast lookups.
 - If polling is enabled, kicks off timers by calling `startPolling(true)` (skip initial fetch so the dashboard’s manual `fetchData` call doesn’t double-request).
 
 > Data-source plugins don’t render UI (`render` is a no-op immediately after `initialize`).
 
+### 2.1 Endpoint format compatibility
+
+Older dashboards only defined a single `endpoint` string while newer ones can expose multiple logical endpoints. The plugin now normalizes both formats:
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:50:74
+private normalizeEndpointConfig(config?: any): any {
+  const endpointValue = (config as any).endpoint;
+  const hasStringEndpoint = typeof endpointValue === 'string' && endpointValue.trim().length > 0;
+  if (!config.endpoints && hasStringEndpoint) {
+    return {
+      ...config,
+      endpoints: {
+        default: endpointValue
+      }
+    };
+  }
+  return config;
+}
+```
+
+- Dashboards can continue to send `endpoint: "https://..."` without breaking changes.
+- Multi-endpoint configs (`endpoints: { default, backup, ... }`) pass through untouched.
+- Both `initialize()` and `setConfig()` rely on the normalized object so polling, caching, and metadata always stay in sync regardless of the input shape.
+
 ---
 
 ## 3. `fetchData`
 
-The core fetcher handles caching, dedupe, retries, and event emission:
+The core fetcher has been refactored into a clean, modular structure that handles caching, deduplication, retries, and event emission through focused helper methods:
 
-```133:287:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:119:144
 async fetchData(query?: any): Promise<UnifiedDataResponse> {
   const endpointKey = query?.endpoint || 'default';
   const endpointUrl = this.endpoints.get(endpointKey);
-  ...
+  
+  // Validate endpoint
+  if (!endpointUrl) {
+    return this.createErrorResponse(endpointKey, `Endpoint ${endpointKey} not found`);
+  }
+  
   const requestKey = this.getCacheKey(endpointKey, query);
-  const cacheConfig = this.getConfig().cache;
-  const cacheEnabled = cacheConfig?.enabled !== false;
-  let cached: { data: any; timestamp: number } | undefined;
-  let cacheTTL: number | undefined;
-  if (cacheEnabled) {
-    cached = this.cache.get(requestKey);
-    cacheTTL = this.getConfig().cacheTTL || 300000;
+  
+  // Check cache first
+  const cacheResult = this.checkCache(requestKey);
+  if (cacheResult) {
+    return this.handleCacheHit(cacheResult, endpointUrl);
   }
-  if (cacheEnabled && cached && cacheTTL && Date.now() - cached.timestamp < cacheTTL) {
-    const cachedData = cached.data;
-    const config = this.getConfig();
-    if (config?.id) {
-      const { eventBus } = await import('@/core/event-bus');
-      setTimeout(() => {
-        eventBus.emitTyped({
-          type: 'data:updated',
-          timestamp: Date.now(),
-          source: this.metadata.id,
-          pluginId: config.id,
-          data: cachedData,
-          correlationId: `cached-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-        });
-      }, 0);
-    }
-    this.notifySubscribers(cachedData);
-    return {
-      data: cachedData,
-      metadata: { source: endpointUrl, timestamp: cached.timestamp, cached: true }
-    };
-  }
-
+  
+  // Check for in-flight request (deduplication)
   const inFlightRequest = this.inFlightRequests.get(requestKey);
   if (inFlightRequest) {
     return await inFlightRequest;
   }
+  
+  // Create and execute new request
+  return await this.createAndExecuteRequest(requestKey, endpointUrl, query);
+}
+```
 
-  let requestPromise: Promise<UnifiedDataResponse>;
+### 3.1 Helper Methods
+
+The refactored `fetchData` delegates to focused helper methods:
+
+#### `checkCache(requestKey: string)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:168:185
+private checkCache(requestKey: string): { data: any; timestamp: number } | null {
+  const cacheConfig = this.getConfig().cache;
+  const cacheEnabled = cacheConfig?.enabled !== false;
+  
+  if (!cacheEnabled) {
+    return null;
+  }
+  
+  const cached = this.cache.get(requestKey);
+  if (!cached) {
+    return null;
+  }
+  
+  const cacheTTL = this.getConfig().cacheTTL || 300000;
+  const isExpired = Date.now() - cached.timestamp >= cacheTTL;
+  
+  return isExpired ? null : cached;
+}
+```
+
+Validates and retrieves cached data if available and not expired.
+
+#### `handleCacheHit(cached, endpointUrl)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:192:212
+private async handleCacheHit(
+  cached: { data: any; timestamp: number },
+  endpointUrl: string
+): Promise<UnifiedDataResponse> {
+  const cachedData = cached.data;
+  
+  // Emit event for cached data (for consistency with fresh fetches)
+  await this.emitDataUpdatedEvent(cachedData, 'cached');
+  
+  // Notify subscribers for direct callback flow
+  this.notifySubscribers(cachedData);
+  
+  return {
+    data: cachedData,
+    metadata: {
+      source: endpointUrl,
+      timestamp: cached.timestamp,
+      cached: true
+    }
+  };
+}
+```
+
+Handles cache hits by emitting events and notifying subscribers.
+
+#### `createAndExecuteRequest(requestKey, endpointUrl, query)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:219:240
+private async createAndExecuteRequest(
+  requestKey: string,
+  endpointUrl: string,
+  query?: any
+): Promise<UnifiedDataResponse> {
+  // Create promise wrapper for deduplication
   let resolvePromise: (value: UnifiedDataResponse) => void;
-  requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
+  const requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
     resolvePromise = resolve;
   });
+  
+  // Store promise IMMEDIATELY to prevent race conditions
   this.inFlightRequests.set(requestKey, requestPromise);
-
-  (async () => {
-    try {
-      const url = this.buildUrl(endpointUrl, query);
-      const response = await this.makeRequest(url, query);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      const data = await response.json();
-      if (cacheEnabled) {
-        this.cache.set(requestKey, { data, timestamp: Date.now() });
-      }
-      this.notifySubscribers(data);
-      const config = this.getConfig();
-      if (config?.id) {
-        const { eventBus } = await import('@/core/event-bus');
-        eventBus.emitTyped({
-          type: 'data:updated',
-          timestamp: Date.now(),
-          source: this.metadata.id,
-          pluginId: config.id,
-          data,
-          correlationId: `fetch-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-        });
-      }
-      resolvePromise!({
-        data,
-        metadata: {
-          source: endpointUrl,
-          timestamp: Date.now(),
-          headers: Object.fromEntries(response.headers.entries()),
-          status: response.status,
-          url
-        }
-      });
-    } catch (error) {
-      resolvePromise!({
-        data: [],
-        metadata: { source: endpointUrl, timestamp: Date.now() },
-        errors: [error instanceof Error ? error.message : 'Unknown error occurred']
-      });
-    } finally {
-      this.inFlightRequests.delete(requestKey);
-    }
-  })();
-
+  
+  // Execute request asynchronously
+  this.executeHttpRequest(requestKey, endpointUrl, query, resolvePromise!)
+    .catch(error => {
+      console.error(`[${this.metadata.id}] Unexpected error in request execution:`, error);
+    });
+  
   return await requestPromise;
 }
 ```
 
-Highlights:
-- **Request key** is always computed, so deduplication works even when caching is disabled.
-- **Cache layer** is optional; cached hits still trigger subscriber callbacks and a deferred `data:updated` event.
-- **Promise insertion** happens before the async fetch, ensuring concurrent callers share the same promise.
-- **Event emission** occurs for both cached and fresh responses, keeping dashboards synchronized whether they listen via events or direct callbacks.
+Creates the request promise and initiates HTTP execution.
+
+#### `executeHttpRequest(requestKey, endpointUrl, query, resolvePromise)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:247:287
+private async executeHttpRequest(
+  requestKey: string,
+  endpointUrl: string,
+  query: any,
+  resolvePromise: (value: UnifiedDataResponse) => void
+): Promise<void> {
+  try {
+    const url = this.buildUrl(endpointUrl, query);
+    const response = await this.makeRequest(url, query);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    
+    // Process successful response
+    const unifiedResponse = await this.processSuccessfulResponse(
+      data,
+      endpointUrl,
+      url,
+      response,
+      requestKey
+    );
+    
+    resolvePromise(unifiedResponse);
+  } catch (error) {
+    console.error(`[${this.metadata.id}] Failed to fetch data from ${endpointUrl}:`, error);
+    
+    // Create error response
+    const errorResponse = this.createErrorResponse(
+      endpointUrl,
+      error instanceof Error ? error.message : 'Unknown error occurred'
+    );
+    
+    resolvePromise(errorResponse);
+  } finally {
+    // Clean up in-flight request tracking
+    this.inFlightRequests.delete(requestKey);
+  }
+}
+```
+
+Executes the HTTP request and handles errors.
+
+#### `processSuccessfulResponse(data, endpointUrl, url, response, requestKey)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:294:330
+private async processSuccessfulResponse(
+  data: any,
+  endpointUrl: string,
+  url: string,
+  response: Response,
+  requestKey: string
+): Promise<UnifiedDataResponse> {
+  // Cache the result (if caching is enabled)
+  const cacheConfig = this.getConfig().cache;
+  const cacheEnabled = cacheConfig?.enabled !== false;
+  
+  if (cacheEnabled) {
+    this.cache.set(requestKey, {
+      data: data,
+      timestamp: Date.now()
+    });
+  }
+  
+  // Notify subscribers (direct callback flow)
+  this.notifySubscribers(data);
+  
+  // Emit event for event-driven updates
+  await this.emitDataUpdatedEvent(data, 'fetch');
+  
+  return {
+    data: data,
+    metadata: {
+      source: endpointUrl,
+      timestamp: Date.now(),
+      headers: Object.fromEntries(response.headers.entries()),
+      status: response.status,
+      url: url
+    }
+  };
+}
+```
+
+Processes successful responses: caches data, notifies subscribers, and emits events.
+
+#### `emitDataUpdatedEvent(data, source)`
+
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:337:365
+private async emitDataUpdatedEvent(data: any, source: 'fetch' | 'cached' | 'poll'): Promise<void> {
+  const config = this.getConfig();
+  if (!config?.id) {
+    return;
+  }
+  
+  const { eventBus } = await import('@/core/event-bus');
+  const correlationId = `${source}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  
+  // Use setTimeout for cached data to ensure listeners are registered first
+  const emitEvent = () => {
+    eventBus.emitTyped({
+      type: 'data:updated',
+      timestamp: Date.now(),
+      source: this.metadata.id,
+      pluginId: config.id,
+      data: data,
+      correlationId: correlationId
+    });
+  };
+  
+  if (source === 'cached') {
+    setTimeout(emitEvent, 0);
+  } else {
+    emitEvent();
+  }
+}
+```
+
+Centralized event emission with correlation IDs for traceability (`fetch`, `cached`, `poll`).
+
+### Highlights
+
+- **Modular Design**: Each responsibility is handled by a focused method, improving maintainability and testability.
+- **Request Key**: Always computed for deduplication, independent of cache settings.
+- **Cache Layer**: Optional; cache hits still trigger subscriber callbacks and `data:updated` events.
+- **Promise Insertion**: Happens before async fetch, ensuring concurrent callers share the same promise.
+- **Event Emission**: Centralized in `emitDataUpdatedEvent()` with proper correlation IDs for traceability.
+- **Error Handling**: Dedicated `createErrorResponse()` method for consistent error responses.
 
 ---
 
 ## 4. `fetchDataAndNotify`
 
-```619:648:src/plugins/data-source/http-api-plugin/src/index.ts
-private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:660:687
+private async fetchDataAndNotify(endpointKey: string, _config?: any): Promise<void> {
   try {
     const response = await this.fetchData({ endpoint: endpointKey });
     if (response.data && !response.errors) {
-      this.notifySubscribers(response.data);
-      const currentConfig = config || this.getConfig();
-      if (currentConfig?.id) {
-        const { eventBus } = await import('@/core/event-bus');
-        eventBus.emitTyped({
-          type: 'data:updated',
-          timestamp: Date.now(),
-          source: this.metadata.id,
-          pluginId: currentConfig.id,
-          data: response.data,
-          correlationId: `poll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-        });
-      }
+      // fetchData already emits events for fresh/cached results.
+      // Polling emits an additional event with a `poll-` correlation ID for tracing.
+      await this.emitDataUpdatedEvent(response.data, 'poll');
     }
   } catch (error) {
     console.error(`[${this.metadata.id}] Polling error for endpoint ${endpointKey}:`, error);
@@ -259,7 +446,8 @@ private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<voi
 }
 ```
 
-- Used exclusively by the polling timers. Wraps `fetchData`, ensures direct callbacks and events fire, and logs errors without crashing the timers.
+- Used exclusively by the polling timers. Wraps `fetchData`, then emits another `data:updated` event tagged with `poll-…` so dashboards can distinguish background refreshes from manual fetches.
+- The first emission (from `fetchData`) keeps every consumer synchronized, while the second `poll-…` emission is purely for observability so logs/metrics/automation can detect that this update originated from background polling.
 
 ---
 
@@ -267,7 +455,8 @@ private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<voi
 
 ### `startPolling`
 
-```548:559:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:548:559
 private async startPolling(skipInitialFetch: boolean = false): Promise<void> {
   const config = this.getConfig();
   if (!config.polling?.enabled) return;
@@ -281,7 +470,8 @@ private async startPolling(skipInitialFetch: boolean = false): Promise<void> {
 
 ### `startEndpointPolling`
 
-```562:605:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:562:605
 if (this.pollingIntervals.has(endpointKey)) {
   this.stopEndpointPolling(endpointKey);
   await new Promise(resolve => setTimeout(resolve, 10));
@@ -306,7 +496,8 @@ this.pollingIntervals.set(endpointKey, interval);
 
 ### `stopEndpointPolling` & `stopAllPolling`
 
-```650:695:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:650:695
 private stopEndpointPolling(endpointKey: string): void {
   const interval = this.pollingIntervals.get(endpointKey);
   if (interval) {
@@ -331,42 +522,35 @@ private stopAllPolling(): void {
 
 ## 6. `setConfig`
 
-```419:504:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:472:556
 async setConfig(config: any): Promise<void> {
   const oldConfig = { ...this.getConfig() };
   const mergedConfig = this.mergeConfigWithPreservation(this.getConfig() || {}, config);
   super.setConfig(mergedConfig);
-  if (config?.endpoints) { ...refresh endpoints map... }
-  const currentConfig = this.getConfig();
-  const oldInterval = oldConfig.polling?.interval || oldConfig.pollingInterval;
-  const newInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
-  const pollingEnabled = currentConfig.polling?.enabled !== false;
-  const hasPollingConfig = config?.polling !== undefined || config?.pollingInterval !== undefined;
-  const intervalChanged = oldInterval !== newInterval && newInterval !== undefined;
-  const pollingStateChanged = (oldConfig.polling?.enabled !== undefined) && (oldConfig.polling?.enabled !== pollingEnabled);
-  if (hasPollingConfig || intervalChanged || pollingStateChanged) {
-    const wasPollingActive = this.pollingIntervals.size > 0;
-    this.stopAllPolling();
-    await new Promise(resolve => setTimeout(resolve, 10));
-    if (pollingEnabled && newInterval !== undefined && newInterval > 0) {
-      const updatedConfig = { ...currentConfig, polling: { enabled: true, interval: newInterval }, pollingInterval: newInterval };
-      super.setConfig(updatedConfig);
-      await this.startPolling(wasPollingActive);
-    } else {
-      console.log('Polling disabled ...');
-    }
-  }
+  this.refreshEndpointsFromConfig(config);
+  await this.handlePollingConfigChanges(oldConfig, this.getConfig(), config);
+}
+
+private refreshEndpointsFromConfig(config?: any): void {
+  // clears + repopulates endpoint map when dashboards push new URLs
+}
+
+private async handlePollingConfigChanges(oldConfig: any, currentConfig: any, incomingConfig: any): Promise<void> {
+  // compares intervals/state, logs updates, stops timers, restarts if needed
 }
 ```
 
-- Merges configs while preserving nested objects, updates endpoint maps, and reacts to polling changes (start/stop/restart timers as needed).
-- Respects “skip initial fetch” when timers were already active to avoid double hits.
+- `setConfig` now focuses on merge → delegate flow; helpers keep concerns isolated and easier to test.
+- `refreshEndpointsFromConfig` ensures every fetch/poll loop reads the latest endpoints.
+- `handlePollingConfigChanges` centralizes restart logic (stop → wait 10 ms → restart/skip) and emits detailed logs whenever config changes drive a polling update.
 
 ---
 
 ## 7. Termination & cleanup
 
-```400:417:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:400:417
 const config = this.getConfig();
 const dataSourceId = config?.id || 'unknown';
 this.stopAllPolling();
@@ -385,7 +569,8 @@ console.log(`[http-api] ✅ Terminated ${dataSourceId}`);
 
 ### `buildUrl`
 
-```698:718:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:698:718
 private buildUrl(baseUrl: string, query?: any): string {
   if (!query || Object.keys(query).length === 0) return baseUrl;
   const url = new URL(baseUrl);
@@ -400,7 +585,8 @@ private buildUrl(baseUrl: string, query?: any): string {
 
 ### `buildHeaders`
 
-```721:750:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:721:750
 private buildHeaders(): HeadersInit {
   const headers = { ...this.getConfig().headers };
   const auth = this.getConfig().authentication;
@@ -415,7 +601,8 @@ private buildHeaders(): HeadersInit {
 
 ### `makeRequest`
 
-```753:798:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:753:798
 private async makeRequest(url: string, query?: any): Promise<Response> {
   const options: RequestInit = { method: query?.method || 'GET', headers: this.buildHeaders() };
   if (query?.body) options.body = JSON.stringify(query.body);
@@ -442,7 +629,8 @@ private async makeRequest(url: string, query?: any): Promise<Response> {
 
 ## 9. Cache and subscribers
 
-```800:807:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:800:807
 private getCacheKey(endpointKey: string, query?: any): string {
   const queryStr = query ? JSON.stringify(query) : '';
   return `${endpointKey}:${queryStr}`;
@@ -468,8 +656,19 @@ private notifySubscribers(data: any): void {
 
 Farther down the file you’ll find helpers such as:
 
-- `inferSchema(sample: any): DataSchema` and `inferFieldSchema` — attempt to build schema metadata from sample payloads (used by dashboards wanting to inspect available fields).
-- `applyTransformations`, `applyTransformation`, etc. for request-side data shaping (if needed).
+- ```202:212:src/plugins/data-source/http-api-plugin/src/index.ts
+  private async handleCacheHit(...)
+  ```
+- `inferSchema(sample: any)` / `inferType` (```855:898```) — walk a sample object and emit `FieldSchema` entries with guessed types (string/date/number/object) and nullable flags. Used when dashboards call `getSchema()`.
+- `applyTransformation`, `filterData`, `sortData`, `aggregateData`, `mapData`, `paginateData`, `selectFields` (```900:1078```) — a chainable toolkit for request-side shaping. Each helper is defensive (bails out if data isn’t an array) and focuses on a single concern:
+  - `filterData`: evaluate condition arrays (`equals`, `contains`, `in`, etc.).
+  - `sortData`: compare nested fields ascending/descending.
+  - `aggregateData`: group records, then compute `sum/avg/count/min/max`.
+  - `mapData`: rename/project fields using `from → to` mappings.
+  - `paginateData`: slice/return metadata (page, pageSize, total, totalPages).
+  - `selectFields`: pick a subset of fields into a new object.
+- `getNestedValue(obj, path)` (```1080:1087```) — safe dot-notation resolver shared by all transformation helpers so nested properties behave consistently.
+- `update` / `destroy` (```1089:1108```) — presentation-layer overrides that delegate to `setConfig` and tear down polling/caches respectively. Even though this is a data-source plugin, it still inherits the presentation plugin lifecycle, so these overrides keep the render engine happy.
 
 These functions operate on sample data and return `DataSchema` objects or transformed datasets, allowing the plugin to advertise field metadata without requiring manual schema definitions.
 

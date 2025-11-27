@@ -5,6 +5,10 @@
 export const HTTP_API_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
+    endpoint: {
+      type: 'string',
+      description: 'Legacy single endpoint URL (automatically mapped to endpoints.default)'
+    },
     endpoints: {
       type: 'object',
       description: 'API endpoints configuration',
@@ -36,7 +40,7 @@ export const HTTP_API_PLUGIN_SCHEMA = {
       additionalProperties: { type: 'string' }
     }
   },
-  required: ['endpoints']
+  required: []
 };
 
 export function validateHttpApiConfig(config: any): { isValid: boolean; errors?: string[] } {
@@ -47,8 +51,12 @@ export function validateHttpApiConfig(config: any): { isValid: boolean; errors?:
     return { isValid: false, errors };
   }
   
-  if (!config.endpoints) {
-    errors.push('Endpoints configuration is required');
+  const hasEndpointsObject =
+    config.endpoints && typeof config.endpoints === 'object' && Object.keys(config.endpoints).length > 0;
+  const hasLegacyEndpoint = typeof config.endpoint === 'string' && config.endpoint.trim().length > 0;
+
+  if (!hasEndpointsObject && !hasLegacyEndpoint) {
+    errors.push('At least one endpoint (endpoint string or endpoints map) is required');
   }
   
   return {
