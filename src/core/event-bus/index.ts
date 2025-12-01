@@ -210,6 +210,90 @@ export class EventBus {
     const typedCount = this.typedEvents.get(event)?.length || 0;
     return regularCount + onceCount + typedCount;
   }
+
+  /**
+   * Get all registered event names (legacy events)
+   * 
+   * @returns Array of event names that have at least one listener
+   */
+  getRegisteredEvents(): string[] {
+    const eventNames = new Set<string>();
+    
+    // Add legacy events
+    for (const eventName of this.events.keys()) {
+      if (this.events.get(eventName)!.length > 0) {
+        eventNames.add(eventName);
+      }
+    }
+    
+    // Add once events
+    for (const eventName of this.onceEvents.keys()) {
+      if (this.onceEvents.get(eventName)!.length > 0) {
+        eventNames.add(eventName);
+      }
+    }
+    
+    return Array.from(eventNames);
+  }
+
+  /**
+   * Get all registered typed event names
+   * 
+   * @returns Array of typed event type names that have at least one listener
+   */
+  getRegisteredTypedEvents(): string[] {
+    const eventNames: string[] = [];
+    
+    for (const [eventType, callbacks] of this.typedEvents.entries()) {
+      if (callbacks.length > 0) {
+        eventNames.push(eventType);
+      }
+    }
+    
+    return eventNames;
+  }
+
+  /**
+   * Get all registered events (both legacy and typed)
+   * 
+   * @returns Object containing arrays of legacy and typed event names, plus combined list
+   */
+  getAllRegisteredEvents(): {
+    legacy: string[];
+    typed: string[];
+    all: string[];
+    details: Array<{
+      name: string;
+      type: 'legacy' | 'typed' | 'both';
+      listenerCount: number;
+    }>;
+  } {
+    const legacy = this.getRegisteredEvents();
+    const typed = this.getRegisteredTypedEvents();
+    const all = Array.from(new Set([...legacy, ...typed]));
+    
+    const details = all.map(eventName => {
+      const legacyCount = this.events.get(eventName)?.length || 0;
+      const onceCount = this.onceEvents.get(eventName)?.length || 0;
+      const typedCount = this.typedEvents.get(eventName)?.length || 0;
+      const totalCount = legacyCount + onceCount + typedCount;
+      
+      let type: 'legacy' | 'typed' | 'both' = 'legacy';
+      if (legacyCount + onceCount > 0 && typedCount > 0) {
+        type = 'both';
+      } else if (typedCount > 0) {
+        type = 'typed';
+      }
+      
+      return {
+        name: eventName,
+        type,
+        listenerCount: totalCount
+      };
+    });
+    
+    return { legacy, typed, all, details };
+  }
 }
 
 export const eventBus = new EventBus();

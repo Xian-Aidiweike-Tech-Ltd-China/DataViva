@@ -121,6 +121,42 @@ export class PluginUtils {
   }
 
   /**
+   * Get all registered event names (legacy events)
+   * 
+   * @returns Array of event names that have at least one listener
+   */
+  static getRegisteredEvents(): string[] {
+    return eventBus.getRegisteredEvents();
+  }
+
+  /**
+   * Get all registered typed event names
+   * 
+   * @returns Array of typed event type names that have at least one listener
+   */
+  static getRegisteredTypedEvents(): string[] {
+    return eventBus.getRegisteredTypedEvents();
+  }
+
+  /**
+   * Get all registered events (both legacy and typed) with details
+   * 
+   * @returns Object containing arrays of legacy and typed event names, plus combined list and details
+   */
+  static getAllRegisteredEvents(): {
+    legacy: string[];
+    typed: string[];
+    all: string[];
+    details: Array<{
+      name: string;
+      type: 'legacy' | 'typed' | 'both';
+      listenerCount: number;
+    }>;
+  } {
+    return eventBus.getAllRegisteredEvents();
+  }
+
+  /**
    * Create a data update event
    */
   static createDataUpdateEvent(

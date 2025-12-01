@@ -336,6 +336,33 @@ export abstract class BasePlugin {
   protected deepEqual(obj1: any, obj2: any): boolean {
     return PluginUtils.deepEqual(obj1, obj2);
   }
+
+  /**
+   * Get all registered events in the system
+   * 
+   * Useful for debugging, documentation, or plugins that need to know
+   * what events are available (e.g., audio command plugins).
+   * 
+   * @returns Object containing arrays of legacy and typed event names, plus combined list and details
+   * @example
+   * ```typescript
+   * const events = this.getAllRegisteredEvents();
+   * console.log('Available events:', events.all);
+   * // ['data:updated', 'gis:camera:flyTo', 'open-modal-1', ...]
+   * ```
+   */
+  protected getAllRegisteredEvents(): {
+    legacy: string[];
+    typed: string[];
+    all: string[];
+    details: Array<{
+      name: string;
+      type: 'legacy' | 'typed' | 'both';
+      listenerCount: number;
+    }>;
+  } {
+    return PluginUtils.getAllRegisteredEvents();
+  }
   
   // Default configuration
   getDefaultConfig(): any {
