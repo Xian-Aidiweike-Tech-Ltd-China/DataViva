@@ -23,7 +23,8 @@
 
 ## 1. Imports & metadata
 
-```1:54:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:1:54
 import { createApp, reactive, h, watchEffect } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 ...
@@ -43,7 +44,8 @@ export default class TablePlugin extends BasePresentationPlugin {
 
 ## 2. State & deep merge helpers
 
-```36:111:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:36:111
 protected container: HTMLElement | undefined;
 private config: TablePluginConfig = { ...tableDefaults, ... };
 private state: TablePluginState = { data: [], columns: [], ... };
@@ -61,7 +63,8 @@ private deepMergeTableObjects(target: any, source: any): any { ... }
 
 ## 3. `mergeTableConfig`
 
-```112:146:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:112:146
 protected mergeTableConfig(config?: any): any {
   let merged: any = { ...tableDefaults };
   if (this.theme?.commonStyles?.table) {
@@ -82,7 +85,8 @@ protected mergeTableConfig(config?: any): any {
 
 ## 4. `initialize`
 
-```148:167:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:148:167
 async initialize(config?: any): Promise<void> {
   const mergedConfig = this.mergeTableConfig(config);
   this.config = mergedConfig;
@@ -105,7 +109,8 @@ async initialize(config?: any): Promise<void> {
 
 ### 5.1 Container & config merge
 
-```169:211:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:169:211
 this.setupContainer(container, {...flex styles...});
 const mergedWithDataSourceDefaults = this.mergeConfig(config);
 const finalConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
@@ -118,7 +123,8 @@ if (data) { this.setData(data); }
 
 ### 5.2 Data processing & reactive state bootstrapping
 
-```213:247:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:213:247
 this.state.isLoading = true;
 await this.processDataAsync();
 this.state.isLoading = false;
@@ -139,7 +145,8 @@ Lines 191‑205 & 232‑240 log merged/ reactive configs. These logs are tempora
 
 ## 6. `update`
 
-```253:321:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:253:321
 if (!this.vueApp || !this.reactiveState || !this.container) { warn; return; }
 if (!this.shouldPreserveConfig(config)) { ...merge + setConfig... }
 if (data !== undefined && data !== null) { this.setData(data); }
@@ -160,7 +167,8 @@ if (config && Object.keys(config).length > 0) {
 
 ## 7. Theme updates & lifecycle
 
-```339:352:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:339:352
 setTheme(theme: string | object): void {
   this.theme = theme;
   if (this.reactiveState && this.config) {
@@ -185,7 +193,8 @@ Key methods that manipulate `state` and optionally rebuild HTML (legacy behaviou
 
 ### 8.1 Export & stats
 
-```375:404:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:375:404
 exportData(format, filename) { ... exportToCSV/JSON ... }
 getTableStats() { return getTableStats(this.state.data); }
 getSelectedRows(), clearSelection()
@@ -195,7 +204,8 @@ getSelectedRows(), clearSelection()
 
 ### 8.2 Sort/filter/pagination controls
 
-```404:458:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:404:458
 sort(columnKey, order) { this.state.sortOrder = [...]; this.processData(); re-render HTML fallback }
 filter(columnKey, value) { this.state.filters[columnKey] = value; ... }
 clearFilters(), setPage(), setPageSize() follow the same pattern.
@@ -206,7 +216,8 @@ clearFilters(), setPage(), setPageSize() follow the same pattern.
 
 ### 8.3 Data processing core
 
-```664:748:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:664:748
 private processData(): void {
   let rawData = this.getData() || this.config.data;
   ... handle panel-format objects, unified data, arrays ...
@@ -241,7 +252,8 @@ private processData(): void {
 
 ### 9.1 Primary path (`createVueApp`)
 
-```1210:1254:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:1210:1254
 private createVueApp(): void {
   import('./components/DataTable.vue').then(({ default: DataTable }) => {
     const tableContainer = document.createElement('div');
@@ -263,7 +275,8 @@ private createVueApp(): void {
 
 ### 9.2 Fallback path (`createVueAppFallback`)
 
-```1256:1301:src/plugins/presentation/table-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/table-plugin/src/index.ts:1256:1301
 watchEffect(() => {
   const state = reactiveState.state;
   const config = reactiveState.config;

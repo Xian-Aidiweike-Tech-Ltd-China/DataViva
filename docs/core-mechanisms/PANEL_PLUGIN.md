@@ -21,7 +21,8 @@
 
 ## Metadata & schema wiring
 
-```249:260:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:249:260
 readonly metadata: PluginMetadata = {
   id: 'panel-plugin',
   name: 'Panel Plugin',
@@ -41,7 +42,8 @@ readonly metadata: PluginMetadata = {
 
 ## 1. `deepMergePanelObjects`
 
-```340:361:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:340:361
 private deepMergePanelObjects(target: any, source: any): any {
   const result = { ...target };
   Object.keys(source).forEach(key => {
@@ -70,7 +72,8 @@ private deepMergePanelObjects(target: any, source: any): any {
 
 ## 2. `mergePanelConfig`
 
-```363:393:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:363:393
 protected mergePanelConfig(config?: any): any {
   let merged: any = { ...panelDefaults };
   // Theme already merged in BasePresentationPlugin.mergeConfig()
@@ -91,7 +94,8 @@ protected mergePanelConfig(config?: any): any {
 
 ### 3.1 Setup & merging
 
-```405:438:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:405:438
 async render(container: HTMLElement, data: any, config?: any): Promise<void> {
   this.setupContainer(container);
   this.container = container;
@@ -113,7 +117,8 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
 
 ### 3.2 Background resolution
 
-```439:503:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:439:503
 const resolveBackgroundReference = (bgRef: any): any => { ... };
 const resolvedBackground = resolveBackgroundReference(currentConfig.background);
 const cardBackground = cardStyle.background;
@@ -137,7 +142,8 @@ if (mergedBackground) {
 
 ### 3.3 DOM scaffold
 
-```506:575:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:506:575
 const panelDiv = document.createElement('div');
 panelDiv.style.cssText = this.generateStyleCSS(panelDivFinalStyles);
 if (currentConfig.showHeader) {
@@ -166,7 +172,8 @@ if (currentConfig.children?.length) {
 
 ### 4.1 `updateConfig`
 
-```624:650:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:624:650
 protected async updateConfig(config: any): Promise<void> {
   if (!config || this.shouldPreserveConfig(config)) {
     return;
@@ -192,7 +199,8 @@ protected async updateConfig(config: any): Promise<void> {
 
 ### 4.2 `updateData`
 
-```660:681:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:660:681
 protected async updateData(data: any): Promise<void> {
   if (!this.container) {
     console.warn('[PanelPlugin] updateData() called but container is not ready. Skipping update.');
@@ -211,7 +219,8 @@ protected async updateData(data: any): Promise<void> {
 
 ### 4.3 `update`
 
-```688:721:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:688:721
 async update(data: any, config?: any): Promise<void> {
   if (!this.container) {
     console.warn('[PanelPlugin] update() called but container is not ready. Skipping update.');
@@ -244,7 +253,8 @@ This method (≈ lines 820‑1176) handles everything from child container creat
 
 ### 5.1 Container scaffolding
 
-```857:941:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:857:941
 const childContainer = document.createElement('div');
 childContainer.className = `panel-child panel-child-${childConfig.id}`;
 childContainer.style.cssText = ...; // flex/grid placement, z-index, etc.
@@ -255,7 +265,8 @@ contentContainer.appendChild(childContainer);
 
 ### 5.2 Data-source wiring
 
-```960:1073:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:960:1073
 if (childConfig.dataSource) {
   const dataSourceConfig = await resolveDataSourceReference(childConfig.dataSource);
   if (dataSourceConfig) {
@@ -272,7 +283,8 @@ if (childConfig.dataSource) {
 
 ### 5.3 Transforming & rendering child plugins
 
-```1012:1176:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:1012:1176
 const extractedData = childNeedsFullUnified ? unifiedData : this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
 const transformedData = shouldApplyTransformer
   ? transformDataForPlugin(extractedData, { ...childConfig.config?.dataFormat, ... })
@@ -295,7 +307,8 @@ const renderResult = await renderEngine.render(
 
 ### 5.4 Data update events for children
 
-```1019:1041:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:1019:1041
 await renderEngine.update(childInstance.pluginId, transformedData, undefined);
 ```
 
@@ -324,7 +337,8 @@ const parentEvents = panelConfig?.events || undefined;
 
 ## 6. Resize & observers
 
-```582:612:src/plugins/presentation/panel-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/panel-plugin/src/index.ts:582:612
 private setupContainerResizeObserver(): void {
   if (this.resizeObserver) {
     this.resizeObserver.disconnect();

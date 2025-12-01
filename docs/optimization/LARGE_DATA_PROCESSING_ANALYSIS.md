@@ -62,11 +62,13 @@ The platform has **limited support** for processing very large amounts of data. 
 ### Current Implementation
 
 #### Server API Pagination
-```68:68:server/api/table.ts
+```typescript
+// server/api/table.ts:68:68
 const MAX_PAGE_SIZE = 1000;
 ```
 
-```244:308:server/api/table.ts
+```typescript
+// server/api/table.ts:244:308
 // Get data from a data source
 router.get('/sources/:sourceId/data', (req, res) => {
   const { sourceId } = req.params;
@@ -138,7 +140,8 @@ router.get('/sources/:sourceId/data', (req, res) => {
 **Issue**: The entire dataset is loaded into memory (`dataStore[sourceId]`) and then filtered/sorted/paginated. For large datasets, this is inefficient.
 
 #### Data Transformation
-```29:47:src/core/data/transformer.ts
+```typescript
+// src/core/data/transformer.ts:29:47
   static toUnifiedFormat(
     rawData: any, 
     sourceType: string, 
@@ -163,7 +166,8 @@ router.get('/sources/:sourceId/data', (req, res) => {
 **Issue**: The entire dataset is transformed in memory. For large arrays, this can cause performance issues.
 
 #### HTTP API Plugin Pagination
-```1007:1023:src/plugins/data-source/http-api-plugin/src/index.ts
+```typescript
+// src/plugins/data-source/http-api-plugin/src/index.ts:1007:1023
   private paginateData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -187,7 +191,8 @@ router.get('/sources/:sourceId/data', (req, res) => {
 
 ### Request Size Limits
 
-```44:48:server/index.ts
+```typescript
+// server/index.ts:44:48
   security: {
     helmet: true,
     compression: true,
@@ -195,7 +200,8 @@ router.get('/sources/:sourceId/data', (req, res) => {
   }
 ```
 
-```104:104:server/api/table.ts
+```typescript
+// server/api/table.ts:104:104
 router.use(express.json({ limit: '10mb' }));
 ```
 

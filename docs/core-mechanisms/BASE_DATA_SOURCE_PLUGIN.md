@@ -22,7 +22,8 @@ All data-source plugins inherit from this class to get consistent config merging
 
 ## 1. Imports & purpose
 
-```1:17:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:1:17
 import { BasePlugin } from '../base/BasePlugin';
 import { ConfigManager } from '../presentation/helpers/ConfigManager';
 
@@ -39,7 +40,8 @@ import { ConfigManager } from '../presentation/helpers/ConfigManager';
 
 ## 2. Class responsibilities
 
-```18:61:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:18:61
 export abstract class BaseDataSourcePlugin extends BasePlugin {
   protected mergeConfig(config?: any): any {
     ...
@@ -80,7 +82,8 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
 
 ## 4. `extractSchemaDefaults`
 
-```71:93:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:71:93
 protected extractSchemaDefaults(): any {
   const defaults: any = {};
   const schema = this.metadata.configSchema;
@@ -103,7 +106,8 @@ protected extractSchemaDefaults(): any {
 
 ## 5. `normalizeConfig`
 
-```108:139:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:108:139
 protected normalizeConfig(config: any): any {
   const normalized = { ...config };
   if (normalized.pollingInterval !== undefined && !normalized.polling) {
@@ -128,7 +132,8 @@ protected normalizeConfig(config: any): any {
 
 ## 6. `mergeConfigWithPreservation`
 
-```153:172:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:153:172
 protected mergeConfigWithPreservation(
   baseConfig: any,
   newConfig: any,
@@ -154,7 +159,8 @@ protected mergeConfigWithPreservation(
 
 ## 7. `shouldPreserveConfig`
 
-```182:184:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:182:184
 protected shouldPreserveConfig(config?: any): boolean {
   return ConfigManager.shouldPreserveConfig(config);
 }
@@ -167,7 +173,8 @@ protected shouldPreserveConfig(config?: any): boolean {
 
 ## 8. `setConfig` override
 
-```196:199:src/plugins/data-source/BaseDataSourcePlugin.ts
+```typescript
+// src/plugins/data-source/BaseDataSourcePlugin.ts:196:199
 setConfig(config: any): void {
   const mergedConfig = this.mergeConfig(config);
   super.setConfig(mergedConfig);

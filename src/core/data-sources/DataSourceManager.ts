@@ -188,10 +188,9 @@ export class DataSourceManager {
     pluginConfig.scope = scope;
     
     // Map dashboard config to plugin config
-    if (config.endpoint) {
-      pluginConfig.endpoints = {
-        default: config.endpoint
-      };
+    const endpointsConfig = this.normalizeEndpointsConfig(config);
+    if (endpointsConfig) {
+      pluginConfig.endpoints = endpointsConfig;
     }
     
     // Check if refresh is enabled (defaults to false)
@@ -250,6 +249,24 @@ export class DataSourceManager {
     
     
     return pluginConfig;
+  }
+
+  /**
+   * Normalize dashboard endpoint config into the plugin-friendly map shape.
+   *
+   * @param config - Dashboard data source configuration
+   * @returns Normalized endpoints map or undefined when no endpoint configured
+   */
+  private normalizeEndpointsConfig(config: DataSourceConfig): Record<string, string> | undefined {
+    if (config.endpoints && Object.keys(config.endpoints).length > 0) {
+      return { ...config.endpoints };
+    }
+
+    if (typeof (config as any).endpoint === 'string' && (config as any).endpoint.trim().length > 0) {
+      return { default: (config as any).endpoint };
+    }
+
+    return undefined;
   }
 
   /**

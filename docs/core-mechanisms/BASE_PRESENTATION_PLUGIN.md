@@ -22,7 +22,8 @@ This document follows the file **top-to-bottom** so you can map every block of c
 
 ## 1. Imports & shared constants
 
-```1:58:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:1:58
 import { BasePlugin } from '../base/BasePlugin';
 import { ConfigManager } from './helpers/ConfigManager';
 import { ContainerManager } from './helpers/ContainerManager';
@@ -43,7 +44,8 @@ const THEME_KEY_ALIASES: Record<string, string> = {
 
 ## 2. Class shell & core state
 
-```60:92:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:60:92
 export abstract class BasePresentationPlugin extends BasePlugin {
   protected containerManager: ContainerManager = new ContainerManager();
   protected lifecycleManager: LifecycleManager = new LifecycleManager();
@@ -72,7 +74,8 @@ export abstract class BasePresentationPlugin extends BasePlugin {
 
 ### 3.2 Theme merging pipeline
 
-```112:219:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:112:219
 protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
   const themeKey = THEME_KEY_ALIASES[pluginType] || pluginType;
   ...
@@ -119,7 +122,8 @@ protected mergeThemeStyles(pluginConfig: any, pluginType: string): any {
 
 ### 4.1 `getPluginDefaults`
 
-```270:274:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:270:274
 protected getPluginDefaults(): any {
   // Default implementation returns empty object
   // Plugins should override this to provide their defaults
@@ -133,7 +137,8 @@ protected getPluginDefaults(): any {
 
 ### 4.2 `mergeConfig`
 
-```300:331:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:300:331
 protected mergeConfig(config?: any): any {
   // Step 1: Start with plugin defaults (lowest priority)
   const pluginDefaults = this.getPluginDefaults();
@@ -163,7 +168,8 @@ protected mergeConfig(config?: any): any {
 
 ### 4.3 `mergeConfigWithStyles`
 
-```309:315:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:309:315
 protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys: string[] = [...]): any {
   return ConfigManager.mergeConfigWithStylePreservation(baseConfig, newConfig, styleKeys);
 }
@@ -173,7 +179,8 @@ protected mergeConfigWithStyles(baseConfig: any, newConfig: any, styleKeys: stri
 
 ### 4.4 `shouldPreserveConfig`
 
-```388:390:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:388:390
 protected shouldPreserveConfig(config?: any): boolean {
   return ConfigManager.shouldPreserveConfig(config);
 }
@@ -185,7 +192,8 @@ protected shouldPreserveConfig(config?: any): boolean {
 
 ## 5. Data helpers & nested access
 
-```327:377:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:327:377
 protected extractData(data: any): any {
   return DataExtractor.extract(data);
 }
@@ -209,7 +217,8 @@ protected hasNestedValue(obj: any, path: string): boolean {
 
 ### 6.1 Data-only updates
 
-```401:406:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:401:406
 protected async updateData(data: any): Promise<void> {
   if (data !== undefined && data !== null) {
     const extractedData = this.extractData(data);
@@ -223,7 +232,8 @@ protected async updateData(data: any): Promise<void> {
 
 ### 6.2 Config updates
 
-```417:441:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:417:441
 protected async updateConfig(config: any): Promise<void> {
   if (!config || this.shouldPreserveConfig(config)) {
     return;
@@ -246,7 +256,8 @@ protected async updateConfig(config: any): Promise<void> {
 
 ### 6.3 Unified `update`
 
-```455:465:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:455:465
 async update(data: any, config?: any): Promise<void> {
   if (config !== undefined) {
     await this.updateConfig(config);
@@ -264,7 +275,8 @@ async update(data: any, config?: any): Promise<void> {
 
 ## 7. Container & lifecycle utilities
 
-```237:544:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:237:544
 transformData(data: any): any { return data; }
 protected setupContainer(container: HTMLElement, customStyles?: Record<string, string>): void {
   this.containerManager.setup(container, customStyles);
@@ -292,7 +304,8 @@ protected isLoading(): boolean { return this.lifecycleManager.getLoading(); }
 
 ## 8. Event helper methods
 
-```562:610:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:562:610
 protected handleError(error: Error) {
   console.error(`[${this.metadata.id}] Error:`, error);
   this.emit('error', { error });
@@ -324,7 +337,8 @@ offEvent(event: string, callback: (data: any) => void): void {
 
 ## 9. Destruction & cleanup
 
-```611:624:src/plugins/presentation/BasePresentationPlugin.ts
+```typescript
+// src/plugins/presentation/BasePresentationPlugin.ts:611:624
 protected eventHandlers?: Map<string, ((data: any) => void)[]>;
 
 async destroy(): Promise<void> {

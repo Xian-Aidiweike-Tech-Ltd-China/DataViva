@@ -62,7 +62,8 @@
 ### 当前实现
 
 #### 服务器 API 分页
-```68:68:server/api/table.ts
+```typescript
+// server/api/table.ts:68:68
 const MAX_PAGE_SIZE = 1000;
 ```
 

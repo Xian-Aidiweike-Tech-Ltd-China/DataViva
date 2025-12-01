@@ -22,7 +22,8 @@
 
 ## 1. Imports & metadata
 
-```1:52:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:1:52
 import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
@@ -46,7 +47,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
 
 ## 2. State & defaults
 
-```20:57:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:20:57
 type ResolvedButtonStyle = ButtonStyle & { padding: string; fontSize: string; ... };
 const DEFAULT_BUTTON_STYLE: ResolvedButtonStyle = { padding: '8px 16px', fontSize: '14px', ... };
 
@@ -66,7 +68,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
 
 ## 3. `initialize`
 
-```62:74:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:62:74
 async initialize(config?: any): Promise<void> {
   this.config = { ...DEFAULT_BUTTON_GROUP_CONFIG, ...config };
   const validation = validateButtonGroupConfig(this.config);
@@ -81,7 +84,8 @@ async initialize(config?: any): Promise<void> {
 
 ## 4. `render`
 
-```76:104:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:76:104
 async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
   if (!(container instanceof HTMLElement)) throw new Error(...);
   this.setupContainer(container, { minHeight: '50px', minWidth: '200px' });
@@ -103,7 +107,8 @@ async render(container: HTMLElement, _data: any, config?: any): Promise<void> {
 
 ## 5. `update`
 
-```106:136:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:106:136
 async update(_data: any, config?: any): Promise<void> {
   if (!this.vueApp || !this.reactiveState || !this.container || !this.containerDiv) { warn; return; }
   if (!this.shouldPreserveConfig(config)) {
@@ -131,7 +136,8 @@ async update(_data: any, config?: any): Promise<void> {
 
 ### 6.1 `createVueApp`
 
-```153:208:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:153:208
 private createVueApp(): void {
   if (!this.container) return;
   this.destroyVueApp(); // ensure clean slate
@@ -172,7 +178,8 @@ private createVueApp(): void {
 
 ### 6.2 `destroyVueApp`
 
-```210:220:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:210:220
 private destroyVueApp(): void {
   if (this.vueApp) {
     this.vueApp.unmount();
@@ -194,7 +201,8 @@ private destroyVueApp(): void {
 
 ### 7.1 Alignment converter
 
-```222:245:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:222:245
 private mapAlignmentValue(value: string | undefined, defaultVal: string): string {
   const mapping = { left: 'flex-start', right: 'flex-end', ... };
   return mapping[value.toLowerCase()] || value;
@@ -205,7 +213,8 @@ private mapAlignmentValue(value: string | undefined, defaultVal: string): string
 
 ### 7.2 Container style
 
-```246:274:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:246:274
 private getContainerStyle(): string {
   const config = this.reactiveState?.config || this.config;
   const flexDirection = config.layout?.direction || 'row';
@@ -232,7 +241,8 @@ private getContainerStyle(): string {
 
 ### 7.3 Button style computation
 
-```276:337:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:276:337
 private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
   const globalButtonStyle = baseConfig?.buttonStyle || {};
   const resolvedStyle: ResolvedButtonStyle = {
@@ -256,7 +266,8 @@ private getButtonStyleString(button: ButtonConfig, isActive: boolean): string {
 
 ### 7.4 Misc helpers
 
-```407:415:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:407:415
 private camelToKebab(str: string): string { ... }
 private getBackgroundRule(value: string): string {
   const property = value.includes('gradient') ? 'background' : 'background-color';
@@ -270,7 +281,8 @@ private getBackgroundRule(value: string): string {
 
 ## 8. Interaction handling
 
-```354:405:src/plugins/presentation/button-group-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/button-group-plugin/src/index.ts:354:405
 private handleButtonClick(button: ButtonConfig): void {
   if (button.disabled) return;
   if (this.config.enableActiveState && this.reactiveState) {

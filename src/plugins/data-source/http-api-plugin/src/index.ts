@@ -47,6 +47,32 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
   private inFlightRequests: Map<string, Promise<UnifiedDataResponse>> = new Map();
   // private _config: any = {};
 
+  /**
+   * Normalize incoming configuration to ensure endpoints map exists for legacy single endpoint strings.
+   *
+   * @param config - Raw configuration payload from dashboards or runtime updates.
+   * @returns Config object augmented with `endpoints` when only `endpoint` (string) is provided.
+   */
+  private normalizeEndpointConfig(config?: any): any {
+    if (!config) {
+      return config;
+    }
+
+    const endpointValue = (config as any).endpoint;
+    const hasStringEndpoint = typeof endpointValue === 'string' && endpointValue.trim().length > 0;
+
+    if (!config.endpoints && hasStringEndpoint) {
+      return {
+        ...config,
+        endpoints: {
+          default: endpointValue
+        }
+      };
+    }
+
+    return config;
+  }
+
   constructor() {
     super();
   }
@@ -64,7 +90,8 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
   async initialize(_context?: any, config?: any): Promise<void> {
     // Merge config with defaults and normalize (fully abstracted)
     // mergeConfig() automatically merges schema defaults and normalizes structure
-    const mergedConfig = this.mergeConfig(config);
+    const normalizedConfig = this.normalizeEndpointConfig(config);
+    const mergedConfig = this.mergeConfig(normalizedConfig);
     super.setConfig(mergedConfig);
     
     // Set up endpoints
@@ -120,157 +147,244 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     const endpointKey = query?.endpoint || 'default';
     const endpointUrl = this.endpoints.get(endpointKey);
     
+    // Validate endpoint
     if (!endpointUrl) {
-      return {
-        data: [],
-        metadata: {
-          source: `http:${endpointKey}`,
-          timestamp: Date.now()
-        },
-        errors: [`Endpoint ${endpointKey} not found`]
-      };
+      return this.createErrorResponse(endpointKey, `Endpoint ${endpointKey} not found`);
     }
     
-    // Always build a request key for in-flight deduplication (independent of cache)
     const requestKey = this.getCacheKey(endpointKey, query);
     
-    // Cache settings (optional layer on top of deduplication)
-    const cacheConfig = this.getConfig().cache;
-    const cacheEnabled = cacheConfig?.enabled !== false; // Default to true if not specified
-    
-    let cached: { data: any; timestamp: number } | undefined;
-    let cacheTTL: number | undefined;
-    
-    if (cacheEnabled) {
-      cached = this.cache.get(requestKey);
-      cacheTTL = this.getConfig().cacheTTL || 300000;
+    // Check cache first
+    const cacheResult = this.checkCache(requestKey);
+    if (cacheResult) {
+      return this.handleCacheHit(cacheResult, endpointUrl);
     }
     
-    // console.log(`[${this.metadata.id}] Cache config:`, { cacheEnabled, cacheTTL, cacheConfig });
-    
-    if (cacheEnabled && cached && cacheTTL && Date.now() - cached.timestamp < cacheTTL) {
-      const cachedData = cached.data;
-      
-      // Emit event for cached data too (for consistency with fresh fetches)
-      // This ensures listeners get the data even if it's cached
-      const config = this.getConfig();
-      if (config && config.id) {
-        const { eventBus } = await import('@/core/event-bus');
-        // Use setTimeout to ensure listeners are registered first (defer event emission)
-        setTimeout(() => {
-          eventBus.emitTyped({
-            type: 'data:updated',
-            timestamp: Date.now(),
-            source: this.metadata.id,
-            pluginId: config.id,
-            data: cachedData,
-            correlationId: `cached-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-          });
-        }, 0);
-      }
-      
-      // Also notify subscribers for direct callback flow
-      this.notifySubscribers(cachedData);
-      
-      return {
-        data: cachedData,
-        metadata: {
-          source: endpointUrl,
-          timestamp: cached.timestamp,
-          cached: true
-        }
-      };
-    }
-    
-    // Check if there's already a request in flight for this cache key
-    // This prevents duplicate requests when multiple components fetch simultaneously
+    // Check for in-flight request (deduplication)
     const inFlightRequest = this.inFlightRequests.get(requestKey);
     if (inFlightRequest) {
-      // Wait for the existing request to complete and return its result
       return await inFlightRequest;
     }
     
-    // Create the request promise wrapper - but don't execute it yet
-    // We need to store it in the map FIRST to prevent race conditions
-    let requestPromise: Promise<UnifiedDataResponse>;
-    let resolvePromise: (value: UnifiedDataResponse) => void;
+    // Create and execute new request
+    return await this.createAndExecuteRequest(requestKey, endpointUrl, query);
+  }
+
+  /**
+   * Validate endpoint and return error response if not found
+   * 
+   * @private
+   */
+  private createErrorResponse(endpointKey: string, errorMessage: string): UnifiedDataResponse {
+    return {
+      data: [],
+      metadata: {
+        source: `http:${endpointKey}`,
+        timestamp: Date.now()
+      },
+      errors: [errorMessage]
+    };
+  }
+
+  /**
+   * Check if valid cached data exists for the request
+   * 
+   * @private
+   * @returns Cached data if valid, null otherwise
+   */
+  private checkCache(requestKey: string): { data: any; timestamp: number } | null {
+    const cacheConfig = this.getConfig().cache;
+    const cacheEnabled = cacheConfig?.enabled !== false; // Default to true if not specified
     
-    requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
+    if (!cacheEnabled) {
+      return null;
+    }
+    
+    const cached = this.cache.get(requestKey);
+    if (!cached) {
+      return null;
+    }
+    
+    const cacheTTL = this.getConfig().cacheTTL || 300000;
+    const isExpired = Date.now() - cached.timestamp >= cacheTTL;
+    
+    return isExpired ? null : cached;
+  }
+
+  /**
+   * Handle cache hit: emit events and return cached response
+   * 
+   * @private
+   */
+  private async handleCacheHit(
+    cached: { data: any; timestamp: number },
+    endpointUrl: string
+  ): Promise<UnifiedDataResponse> {
+    const cachedData = cached.data;
+    
+    // Emit event for cached data (for consistency with fresh fetches)
+    await this.emitDataUpdatedEvent(cachedData, 'cached');
+    
+    // Notify subscribers for direct callback flow
+    this.notifySubscribers(cachedData);
+    
+    return {
+      data: cachedData,
+      metadata: {
+        source: endpointUrl,
+        timestamp: cached.timestamp,
+        cached: true
+      }
+    };
+  }
+
+  /**
+   * Create a new request promise and execute the HTTP request
+   * 
+   * @private
+   */
+  private async createAndExecuteRequest(
+    requestKey: string,
+    endpointUrl: string,
+    query?: any
+  ): Promise<UnifiedDataResponse> {
+    // Create promise wrapper for deduplication
+    let resolvePromise: (value: UnifiedDataResponse) => void;
+    const requestPromise = new Promise<UnifiedDataResponse>((resolve) => {
       resolvePromise = resolve;
     });
     
-    // Store the promise IMMEDIATELY to prevent race conditions
-    // This ensures that concurrent calls will see the promise and deduplicate
+    // Store promise IMMEDIATELY to prevent race conditions
     this.inFlightRequests.set(requestKey, requestPromise);
     
-    // Now execute the actual HTTP request asynchronously
-    (async () => {
-      try {
-        const url = this.buildUrl(endpointUrl, query);
-        const response = await this.makeRequest(url, query);
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        
-        const data = await response.json();
-        
-        // Cache the result (only if caching is enabled)
-        if (cacheEnabled) {
-          this.cache.set(requestKey, {
-            data: data,
-            timestamp: Date.now()
-          });
-        }
-        
-        // Notify subscribers (direct callback flow)
-        this.notifySubscribers(data);
-        
-        // Emit event for event-driven updates (same as polling)
-        // This ensures initial fetch also triggers events, making the flow consistent
-        const config = this.getConfig();
-        if (config && config.id) {
-          const { eventBus } = await import('@/core/event-bus');
-          eventBus.emitTyped({
-            type: 'data:updated',
-            timestamp: Date.now(),
-            source: this.metadata.id,
-            pluginId: config.id,
-            data: data,
-            correlationId: `fetch-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-          });
-        }
-        
-        resolvePromise!({
-          data: data,
-          metadata: {
-            source: endpointUrl,
-            timestamp: Date.now(),
-            headers: Object.fromEntries(response.headers.entries()),
-            status: response.status,
-            url: url
-          }
-        });
-      } catch (error) {
-        console.error(`Failed to fetch data from ${endpointUrl}:`, error);
-        
-        // Resolve with error response (not reject) to match original behavior
-        resolvePromise!({
-          data: [],
-          metadata: {
-            source: endpointUrl,
-            timestamp: Date.now()
-          },
-          errors: [error instanceof Error ? error.message : 'Unknown error occurred']
-        });
-      } finally {
-        // Remove from in-flight requests when done
-        this.inFlightRequests.delete(requestKey);
-      }
-    })();
+    // Execute request asynchronously
+    this.executeHttpRequest(requestKey, endpointUrl, query, resolvePromise!)
+      .catch(error => {
+        console.error(`[${this.metadata.id}] Unexpected error in request execution:`, error);
+      });
     
-    // Return the promise
     return await requestPromise;
+  }
+
+  /**
+   * Execute the actual HTTP request and handle response/errors
+   * 
+   * @private
+   */
+  private async executeHttpRequest(
+    requestKey: string,
+    endpointUrl: string,
+    query: any,
+    resolvePromise: (value: UnifiedDataResponse) => void
+  ): Promise<void> {
+    try {
+      const url = this.buildUrl(endpointUrl, query);
+      const response = await this.makeRequest(url, query);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      
+      // Process successful response
+      const unifiedResponse = await this.processSuccessfulResponse(
+        data,
+        endpointUrl,
+        url,
+        response,
+        requestKey
+      );
+      
+      resolvePromise(unifiedResponse);
+    } catch (error) {
+      console.error(`[${this.metadata.id}] Failed to fetch data from ${endpointUrl}:`, error);
+      
+      // Create error response
+      const errorResponse = this.createErrorResponse(
+        endpointUrl,
+        error instanceof Error ? error.message : 'Unknown error occurred'
+      );
+      
+      resolvePromise(errorResponse);
+    } finally {
+      // Clean up in-flight request tracking
+      this.inFlightRequests.delete(requestKey);
+    }
+  }
+
+  /**
+   * Process successful HTTP response: cache, notify, emit events
+   * 
+   * @private
+   */
+  private async processSuccessfulResponse(
+    data: any,
+    endpointUrl: string,
+    url: string,
+    response: Response,
+    requestKey: string
+  ): Promise<UnifiedDataResponse> {
+    // Cache the result (if caching is enabled)
+    const cacheConfig = this.getConfig().cache;
+    const cacheEnabled = cacheConfig?.enabled !== false;
+    
+    if (cacheEnabled) {
+      this.cache.set(requestKey, {
+        data: data,
+        timestamp: Date.now()
+      });
+    }
+    
+    // Notify subscribers (direct callback flow)
+    this.notifySubscribers(data);
+    
+    // Emit event for event-driven updates
+    await this.emitDataUpdatedEvent(data, 'fetch');
+    
+    return {
+      data: data,
+      metadata: {
+        source: endpointUrl,
+        timestamp: Date.now(),
+        headers: Object.fromEntries(response.headers.entries()),
+        status: response.status,
+        url: url
+      }
+    };
+  }
+
+  /**
+   * Emit data:updated event through the event bus
+   * 
+   * @private
+   */
+  private async emitDataUpdatedEvent(data: any, source: 'fetch' | 'cached' | 'poll'): Promise<void> {
+    const config = this.getConfig();
+    if (!config?.id) {
+      return;
+    }
+    
+    const { eventBus } = await import('@/core/event-bus');
+    const correlationId = `${source}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    // Use setTimeout for cached data to ensure listeners are registered first
+    const emitEvent = () => {
+      eventBus.emitTyped({
+        type: 'data:updated',
+        timestamp: Date.now(),
+        source: this.metadata.id,
+        pluginId: config.id,
+        data: data,
+        correlationId: correlationId
+      });
+    };
+    
+    if (source === 'cached') {
+      setTimeout(emitEvent, 0);
+    } else {
+      emitEvent();
+    }
   }
 
   /**
@@ -300,6 +414,27 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
+  /**
+   * Get the plugin's metadata information.
+   * 
+   * Returns static metadata describing the plugin's capabilities,
+   * id, display name, and supported features.
+   * 
+   * @returns {object} Plugin metadata object
+   * @public
+   */
+  getMetadata(): object {
+    return this.metadata;
+  }
+
+  /**
+   * Get the schema for the plugin's data.
+   * 
+   * Infers schema from sample data and returns a DataSchema object.
+   * 
+   * @returns {Promise<DataSchema>} A promise resolving to the inferred schema.
+   * @public
+   */
   async getSchema(): Promise<DataSchema> {
     // Try to infer schema from sample data
     try {
@@ -325,6 +460,42 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     };
   }
 
+  /**
+   * Get metadata about the currently configured plugin instance.
+   *
+   * Returns an object with information such as plugin id, name, version, endpoints, polling state, and caching config.
+   *
+   * @returns {object} Metadata describing the plugin configuration and runtime details.
+   * @public
+   * @example
+   * ```typescript
+   * const meta = plugin.getPluginMetadata();
+   * // Example: { id: 'myPlugin', name: 'Http API Plugin', version: '1.0.0', endpoints: ['default'], pollingEnabled: true, cacheTTL: 300000 }
+   * ```
+   */
+  getPluginMetadata(): Record<string, any> {
+    const config = this.getConfig();
+    return {
+      id: config?.id ?? this.metadata?.id ?? 'http-api',
+      name: this.metadata?.name ?? 'HTTP API Plugin',
+      version: this.metadata?.version,
+      endpoints: this.getEndpoints(),
+      pollingEnabled: !!config?.polling?.enabled,
+      pollingInterval: config?.polling?.interval ?? config?.pollingInterval,
+      cacheEnabled: config?.cache?.enabled !== false,
+      cacheTTL: config?.cacheTTL,
+      authentication: config?.authentication ? { ...config.authentication, token: config.authentication.token ? 'REDACTED' : undefined, password: config.authentication.password ? 'REDACTED' : undefined } : undefined
+    };
+  }
+
+  /**
+   * Apply transformations to the raw data.
+   *
+   * @param rawData - The raw data to transform.
+   * @param sourceType - The type of the source data.
+   * @param options - Optional options for the transformation.
+   * @returns {Promise<any>} The transformed data.
+   */
   async transformData(
     rawData: any,
     sourceType: string,
@@ -338,6 +509,32 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return super.transformData(rawData, sourceType, options);
   }
 
+  /**
+   * Retrieve the current set of endpoint URLs as an object.
+   *
+   * @returns {Record<string, string>} An object mapping endpoint keys to their URLs.
+   * @public
+   * @example
+   * ```typescript
+   * const endpoints = plugin.getEndpoints();
+   * // Example: { default: "https://api.example.com", users: "https://api.example.com/users" }
+   * ```
+   */
+  getEndpoints(): Record<string, string> {
+    const result: Record<string, string> = {};
+    for (const [key, url] of this.endpoints.entries()) {
+      result[key] = url;
+    }
+    return result;
+  }
+
+  /**
+   * Apply a series of data transformations to the provided dataset.
+   *
+   * @param data - The dataset to transform.
+   * @param transformations - An array of transformation configurations.
+   * @returns {any} The transformed dataset.
+   */
   applyTransformations(data: any, transformations: any[]): any {
     let transformed = data;
     
@@ -350,18 +547,101 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return transformed;
   }
 
+  /**
+   * Get a list of all configured endpoint keys.
+   *
+   * Returns an array containing all logical keys for endpoints managed by this plugin.
+   *
+   * @returns {string[]} An array of endpoint keys.
+   * @public
+   * @example
+   * const keys = plugin.getEndpointKeys();
+   * // keys might be: ['default', 'users', 'energy-data']
+   */
+  getEndpointKeys(): string[] {
+    return Array.from(this.endpoints.keys());
+  }
+
+  /**
+   * Get the URL for a specific endpoint key.
+   *
+   * Retrieves the URL currently associated with a provided endpoint key.
+   * If the key does not exist, returns undefined.
+   *
+   * @param {string} endpointKey - The logical endpoint key (e.g., 'default', 'users').
+   * @returns {string | undefined} The URL string or undefined if not found.
+   * @public
+   * @example
+   * const url = plugin.getEndpointUrl('default');
+   */
+  getEndpointUrl(endpointKey: string): string | undefined {
+    return this.endpoints.get(endpointKey);
+  }
+
+  /**
+   * Set (register or update) the URL for a specific endpoint key.
+   *
+   * Associates the provided URL with the given endpoint key. If the key already exists,
+   * the URL will be updated. If it does not exist, the endpoint will be added.
+   *
+   * @param {string} endpointKey - The logical endpoint key (e.g., 'default', 'users').
+   * @param {string} url - The endpoint URL to associate with the key.
+   * @public
+   * @example
+   * plugin.setEndpointUrl('energy-data', 'https://api.example.com/energy');
+   */
+  setEndpointUrl(endpointKey: string, url: string): void {
+    this.endpoints.set(endpointKey, url);
+  }
+
+  /**
+   * Remove an endpoint key and its associated URL from the plugin.
+   *
+   * Deletes the given endpoint key from the endpoint mapping. If the key does not exist,
+   * this method has no effect.
+   *
+   * @param {string} endpointKey - The logical endpoint key to remove.
+   * @public
+   * @example
+   * plugin.removeEndpoint('users');
+   */
+  removeEndpoint(endpointKey: string): void {
+    this.endpoints.delete(endpointKey);
+  }
+
+  /**
+   * Register a callback that runs whenever fresh data is available.
+   *
+   * @param callback - Function invoked with the latest dataset.
+   */
   onDataUpdate(callback: (data: any) => void): void {
     this.eventCallbacks.add(callback);
   }
 
+  /**
+   * Unregister a previously added data update callback.
+   *
+   * @param callback - Callback reference returned to `onDataUpdate`.
+   */
   offDataUpdate(callback: (data: any) => void): void {
     this.eventCallbacks.delete(callback);
   }
 
+  /**
+   * Execute the data source by delegating to `fetchData`.
+   *
+   * @param data - Optional payload forwarded to `fetchData`.
+   * @returns Unified data response or raw data depending on config.
+   */
   async execute(data?: any): Promise<any> {
     return this.fetchData(data);
   }
 
+  /**
+   * Stop polling, clear caches, and destroy plugin resources.
+   *
+   * Ensures timers are cleared before destroying to avoid stray callbacks.
+   */
   async terminate(): Promise<void> {
     const config = this.getConfig();
     const dataSourceId = config?.id || 'unknown';
@@ -381,22 +661,67 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     console.log(`[${this.metadata.id}] ✅ Terminated ${dataSourceId} (all timers cleared)`);
   }
+  /**
+   * Get the current merged and normalized plugin configuration.
+   *
+   * @returns {any} The current configuration object representing the latest effective config state.
+   */
+  getConfig(): any {
+    return super.getConfig();
+  }
 
+  /**
+   * Deeply merge the provided new configuration into the current configuration, 
+   * preserving existing values for properties not present in newConfig.
+   *
+   * For every property in newConfig, if both currentConfig and newConfig have a property value
+   * that is a plain object, they are recursively merged. Arrays are replaced, not merged.
+   *
+   * @param {any} currentConfig - The existing configuration object.
+   * @param {any} newConfig - The new, partial configuration object to merge in.
+   * @returns {any} The resulting deeply merged configuration object.
+   */
+  protected mergeConfigWithPreservation(currentConfig: any, newConfig: any): any {
+    // Deep merge for preservation: both objects must be present
+    if (!currentConfig) return { ...(newConfig || {}) };
+    if (!newConfig) return { ...currentConfig };
+
+    const merged: any = Array.isArray(currentConfig) ? [...currentConfig] : { ...currentConfig };
+    for (const key of Object.keys(newConfig)) {
+      const incoming = newConfig[key];
+      const existing = currentConfig[key];
+      // Deep merge for plain objects
+      if (
+        incoming &&
+        typeof incoming === 'object' &&
+        !Array.isArray(incoming) &&
+        existing &&
+        typeof existing === 'object' &&
+        !Array.isArray(existing)
+      ) {
+        merged[key] = this.mergeConfigWithPreservation(existing, incoming);
+      } else {
+        merged[key] = incoming;
+      }
+    }
+    return merged;
+  }
+
+  /**
+   * Override base setConfig to preserve nested values and manage polling state.
+   *
+   * @param config - Partial configuration payload from dashboards/runtime.
+   */
   async setConfig(config: any): Promise<void> {
     const oldConfig = { ...this.getConfig() };
     
     // Merge config with preservation of existing values (fully abstracted)
     // This ensures nested objects are deeply merged, not replaced
-    const mergedConfig = this.mergeConfigWithPreservation(this.getConfig() || {}, config);
+    const normalizedIncomingConfig = this.normalizeEndpointConfig(config);
+    const mergedConfig = this.mergeConfigWithPreservation(this.getConfig() || {}, normalizedIncomingConfig);
     super.setConfig(mergedConfig);
     
-    // Update endpoints if provided
-    if (config?.endpoints) {
-      this.endpoints.clear();
-      for (const [key, url] of Object.entries(config.endpoints)) {
-        this.endpoints.set(key, url as string);
-      }
-    }
+    this.refreshEndpointsFromConfig(normalizedIncomingConfig);
     
     // Config normalization is now handled by mergeConfigWithPreservation
     // No need to manually sync pollingInterval/polling.interval
@@ -404,21 +729,35 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     // Get current config after merge
     const currentConfig = this.getConfig();
     
-    // Check if polling interval has changed - if so, restart polling
+    await this.handlePollingConfigChanges(oldConfig, currentConfig, normalizedIncomingConfig);
+  }
+
+  /**
+   * Refresh the in-memory endpoints map from the latest config payload.
+   */
+  private refreshEndpointsFromConfig(config?: any): void {
+    if (!config?.endpoints) {
+      return;
+    }
+
+    this.endpoints.clear();
+    for (const [key, url] of Object.entries(config.endpoints)) {
+      this.endpoints.set(key, url as string);
+    }
+  }
+
+  /**
+   * Compare old/new polling configs and restart/stop timers when needed.
+   */
+  private async handlePollingConfigChanges(oldConfig: any, currentConfig: any, incomingConfig: any): Promise<void> {
     const oldInterval = oldConfig.polling?.interval || oldConfig.pollingInterval;
     const newInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
-    const pollingEnabled = currentConfig.polling?.enabled !== false; // Default to enabled if not explicitly disabled
-    
-    // Restart polling if:
-    // 1. Polling config is explicitly provided (polling object or pollingInterval), OR
-    // 2. The interval has changed, OR
-    // 3. Polling was enabled but is now disabled (or vice versa)
-    const hasPollingConfig = config?.polling !== undefined || config?.pollingInterval !== undefined;
+    const pollingEnabled = currentConfig.polling?.enabled !== false;
+    const hasPollingConfig = incomingConfig?.polling !== undefined || incomingConfig?.pollingInterval !== undefined;
     const intervalChanged = oldInterval !== newInterval && newInterval !== undefined;
-    const pollingStateChanged = (oldConfig.polling?.enabled !== undefined) && 
-                                (oldConfig.polling?.enabled !== pollingEnabled);
-    
-    // Debug logging
+    const pollingStateChanged =
+      oldConfig.polling?.enabled !== undefined && oldConfig.polling?.enabled !== pollingEnabled;
+
     const dataSourceId = currentConfig.id || 'unknown';
     if (hasPollingConfig || intervalChanged || pollingStateChanged) {
       console.log(`[${this.metadata.id}] Polling config change detected for ${dataSourceId}:`, {
@@ -428,47 +767,39 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
         pollingEnabled,
         newInterval
       });
+    } else {
+      return;
     }
-    
-    if (hasPollingConfig || intervalChanged || pollingStateChanged) {
-      // Check if polling was already running before stopping
-      // If it was running, we should skip the initial fetch to avoid duplicate fetches
-      // (data was likely just fetched by the existing polling interval)
-      const wasPollingActive = this.pollingIntervals.size > 0;
-      
-      // Stop existing polling FIRST to prevent multiple intervals
-      this.stopAllPolling();
-      
-      // Small delay to ensure all intervals are cleared
-      await new Promise(resolve => setTimeout(resolve, 10));
-      
-      // Start polling with new config if enabled
-      if (pollingEnabled && newInterval !== undefined && newInterval > 0) {
-        // Ensure polling config is properly structured (update the merged config)
-        const updatedConfig = { ...currentConfig };
-        if (!updatedConfig.polling) {
-          updatedConfig.polling = {
-            enabled: true,
-            interval: newInterval
-          };
-        } else {
-          updatedConfig.polling.interval = newInterval;
-        }
-        updatedConfig.pollingInterval = newInterval;
-        
-        // Update config with polling structure
-        super.setConfig(updatedConfig);
-        
-        console.log(`[${this.metadata.id}] ✅ Starting polling for ${dataSourceId} with interval: ${newInterval}ms`);
-        // Skip initial fetch if polling was already active (to avoid duplicate fetch)
-        // Only fetch immediately if this is a new polling setup (wasn't running before)
-        await this.startPolling(wasPollingActive);
+
+    const wasPollingActive = this.pollingIntervals.size > 0;
+    this.stopAllPolling();
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    if (pollingEnabled && newInterval !== undefined && newInterval > 0) {
+      const updatedConfig = { ...currentConfig };
+      if (!updatedConfig.polling) {
+        updatedConfig.polling = { enabled: true, interval: newInterval };
       } else {
-        console.log(`[${this.metadata.id}] ⏸️ Polling disabled for ${dataSourceId} (enabled: ${pollingEnabled}, interval: ${newInterval})`);
+        updatedConfig.polling.interval = newInterval;
       }
+      updatedConfig.pollingInterval = newInterval;
+      super.setConfig(updatedConfig);
+
+      console.log(`[${this.metadata.id}] ✅ Starting polling for ${dataSourceId} with interval: ${newInterval}ms`);
+      await this.startPolling(wasPollingActive);
+    } else {
+      console.log(
+        `[${this.metadata.id}] ⏸️ Polling disabled for ${dataSourceId} (enabled: ${pollingEnabled}, interval: ${newInterval})`
+      );
     }
   }
 
+  /**
+   * Validate user-provided configuration for required fields and constraints.
+   *
+   * @param config - Configuration object to validate.
+   * @returns True when configuration passes validation.
+   */
   validateConfig(config: any): boolean {
     const errors: string[] = [];
     const warnings: string[] = [];
@@ -511,7 +842,11 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return errors.length === 0;
   }
 
-  // Start polling for all endpoints
+  /**
+   * Start polling for every registered endpoint.
+   *
+   * @param skipInitialFetch - When true, skips the first fetch to avoid duplicate requests during initialization.
+   */
   private async startPolling(skipInitialFetch: boolean = false): Promise<void> {
     const config = this.getConfig();
     
@@ -524,7 +859,13 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
-  // Start polling for a specific endpoint
+  /**
+   * Start polling logic for a single endpoint key.
+   *
+   * @param endpointKey - Identifier of the endpoint to poll.
+   * @param _endpointUrl - Original endpoint URL (unused, retained for compatibility).
+   * @param skipInitialFetch - When true, skips the first fetch to avoid duplicate requests.
+   */
   private async startEndpointPolling(endpointKey: string, _endpointUrl: string, skipInitialFetch: boolean = false): Promise<void> {
     // CRITICAL: Stop any existing polling for this endpoint FIRST to prevent duplicate intervals
     if (this.pollingIntervals.has(endpointKey)) {
@@ -578,42 +919,32 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
    * 
    * Direct callbacks (via notifySubscribers) are also called for parent-child direct communication.
    * 
+   * Note: fetchData already emits events, but this method ensures polling operations
+   * emit events with 'poll' correlation ID for better traceability.
+   * 
    * @param endpointKey - Endpoint key to fetch
-   * @param config - Optional configuration containing data source ID. If not provided, uses current config from getConfig()
+   * @param _config - Optional configuration (unused, kept for backward compatibility)
    * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
-  private async fetchDataAndNotify(endpointKey: string, config?: any): Promise<void> {
+  private async fetchDataAndNotify(endpointKey: string, _config?: any): Promise<void> {
     try {
       const response = await this.fetchData({ endpoint: endpointKey });
       if (response.data && !response.errors) {
-        // Direct callback notification (direct data flow for callbacks)
-        // This is for parent-child direct communication (e.g., Panel → Child plugins)
-        this.notifySubscribers(response.data);
-        
-        // Event emission for asynchronous, decoupled updates (event flow)
-        // This allows PluginRenderer and other plugins to listen to polling updates
-        // Use provided config or fall back to current config to ensure we have the ID
-        const currentConfig = config || this.getConfig();
-        if (currentConfig && currentConfig.id) {
-          const { eventBus } = await import('@/core/event-bus');
-          eventBus.emitTyped({
-            type: 'data:updated',
-            timestamp: Date.now(),
-            source: this.metadata.id,
-            pluginId: currentConfig.id,
-            data: response.data,
-            correlationId: `poll-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-          });
-        } else {
-          console.warn(`[${this.metadata.id}] No config.id available, cannot emit event. Config:`, currentConfig);
-        }
+        // fetchData already emits events, but for polling we want 'poll' correlation ID
+        // So we emit again with the correct source type
+        // Note: This may result in two events, but with different correlation IDs for traceability
+        await this.emitDataUpdatedEvent(response.data, 'poll');
       }
     } catch (error) {
       console.error(`[${this.metadata.id}] Polling error for endpoint ${endpointKey}:`, error);
     }
   }
 
-  // Stop polling for a specific endpoint
+  /**
+   * Stop polling for a specific endpoint and clear its interval.
+   *
+   * @param endpointKey - Identifier of the endpoint to stop polling.
+   */
   private stopEndpointPolling(endpointKey: string): void {
     const interval = this.pollingIntervals.get(endpointKey);
     if (interval) {
@@ -625,7 +956,9 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
-  // Stop all polling
+  /**
+   * Stop polling for all endpoints and clear every registered interval.
+   */
   private stopAllPolling(): void {
     const count = this.pollingIntervals.size;
     if (count > 0) {
@@ -661,6 +994,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
+  /**
+   * Build the final request URL by appending query parameters.
+   *
+   * @param baseUrl - Base endpoint URL.
+   * @param query - Optional query payload containing params or endpoint override.
+   */
   private buildUrl(baseUrl: string, query?: any): string {
     if (!query || Object.keys(query).length === 0) {
       return baseUrl;
@@ -684,6 +1023,11 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return url.toString();
   }
 
+  /**
+   * Construct request headers including authentication information.
+   *
+   * @returns Headers object ready to be passed to fetch.
+   */
   private buildHeaders(): HeadersInit {
     const headers: Record<string, string> = {
       ...this.getConfig().headers
@@ -716,6 +1060,13 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return headers;
   }
 
+  /**
+   * Perform the HTTP request with retry logic.
+   *
+   * @param url - Fully built URL.
+   * @param query - Query payload containing method/body overrides.
+   * @returns Response object once the request succeeds.
+   */
   private async makeRequest(url: string, query?: any): Promise<Response> {
     const options: RequestInit = {
       method: query?.method || 'GET',
@@ -763,11 +1114,22 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     throw lastError || new Error('Request failed after all retry attempts');
   }
 
+  /**
+   * Generate a deterministic cache key for an endpoint/query pair.
+   *
+   * @param endpointKey - Endpoint identifier.
+   * @param query - Optional query payload.
+   */
   private getCacheKey(endpointKey: string, query?: any): string {
     const queryStr = query ? JSON.stringify(query) : '';
     return `${endpointKey}:${queryStr}`;
   }
 
+  /**
+   * Invoke every registered data update callback with the latest payload.
+   *
+   * @param data - Data to forward to subscribers.
+   */
   private notifySubscribers(data: any): void {
     
     for (const callback of this.eventCallbacks) {
@@ -779,6 +1141,11 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
+  /**
+   * Infer a `DataSchema` object from a sample record.
+   *
+   * @param sample - Example payload used to determine fields.
+   */
   private inferSchema(sample: any): DataSchema {
     const fields: FieldSchema[] = [];
     
@@ -804,6 +1171,11 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     };
   }
 
+  /**
+   * Infer the most appropriate field type for the provided value.
+   *
+   * @param value - Value to inspect.
+   */
   private inferType(value: any): FieldSchema['type'] {
     if (Array.isArray(value)) return 'array';
     if (value === null) return 'string';
@@ -824,6 +1196,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
+  /**
+   * Apply a single transformation config to the provided dataset.
+   *
+   * @param data - Data set to transform.
+   * @param transformation - Transformation definition.
+   */
   private applyTransformation(data: any, transformation: any): any {
     if (!transformation || !transformation.type) return data;
     
@@ -846,6 +1224,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }
   }
 
+  /**
+   * Apply filter conditions to an array dataset.
+   *
+   * @param data - Data array to filter.
+   * @param config - Filter configuration object.
+   */
   private filterData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -878,6 +1262,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     });
   }
 
+  /**
+   * Sort a dataset using the provided configuration.
+   *
+   * @param data - Data array to sort.
+   * @param config - Sorting configuration.
+   */
   private sortData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     if (!config || !config.field) return data;
@@ -894,6 +1284,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     });
   }
 
+  /**
+   * Group and aggregate a dataset by the provided configuration.
+   *
+   * @param data - Data array to aggregate.
+   * @param config - Aggregation settings (groupBy, aggregations, etc.).
+   */
   private aggregateData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -952,6 +1348,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     return result;
   }
 
+  /**
+   * Remap fields of each record into a new object shape.
+   *
+   * @param data - Data array to map.
+   * @param config - Mapping configuration.
+   */
   private mapData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -970,6 +1372,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     });
   }
 
+  /**
+   * Paginate the dataset into a slice plus pagination metadata.
+   *
+   * @param data - Data array to paginate.
+   * @param config - Pagination settings (page, pageSize).
+   */
   private paginateData(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -988,6 +1396,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     };
   }
 
+  /**
+   * Project each record to a subset of fields.
+   *
+   * @param data - Data array to project.
+   * @param config - Selection configuration.
+   */
   private selectFields(data: any, config: any): any {
     if (!Array.isArray(data)) return data;
     
@@ -1004,6 +1418,12 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     });
   }
 
+  /**
+   * Retrieve a nested property from an object using dot-notation.
+   *
+   * @param obj - Source object.
+   * @param path - Dot-notation path.
+   */
   private getNestedValue(obj: any, path: string): any {
     if (!obj || !path) return undefined;
     
@@ -1013,12 +1433,20 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     }, obj);
   }
 
-  async update(_data: any, config?: any): Promise<void> {
+  /**
+   * Update the plugin configuration; data updates are handled by subscribers.
+   *
+   * @param config - Partial config to merge into the current state.
+   */
+  async update(config?: any): Promise<void> {
     // Merge config with preservation (fully abstracted)
     // This ensures nested objects are deeply merged and structure is normalized
     await this.setConfig(config);
   }
 
+  /**
+   * Dispose of plugin resources and clear all intervals/caches.
+   */
   async destroy(): Promise<void> {
     // Clear polling intervals
     this.pollingIntervals.forEach(interval => clearInterval(interval));

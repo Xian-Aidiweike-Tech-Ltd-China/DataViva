@@ -110,6 +110,9 @@
 - `UNIVERSAL_DATA_MAPPING.md` - 通用数据映射
 - `CHART_MAPPING_SYSTEM.md` - 图表映射系统
 - `HTTP_API_PLUGIN.md` - HTTP API Plugin 技术文档
+- `HTTP_API_PLUGIN_CN.md` - HTTP API Plugin 技术文档（中文）
+- `ECHARTS_DATA_FLOW_AND_TRANSFORMATION.md` - ECharts 数据流和转换（英文）
+- `ECHARTS_DATA_FLOW_AND_TRANSFORMATION_CN.md` - ECharts 数据流和转换（中文）
 - `DATA_SOURCE_CONFIGURATION_GUIDE.md` - 数据源配置指南
 - `DATA_UPDATE_TROUBLESHOOTING.md` - 数据更新问题排查指南
 - `DATA_REFRESH_DEBUGGING_GUIDE.md` - 数据刷新调试指南
@@ -206,16 +209,16 @@
 | architecture | 5 |
 | themes | 8 |
 | gis-plugin | 5 |
-| data | 11 |
+| data | 13 |
 | dashboard | 5 |
 | json-schema | 7 |
 | table-plugin | 6 |
 | optimization | 7 |
 | voice-plugin | 3 |
 | other | 8 |
-| **总计** | **95** |
+| **总计** | **97** |
 
-**注意：** 统计包含根目录的 README.md（1个），实际分类文档 89 个
+**注意：** 统计包含根目录的 README.md（1个），实际分类文档 91 个
 
 ---
 
@@ -235,6 +238,7 @@
 - **Dashboard 如何配置？** → `dashboard/DASHBOARD_CONFIGURATION.md`
 - **数据源如何配置？** → `data/DATA_SOURCE_CONFIGURATION_GUIDE.md`
 - **HTTP API 插件如何工作？** → `data/HTTP_API_PLUGIN.md`
+- **ECharts 数据如何转换？** → `data/ECHARTS_DATA_FLOW_AND_TRANSFORMATION.md`
 - **数据更新问题如何排查？** → `data/DATA_UPDATE_TROUBLESHOOTING.md`
 
 ---

@@ -19,25 +19,27 @@
 
 ### What is This Platform?
 
-This is a **micro-kernel, plugin-first data visualization platform (DataViva)** designed for building flexible, extensible dashboard applications. The platform provides a robust foundation for creating data visualization dashboards through a modular plugin architecture.
+This is a **micro-kernel, plugin-first data presentation platform (DataViva)** designed for building flexible, extensible dashboard applications. The platform provides a robust foundation for creating data presentation dashboards through a modular plugin architecture. While it supports traditional data visualization (charts, tables, maps), it extends beyond visualization to encompass diverse data presentation methods including GIS, 3D models, audio, and other innovative ways of presenting data.
 
 ### Key Characteristics
 
 - **Micro-Kernel Architecture**: Minimal core with all functionality provided through plugins
-- **Plugin-First Design**: Everything is a plugin - visualization, data sources, utilities
+- **Plugin-First Design**: Everything is a plugin - presentation, data sources, utilities
 - **Three-Layer Separation**: Clear separation between Core, Presentation, and Data Source layers
 - **Event-Driven Communication**: Plugins communicate via events, not direct dependencies
 - **Unified Data Protocol**: All data flows through a standardized format
 - **Type-Safe**: Full TypeScript support throughout
 - **Extensible**: Third-party developers can create plugins without modifying core code
+- **Multi-Modal Presentation**: Supports various presentation forms including visual (charts, GIS, 3D models), audio, and other innovative data presentation methods
 
 ### Platform Goals
 
-1. **Extensibility**: Easy to add new visualizations and data sources
+1. **Extensibility**: Easy to add new presentation methods (visual, audio, interactive) and data sources
 2. **Modularity**: Plugins are independent and reusable
 3. **Performance**: Optimized rendering and data processing
 4. **Developer Experience**: Excellent tooling and documentation
 5. **Maintainability**: Clear architecture and separation of concerns
+6. **Versatility**: Support for diverse data presentation modalities beyond traditional visualization
 
 ---
 
@@ -82,7 +84,8 @@ The platform follows a strict three-layer architecture:
 ```ts
 ┌─────────────────────────────────────────────────────────┐
 │              Presentation Layer (Plugins)                │
-│  Visualization Plugins: Charts, Tables, Maps, etc.     │
+│  Presentation Plugins: Charts, GIS, 3D Models, Audio,   │
+│  Tables, Maps, and other data presentation methods     │
 └──────────────────────┬──────────────────────────────────┘
                         │
                         ▼
@@ -154,34 +157,38 @@ The platform follows a strict three-layer architecture:
 - ✅ **Only provides services** - No direct UI manipulation
 - ✅ **Plugin-agnostic** - Core doesn't know about specific plugins
 
-### Layer 2: Presentation Layer (Visualization Plugins)
+### Layer 2: Presentation Layer (Presentation Plugins)
 
-**Location**: `src/plugins/visualization/`
+**Location**: `src/plugins/presentation/` (formerly `src/plugins/visualization/`)
 
-**Purpose**: Render visual representations of data.
+**Purpose**: Present data through various modalities including visual, audio, and interactive forms.
 
 **Components**:
 
 1. **ECharts Plugin** - Chart visualizations (bar, line, pie, etc.)
 2. **Table Plugin** - Data tables with sorting/filtering
 3. **GIS Plugin** - 3D maps and geographic visualization (Cesium)
-4. **Panel Plugin** - Container for organizing plugins
-5. **Card Plugin** - KPI cards and metrics display
-6. **Button Group Plugin** - Button groups and navigation
-7. **Input Plugin** - Form inputs and controls
-8. **Navigation Plugin** - Navigation components
-9. **Modal Plugin** - Modal dialogs and overlays
+4. **3D Model Plugin** - 3D model rendering and interaction
+5. **Audio Plugin** - Audio-based data presentation (sonification, audio feedback)
+6. **Panel Plugin** - Container for organizing plugins
+7. **Card Plugin** - KPI cards and metrics display
+8. **Button Group Plugin** - Button groups and navigation
+9. **Input Plugin** - Form inputs and controls
+10. **Navigation Plugin** - Navigation components
+11. **Modal Plugin** - Modal dialogs and overlays
 
 **Responsibilities**:
-- Render visual components
+- Present data through various modalities (visual, audio, interactive)
 - Handle user interactions
 - Display data in various formats
 - Provide user interface elements
+- Support multi-modal data presentation (not limited to visual)
 
 **Communication**:
 - Consumes data from data source plugins via core
 - Emits interaction events via event bus
 - Communicates with other plugins via plugin communication
+- Can coordinate with other presentation plugins for multi-modal experiences
 
 ### Layer 3: Data Source Layer
 
@@ -202,7 +209,7 @@ The platform follows a strict three-layer architecture:
 - Emit data update events
 
 **Communication**:
-- Provides data to visualization plugins via core
+- Provides data to presentation plugins via core
 - Emits `data:updated` events when data changes
 - Can be polled for real-time updates
 
@@ -363,11 +370,11 @@ interface UnifiedDataSet {
 
 ### 4. Data Adapters (`src/core/data-adapters/`)
 
-Intelligent data mapping for visualization.
+Intelligent data mapping for presentation (visual, audio, interactive).
 
 #### Universal Data Mapper (`UniversalDataMapper.ts`)
 
-**Purpose**: Maps UnifiedDataSet to visualization-specific formats.
+**Purpose**: Maps UnifiedDataSet to presentation-specific formats (visual, audio, interactive).
 
 **Features**:
 - Automatic pattern detection
@@ -500,9 +507,9 @@ abstract destroy(): Promise<void>
 - `handleInteraction()` - Emit interaction events
 - `handleError()` - Error handling
 
-#### BaseVisualizationPlugin (`src/plugins/visualization/BaseVisualizationPlugin.ts`)
+#### BasePresentationPlugin (`src/plugins/presentation/BasePresentationPlugin.ts`)
 
-**Extends BasePlugin for visualization plugins**.
+**Extends BasePlugin for presentation plugins** (formerly BaseVisualizationPlugin).
 
 **Additional Methods**:
 ```typescript
@@ -521,7 +528,7 @@ abstract setTheme(theme: string | object): void
 export const pluginList: PluginListConfig = {
   id: 'my-plugin',
   name: 'My Plugin',
-  category: 'visualization',
+  category: 'presentation',
   type: 'chart',
   description: 'Description',
   capabilities: ['render', 'update', 'resize'],
@@ -537,7 +544,7 @@ export const pluginClass = MyPluginClass;
 
 **Registration**:
 ```typescript
-import myPluginList from './visualization/my-plugin/plugin-list';
+import myPluginList from './presentation/my-plugin/plugin-list';
 
 export const pluginLists = [
   // ... existing plugins
@@ -573,7 +580,7 @@ export const pluginClasses = {
    ↓ (Unified Format)
 4. Data Adapter → Chart-Specific Format
    ↓ (Transformed Data)
-5. Visualization Plugin (e.g., EChartsPlugin)
+5. Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin)
    ↓ (Rendered UI)
 6. User Interaction
    ↓ (Events)
@@ -613,17 +620,21 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
 );
 ```ts
 
-4. **Data Adapter** maps to ECharts format:
+4. **Data Adapter** maps to presentation-specific format:
 ```typescript
-const echartsData = UniversalDataMapper.mapData(unifiedData, {
-  chartType: 'bar',
+const presentationData = UniversalDataMapper.mapData(unifiedData, {
+  presentationType: 'bar', // or 'audio', '3d-model', 'gis', etc.
   dataFormat: { xField: 'category', yField: 'value' }
 });
 ```ts
 
-5. **Visualization Plugin** renders:
+5. **Presentation Plugin** presents the data:
 ```typescript
-await echartsPlugin.render(container, echartsData, config);
+await echartsPlugin.render(container, presentationData, config);
+// or for audio presentation:
+await audioPlugin.present(audioData, config);
+// or for 3D model presentation:
+await model3dPlugin.render(container, modelData, config);
 ```ts
 
 ---
@@ -810,7 +821,7 @@ this.onTypedEvent('data:updated', (event) => {
 - **Data Fetching**: Fetch data from various sources (HTTP, static, databases)
 - **Data Transformation**: Convert any format to UnifiedDataSet
 - **Data Validation**: Validate data quality and structure
-- **Data Mapping**: Map UnifiedDataSet to visualization-specific formats
+- **Data Mapping**: Map UnifiedDataSet to presentation-specific formats
 - **Data Caching**: Cache data for performance
 - **Data Polling**: Poll data sources for real-time updates
 
@@ -821,7 +832,7 @@ this.onTypedEvent('data:updated', (event) => {
 - **Performance Optimization**: Optimize rendering performance
 - **Error Handling**: Handle rendering errors gracefully
 - **Resize Handling**: Handle container resize events
-- **Theme Support**: Apply themes to visualizations
+- **Theme Support**: Apply themes to presentations
 
 #### 5. Communication
 
@@ -875,9 +886,9 @@ yarn create-plugin
 ```ts
 
 2. **Or Create Manually**:
-   - Create plugin directory in `src/plugins/visualization/`
+   - Create plugin directory in `src/plugins/presentation/`
    - Create `plugin-list.ts` file
-   - Implement plugin class extending `BaseVisualizationPlugin`
+   - Implement plugin class extending `BasePresentationPlugin`
    - Register in `src/plugins/index.ts`
 
 3. **Test Plugin**:
@@ -924,9 +935,15 @@ yarn test:coverage
 
 ## Conclusion
 
-This platform provides a **robust, extensible, and performant** foundation for building data visualization applications. The three-layer architecture ensures clear separation of concerns, while the plugin system enables unlimited extensibility without modifying core code.
+This platform provides a **robust, extensible, and performant** foundation for building data presentation applications. The three-layer architecture ensures clear separation of concerns, while the plugin system enables unlimited extensibility without modifying core code.
 
-Third-party developers can easily create custom plugins using provided templates and tools, while the platform handles all the complex orchestration, data transformation, and lifecycle management automatically.
+The platform goes beyond traditional data visualization to support diverse presentation modalities including:
+- **Visual presentations**: Charts, tables, GIS, 3D models
+- **Audio presentations**: Sonification, audio feedback, spoken data
+- **Interactive presentations**: Multi-modal experiences combining visual, audio, and interactive elements
+- **Future modalities**: Extensible architecture supports new presentation methods as they emerge
+
+Third-party developers can easily create custom presentation plugins using provided templates and tools, while the platform handles all the complex orchestration, data transformation, and lifecycle management automatically.
 
 ---
 

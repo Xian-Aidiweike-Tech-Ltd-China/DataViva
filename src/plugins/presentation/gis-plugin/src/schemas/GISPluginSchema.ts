@@ -4,6 +4,7 @@
 
 // Import DEFAULT_ACCESS_TOKEN from plugin defaults
 import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
+export { DEFAULT_ACCESS_TOKEN };
 
 export const GIS_PLUGIN_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
@@ -14,7 +15,7 @@ export const GIS_PLUGIN_SCHEMA = {
     // Cesium Ion access token
     accessToken: {
       type: "string",
-      default: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYzcxMDM4Ni1lNGE3LTQ0MjEtOTI1ZC0zODFiYmY0OWQzNjAiLCJpZCI6MTI0OTQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NjExMTA3Nzh9.S7j-y1rwwTxV9kmwdQSQCYRtppV29gj4Pchqp6MCo5A",
+      default: DEFAULT_ACCESS_TOKEN,
       description: "Cesium Ion access token for accessing Cesium Ion services (3D Tiles, terrain, imagery). Get your token from https://cesium.com/ion/"
     },
 
@@ -3198,12 +3199,6 @@ function detectModelTypeFromUrl(url: string): string | null {
   const supportedTypes = ["gltf", "glb", "obj", "stl", "fbx", "dae", "ply", "3ds", "awd", "bvh", "gcode", "md2", "pmd", "pmx", "pdb", "prwm", "sea", "wrl", "x3d", "ifc"];
   return supportedTypes.includes(extension || '') ? extension || null : null;
 }
-
-// Import DEFAULT_ACCESS_TOKEN from plugin defaults
-import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
-
-// Re-export for backward compatibility
-export { DEFAULT_ACCESS_TOKEN };
 
 /**
  * Default configuration for GIS Plugin

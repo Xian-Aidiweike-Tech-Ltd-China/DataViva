@@ -10,7 +10,8 @@ This document follows the file **top-to-bottom**, quoting each block and explain
 
 ## 0. File header
 
-```1:8:src/plugins/presentation/helpers/ConfigManager.ts
+```typescript
+// src/plugins/presentation/helpers/ConfigManager.ts:1:8
 /**
  * Config Manager
  * ...
@@ -25,7 +26,8 @@ export class ConfigManager {
 
 ## 1. `mergeWithDataSourceDefaults`
 
-```13:60:src/plugins/presentation/helpers/ConfigManager.ts
+```typescript
+// src/plugins/presentation/helpers/ConfigManager.ts:13:60
 static mergeWithDataSourceDefaults(pluginConfig: any): any {
   const merged = { ...pluginConfig };
   const dataSourceConfig = pluginConfig.dataSource || pluginConfig.dataSourceConfig;
@@ -77,7 +79,8 @@ static mergeWithDataSourceDefaults(pluginConfig: any): any {
 
 ## 2. `mergeStyles`
 
-```66:80:src/plugins/presentation/helpers/ConfigManager.ts
+```typescript
+// src/plugins/presentation/helpers/ConfigManager.ts:66:80
 static mergeStyles(existingStyles: Record<string, any>, newStyles: Record<string, any>): Record<string, any> {
   if (!newStyles || Object.keys(newStyles).length === 0) {
     return existingStyles || {};
@@ -100,7 +103,8 @@ static mergeStyles(existingStyles: Record<string, any>, newStyles: Record<string
 
 ## 3. `mergeConfigWithStylePreservation`
 
-```90:130:src/plugins/presentation/helpers/ConfigManager.ts
+```typescript
+// src/plugins/presentation/helpers/ConfigManager.ts:90:130
 static mergeConfigWithStylePreservation(
   baseConfig: any,
   newConfig: any,
@@ -139,7 +143,8 @@ static mergeConfigWithStylePreservation(
 
 ## 4. `shouldPreserveConfig`
 
-```136:138:src/plugins/presentation/helpers/ConfigManager.ts
+```typescript
+// src/plugins/presentation/helpers/ConfigManager.ts:136:138
 static shouldPreserveConfig(config?: any): boolean {
   return !config || Object.keys(config).length === 0;
 }

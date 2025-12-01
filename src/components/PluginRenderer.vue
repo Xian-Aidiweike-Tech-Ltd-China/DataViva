@@ -17,6 +17,7 @@ import { eventBus } from '@/core/event-bus';
 import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
+import { PluginLifecycleState } from '@/core/render-engine/types';
 import { transformDataForPlugin } from '@/plugins/presentation/helpers/PluginDataTransformer';
 
 import type { DataSourceConfig } from '@/types/dashboard';
@@ -322,12 +323,23 @@ const initializePlugin = async (initialData?: any) => {
 };
 
 // Watch for config changes
-watch(() => props.config, async (newConfig) => {
+watch(() => props.config, async (newConfig, oldConfig) => {
+  // Skip if config hasn't actually changed (deep watch can trigger on object reference changes)
+  if (newConfig === oldConfig) {
+    return;
+  }
+  
   try {
     // Check if context exists before updating
     const context = renderEngine.getContext(enginePluginId.value);
     if (!context) {
       // Context doesn't exist yet, skip update (will be handled during initial render)
+      return;
+    }
+    
+    // Check if plugin is in a valid state for updates
+    if (context.state === PluginLifecycleState.DESTROYED || context.state === PluginLifecycleState.ERROR) {
+      console.warn(`[PluginRenderer] Skipping config update for ${enginePluginId.value} - plugin is in ${context.state} state`);
       return;
     }
     
@@ -346,20 +358,46 @@ watch(() => props.config, async (newConfig) => {
     // if config actually changed before merging and updating, avoiding unnecessary operations.
     await renderEngine.update(enginePluginId.value, transformedData, newConfig);
   } catch (err) {
-    console.error(`Error updating plugin ${enginePluginId.value}:`, err);
+    const errorMessage = err instanceof Error ? err.message : 'Unknown error updating plugin';
+    console.error(`[PluginRenderer] Error updating plugin ${enginePluginId.value}:`, err);
+    console.error(`[PluginRenderer] Error details:`, {
+      message: errorMessage,
+      stack: err instanceof Error ? err.stack : undefined,
+      error: err,
+      config: newConfig
+    });
+    // Set error state to prevent further update attempts
+    error.value = errorMessage;
+    // Don't rethrow - Vue will handle it, but we've logged it properly
   }
-}, { deep: true });
+}, { deep: true, flush: 'post' });
 
 // Watch ONLY for prop-based data changes (when no data source is configured)
 // Event-based updates are handled directly in handleDataUpdate for better performance
-watch(() => props.dataBinding, async (newData) => {
+watch(() => props.dataBinding, async (newData, oldData) => {
+  // Skip if data hasn't actually changed
+  if (newData === oldData) {
+    return;
+  }
+  
   // Only handle prop updates if no data source is configured
   // Data source updates are handled directly in the event handler
   if (!dataSourceConfig.value && newData !== undefined && newData !== null) {
-    
-    await updatePluginData(newData);
+    try {
+      await updatePluginData(newData);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error updating plugin data';
+      console.error(`[PluginRenderer] Error updating plugin data for ${enginePluginId.value}:`, err);
+      console.error(`[PluginRenderer] Error details:`, {
+        message: errorMessage,
+        stack: err instanceof Error ? err.stack : undefined,
+        error: err
+      });
+      error.value = errorMessage;
+      // Don't rethrow - Vue will handle it, but we've logged it properly
+    }
   }
-}, { deep: true });
+}, { deep: true, flush: 'post' });
 
 // Watch for container size changes with immediate execution
 watch(() => containerRef.value?.offsetWidth, (newWidth, oldWidth) => {

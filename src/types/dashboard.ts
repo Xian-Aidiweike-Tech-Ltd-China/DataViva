@@ -563,6 +563,7 @@ export interface DataSourceConfig {
   type: 'http' | 'websocket' | 'database' | 'file' | 'mock' | 'hybrid';
   scope?: 'global' | 'page' | 'session';
   endpoint?: string;
+  endpoints?: Record<string, string>;
   authentication?: Record<string, any>;
   enableRefresh?: boolean;
   refreshInterval?: number;

@@ -24,7 +24,8 @@
 
 ## 1. Imports & metadata
 
-```1:30:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:1:30
 import { createApp, reactive, computed } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import Card from './components/Card.vue';
@@ -50,7 +51,8 @@ export default class CardPlugin extends BasePresentationPlugin {
 
 ## 2. State & panel-property safeguards
 
-```20:30:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:20:30
 private app: any = null;
 private reactiveState: { config: CardConfig; data: any } | null = null;
 private instanceConfigPanelProperties = { title?: string; icon?: string; subtitle?: string };
@@ -63,7 +65,8 @@ private instanceConfigPanelProperties = { title?: string; icon?: string; subtitl
 
 ## 3. Defaults & initialize
 
-```31:41:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:31:41
 defaultConfig(): CardConfig {
   return { title: 'Card Title', value: '0', cardStyle: { backgroundColor: '#ffffff', padding: '20px' } };
 }
@@ -83,7 +86,8 @@ async initialize(_, config?: CardConfig): Promise<void> {
 
 The `render` method is long because it aggressively guards against parent/panel inheritance:
 
-```43:127:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:43:127
 this.setupContainer(container);
 const baseConfig = this.reactiveState?.config ?? this.currentConfig;
 const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', ...];
@@ -107,7 +111,8 @@ Key takeaways:
 
 ### 4.2 Data cleaning
 
-```125:147:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:125:147
 const isAlreadyTransformed = data && typeof data === 'object' && (data.value !== undefined ...);
 const cleanedData = isAlreadyTransformed ? { ...data } : (this.extractData(data) || {});
 if (mergedConfig.title !== undefined) delete cleanedData.title;
@@ -212,7 +217,8 @@ Refer to lines 349‑714 in the source for full detail.
 
 ## 6. Lifecycle stubs
 
-```716:729:src/plugins/presentation/card-plugin/src/index.ts
+```typescript
+// src/plugins/presentation/card-plugin/src/index.ts:716:729
 async destroy(): Promise<void> {
   if (this.app) { this.app.unmount(); this.app = null; }
   this.reactiveState = null;

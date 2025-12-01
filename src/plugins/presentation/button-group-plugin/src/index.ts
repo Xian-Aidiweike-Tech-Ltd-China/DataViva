@@ -1,7 +1,7 @@
 import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
-import { BUTTON_GROUP_PLUGIN_SCHEMA, validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
+import { validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
 import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
 
 type ResolvedButtonStyle = ButtonStyle & {

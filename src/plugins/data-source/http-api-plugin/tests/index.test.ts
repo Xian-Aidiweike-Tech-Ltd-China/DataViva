@@ -116,4 +116,14 @@ describe('HttpApiPlugin', () => {
     
     expect(connected).toBe(true);
   });
+
+  test('should support legacy endpoint string configuration', async () => {
+    const legacyEndpoint = 'https://api.example.com/legacy';
+    
+    await plugin.initialize(mockContext, {
+      endpoint: legacyEndpoint
+    });
+    
+    expect(plugin.getEndpointUrl('default')).toBe(legacyEndpoint);
+  });
 });

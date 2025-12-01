@@ -3,7 +3,7 @@ import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
 
 // Import plugin modules
-import { TABLE_PLUGIN_SCHEMA, validateTableConfig } from './schemas';
+import { validateTableConfig } from './schemas';
 
 // Import default configuration
 import { tableDefaults } from './config/defaults';

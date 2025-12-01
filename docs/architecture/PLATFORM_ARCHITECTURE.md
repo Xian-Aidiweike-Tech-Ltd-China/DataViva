@@ -2,21 +2,24 @@
 
 ## Overview
 
-This document provides a comprehensive overview of the DataViva platform's architecture, components, and how they work together to provide a flexible, extensible, and powerful visualization system.
+This document provides a comprehensive overview of the DataViva platform's
+architecture, components, and how they work together to provide a flexible,
+extensible, and powerful data presentation system. The platform supports
+diverse presentation modalities including visual (charts, GIS, 3D models),
+audio, and other innovative ways of presenting data.
 
 ## Table of Contents
 
-1. [Platform Architecture](#platform-architecture)
-2. [Core Components](#core-components)
-3. [Three-Layer System](#three-layer-system)
-4. [Plugin Architecture](#plugin-architecture)
-5. [Data Flow](#data-flow)
-6. [Communication System](#communication-system)
-7. [Dashboard System](#dashboard-system)
-8. [Key Features](#key-features)
+1.  [Platform Architecture](#platform-architecture)
+2.  [Core Components](#core-components)
+3.  [Three-Layer System](#three-layer-system)
+4.  [Plugin Architecture](#plugin-architecture)
+5.  [Data Flow](#data-flow)
+6.  [Communication System](#communication-system)
+7.  [Dashboard System](#dashboard-system)
+8.  [Key Features](#key-features)
 
----
-
+- - -
 ## Platform Architecture
 
 ### High-Level Overview
@@ -45,12 +48,15 @@ This document provides a comprehensive overview of the DataViva platform's archi
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │                   Plugin Layer                            │   │
 │  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │   │
-│  │  │Visualization │  │ Data Source  │  │  Control     │   │   │
+│  │  │Presentation  │  │ Data Source  │  │  Control     │   │   │
 │  │  │  Plugins     │  │   Plugins    │  │  Plugins     │   │   │
 │  │  │              │  │              │  │              │   │   │
 │  │  │• Charts      │  │• HTTP API    │  │• Button Group│   │   │
-│  │  │• Tables      │  │• Static Data │  │• Input       │   │   │
-│  │  │• Maps        │  │• Databases   │  │• Navigation  │   │   │
+│  │  │• GIS         │  │• Static Data │  │• Input       │   │   │
+│  │  │• 3D Models   │  │• Databases   │  │• Navigation  │   │   │
+│  │  │• Audio       │  │              │  │              │   │   │
+│  │  │• Tables      │  │              │  │              │   │   │
+│  │  │• Maps        │  │              │  │              │   │   │
 │  │  │• Panels      │  │              │  │              │   │   │
 │  │  └──────────────┘  └──────────────┘  └──────────────┘   │   │
 │  └────────────┬───────────────┬──────────────┬──────────────┘   │
@@ -71,16 +77,15 @@ This document provides a comprehensive overview of the DataViva platform's archi
 │  └──────────────┘  └──────────────┘  └──────────────┘          │
 └─────────────────────────────────────────────────────────────────┘
 ```
-
----
-
+- - -
 ## Core Components
 
-### 1. Core Platform (`src/core/platform/`)
+### 1\. Core Platform (`src/core/platform/`)
 
 The foundational layer that orchestrates all platform services.
 
 #### CorePlatform (`CorePlatform.ts`)
+
 - **Purpose**: Central initialization and lifecycle management
 - **Responsibilities**:
   - Initialize all core services
@@ -95,24 +100,25 @@ const corePlatform = new CorePlatform({
   logLevel: 'info'
 });
 
+
 await corePlatform.initialize();
 ```
-
----
-
-### 2. Plugin System (`src/core/plugin-system/`)
+- - -
+### 2\. Plugin System (`src/core/plugin-system/`)
 
 The heart of the platform's extensibility.
 
 #### Components
 
 **A. Plugin Registry** (`registry.ts`)
+
 - Manages all registered plugins
 - Handles plugin dependencies
 - Validates plugin manifests
 - Tracks plugin instances
 
 **B. Plugin Loader** (`plugin-loader.ts`)
+
 - Loads plugins statically (for Vite build optimization)
 - Supports dynamic plugin loading
 - Caches loaded plugin classes
@@ -120,7 +126,8 @@ The heart of the platform's extensibility.
 
 ```typescript
 // Static plugin loading (build-time)
-import ButtonGroupPlugin from '@/plugins/visualization/button-group-plugin/src/index';
+import ButtonGroupPlugin from '@/plugins/presentation/button-group-plugin/src/index';
+
 
 const staticPluginImports = {
   'button-group': ButtonGroupPlugin,
@@ -128,34 +135,36 @@ const staticPluginImports = {
   // ...
 };
 ```
-
 **C. Plugin Communication** (`communication.ts`)
+
 - Enables inter-plugin messaging
 - Request/response pattern
 - Broadcast subscriptions
 - Message routing
 
 **D. Plugin Utilities** (`plugin-utils.ts`)
+
 - Helper methods for plugins
 - Event creation utilities
 - Data transformation shortcuts
 - Common utilities
 
----
-
-### 3. Event Bus (`src/core/event-bus/`)
+- - -
+### 3\. Event Bus (`src/core/event-bus/`)
 
 Global event system for platform communication.
 
 #### Components
 
 **A. Event Bus** (`index.ts`)
+
 - Global event emitter
 - Subscription management
 - Event history tracking
 - Typed event system
 
 **B. Typed Events** (`typed-events.ts`)
+
 - Type-safe event definitions
 - Predefined event types
 - Event validation
@@ -168,22 +177,22 @@ eventBus.onTyped('data:updated', (event) => {
   console.log(event.data, event.source, event.timestamp);
 });
 ```
-
----
-
-### 4. Data Transformation (`src/core/data/`)
+- - -
+### 4\. Data Transformation (`src/core/data/`)
 
 Handles all data processing and standardization.
 
 #### Components
 
 **A. Data Transformer** (`transformer.ts`)
+
 - Converts any data to UnifiedDataSet
 - Validates data structure
 - Applies transformations
 - Handles errors
 
 **B. Built-in Transformations** (`transformations.ts`)
+
 - CSV, JSON, XML support
 - Database query results
 - API response formats
@@ -196,27 +205,28 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
   { dataId: 'my-data', dataName: 'My Dataset' }
 );
 ```
+- - -
+### 5\. Data Adapters (`src/core/data-adapters/`)
 
----
-
-### 5. Data Adapters (`src/core/data-adapters/`)
-
-Intelligent data mapping for visualization.
+Intelligent data mapping for presentation (visual, audio, interactive).
 
 #### Components
 
 **A. Universal Data Mapper** (`UniversalDataMapper.ts`)
+
 - Handles any data structure
 - Automatic pattern detection
 - Intelligent field mapping
 - Chart-specific formatting
 
 **B. Pattern Detectors**
-- `DataPatternDetector.ts` - Basic pattern detection
-- `EnhancedPatternDetector.ts` - Advanced pattern analysis
-- `DataStructureAnalyzer.ts` - Deep structure analysis
+
+- `DataPatternDetector.ts` \- Basic pattern detection
+- `EnhancedPatternDetector.ts` \- Advanced pattern analysis
+- `DataStructureAnalyzer.ts` \- Deep structure analysis
 
 **C. Mapping Strategies** (`ChartMappingStrategies.ts`)
+
 - Chart-specific mapping rules
 - Fallback strategies
 - Custom mapping support
@@ -230,27 +240,28 @@ const result = UniversalDataMapper.mapData(unifiedData, {
   }
 });
 ```
-
----
-
-### 6. Render Engine (`src/core/render-engine/`)
+- - -
+### 6\. Render Engine (`src/core/render-engine/`)
 
 Centralized rendering lifecycle management.
 
 #### Features
 
 **A. Lifecycle Management**
+
 - INITIALIZING → RENDERING → RENDERED → UPDATING → DESTROYED
 - State tracking for each plugin
 - Error recovery mechanisms
 
 **B. Performance Optimization**
+
 - Resize debouncing
 - Caching support
 - Performance monitoring
 - Memory management
 
 **C. Error Handling**
+
 - Automatic retry with exponential backoff
 - Graceful degradation
 - Error logging and reporting
@@ -263,18 +274,24 @@ const result = await renderEngine.render(
   { config, theme }
 );
 
+
 if (result.success) {
   console.log(`Rendered in ${result.duration}ms`);
 }
 ```ts
 
+
 ---
+
 
 ### 7. API Gateway (`src/core/api-gateway/`)
 
+
 Handles all external API interactions.
 
+
 #### Components
+
 
 **A. ApiGateway** (`ApiGateway.ts`)
 - Request routing
@@ -282,21 +299,28 @@ Handles all external API interactions.
 - Rate limiting
 - Response caching
 
+
 **B. Support Systems**
 - `AuthProvider.ts` - Authentication management
 - `RateLimiter.ts` - Rate limit enforcement
 - `RequestLogger.ts` - Request logging
 - `ApiMonitor.ts` - API health monitoring
 
+
 ---
+
 
 ## Three-Layer System
 
+
 The platform follows a **micro-kernel, plugin-first architecture** with three distinct layers:
+
 
 ### 1. Core Layer (Kernel)
 
+
 **Location**: `src/core/`
+
 
 **Components**:
 - Plugin System (registration, loading, communication)
@@ -306,6 +330,7 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - API Gateway (external communication)
 - Hot Reload System (development)
 
+
 **Responsibilities**:
 - Provide core services
 - Manage plugin lifecycle
@@ -313,39 +338,54 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - Transform and validate data
 - Provide common utilities
 
+
 **No direct UI rendering** - Pure service layer
+
 
 ---
 
-### 2. Presentation Layer (Visualization)
 
-**Location**: `src/plugins/visualization/`
+### 2. Presentation Layer
+
+
+**Location**: `src/plugins/presentation/` (formerly `src/plugins/visualization/`)
+
 
 **Components**:
 - **ECharts Plugin** - Chart visualizations
 - **Table Plugin** - Data tables
 - **GIS Plugin** - 3D maps and geographic visualization
+- **3D Model Plugin** - 3D model rendering and interaction
+- **Audio Plugin** - Audio-based data presentation (sonification, audio feedback)
 - **Panel Plugin** - Container for organizing plugins
 - **Input Plugin** - Form inputs and controls
 - **Button Group Plugin** - Button groups and navigation
 
+
 **Responsibilities**:
-- Render visual components
+- Present data through various modalities (visual, audio, interactive)
 - Handle user interactions
 - Display data in various formats
 - Provide user interface elements
+- Support multi-modal data presentation
+
 
 **Communication**: Uses event bus and plugin communication for data exchange
 
+
 ---
+
 
 ### 3. Data Source Layer
 
+
 **Location**: `src/plugins/data-source/`
+
 
 **Components**:
 - **HTTP API Plugin** - Fetch data from HTTP endpoints
 - **Static Data Plugin** - Provide static/inline data
+
 
 **Responsibilities**:
 - Fetch data from various sources
@@ -353,33 +393,29 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - Handle data caching
 - Manage data updates and polling
 
-**Communication**: Provides data to visualization plugins via the core
+
+**Communication**: Provides data to presentation plugins via the core
+
 
 ---
 
+
 ## Plugin Architecture
+
 
 ### Plugin Structure
 
-All plugins follow a consistent structure:
 
+All plugins follow a consistent structure:
 ```
-plugin-name/
-├── src/
-│   ├── index.ts              # Main plugin class (REQUIRED)
-│   ├── components/           # Vue components (OPTIONAL)
-│   │   └── index.ts
-│   ├── utils/               # Utility functions (OPTIONAL)
-│   │   └── index.ts
-│   ├── types/               # TypeScript types (OPTIONAL)
-│   │   └── index.ts
-│   ├── schemas/             # Configuration schemas (OPTIONAL)
-│   │   └── index.ts
-│   └── services/            # External integrations (OPTIONAL)
-├── tests/
-│   └── index.test.ts
-├── package.json
-└── README.md
+plugin-name/ ├── src/ │   ├── index.ts              # Main plugin class
+(REQUIRED) │   ├── components/           # Vue components (OPTIONAL) │   │  
+└── index.ts │   ├── utils/               # Utility functions (OPTIONAL) │   │ 
+ └── index.ts │   ├── types/               # TypeScript types (OPTIONAL) │   │ 
+ └── index.ts │   ├── schemas/             # Configuration schemas (OPTIONAL) │
+  │   └── index.ts │   └── services/            # External integrations
+(OPTIONAL) ├── tests/ │   └── index.test.ts ├── package.json └── README.md
+
 ```
 
 ### Base Classes
@@ -389,10 +425,10 @@ plugin-name/
 - Provides common functionality
 - Implements IPlugin interface
 
-#### BaseVisualizationPlugin (`src/plugins/visualization/BaseVisualizationPlugin.ts`)
+#### BasePresentationPlugin (`src/plugins/presentation/BasePresentationPlugin.ts`)
 - Extends BasePlugin
-- Specialized for visualization plugins
-- Adds rendering-specific methods
+- Specialized for presentation plugins (formerly BaseVisualizationPlugin)
+- Adds presentation-specific methods (visual, audio, interactive)
 
 ### Required Methods
 
@@ -405,7 +441,7 @@ async update(data: any, config?: any): Promise<void>
 async destroy(): Promise<void>
 ```ts
 
-Visualization plugins additionally need:
+Presentation plugins additionally need:
 
 ```typescript
 resize(): void
@@ -414,7 +450,7 @@ setTheme(theme: string | object): void
 
 ### Plugin Types
 
-- **Visualization Plugins**: Charts, tables, maps, panels, controls
+- **Presentation Plugins**: Charts, GIS, 3D models, audio, tables, maps, panels, controls
 - **Data Source Plugins**: HTTP APIs, databases, static data
 - **Utility Plugins**: Helper functions and utilities
 
@@ -423,44 +459,39 @@ setTheme(theme: string | object): void
 ## Data Flow
 
 ### Complete Data Journey
+```
+1.  Dashboard JSON Configuration ↓
+2.  Data Source Plugin (e.g., HttpApiPlugin) ↓ (Raw Data)
+3.  Data Transformer → UnifiedDataSet ↓ (Unified Format)
+4.  Data Adapter → Presentation-Specific Format ↓ (Transformed Data)
+5.  Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin) ↓
+    (Presented Data - Visual, Audio, Interactive, etc.)
+6.  User Interaction ↓ (Events)
+7.  Event Bus → Other Plugins
 
 ```
-1. Dashboard JSON Configuration
-   ↓
-2. Data Source Plugin (e.g., HttpApiPlugin)
-   ↓ (Raw Data)
-3. Data Transformer → UnifiedDataSet
-   ↓ (Unified Format)
-4. Data Adapter → Chart-Specific Format
-   ↓ (Transformed Data)
-5. Visualization Plugin (e.g., EChartsPlugin)
-   ↓ (Rendered UI)
-6. User Interaction
-   ↓ (Events)
-7. Event Bus → Other Plugins
-```
+
 
 ### Example: User Clicks Button
+```
+1.  User clicks button in Button Group Plugin ↓
+2.  handleButtonClick() called ↓
+3.  broadcastToPlugins() emits event ↓
+4.  Event Bus distributes to subscribers ↓
+5.  Subscribed plugins receive event ↓
+6.  Plugins update their state/display
 
 ```
-1. User clicks button in Button Group Plugin
-   ↓
-2. handleButtonClick() called
-   ↓
-3. broadcastToPlugins() emits event
-   ↓
-4. Event Bus distributes to subscribers
-   ↓
-5. Subscribed plugins receive event
-   ↓
-6. Plugins update their state/display
-```
+
 
 ---
 
+
 ## Communication System
 
+
 ### Three Communication Patterns
+
 
 #### 1. Request/Response (Plugin to Plugin)
 ```typescript
@@ -470,8 +501,8 @@ const result = await this.requestFromPlugin(
   [parameters]
 );
 ```
+#### 2\. Broadcast/Subscribe (One-to-Many)
 
-#### 2. Broadcast/Subscribe (One-to-Many)
 ```typescript
 // Publisher
 this.broadcastToPlugins('data-refresh', payload, {
@@ -483,8 +514,8 @@ this.subscribeToBroadcasts('data-refresh', (payload) => {
   console.log('Data refresh requested');
 });
 ```
+#### 3\. Typed Events (Platform-Wide)
 
-#### 3. Typed Events (Platform-Wide)
 ```typescript
 // Emit typed event
 this.handleInteraction('click', elementRef, data);
@@ -494,9 +525,7 @@ this.onTypedEvent('data:updated', (event) => {
   console.log('Data updated:', event);
 });
 ```
-
----
-
+- - -
 ## Dashboard System
 
 ### Dashboard Structure
@@ -622,35 +651,25 @@ this.onTypedEvent('data:updated', (event) => {
 ---
 
 ## File Structure
-
 ```
-project-root/
-├── src/
-│   ├── core/                    # Core platform services
-│   │   ├── api-gateway/         # API management
-│   │   ├── data/                # Data transformation
-│   │   ├── data-adapters/       # Data mapping
-│   │   ├── data-sources/        # Data source management
-│   │   ├── event-bus/           # Event system
-│   │   ├── hot-reload/          # Development hot reload
-│   │   ├── platform/            # Core platform
-│   │   ├── plugin-system/       # Plugin management
-│   │   ├── render-engine/       # System
-│   │   └── schemas/             # Data schemas
-│   ├── plugins/                 # All plugins
-│   │   ├── base/                # Base plugin classes
-│   │   ├── data-source/         # Data source plugins
-│   │   ├── templates/           # Plugin templates
-│   │   └── visualization/       # Visualization plugins
-│   ├── components/              # Vue components
-│   ├── config/                  # Configuration
-│   ├── stores/                  # Pinia stores
-│   ├── types/                   # TypeScript types
-│   └── utils/                   # Utilities
-├── server/                      # Backend server
-├── tools/                       # Development tools
-├── docs/                        # Documentation
-└── public/                      # Static assets
+project-root/ ├── src/ │   ├── core/                    # Core platform
+services │   │   ├── api-gateway/         # API management │   │   ├── data/   
+            \# Data transformation │   │   ├── data-adapters/       # Data
+mapping │   │   ├── data-sources/        # Data source management │   │   ├──
+event-bus/           # Event system │   │   ├── hot-reload/          #
+Development hot reload │   │   ├── platform/            # Core platform │   │  
+├── plugin-system/       # Plugin management │   │   ├── render-engine/       #
+System │   │   └── schemas/             # Data schemas │   ├── plugins/        
+        \# All plugins │   │   ├── base/                # Base plugin classes │ 
+ │   ├── data-source/         # Data source plugins │   │   ├── templates/     
+     \# Plugin templates │   │   └── presentation/        # Presentation plugins
+(visual, audio, interactive) │   ├── components/              # Vue components
+│   ├── config/                  # Configuration │   ├── stores/               
+  \# Pinia stores │   ├── types/                   # TypeScript types │   └──
+utils/                   # Utilities ├── server/                      # Backend
+server ├── tools/                       # Development tools ├── docs/          
+             \# Documentation └── public/                      # Static assets
+
 ```
 
 ---
@@ -659,11 +678,11 @@ project-root/
 
 ### For Third-P Different Developers
 
-1. **Create Plugins**: Use templates in `src/plugins/templates/`
+1. **Create Presentation Plugins**: Use templates in `src/plugins/templates/` to create visual, audio, or other presentation plugins
 2. **Register Plugins**: Plugins are auto-discovered via `plugin-list.ts` files and registered in `src/plugins/index.ts`
 3. **Extend Themes**: Add to theme system
 4. **Custom Data Sources**: Implement data source plugin
-5. **Build Dashboards**: Use JSON configuration
+5. **Build Dashboards**: Use JSON configuration with diverse presentation plugins
 
 ### For Platform Developers
 
@@ -707,7 +726,15 @@ The platform adheres to four core principles:
 
 ## Conclusion
 
-The platform provides a **robust, extensible, and performant** foundation for building data visualization applications. The three-layer architecture (Core → Presentation → Data Source) ensures separation of concerns while the plugin system enables unlimited extensibility.
+The platform provides a **robust, extensible, and performant** foundation for building data presentation applications. The three-layer architecture (Core → Presentation → Data Source) ensures separation of concerns while the plugin system enables unlimited extensibility.
 
-Third-party developers can easily create custom plugins using provided templates, while the platform handles all the complex orchestration, data transformation, and lifecycle management automatically.
+The platform goes beyond traditional data visualization to support diverse presentation modalities:
+- **Visual presentations**: Charts, tables, GIS, 3D models
+- **Audio presentations**: Sonification, audio feedback, spoken data
+- **Interactive presentations**: Multi-modal experiences combining visual, audio, and interactive elements
+- **Future modalities**: Extensible architecture supports new presentation methods as they emerge
+
+Third-party developers can easily create custom presentation plugins using provided templates, while the platform handles all the complex orchestration, data transformation, and lifecycle management automatically.
+
+```
 

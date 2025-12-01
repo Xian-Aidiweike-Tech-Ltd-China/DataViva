@@ -8,7 +8,8 @@
 
 ## 1. Imports & class shell
 
-```1:31:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:1:31
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { pluginRegistry } from '@/config/plugin-registry';
 import { PluginUtils } from '@/core/plugin-system/plugin-utils';
@@ -34,7 +35,8 @@ The strategy handles composite plugin IDs by extracting the base plugin type and
 
 ### 2.1 Extracting base plugin type
 
-```40:78:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:40:78
 private extractBasePluginType(pluginId: string): string {
   // If pluginId contains a dash and looks like a composite ID (e.g., "echarts-panel-child-123"),
   // extract the base plugin type (the part before the first meaningful separator)
@@ -78,7 +80,8 @@ private extractBasePluginType(pluginId: string): string {
 
 ### 2.2 Resolving plugin ID variations
 
-```80:106:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:80:106
 /**
  * Resolve plugin ID by checking registry with common variations
  * 
@@ -124,7 +127,8 @@ private resolvePluginId(baseType: string): string {
 
 ## 3. Rendering flow
 
-```77:161:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:77:161
 async render(context: RenderContext): Promise<RenderResult> {
   try {
     const basePluginType = this.extractBasePluginType(context.pluginId);
@@ -186,7 +190,8 @@ async render(context: RenderContext): Promise<RenderResult> {
 
 ## 4. Update flow (data/config separation)
 
-```169:240:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:169:240
 async update(context: RenderContext, data?: UnifiedDataSet | any, config?: any): Promise<void> {
   if (!context.instance) {
     console.warn(`[StandardRenderStrategy] No instance for plugin: ${context.pluginId}`);
@@ -244,7 +249,8 @@ async update(context: RenderContext, data?: UnifiedDataSet | any, config?: any):
 
 ## 5. Resize handling
 
-```245:259:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:245:259
 async resize(context: RenderContext, _event: ResizeEvent): Promise<void> {
   if (!context.instance) {
     return;
@@ -266,7 +272,8 @@ async resize(context: RenderContext, _event: ResizeEvent): Promise<void> {
 
 ## 6. Destruction
 
-```264:279:src/core/render-engine/strategies/StandardRenderStrategy.ts
+```typescript
+// src/core/render-engine/strategies/StandardRenderStrategy.ts:264:279
 async destroy(context: RenderContext): Promise<void> {
   if (!context.instance) {
     return;

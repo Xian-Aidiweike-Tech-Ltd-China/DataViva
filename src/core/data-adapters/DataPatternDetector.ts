@@ -132,12 +132,26 @@ export class DataPatternDetector {
           (value as any)[key][0].data
         );
 
-        const xField = keys.find(key => 
+        // Find xField: look for array fields that contain date/time/label data
+        // Must be an array AND (contain date/time/label in name OR be the first non-series array)
+        const arrayFields = keys.filter(key => 
           Array.isArray((value as any)[key]) && 
-          key.toLowerCase().includes('date') ||
-          key.toLowerCase().includes('time') ||
-          key.toLowerCase().includes('label')
+          key !== seriesField
         );
+        
+        let xField = arrayFields.find(key => {
+          const lowerKey = key.toLowerCase();
+          return lowerKey.includes('date') || 
+                 lowerKey.includes('time') || 
+                 lowerKey.includes('label') ||
+                 lowerKey.includes('x') ||
+                 lowerKey.includes('category');
+        });
+        
+        // Fallback: use first array field that's not the series field
+        if (!xField && arrayFields.length > 0) {
+          xField = arrayFields[0];
+        }
 
         return {
           pattern: DataPattern.MULTI_SERIES,
@@ -145,7 +159,7 @@ export class DataPatternDetector {
           metadata: {
             xField,
             seriesField,
-            arrayLength: (value as any)[xField!]?.length || 0
+            arrayLength: xField ? ((value as any)[xField]?.length || 0) : 0
           }
         };
       }

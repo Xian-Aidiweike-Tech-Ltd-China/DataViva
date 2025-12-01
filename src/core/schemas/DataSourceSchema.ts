@@ -35,6 +35,7 @@ export interface DataSourceConfig {
   id: string;
   type: 'http' | 'static' | 'websocket' | 'database';
   endpoint?: string;
+  endpoints?: Record<string, string>;
   dataSchema: DataSourceSchema;
   refreshInterval?: number;
   cache?: {

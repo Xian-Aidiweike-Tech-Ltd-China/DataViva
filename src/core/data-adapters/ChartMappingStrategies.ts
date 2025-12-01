@@ -86,17 +86,45 @@ export class ChartMappingStrategies {
     const data = unifiedData.data[0].value as Record<string, any>;
     const { xField, seriesField } = detection.metadata;
     
-    const seriesData = data[seriesField!].map((series: any) => ({
-      name: series.name,
-      type: options?.chartType || 'line',
-      data: series.data,
-      ...options?.series?.find((s: any) => s.name === series.name)
-    }));
+    // Validate required fields
+    if (!seriesField || !data[seriesField] || !Array.isArray(data[seriesField])) {
+      console.warn('[ChartMappingStrategies] multiSeriesExtraction: Invalid seriesField', { seriesField, dataKeys: Object.keys(data) });
+      return this.getEmptyResult(options?.chartType || 'line');
+    }
+    
+    if (!xField || !data[xField] || !Array.isArray(data[xField])) {
+      console.warn('[ChartMappingStrategies] multiSeriesExtraction: Invalid xField', { xField, dataKeys: Object.keys(data) });
+      return this.getEmptyResult(options?.chartType || 'line');
+    }
+    
+    // Extract series data
+    const seriesData = data[seriesField].map((series: any) => {
+      if (!series || typeof series !== 'object') {
+        console.warn('[ChartMappingStrategies] multiSeriesExtraction: Invalid series item', series);
+        return null;
+      }
+      
+      // Handle both {name, data} and {name, data: [...]} structures
+      const seriesName = series.name || series.label || 'Series';
+      const seriesDataArray = Array.isArray(series.data) ? series.data : [];
+      
+      return {
+        name: seriesName,
+        type: options?.chartType || 'line',
+        data: seriesDataArray,
+        ...options?.series?.find((s: any) => s.name === seriesName)
+      };
+    }).filter((s: any) => s !== null); // Remove invalid series
+
+    if (seriesData.length === 0) {
+      console.warn('[ChartMappingStrategies] multiSeriesExtraction: No valid series found');
+      return this.getEmptyResult(options?.chartType || 'line');
+    }
 
     return {
       xAxis: {
         type: 'category',
-        data: data[xField!],
+        data: data[xField],
         ...options?.xAxis
       },
       yAxis: {
@@ -104,6 +132,25 @@ export class ChartMappingStrategies {
         ...options?.yAxis
       },
       series: seriesData
+    };
+  }
+  
+  /**
+   * Get empty result for failed mapping
+   */
+  private static getEmptyResult(chartType: string): MappingResult {
+    return {
+      xAxis: {
+        type: 'category',
+        data: []
+      },
+      yAxis: {
+        type: 'value'
+      },
+      series: [{
+        type: chartType,
+        data: []
+      }]
     };
   }
 

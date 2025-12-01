@@ -8,7 +8,8 @@ This helper centralises all dashboard-driven data transformations so presentatio
 
 ## 1. Types & intent
 
-```12:44:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:12:44
 import type { UnifiedDataSet } from '@/types/data-protocol';
 import { DataExtractor } from './DataExtractor';
 import { getNestedValue } from './DataAccessUtils';
@@ -24,7 +25,8 @@ export interface PluginDataMappingConfig { ... }
 
 ## 2. `transformDataForPlugin` — main entry point
 
-```72:134:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:72:134
 export function transformDataForPlugin(
   unifiedData: UnifiedDataSet | any,
   config?: { dataFormat?: PluginDataFormatConfig; dataMapping?: PluginDataMappingConfig[]; }
@@ -69,7 +71,8 @@ Key steps:
 
 ## 3. `convertArrayToObject`
 
-```136:200:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:136:200
 function convertArrayToObject(dataArray: any[]): any {
   const result: any = {};
   const metricKeyMap: Record<string, string> = { '温度': 'temperature', ... };
@@ -99,7 +102,8 @@ function convertArrayToObject(dataArray: any[]): any {
 
 ## 4. `applyDataFormat`
 
-```205:271:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:205:271
 function applyDataFormat(data: any, dataFormat: PluginDataFormatConfig): any {
   const result: any = {};
   if (dataFormat.nameField) {
@@ -129,7 +133,8 @@ function applyDataFormat(data: any, dataFormat: PluginDataFormatConfig): any {
 
 ## 5. `applyDataMapping`
 
-```276:309:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:276:309
 function applyDataMapping(data: any, dataMapping: PluginDataMappingConfig[]): any {
   const result: any = {};
   for (const mapping of dataMapping) {
@@ -152,7 +157,8 @@ function applyDataMapping(data: any, dataMapping: PluginDataMappingConfig[]): an
 
 ## 6. `applyTransformation`
 
-```314:357:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:314:357
 function applyTransformation(value: any, type: string, config?: any): any {
   switch (type) {
     case 'direct':
@@ -189,7 +195,8 @@ function applyTransformation(value: any, type: string, config?: any): any {
 
 ## 7. Local `setNestedValue`
 
-```363:378:src/plugins/presentation/helpers/PluginDataTransformer.ts
+```typescript
+// src/plugins/presentation/helpers/PluginDataTransformer.ts:363:378
 function setNestedValue(obj: any, path: string, value: any): any {
   if (!obj || !path) return obj;
   const keys = path.split('.');

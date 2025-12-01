@@ -1,0 +1,32 @@
+{
+  "name": "visualization-gis-plugin",
+  "version": "0.1.0",
+  "description": "Cesium-powered GIS visualization plugin for the DataViva platform.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest"
+  },
+  "keywords": [
+    "visualization",
+    "gis",
+    "cesium",
+    "dataviva",
+    "plugin"
+  ],
+  "author": "DataViva Team",
+  "license": "MIT",
+  "dependencies": {
+    "cesium": "^1.115.0",
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.5",
+    "@types/node": "^20.10.6",
+    "jest": "^29.7.0",
+    "typescript": "^5.3.3"
+  }
+}
+

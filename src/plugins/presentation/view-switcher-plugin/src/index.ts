@@ -16,11 +16,7 @@ import type {
   ViewConfig,
   ChildPluginConfig
 } from './types';
-import {
-  VIEW_SWITCHER_PLUGIN_SCHEMA,
-  DEFAULT_VIEW_SWITCHER_CONFIG,
-  validateViewSwitcherConfig
-} from './schemas';
+import { DEFAULT_VIEW_SWITCHER_CONFIG, validateViewSwitcherConfig } from './schemas';
 import {
   getLayoutStyles,
   getAnimationStyles
