@@ -6,12 +6,17 @@
  */
 
 export interface DataSourceFieldSchema {
-  name: string;
+  /** @deprecated Field name is now optional - the key in properties is used as the name */
+  name?: string;
   type: 'string' | 'number' | 'boolean' | 'date' | 'object' | 'array';
   description?: string;
   required?: boolean;
-  items?: DataSourceFieldSchema; // For array types
-  properties?: Record<string, DataSourceFieldSchema>; // For object types
+  /** For array types: use itemType for simple types, or items for complex types */
+  itemType?: 'string' | 'number' | 'boolean' | 'date' | 'object' | 'array';
+  items?: DataSourceFieldSchema; // For array types (complex items)
+  /** For object types: simplified field definitions */
+  itemFields?: Record<string, 'string' | 'number' | 'boolean' | 'date' | DataSourceFieldSchema>;
+  properties?: Record<string, DataSourceFieldSchema>; // For object types (legacy)
   constraints?: {
     min?: number;
     max?: number;
@@ -25,8 +30,15 @@ export interface DataSourceFieldSchema {
 export interface DataSourceSchema {
   type: 'object' | 'array';
   description?: string;
+  /** Simplified field definitions - field name is the key */
+  fields?: Record<string, DataSourceFieldSchema>;
+  /** Legacy: use fields instead */
   properties?: Record<string, DataSourceFieldSchema>;
-  items?: DataSourceFieldSchema; // For array types
+  /** For array types: use itemType for simple types, or items for complex types */
+  itemType?: 'string' | 'number' | 'boolean' | 'date' | 'object' | 'array';
+  items?: DataSourceFieldSchema; // For array types (complex items)
+  /** For array types: simplified field definitions for object items */
+  itemFields?: Record<string, 'string' | 'number' | 'boolean' | 'date' | DataSourceFieldSchema>;
   required?: string[];
   additionalProperties?: boolean;
 }
@@ -241,13 +253,20 @@ export class DataSourceSchemaValidator {
       }
     }
 
-    // Validate properties
-    if (schema.properties) {
-      for (const [propName, propSchema] of Object.entries(schema.properties)) {
+    // Validate properties (support both fields and properties for backward compatibility)
+    const properties = schema.fields || schema.properties;
+    if (properties) {
+      for (const [propName, propSchema] of Object.entries(properties)) {
         const propPath = path ? `${path}.${propName}` : propName;
         
+        // Normalize schema: add name if missing (for backward compatibility)
+        const normalizedSchema = { ...propSchema };
+        if (!normalizedSchema.name) {
+          normalizedSchema.name = propName;
+        }
+        
         if (propName in data) {
-          this.validateField(data[propName], propSchema, propPath, errors, warnings);
+          this.validateField(data[propName], normalizedSchema, propPath, errors, warnings);
         }
       }
     }
@@ -265,7 +284,32 @@ export class DataSourceSchemaValidator {
       return;
     }
 
-    if (schema.items) {
+    // Support simplified itemType for simple types
+    if (schema.itemType && !schema.items) {
+      const itemSchema: DataSourceFieldSchema = {
+        name: 'item',
+        type: schema.itemType
+      };
+      
+      // Support itemFields for object arrays
+      if (schema.itemType === 'object' && schema.itemFields) {
+        itemSchema.properties = {};
+        for (const [fieldName, fieldDef] of Object.entries(schema.itemFields)) {
+          if (typeof fieldDef === 'string') {
+            itemSchema.properties![fieldName] = {
+              name: fieldName,
+              type: fieldDef as any
+            };
+          } else {
+            itemSchema.properties![fieldName] = fieldDef;
+          }
+        }
+      }
+      
+      data.forEach((item, index) => {
+        this.validateField(item, itemSchema, `${path}[${index}]`, errors, warnings);
+      });
+    } else if (schema.items) {
       data.forEach((item, index) => {
         this.validateField(item, schema.items!, `${path}[${index}]`, errors, warnings);
       });
@@ -293,11 +337,39 @@ export class DataSourceSchemaValidator {
       return;
     }
 
-    // Array item validation
-    if (expectedType === 'array' && fieldSchema.items) {
-      value.forEach((item: any, index: number) => {
-        this.validateField(item, fieldSchema.items!, `${path}[${index}]`, errors, warnings);
-      });
+    // Array item validation (support both itemType and items)
+    if (expectedType === 'array') {
+      if (fieldSchema.itemType && !fieldSchema.items) {
+        // Simplified: use itemType for simple types
+        const itemSchema: DataSourceFieldSchema = {
+          name: 'item',
+          type: fieldSchema.itemType
+        };
+        
+        // Support itemFields for object arrays
+        if (fieldSchema.itemType === 'object' && fieldSchema.itemFields) {
+          itemSchema.properties = {};
+          for (const [fieldName, fieldDef] of Object.entries(fieldSchema.itemFields)) {
+            if (typeof fieldDef === 'string') {
+              itemSchema.properties![fieldName] = {
+                name: fieldName,
+                type: fieldDef as any
+              };
+            } else {
+              itemSchema.properties![fieldName] = fieldDef;
+            }
+          }
+        }
+        
+        value.forEach((item: any, index: number) => {
+          this.validateField(item, itemSchema, `${path}[${index}]`, errors, warnings);
+        });
+      } else if (fieldSchema.items) {
+        // Legacy: use items for complex types
+        value.forEach((item: any, index: number) => {
+          this.validateField(item, fieldSchema.items!, `${path}[${index}]`, errors, warnings);
+        });
+      }
     }
 
     // Object property validation
@@ -397,14 +469,33 @@ export class SchemaInference {
   private static inferFieldSchema(value: any, name: string): DataSourceFieldSchema {
     if (Array.isArray(value)) {
       if (value.length === 0) {
-        return { name, type: 'array', items: { name: 'item', type: 'string' } };
+        return { type: 'array', itemType: 'string' };
       }
       
-      const itemType = this.getBasicType(value[0]);
+      const firstItem = value[0];
+      const itemType = this.getBasicType(firstItem);
+      
+      // Use simplified format for simple types
+      if (itemType !== 'object') {
+        return {
+          type: 'array',
+          itemType
+        };
+      }
+      
+      // For object arrays, check if all items have same structure
+      const itemFields: Record<string, 'string' | 'number' | 'boolean' | 'date' | DataSourceFieldSchema> = {};
+      if (typeof firstItem === 'object' && firstItem !== null) {
+        for (const [key, val] of Object.entries(firstItem)) {
+          const fieldType = this.getBasicType(val);
+          itemFields[key] = fieldType;
+        }
+      }
+      
       return {
-        name,
         type: 'array',
-        items: { name: 'item', type: itemType }
+        itemType: 'object',
+        itemFields
       };
     }
 
@@ -416,14 +507,12 @@ export class SchemaInference {
       }
 
       return {
-        name,
         type: 'object',
         properties
       };
     }
 
     return {
-      name,
       type: this.getBasicType(value)
     };
   }

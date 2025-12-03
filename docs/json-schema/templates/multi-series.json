@@ -1,0 +1,56 @@
+{
+  "template": "multi-series",
+  "description": "Multi-series chart data with x-axis and multiple y-series",
+  "parameters": {
+    "xField": {
+      "type": "string",
+      "default": "dates",
+      "description": "Field name for x-axis (category labels)"
+    },
+    "seriesField": {
+      "type": "string",
+      "default": "series",
+      "description": "Field name for series array"
+    },
+    "seriesNameField": {
+      "type": "string",
+      "default": "name",
+      "description": "Field name for series name within each series object"
+    },
+    "seriesDataField": {
+      "type": "string",
+      "default": "data",
+      "description": "Field name for series data array within each series object"
+    }
+  },
+  "schema": {
+    "type": "object",
+    "fields": {
+      "{{xField}}": {
+        "type": "array",
+        "itemType": "string",
+        "description": "Category labels for x-axis",
+        "required": true
+      },
+      "{{seriesField}}": {
+        "type": "array",
+        "itemType": "object",
+        "description": "Array of series objects",
+        "required": true,
+        "itemFields": {
+          "{{seriesNameField}}": "string",
+          "{{seriesDataField}}": {
+            "type": "array",
+            "itemType": "number"
+          }
+        }
+      }
+    },
+    "required": ["{{xField}}", "{{seriesField}}"]
+  },
+  "dataMapping": {
+    "xField": "{{xField}}",
+    "yField": "{{seriesField}}"
+  }
+}
+

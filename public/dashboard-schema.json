@@ -496,8 +496,8 @@
               "additionalProperties": false
             },
             "dataSchema": {
-              "type": "object",
-              "description": "Data schema definition"
+              "$ref": "#/definitions/DataSourceSchema",
+              "description": "Data schema definition (supports both simplified and legacy formats)"
             },
             "dataMapping": {
               "type": "object",
@@ -1119,6 +1119,162 @@
         }
       },
       "additionalProperties": false
+    },
+    "DataSourceSchema": {
+      "type": "object",
+      "description": "Data source schema definition (supports simplified and legacy formats)",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["object", "array"],
+          "description": "Root schema type"
+        },
+        "description": {
+          "type": "string",
+          "description": "Schema description"
+        },
+        "fields": {
+          "type": "object",
+          "description": "Simplified field definitions (field name is the key)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "properties": {
+          "type": "object",
+          "description": "Legacy field definitions (for backward compatibility)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Simplified array item type (for simple arrays)"
+        },
+        "items": {
+          "$ref": "#/definitions/DataSourceFieldSchema",
+          "description": "Complex array item definition (legacy format)"
+        },
+        "itemFields": {
+          "type": "object",
+          "description": "Simplified field definitions for object array items",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": ["string", "number", "boolean", "date"]
+              },
+              {
+                "$ref": "#/definitions/DataSourceFieldSchema"
+              }
+            ]
+          }
+        },
+        "required": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "Required fields (array of field names or boolean)"
+        }
+      },
+      "required": ["type"]
+    },
+    "DataSourceFieldSchema": {
+      "type": "object",
+      "description": "Data source field schema definition",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Field name (optional - field key is used as name in simplified format)"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Field data type"
+        },
+        "description": {
+          "type": "string",
+          "description": "Field description"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether this field is required"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Simplified array item type (for simple arrays)"
+        },
+        "items": {
+          "$ref": "#/definitions/DataSourceFieldSchema",
+          "description": "Complex array item definition (legacy format)"
+        },
+        "itemFields": {
+          "type": "object",
+          "description": "Simplified field definitions for object array items",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": ["string", "number", "boolean", "date"]
+              },
+              {
+                "$ref": "#/definitions/DataSourceFieldSchema"
+              }
+            ]
+          }
+        },
+        "properties": {
+          "type": "object",
+          "description": "Object properties (legacy format)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "constraints": {
+          "type": "object",
+          "description": "Field validation constraints",
+          "properties": {
+            "min": {
+              "type": "number",
+              "description": "Minimum value (for numbers)"
+            },
+            "max": {
+              "type": "number",
+              "description": "Maximum value (for numbers)"
+            },
+            "minLength": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum length (for strings/arrays)"
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Maximum length (for strings/arrays)"
+            },
+            "pattern": {
+              "type": "string",
+              "description": "Regular expression pattern (for strings)"
+            },
+            "enum": {
+              "type": "array",
+              "description": "Allowed values"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["type"]
     }
   }
 }

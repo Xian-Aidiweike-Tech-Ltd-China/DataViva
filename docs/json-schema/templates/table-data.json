@@ -1,0 +1,25 @@
+{
+  "template": "table-data",
+  "description": "Table or list data as array of objects",
+  "parameters": {
+    "fields": {
+      "type": "array",
+      "default": ["id", "name", "status", "time"],
+      "description": "Array of field names to include in the table"
+    }
+  },
+  "schema": {
+    "type": "array",
+    "itemType": "object",
+    "description": "Array of table rows",
+    "required": true,
+    "itemFields": {
+      "{{#each fields}}": "string"
+    }
+  },
+  "dataMapping": {
+    "nameField": "{{fields.[0]}}",
+    "valueField": "{{fields.[1]}}"
+  }
+}
+

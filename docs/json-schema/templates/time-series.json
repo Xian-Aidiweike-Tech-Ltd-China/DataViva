@@ -1,0 +1,39 @@
+{
+  "template": "time-series",
+  "description": "Time series chart data with x-axis (time) and y-axis (values)",
+  "parameters": {
+    "xField": {
+      "type": "string",
+      "default": "time",
+      "description": "Field name for x-axis (time labels)"
+    },
+    "yField": {
+      "type": "string",
+      "default": "value",
+      "description": "Field name for y-axis (numeric values)"
+    }
+  },
+  "schema": {
+    "type": "object",
+    "fields": {
+      "{{xField}}": {
+        "type": "array",
+        "itemType": "string",
+        "description": "Time labels for x-axis",
+        "required": true
+      },
+      "{{yField}}": {
+        "type": "array",
+        "itemType": "number",
+        "description": "Numeric values for y-axis",
+        "required": true
+      }
+    },
+    "required": ["{{xField}}", "{{yField}}"]
+  },
+  "dataMapping": {
+    "xField": "{{xField}}",
+    "yField": "{{yField}}"
+  }
+}
+

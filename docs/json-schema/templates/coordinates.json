@@ -1,0 +1,29 @@
+{
+  "template": "coordinates",
+  "description": "Coordinate data for GIS/scatter plots as array of [x, y] pairs",
+  "parameters": {
+    "coordinateFields": {
+      "type": "array",
+      "default": ["x", "y"],
+      "description": "Array of coordinate field names [x, y] or [longitude, latitude]"
+    }
+  },
+  "schema": {
+    "type": "array",
+    "itemType": "array",
+    "description": "Array of coordinate points",
+    "required": true,
+    "items": {
+      "type": "array",
+      "itemType": "number",
+      "constraints": {
+        "minLength": 2,
+        "maxLength": 2
+      }
+    }
+  },
+  "dataMapping": {
+    "coordinateFields": "{{coordinateFields}}"
+  }
+}
+

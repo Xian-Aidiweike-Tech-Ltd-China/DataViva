@@ -1,0 +1,40 @@
+{
+  "template": "status-metrics",
+  "description": "Status or metric data with named categories and numeric values",
+  "parameters": {
+    "nameField": {
+      "type": "string",
+      "default": "name",
+      "description": "Field name for category/status name"
+    },
+    "valueField": {
+      "type": "string",
+      "default": "value",
+      "description": "Field name for numeric value"
+    }
+  },
+  "schema": {
+    "type": "object",
+    "fields": {
+      "{{nameField}}": {
+        "type": "string",
+        "description": "Category or status name",
+        "required": true
+      },
+      "{{valueField}}": {
+        "type": "number",
+        "description": "Numeric value for the category",
+        "required": true,
+        "constraints": {
+          "min": 0
+        }
+      }
+    },
+    "required": ["{{nameField}}", "{{valueField}}"]
+  },
+  "dataMapping": {
+    "nameField": "{{nameField}}",
+    "valueField": "{{valueField}}"
+  }
+}
+
