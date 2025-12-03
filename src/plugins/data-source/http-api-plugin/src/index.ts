@@ -1000,27 +1000,59 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
    * @param baseUrl - Base endpoint URL.
    * @param query - Optional query payload containing params or endpoint override.
    */
-  private buildUrl(baseUrl: string, query?: any): string {
-    if (!query || Object.keys(query).length === 0) {
-      return baseUrl;
+  /**
+   * Normalize URL by removing duplicate protocol prefixes
+   * 
+   * @param url - URL string that may contain duplicate protocols
+   * @returns Normalized URL string
+   * @private
+   */
+  private normalizeUrl(url: string): string {
+    if (!url || typeof url !== 'string') {
+      return url;
     }
     
-    const url = new URL(baseUrl);
+    // Remove duplicate http:// or https:// prefixes
+    // Pattern: http://http:// or https://https:// or http://https:// etc.
+    const normalized = url.replace(/^(https?:\/\/)+/i, (match) => {
+      // Keep only the first protocol
+      const protocols = match.match(/(https?:\/\/)/gi);
+      return protocols && protocols.length > 0 ? protocols[0] : match;
+    });
     
-    // Remove endpoint parameter from query string
-    const { endpoint, ...params } = query;
+    return normalized;
+  }
+
+  private buildUrl(baseUrl: string, query?: any): string {
+    // Normalize the base URL first to remove any duplicate protocols
+    const normalizedBaseUrl = this.normalizeUrl(baseUrl);
     
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== null) {
-        if (Array.isArray(value)) {
-          value.forEach(v => url.searchParams.append(key, String(v)));
-        } else {
-          url.searchParams.append(key, String(value));
+    if (!query || Object.keys(query).length === 0) {
+      return normalizedBaseUrl;
+    }
+    
+    try {
+      const url = new URL(normalizedBaseUrl);
+      
+      // Remove endpoint parameter from query string
+      const { endpoint, ...params } = query;
+      
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null) {
+          if (Array.isArray(value)) {
+            value.forEach(v => url.searchParams.append(key, String(v)));
+          } else {
+            url.searchParams.append(key, String(value));
+          }
         }
       }
+      
+      return url.toString();
+    } catch (error) {
+      // If URL construction fails, return normalized base URL
+      console.warn(`[${this.metadata.id}] Invalid URL format: ${normalizedBaseUrl}`, error);
+      return normalizedBaseUrl;
     }
-    
-    return url.toString();
   }
 
   /**

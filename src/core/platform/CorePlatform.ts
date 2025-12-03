@@ -3,7 +3,7 @@ import { eventBus } from '@/core/event-bus';
 import { usePluginStore } from '@/stores/plugin';
 import { hotReloader } from '@/core/hot-reload/HotReloader';
 // import { DataTransformer } from '@/core/data/transformer';
-import { registerBuiltInTransformations } from '@/core/data/transformations';
+import { registerBuiltInTransformations } from '@/core/data/built-in-transformations';
 import { pluginCommunicator } from '@/core/plugin-system/communication';
 
 export interface CorePlatformConfig {

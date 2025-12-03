@@ -652,6 +652,15 @@ export const GIS_PLUGIN_SCHEMA = {
       }
     },
 
+    // Unified animations configuration (camera, models, geometries)
+    animations: {
+      type: "array",
+      description: "Unified animations for camera, models, and geometries. Supports auto-start and event-driven animations.",
+      items: {
+        $ref: "#/definitions/UnifiedAnimationConfig"
+      }
+    },
+
     // Supported formats
     supportedFormats: {
       type: "array",
@@ -894,6 +903,13 @@ export const GIS_PLUGIN_SCHEMA = {
         timeVaryingMaterial: {
           $ref: "#/definitions/TimeVaryingMaterial",
           description: "Time-varying material properties (color, opacity changes over time)"
+        },
+        animations: {
+          type: "array",
+          description: "Unified animations for this entity (models, geometries). Supports built-in, procedural, keyframe, path, and sampled animations.",
+          items: {
+            $ref: "#/definitions/UnifiedAnimationConfig"
+          }
         },
         availability: {
           $ref: "#/definitions/EntityAvailability",
@@ -3069,6 +3085,548 @@ export const GIS_PLUGIN_SCHEMA = {
         showLabels: { type: "boolean", default: true, description: "Show axis labels (X, Y, Z)" },
         labelFontSize: { type: "number", minimum: 1, default: 16, description: "Font size for labels in pixels" }
       }
+    },
+
+    // Unified Animation System - Works for Camera, Models, and Geometries
+    UnifiedAnimationConfig: {
+      type: "object",
+      description: "Unified animation configuration for camera, Cesium models, Three.js models, and geometries. Automatically applies appropriate settings based on target type and renderer.",
+      properties: {
+        // Animation identification
+        id: {
+          type: "string",
+          description: "Unique identifier for this animation (required for event-driven animations and sequences)"
+        },
+        name: {
+          type: "string",
+          description: "Display name for the animation (optional, for debugging/logging)"
+        },
+        
+        // Animation type
+        type: {
+          type: "string",
+          enum: [
+            "builtin",      // Built-in animations from model files
+            "procedural",   // Procedural animations (spiral, orbital, etc.)
+            "keyframe",     // Keyframe animations
+            "camera",       // Camera animations
+            "transform",    // Transform animations (position, rotation, scale)
+            "path",         // Path animations
+            "sampled",      // Sampled animations (time-varying properties)
+            "sequence"      // Animation sequence
+          ],
+          description: "Animation type. The plugin automatically determines the appropriate implementation based on target (camera, model, or geometry) and renderer (Cesium or Three.js)."
+        },
+        
+        // Target specification
+        target: {
+          type: "string",
+          enum: ["camera", "entity", "geometry", "model"],
+          default: "entity",
+          description: "What to animate: 'camera' for camera movements, 'entity' for 3D models, 'geometry' for geometric shapes (points, polylines, polygons), 'model' is alias for 'entity'"
+        },
+        targetId: {
+          type: "string",
+          description: "ID of the specific entity/model/geometry to animate. If not specified, applies to the entity containing this animation config."
+        },
+        
+        // Auto-start configuration
+        autoStart: {
+          type: "boolean",
+          default: false,
+          description: "Automatically start animation when plugin is initialized. When false, animation must be triggered manually via events."
+        },
+        delay: {
+          type: "number",
+          minimum: 0,
+          default: 0,
+          description: "Delay in seconds before starting animation (only applies when autoStart is true)"
+        },
+        
+        // Event triggers
+        triggers: {
+          type: "array",
+          description: "Events that trigger this animation",
+          items: {
+            type: "object",
+            properties: {
+              event: {
+                type: "string",
+                description: "Event name from any plugin. Examples: 'button:click:my-button', 'chart:point:click', 'table:row:select', 'data:updated', 'gis:entity:click', 'custom-plugin:event:name', etc. The animation system listens to all dashboard-scope events, so any plugin can trigger animations."
+              },
+              action: {
+                type: "string",
+                enum: ["start", "stop", "pause", "resume", "toggle", "restart"],
+                default: "start",
+                description: "Action to perform when event is triggered"
+              },
+              condition: {
+                type: "object",
+                description: "Optional condition that must be met for trigger to fire",
+                properties: {
+                  property: { type: "string", description: "Property to check" },
+                  operator: { 
+                    type: "string",
+                    enum: ["equals", "notEquals", "greaterThan", "lessThan", "contains"],
+                    description: "Comparison operator"
+                  },
+                  value: { description: "Value to compare against" }
+                },
+                required: ["property", "operator", "value"]
+              }
+            },
+            required: ["event", "action"]
+          }
+        },
+        
+        // Built-in animation config (for model file animations)
+        builtin: {
+          type: "object",
+          description: "Configuration for built-in animations from model files (GLTF, FBX, etc.)",
+          properties: {
+            animationName: {
+              type: "string",
+              description: "Name of animation clip from model file (if not specified, uses first animation)"
+            },
+            clipIndex: {
+              type: "number",
+              minimum: 0,
+              description: "Index of animation clip (0-based, only for Three.js when loadAll is true)"
+            },
+            loop: {
+              oneOf: [
+                { type: "boolean" },
+                { type: "string", enum: ["NONE", "REPEAT", "MIRRORED_REPEAT"] }
+              ],
+              default: true,
+              description: "Loop mode. Boolean for Three.js, string enum for Cesium."
+            },
+            speed: {
+              type: "number",
+              minimum: 0,
+              default: 1.0,
+              description: "Playback speed multiplier"
+            },
+            reverse: {
+              type: "boolean",
+              default: false,
+              description: "Play animation in reverse"
+            },
+            manualControl: {
+              type: "boolean",
+              default: false,
+              description: "Enable manual control (Cesium only)"
+            }
+          }
+        },
+        
+        // Procedural animation config
+        procedural: {
+          type: "object",
+          description: "Procedural animation configuration (spiral, orbital, bounce, etc.)",
+          properties: {
+            type: {
+              type: "string",
+              enum: [
+                "spiral",      // Spiral movement
+                "orbital",     // Circular/orbital movement
+                "figure8",     // Figure-8 pattern
+                "bounce",      // Bouncing motion
+                "pulse",       // Pulsing scale
+                "wave",        // Wave motion
+                "rotation",    // Continuous rotation
+                "oscillation"  // Back-and-forth motion
+              ],
+              description: "Procedural animation type"
+            },
+            axis: {
+              type: "string",
+              enum: ["x", "y", "z", "all"],
+              default: "y",
+              description: "Axis for rotation/oscillation animations"
+            },
+            speed: {
+              type: "number",
+              default: 1.0,
+              description: "Animation speed multiplier"
+            },
+            amplitude: {
+              type: "number",
+              default: 1.0,
+              description: "Amplitude of motion (distance in meters, angle in radians, or scale factor)"
+            },
+            frequency: {
+              type: "number",
+              default: 1.0,
+              description: "Frequency of oscillation (cycles per second)"
+            },
+            // Spiral-specific
+            radius: {
+              type: "number",
+              minimum: 0,
+              description: "Radius for spiral/orbital animations (in meters)"
+            },
+            height: {
+              type: "number",
+              description: "Height change for spiral animations (in meters)"
+            },
+            turns: {
+              type: "number",
+              default: 1.0,
+              description: "Number of turns for spiral animations"
+            },
+            // Orbital-specific
+            center: {
+              $ref: "#/definitions/Coordinate",
+              description: "Center point for orbital animations (if not specified, uses entity position)"
+            },
+            startAngle: {
+              type: "number",
+              default: 0,
+              description: "Starting angle in degrees for orbital animations"
+            },
+            endAngle: {
+              type: "number",
+              default: 360,
+              description: "Ending angle in degrees for orbital animations"
+            },
+            // Bounce-specific
+            gravity: {
+              type: "number",
+              default: -9.81,
+              description: "Gravity for bounce animations (m/s²)"
+            },
+            bounceHeight: {
+              type: "number",
+              minimum: 0,
+              description: "Maximum bounce height in meters"
+            }
+          },
+          required: ["type"]
+        },
+        
+        // Keyframe animation config
+        keyframes: {
+          type: "object",
+          description: "Keyframe animation configuration (custom keyframes for any property)",
+          properties: {
+            property: {
+              type: "string",
+              enum: [
+                "position", "rotation", "scale",
+                "position.x", "position.y", "position.z",
+                "rotation.x", "rotation.y", "rotation.z",
+                "scale.x", "scale.y", "scale.z",
+                "material.color", "material.opacity",
+                "heading", "pitch", "roll",
+                "longitude", "latitude", "height"
+              ],
+              description: "Property to animate (for single property animations)"
+            },
+            tracks: {
+              type: "array",
+              description: "Keyframe tracks (supports multiple properties)",
+              items: {
+                type: "object",
+                properties: {
+                  property: { 
+                    type: "string",
+                    description: "Property path (e.g., 'position.x', 'rotation.y', 'material.opacity')"
+                  },
+                  times: {
+                    type: "array",
+                    items: { type: "number" },
+                    minItems: 2,
+                    description: "Keyframe times in seconds"
+                  },
+                  values: {
+                    type: "array",
+                    description: "Keyframe values (format depends on property type: number for scalars, array of 3 numbers for Vector3, array of 4 numbers for Quaternion)"
+                  },
+                  interpolation: {
+                    type: "string",
+                    enum: ["linear", "hermite", "lagrange", "smooth", "step"],
+                    default: "linear",
+                    description: "Interpolation method"
+                  }
+                },
+                required: ["property", "times", "values"]
+              },
+              minItems: 1
+            },
+            duration: {
+              type: "number",
+              minimum: 0,
+              description: "Animation duration in seconds (auto-calculated from times if not specified)"
+            }
+          }
+        },
+        
+        // Camera animation config
+        camera: {
+          type: "object",
+          description: "Camera animation configuration",
+          properties: {
+            type: {
+              type: "string",
+              enum: ["waypoints", "bezier", "circular", "lookAt"],
+              description: "Camera animation type"
+            },
+            // Waypoints
+            waypoints: {
+              type: "array",
+              minItems: 1,
+              items: {
+                type: "object",
+                properties: {
+                  position: { $ref: "#/definitions/Coordinate" },
+                  heading: { type: "number", minimum: 0, maximum: 360 },
+                  pitch: { type: "number", minimum: -90, maximum: 90 },
+                  roll: { type: "number" },
+                  duration: { type: "number", minimum: 0 },
+                  easing: {
+                    type: "string",
+                    enum: ["LINEAR", "QUADRATIC_IN", "QUADRATIC_OUT", "QUADRATIC_IN_OUT",
+                           "CUBIC_IN", "CUBIC_OUT", "CUBIC_IN_OUT"]
+                  }
+                },
+                required: ["position"]
+              }
+            },
+            // Bezier curve
+            bezier: {
+              type: "object",
+              properties: {
+                start: {
+                  type: "object",
+                  properties: {
+                    position: { $ref: "#/definitions/Coordinate" },
+                    heading: { type: "number" },
+                    pitch: { type: "number" }
+                  },
+                  required: ["position"]
+                },
+                end: {
+                  type: "object",
+                  properties: {
+                    position: { $ref: "#/definitions/Coordinate" },
+                    heading: { type: "number" },
+                    pitch: { type: "number" }
+                  },
+                  required: ["position"]
+                },
+                controlPoints: {
+                  type: "array",
+                  items: { $ref: "#/definitions/Coordinate" }
+                },
+                segments: { type: "number", minimum: 10, default: 100 },
+                duration: { type: "number", minimum: 0, default: 3.0 }
+              },
+              required: ["start", "end"]
+            },
+            // Circular path
+            circular: {
+              type: "object",
+              properties: {
+                center: { $ref: "#/definitions/Coordinate" },
+                radius: { type: "number", minimum: 0 },
+                segments: { type: "number", minimum: 8, default: 32 },
+                duration: { type: "number", minimum: 0, default: 10.0 },
+                startAngle: { type: "number", default: 0 },
+                endAngle: { type: "number", default: 360 }
+              },
+              required: ["center", "radius"]
+            },
+            // Look at target
+            lookAt: {
+              type: "object",
+              properties: {
+                target: { $ref: "#/definitions/Coordinate" },
+                heading: { type: "number" },
+                pitch: { type: "number" },
+                range: { type: "number", minimum: 0 },
+                duration: { type: "number", minimum: 0 }
+              },
+              required: ["target"]
+            }
+          },
+          required: ["type"]
+        },
+        
+        // Transform animation config
+        transform: {
+          type: "object",
+          description: "Transform animation (position, rotation, scale changes)",
+          properties: {
+            from: {
+              type: "object",
+              properties: {
+                position: { $ref: "#/definitions/Coordinate" },
+                rotation: {
+                  type: "object",
+                  properties: {
+                    x: { type: "number" },
+                    y: { type: "number" },
+                    z: { type: "number" }
+                  }
+                },
+                scale: {
+                  oneOf: [
+                    { type: "number" },
+                    {
+                      type: "object",
+                      properties: {
+                        x: { type: "number" },
+                        y: { type: "number" },
+                        z: { type: "number" }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            to: {
+              type: "object",
+              properties: {
+                position: { $ref: "#/definitions/Coordinate" },
+                rotation: {
+                  type: "object",
+                  properties: {
+                    x: { type: "number" },
+                    y: { type: "number" },
+                    z: { type: "number" }
+                  }
+                },
+                scale: {
+                  oneOf: [
+                    { type: "number" },
+                    {
+                      type: "object",
+                      properties: {
+                        x: { type: "number" },
+                        y: { type: "number" },
+                        z: { type: "number" }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            duration: {
+              type: "number",
+              minimum: 0,
+              default: 1.0
+            },
+            easing: {
+              type: "string",
+              enum: ["linear", "easeIn", "easeOut", "easeInOut", "bounce", "elastic"],
+              default: "easeInOut"
+            }
+          },
+          required: ["to"]
+        },
+        
+        // Path animation config (reuses existing definition)
+        path: {
+          $ref: "#/definitions/PathAnimation",
+          description: "Path animation configuration (for entities moving along paths)"
+        },
+        
+        // Sampled animation config (time-varying properties)
+        sampled: {
+          type: "object",
+          description: "Time-varying sampled property animation",
+          properties: {
+            property: {
+              type: "string",
+              enum: ["position", "rotation", "scale", "material.color", "material.opacity"]
+            },
+            samples: {
+              type: "array",
+              minItems: 2,
+              items: {
+                type: "object",
+                properties: {
+                  time: {
+                    type: "string",
+                    format: "date-time",
+                    description: "ISO 8601 time string"
+                  },
+                  value: { description: "Value at this time (format depends on property type)" },
+                  // For position samples
+                  longitude: { type: "number" },
+                  latitude: { type: "number" },
+                  height: { type: "number" }
+                },
+                required: ["time"]
+              }
+            },
+            interpolationAlgorithm: {
+              type: "string",
+              enum: ["LINEAR", "HERMITE", "LAGRANGE"],
+              default: "LINEAR"
+            }
+          },
+          required: ["property", "samples"]
+        },
+        
+        // Common animation properties
+        loop: {
+          oneOf: [
+            { type: "boolean" },
+            { type: "string", enum: ["NONE", "REPEAT", "MIRRORED_REPEAT"] }
+          ],
+          default: false,
+          description: "Loop mode. Boolean for Three.js, string enum for Cesium."
+        },
+        speed: {
+          type: "number",
+          minimum: 0,
+          default: 1.0,
+          description: "Playback speed multiplier (applies to all animation types)"
+        },
+        duration: {
+          type: "number",
+          minimum: 0,
+          description: "Animation duration in seconds (for finite animations, overrides type-specific durations)"
+        },
+        
+        // Animation sequence
+        sequence: {
+          type: "array",
+          minItems: 1,
+          description: "Sequence of animations to play in order",
+          items: {
+            type: "object",
+            properties: {
+              animationId: {
+                type: "string",
+                description: "Reference to another animation by ID (must be defined elsewhere)"
+              },
+              animation: {
+                $ref: "#/definitions/UnifiedAnimationConfig",
+                description: "Inline animation definition"
+              },
+              waitFor: {
+                type: "string",
+                enum: ["complete", "duration", "event"],
+                default: "complete",
+                description: "When to start next animation: 'complete' = after this finishes, 'duration' = after specified time, 'event' = after event"
+              },
+              waitDuration: {
+                type: "number",
+                minimum: 0,
+                description: "Wait duration in seconds (only used when waitFor is 'duration')"
+              },
+              waitEvent: {
+                type: "string",
+                description: "Event to wait for (only used when waitFor is 'event')"
+              }
+            }
+          }
+        }
+      },
+      required: ["type"]
     }
   },
 

@@ -12,6 +12,7 @@
 import type { UnifiedDataSet } from '@/types/data-protocol';
 import { DataExtractor } from './DataExtractor';
 import { getNestedValue } from './DataAccessUtils';
+import { TransformationRegistry } from '@/core/data/transformation-registry';
 
 export interface PluginDataFormatConfig {
   /**
@@ -38,6 +39,22 @@ export interface PluginDataMappingConfig {
   targetField: string;
   transformation?: {
     type: 'direct' | 'scale' | 'format' | 'filter' | 'aggregate' | 'custom';
+    /**
+     * For 'custom' type: ID of the registered transformation
+     * 
+     * Special IDs:
+     * - 'expression': Evaluates expressions using JSONata or other expression languages
+     *   Requires config: { language: 'jsonata', expression: '...' }
+     */
+    id?: string;
+    /**
+     * Configuration for the transformation
+     * For 'custom' type with 'id': this is passed to the transformation function
+     * 
+     * For 'expression' transformation:
+     * - language: 'jsonata' (default) or other supported languages
+     * - expression: The expression string to evaluate
+     */
     config?: any;
   };
 }
@@ -349,7 +366,11 @@ function applyTransformation(
       return value;
 
     case 'custom':
-      // Custom transformation would use config.function or similar
+      // Use transformation registry for custom transformations
+      if (config?.id) {
+        return TransformationRegistry.apply(config.id, value, config.config || config);
+      }
+      console.warn('[PluginDataTransformer] Custom transformation requires an "id" field. Returning original value.');
       return value;
 
     default:

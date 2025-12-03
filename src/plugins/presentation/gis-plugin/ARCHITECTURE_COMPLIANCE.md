@@ -9,7 +9,7 @@ This document verifies that the GIS plugin conforms to the project's architectur
 - ✅ **No direct dependencies on presentation layer**
 - ✅ **Provides services** - Core utilities available for plugins
 
-### Presentation Layer (`src/plugins/visualization/gis-plugin/`)
+### Presentation Layer (`src/plugins/presentation/gis-plugin/`)
 - ✅ **Only UI components** - `CesiumMap.vue` handles all rendering
 - ✅ **Consumes core services** - Uses utilities from `utils/`
 - ✅ **No core modification** - Plugin doesn't modify core files

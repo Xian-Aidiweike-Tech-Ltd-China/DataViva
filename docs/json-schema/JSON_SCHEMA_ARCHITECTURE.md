@@ -144,7 +144,7 @@ interface ValidationRules {
   "runway-usage-source": {
     "id": "runway-usage-source",
     "type": "http",
-    "endpoint": "http://192.168.40.32:3001/api/runway-usage",
+    "endpoint": "http://http://192.168.40.32:3001/api/runway-usage",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
@@ -196,9 +196,9 @@ interface ValidationRules {
     "id": "multi-endpoint-source",
     "type": "http",
     "endpoints": {
-      "default": "http://192.168.40.32:3001/api/data",
-      "users": "http://192.168.40.32:3001/api/users",
-      "metrics": "http://192.168.40.32:3001/api/metrics"
+      "default": "http://http://192.168.40.32:3001/api/data",
+      "users": "http://http://192.168.40.32:3001/api/users",
+      "metrics": "http://http://192.168.40.32:3001/api/metrics"
     },
     "enableRefresh": true,
     "refreshInterval": 10000,

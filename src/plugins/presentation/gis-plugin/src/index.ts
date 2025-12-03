@@ -26,6 +26,10 @@ import type { MaskingConfig } from './utils';
 // Import data sanitizer to prevent DataCloneError
 import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from './utils';
 
+// Import unified animation manager
+import { UnifiedAnimationManager } from './utils';
+import type { UnifiedAnimationConfig } from './utils';
+
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
@@ -65,6 +69,7 @@ export default class GisPlugin extends BasePresentationPlugin {
   private coordinateManager: CoordinateManager | null = null;
   private cameraManager: CameraManager | null = null;
   private entityVisibilityController: EntityVisibilityController | null = null;
+  private animationManager: UnifiedAnimationManager | null = null;
   
   // Event unsubscribers for cleanup
   private eventUnsubscribers: (() => void)[] = [];
@@ -458,6 +463,18 @@ export default class GisPlugin extends BasePresentationPlugin {
             if (self.cesium) {
               self.cameraManager = new CameraManager(viewer, self.cesium);
             }
+            // Initialize unified animation manager
+            if (self.cesium) {
+              const { CesiumThreeJSIntegrator } = await import('./utils/CesiumThreeJSIntegrator');
+              const threejsIntegrator = CesiumThreeJSIntegrator.getInstance(viewer, self.cesium);
+              self.animationManager = new UnifiedAnimationManager(viewer, self.cesium, threejsIntegrator);
+              
+              // Initialize global animations from config
+              const config = self.getConfig();
+              if (config?.animations && Array.isArray(config.animations)) {
+                await self.animationManager.initializeAnimations(config.animations);
+              }
+            }
             // Enable collision detection to prevent camera from going underground
             viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
             viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
@@ -621,6 +638,12 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
+    // Cleanup animation manager
+    if (this.animationManager) {
+      this.animationManager.destroy();
+      this.animationManager = null;
+    }
+    
     // Cleanup data source callback
     if (this.dataSourceCallbackCleanup) {
       this.dataSourceCallbackCleanup();
@@ -810,10 +833,20 @@ export default class GisPlugin extends BasePresentationPlugin {
     this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
       const pickedObject = this.viewer?.scene.pick(movement.position);
       if (pickedObject && pickedObject.id) {
+        const entityId = pickedObject.id.id || pickedObject.id;
         this.emit('entity-clicked', {
           entity: pickedObject.id,
           position: movement.position
         });
+        
+        // Forward to animation manager for event-driven animations
+        if (this.animationManager) {
+          this.animationManager.handleEvent('gis:entity:click', {
+            entityId,
+            entity: pickedObject.id,
+            position: movement.position
+          });
+        }
       }
     }, this.cesium!.ScreenSpaceEventType.LEFT_CLICK);
     
@@ -853,6 +886,26 @@ export default class GisPlugin extends BasePresentationPlugin {
       this.handleViewSwitch(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe4);
+    
+    // Listen for button click events for animation triggers
+    const unsubscribe5 = this.subscribeToBroadcasts('button:click', (payload: any) => {
+      if (this.animationManager && payload?.buttonId) {
+        this.animationManager.handleEvent(`button:click:${payload.buttonId}`, payload);
+      }
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe5);
+    
+    // Listen for generic events from ANY plugin that might trigger animations
+    // This wildcard listener forwards all dashboard-scope events to the animation manager
+    // Examples: 'button:click', 'data:updated', 'chart:point:click', 'table:row:select', etc.
+    const unsubscribe6 = this.subscribeToBroadcasts('*', (payload: any, topic: string) => {
+      if (this.animationManager) {
+        // Forward all events to animation manager for potential triggers
+        // Animation triggers can listen to any event name from any plugin
+        this.animationManager.handleEvent(topic, payload);
+      }
+    }, { scope: 'dashboard' });
+    this.eventUnsubscribers.push(unsubscribe6);
   }
 
   /**
@@ -1486,6 +1539,16 @@ export default class GisPlugin extends BasePresentationPlugin {
         const sanitizedConfig = sanitizeEntityConfig(entityConfig);
         const entity = await this.createEntity(sanitizedConfig);
         this.viewer?.entities.add(entity);
+        
+        // Register entity with animation manager
+        if (this.animationManager && sanitizedConfig.id) {
+          this.animationManager.registerEntity(sanitizedConfig.id, entity);
+        }
+        
+        // Initialize animations for this entity if configured
+        if (this.animationManager && sanitizedConfig.animations && Array.isArray(sanitizedConfig.animations)) {
+          await this.animationManager.initializeAnimations(sanitizedConfig.animations, sanitizedConfig.id);
+        }
       } catch (error) {
         console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig?.id || 'unknown'}:`, error);
       }

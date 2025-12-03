@@ -1,0 +1,454 @@
+/**
+ * Built-in Data Transformations
+ * 
+ * This module registers common data transformations that can be used
+ * in JSON Schema configurations via the transformation registry.
+ * 
+ * These transformations are automatically registered when the module is imported.
+ */
+
+import { TransformationRegistry } from './transformation-registry';
+import { ExpressionEngine } from './expression-engine';
+
+/**
+ * Register all built-in transformations
+ * 
+ * This function should be called during application initialization
+ * to make built-in transformations available.
+ */
+export function registerBuiltInTransformations(): void {
+  // Temperature conversions
+  TransformationRegistry.register(
+    'fahrenheit-to-celsius',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return (value - 32) * 5 / 9;
+    },
+    {
+      name: 'Fahrenheit to Celsius',
+      description: 'Converts temperature from Fahrenheit to Celsius',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'celsius-to-fahrenheit',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return (value * 9 / 5) + 32;
+    },
+    {
+      name: 'Celsius to Fahrenheit',
+      description: 'Converts temperature from Celsius to Fahrenheit',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'kelvin-to-celsius',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return value - 273.15;
+    },
+    {
+      name: 'Kelvin to Celsius',
+      description: 'Converts temperature from Kelvin to Celsius',
+      version: '1.0.0'
+    }
+  );
+
+  // Currency formatting
+  TransformationRegistry.register(
+    'currency-format',
+    (value: any, config?: { currency?: string; locale?: string; minimumFractionDigits?: number; maximumFractionDigits?: number }) => {
+      if (typeof value !== 'number') return String(value);
+      
+      const currency = config?.currency || 'USD';
+      const locale = config?.locale || 'en-US';
+      
+      try {
+        return new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: currency,
+          minimumFractionDigits: config?.minimumFractionDigits,
+          maximumFractionDigits: config?.maximumFractionDigits
+        }).format(value);
+      } catch (error) {
+        console.warn('[currency-format] Invalid currency or locale, returning formatted number:', error);
+        return new Intl.NumberFormat(locale).format(value);
+      }
+    },
+    {
+      name: 'Currency Format',
+      description: 'Formats a number as currency',
+      version: '1.0.0'
+    }
+  );
+
+  // Number formatting
+  TransformationRegistry.register(
+    'number-format',
+    (value: any, config?: { locale?: string; minimumFractionDigits?: number; maximumFractionDigits?: number; style?: 'decimal' | 'percent' }) => {
+      if (typeof value !== 'number') return String(value);
+      
+      const locale = config?.locale || 'en-US';
+      const style = config?.style || 'decimal';
+      
+      try {
+        return new Intl.NumberFormat(locale, {
+          style: style,
+          minimumFractionDigits: config?.minimumFractionDigits,
+          maximumFractionDigits: config?.maximumFractionDigits
+        }).format(value);
+      } catch (error) {
+        console.warn('[number-format] Invalid locale, returning default format:', error);
+        return value.toString();
+      }
+    },
+    {
+      name: 'Number Format',
+      description: 'Formats a number with locale-specific formatting',
+      version: '1.0.0'
+    }
+  );
+
+  // Date formatting
+  TransformationRegistry.register(
+    'date-format',
+    (value: any, config?: { format?: string; locale?: string; timeZone?: string }) => {
+      let date: Date;
+      
+      if (value instanceof Date) {
+        date = value;
+      } else if (typeof value === 'string' || typeof value === 'number') {
+        date = new Date(value);
+      } else {
+        return String(value);
+      }
+
+      if (isNaN(date.getTime())) {
+        return String(value);
+      }
+
+      const locale = config?.locale || 'en-US';
+      const formatOptions: Intl.DateTimeFormatOptions = {
+        timeZone: config?.timeZone
+      };
+
+      // Parse format string to Intl options
+      if (config?.format) {
+        const format = config.format.toLowerCase();
+        
+        if (format.includes('date') && format.includes('time')) {
+          formatOptions.dateStyle = 'short';
+          formatOptions.timeStyle = 'short';
+        } else if (format.includes('date')) {
+          formatOptions.dateStyle = 'short';
+        } else if (format.includes('time')) {
+          formatOptions.timeStyle = 'short';
+        } else if (format.includes('iso')) {
+          return date.toISOString();
+        } else if (format.includes('timestamp')) {
+          return date.getTime().toString();
+        }
+      } else {
+        // Default format
+        formatOptions.dateStyle = 'short';
+        formatOptions.timeStyle = 'short';
+      }
+
+      try {
+        return new Intl.DateTimeFormat(locale, formatOptions).format(date);
+      } catch (error) {
+        console.warn('[date-format] Error formatting date, returning ISO string:', error);
+        return date.toISOString();
+      }
+    },
+    {
+      name: 'Date Format',
+      description: 'Formats a date value',
+      version: '1.0.0'
+    }
+  );
+
+  // Array operations
+  TransformationRegistry.register(
+    'array-sum',
+    (value: any, config?: { field?: string }) => {
+      if (!Array.isArray(value)) return value;
+      
+      const field = config?.field || 'value';
+      return value.reduce((sum: number, item: any) => {
+        const fieldValue = typeof item === 'object' && item !== null ? item[field] : item;
+        return sum + (typeof fieldValue === 'number' ? fieldValue : 0);
+      }, 0);
+    },
+    {
+      name: 'Array Sum',
+      description: 'Sums numeric values in an array',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'array-average',
+    (value: any, config?: { field?: string }) => {
+      if (!Array.isArray(value) || value.length === 0) return value;
+      
+      const field = config?.field || 'value';
+      const sum = value.reduce((acc: number, item: any) => {
+        const fieldValue = typeof item === 'object' && item !== null ? item[field] : item;
+        return acc + (typeof fieldValue === 'number' ? fieldValue : 0);
+      }, 0);
+      
+      return sum / value.length;
+    },
+    {
+      name: 'Array Average',
+      description: 'Calculates the average of numeric values in an array',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'array-max',
+    (value: any, config?: { field?: string }) => {
+      if (!Array.isArray(value) || value.length === 0) return value;
+      
+      const field = config?.field || 'value';
+      return value.reduce((max: number, item: any) => {
+        const fieldValue = typeof item === 'object' && item !== null ? item[field] : item;
+        return typeof fieldValue === 'number' && fieldValue > max ? fieldValue : max;
+      }, -Infinity);
+    },
+    {
+      name: 'Array Max',
+      description: 'Finds the maximum value in an array',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'array-min',
+    (value: any, config?: { field?: string }) => {
+      if (!Array.isArray(value) || value.length === 0) return value;
+      
+      const field = config?.field || 'value';
+      return value.reduce((min: number, item: any) => {
+        const fieldValue = typeof item === 'object' && item !== null ? item[field] : item;
+        return typeof fieldValue === 'number' && fieldValue < min ? fieldValue : min;
+      }, Infinity);
+    },
+    {
+      name: 'Array Min',
+      description: 'Finds the minimum value in an array',
+      version: '1.0.0'
+    }
+  );
+
+  // Unit conversions
+  TransformationRegistry.register(
+    'meters-to-feet',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return value * 3.28084;
+    },
+    {
+      name: 'Meters to Feet',
+      description: 'Converts length from meters to feet',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'feet-to-meters',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return value / 3.28084;
+    },
+    {
+      name: 'Feet to Meters',
+      description: 'Converts length from feet to meters',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'kilograms-to-pounds',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return value * 2.20462;
+    },
+    {
+      name: 'Kilograms to Pounds',
+      description: 'Converts weight from kilograms to pounds',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'pounds-to-kilograms',
+    (value: any) => {
+      if (typeof value !== 'number') return value;
+      return value / 2.20462;
+    },
+    {
+      name: 'Pounds to Kilograms',
+      description: 'Converts weight from pounds to kilograms',
+      version: '1.0.0'
+    }
+  );
+
+  // Percentage
+  TransformationRegistry.register(
+    'to-percentage',
+    (value: any, config?: { decimals?: number }) => {
+      if (typeof value !== 'number') return value;
+      const decimals = config?.decimals ?? 2;
+      return (value * 100).toFixed(decimals) + '%';
+    },
+    {
+      name: 'To Percentage',
+      description: 'Converts a decimal to percentage string',
+      version: '1.0.0'
+    }
+  );
+
+  // Rounding
+  TransformationRegistry.register(
+    'round',
+    (value: any, config?: { decimals?: number }) => {
+      if (typeof value !== 'number') return value;
+      const decimals = config?.decimals ?? 0;
+      return Number(value.toFixed(decimals));
+    },
+    {
+      name: 'Round',
+      description: 'Rounds a number to specified decimal places',
+      version: '1.0.0'
+    }
+  );
+
+  // String operations
+  TransformationRegistry.register(
+    'uppercase',
+    (value: any) => {
+      if (typeof value !== 'string') return String(value);
+      return value.toUpperCase();
+    },
+    {
+      name: 'Uppercase',
+      description: 'Converts a string to uppercase',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'lowercase',
+    (value: any) => {
+      if (typeof value !== 'string') return String(value);
+      return value.toLowerCase();
+    },
+    {
+      name: 'Lowercase',
+      description: 'Converts a string to lowercase',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'capitalize',
+    (value: any) => {
+      if (typeof value !== 'string') return String(value);
+      return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+    },
+    {
+      name: 'Capitalize',
+      description: 'Capitalizes the first letter of a string',
+      version: '1.0.0'
+    }
+  );
+
+  // Type conversions
+  TransformationRegistry.register(
+    'to-string',
+    (value: any) => {
+      return String(value);
+    },
+    {
+      name: 'To String',
+      description: 'Converts a value to string',
+      version: '1.0.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'to-number',
+    (value: any) => {
+      const num = Number(value);
+      return isNaN(num) ? value : num;
+    },
+    {
+      name: 'To Number',
+      description: 'Converts a value to number',
+      version: '1.0.0'
+    }
+  );
+
+  // Boolean operations
+  TransformationRegistry.register(
+    'to-boolean',
+    (value: any) => {
+      if (typeof value === 'boolean') return value;
+      if (typeof value === 'string') {
+        const lower = value.toLowerCase();
+        return lower === 'true' || lower === '1' || lower === 'yes';
+      }
+      return Boolean(value);
+    },
+    {
+      name: 'To Boolean',
+      description: 'Converts a value to boolean',
+      version: '1.0.0'
+    }
+  );
+
+  // Expression evaluation (JSONata)
+  TransformationRegistry.register(
+    'expression',
+    (value: any, config?: { language?: string; expression?: string }) => {
+      if (!config?.expression) {
+        console.warn('[expression] No expression provided');
+        return value;
+      }
+
+      const language = config.language || 'jsonata';
+      
+      // Use synchronous evaluation for better performance in transformation pipeline
+      const result = ExpressionEngine.evaluateSync(
+        config.expression,
+        // Provide value as both root context and as 'value' variable
+        // JSONata uses $ as root, but we also provide 'value' and 'data' for convenience
+        { $: value, value: value, data: value },
+        language
+      );
+
+      if (!result.success) {
+        console.error(`[expression] Evaluation error: ${result.error}`);
+        return value; // Return original value on error
+      }
+
+      return result.value;
+    },
+    {
+      name: 'Expression Evaluation',
+      description: 'Evaluates safe expressions using JSONata or other expression languages. Install jsonata: yarn add jsonata',
+      version: '1.0.0'
+    }
+  );
+}
+
+// Note: Built-in transformations are registered by CorePlatform.initialize()
+// during application startup. Do NOT auto-register here to avoid duplicate registration.
+// If you need to register them manually, call registerBuiltInTransformations() explicitly.
+
