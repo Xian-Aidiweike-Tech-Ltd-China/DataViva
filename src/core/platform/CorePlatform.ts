@@ -159,7 +159,12 @@ export class CorePlatform {
     const loadedPlugins = pluginStore.loadedPlugins;
 
     for (const plugin of loadedPlugins) {
-      await pluginStore.unloadPlugin(plugin.id);
+      try {
+        await pluginStore.unloadPlugin(plugin.id);
+      } catch (error) {
+        // Log error but continue shutting down other plugins
+        console.warn(`Failed to unload plugin ${plugin.id}:`, error);
+      }
     }
 
     // Clear all event listeners
@@ -177,13 +182,24 @@ export class CorePlatform {
     hotReload: boolean;
     pluginCount: number;
   } {
-    const pluginStore = usePluginStore();
-    return {
-      initialized: this.initialized,
-      monitoring: !!this.monitoringInterval,
-      hotReload: this.config.enableHotReload || false,
-      pluginCount: pluginStore.loadedPlugins.length
-    };
+    try {
+      const pluginStore = usePluginStore();
+      return {
+        initialized: this.initialized,
+        monitoring: !!this.monitoringInterval,
+        hotReload: this.config.enableHotReload || false,
+        pluginCount: pluginStore.loadedPlugins.length
+      };
+    } catch (error) {
+      // Handle plugin store errors gracefully
+      console.warn('Failed to get plugin store status:', error);
+      return {
+        initialized: this.initialized,
+        monitoring: !!this.monitoringInterval,
+        hotReload: this.config.enableHotReload || false,
+        pluginCount: 0 // Default to 0 if store is unavailable
+      };
+    }
   }
 }
 

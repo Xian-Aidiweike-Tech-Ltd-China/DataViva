@@ -46,8 +46,16 @@ describe('CorePlatform', () => {
   let mockPluginStore: any;
 
   beforeEach(() => {
-    // Clear all mocks
+    // Clear all mocks and reset their implementations
     jest.clearAllMocks();
+    
+    // Reset mock implementations to default behavior
+    (eventBus.on as jest.Mock).mockImplementation(() => {});
+    (eventBus.emit as jest.Mock).mockImplementation(() => {});
+    (eventBus.removeAllListeners as jest.Mock).mockImplementation(() => {});
+    (registerBuiltInTransformations as jest.Mock).mockImplementation(() => {});
+    (pluginCommunicator.getPendingRequestsCount as jest.Mock).mockReturnValue(0);
+    (hotReloader.initialize as jest.Mock).mockResolvedValue(true);
 
     // Setup mock plugin store
     mockPluginStore = {
@@ -198,18 +206,27 @@ describe('CorePlatform', () => {
 
     it('should setup global event handlers', async () => {
       const testPlatform = new CorePlatform();
-      (eventBus.on as jest.Mock).mockClear();
-      await testPlatform.initialize();
       
+      const result = await testPlatform.initialize();
+      
+      // Verify initialization succeeded
+      expect(result).toBe(true);
+      
+      // Verify that eventBus.on was called with the correct event names
       expect(eventBus.on).toHaveBeenCalledWith('plugin:error', expect.any(Function));
       expect(eventBus.on).toHaveBeenCalledWith('data:error', expect.any(Function));
+      expect(eventBus.on).toHaveBeenCalledTimes(2);
     });
 
     it('should emit platform:ready event after initialization', async () => {
       const testPlatform = new CorePlatform();
-      (eventBus.emit as jest.Mock).mockClear();
-      await testPlatform.initialize();
       
+      const result = await testPlatform.initialize();
+      
+      // Verify initialization succeeded
+      expect(result).toBe(true);
+      
+      // Verify that platform:ready event was emitted
       expect(eventBus.emit).toHaveBeenCalledWith(
         'platform:ready',
         expect.objectContaining({
@@ -528,12 +545,25 @@ describe('CorePlatform', () => {
     });
 
     it('should handle plugin store errors gracefully', async () => {
+      // Test that getStatus() handles plugin store errors gracefully
+      // Since initialize() doesn't call usePluginStore, we test getStatus() instead
       (usePluginStore as jest.Mock).mockImplementation(() => {
         throw new Error('Store error');
       });
       
-      // Should not throw during initialization
-      await expect(platform.initialize()).resolves.toBe(false);
+      // Initialize should succeed (doesn't use plugin store)
+      const initResult = await platform.initialize();
+      expect(initResult).toBe(true);
+      
+      // getStatus() should handle the error gracefully
+      expect(() => {
+        platform.getStatus();
+      }).not.toThrow();
+      
+      // getStatus() should return a status object even if plugin store fails
+      const status = platform.getStatus();
+      expect(status).toBeDefined();
+      expect(status.initialized).toBe(true);
     });
   });
 });
