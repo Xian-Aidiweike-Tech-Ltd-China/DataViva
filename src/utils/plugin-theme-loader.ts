@@ -20,8 +20,10 @@ import type { ThemeConfig } from '@/types/dashboard';
 export interface PluginThemeContribution {
   /** Plugin ID that contributed this theme */
   pluginId: string;
-  /** Theme configuration contributed by the plugin */
-  theme: Partial<ThemeConfig>;
+  /** Theme configuration contributed by the plugin (can be object or function) */
+  theme: Partial<ThemeConfig> | ((themeId: string) => Partial<ThemeConfig>);
+  /** Whether the theme is a function (for internal use) */
+  isFunction?: boolean;
 }
 
 /**
@@ -97,20 +99,30 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
     for (const [path, module] of Object.entries(themeContributionModules)) {
       try {
         const themeConfig = module.default;
-        if (themeConfig && typeof themeConfig === 'object') {
-          // Extract plugin directory from path: ../plugins/presentation/echarts-plugin/theme-contribution.ts
-          const match = path.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
-          const pluginDir = match ? match[1] : null;
-          
-          if (!pluginDir) {
-            console.warn(`[PluginThemeLoader] Could not extract plugin directory from path: ${path}`);
-            continue;
-          }
-          
-          // Get the actual plugin ID from the plugin-list.ts mapping
-          // Fallback to directory name if not found (for backwards compatibility)
-          const pluginId = directoryToPluginId.get(pluginDir) || pluginDir;
-          
+        
+        // Extract plugin directory from path: ../plugins/presentation/echarts-plugin/theme-contribution.ts
+        const match = path.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
+        const pluginDir = match ? match[1] : null;
+        
+        if (!pluginDir) {
+          console.warn(`[PluginThemeLoader] Could not extract plugin directory from path: ${path}`);
+          continue;
+        }
+        
+        // Get the actual plugin ID from the plugin-list.ts mapping
+        // Fallback to directory name if not found (for backwards compatibility)
+        const pluginId = directoryToPluginId.get(pluginDir) || pluginDir;
+        
+        // Support both object and function exports
+        if (typeof themeConfig === 'function') {
+          // Function export: will be called later with themeId
+          contributions.push({
+            pluginId,
+            theme: themeConfig,
+            isFunction: true
+          });
+        } else if (themeConfig && typeof themeConfig === 'object') {
+          // Object export: original behavior (backwards compatible)
           contributions.push({
             pluginId,
             theme: themeConfig

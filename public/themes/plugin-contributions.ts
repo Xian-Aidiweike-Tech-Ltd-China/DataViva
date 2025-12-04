@@ -25,7 +25,21 @@ const pluginThemeModules = Object.entries(discoveredThemeModules).reduce<Record<
   {}
 );
 
+// Debug: Log all discovered theme modules (only in development)
+if (import.meta.env.DEV) {
+  console.log('[PluginThemeContributions] Discovered theme modules:', Object.keys(pluginThemeModules));
+  console.log('[PluginThemeContributions] All discovered modules (raw):', Object.keys(discoveredThemeModules));
+}
+
 const contributionsCache = new Map<string, Record<string, any>>();
+
+/**
+ * Clear the contributions cache (useful for development/hot reload)
+ */
+export function clearContributionsCache() {
+  contributionsCache.clear();
+  console.log('[PluginThemeContributions] Cache cleared');
+}
 
 function deepMerge(target: any, source: any): any {
   if (!source || typeof source !== 'object') {
@@ -52,31 +66,56 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
     return {};
   }
 
+  // In development, don't use cache to allow hot reload
+  if (import.meta.env.DEV && contributionsCache.has(themeId)) {
+    console.log(`[PluginThemeContributions] Cache hit for ${themeId}, but clearing in dev mode`);
+    contributionsCache.delete(themeId);
+  }
+
   if (contributionsCache.has(themeId)) {
     return contributionsCache.get(themeId)!;
   }
 
   const mergedContributions: Record<string, any> = {};
 
-  const matchingModules = Object.entries(pluginThemeModules).filter(([path]) =>
-    path.endsWith('/' + themeId + '.json')
-  );
+  const matchingModules = Object.entries(pluginThemeModules).filter(([path]) => {
+    // Match paths ending with /{themeId}.json
+    // Handle both relative paths like ../plugins/.../themes/factory-dark.json
+    // and absolute paths
+    const normalizedPath = path.replace(/\\/g, '/');
+    return normalizedPath.endsWith('/' + themeId + '.json') || normalizedPath.endsWith('\\' + themeId + '.json');
+  });
 
-  if (matchingModules.length === 0) {
-    contributionsCache.set(themeId, {});
-    return {};
+  // Debug: Log discovered modules (only in development)
+  if (import.meta.env.DEV) {
+    if (matchingModules.length > 0) {
+      console.log(`[PluginThemeContributions] Found ${matchingModules.length} theme contribution(s) for ${themeId}:`, matchingModules.map(([path]) => path));
+    } else {
+      console.log(`[PluginThemeContributions] No theme contributions found for ${themeId}. Available modules:`, Object.keys(pluginThemeModules));
+    }
   }
 
   for (const [path, loader] of matchingModules) {
     try {
       const module = await loader();
       const contribution = (module as { default?: Record<string, any> }).default || module;
+      if (import.meta.env.DEV) {
+        console.log(`[PluginThemeContributions] Loading contribution from ${path}:`, contribution);
+      }
       deepMerge(mergedContributions, contribution);
     } catch (error) {
       console.warn('[PluginThemeContributions] Failed to load ' + path + ':', error);
     }
   }
 
+  if (Object.keys(mergedContributions).length === 0) {
+    contributionsCache.set(themeId, {});
+    return {};
+  }
+
+  if (import.meta.env.DEV) {
+    console.log(`[PluginThemeContributions] Merged contributions for ${themeId}:`, mergedContributions);
+  }
   contributionsCache.set(themeId, mergedContributions);
   return mergedContributions;
 }

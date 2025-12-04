@@ -10,6 +10,7 @@
 
 import { getBuiltInTheme, isBuiltInTheme, getBuiltInThemeUrls } from '@/config/themes';
 import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
+import { discoverPluginThemeContributions, mergePluginThemeContributions } from '@/utils/plugin-theme-loader';
 import type { ThemeConfig } from '@/types/dashboard';
 
 /**
@@ -69,15 +70,60 @@ function cloneTheme(theme: ThemeConfig & { backgrounds?: any }): ThemeConfig {
 }
 
 async function applyPluginContributions(theme: ThemeConfig, themeId: string): Promise<ThemeConfig> {
+  // Method 1: Load theme-specific JSON/TS contributions (themes/{themeId}.json or .ts)
   const pluginCommonStyles = await loadPluginThemeContributions(themeId);
-  if (!pluginCommonStyles || Object.keys(pluginCommonStyles).length === 0) {
-    return theme;
+  
+  // Method 2: Load generic theme-contribution.ts files
+  const pluginContributions = await discoverPluginThemeContributions();
+  
+  // Merge both types of contributions
+  let mergedTheme = theme;
+  
+  // First, apply theme-specific JSON/TS contributions
+  if (pluginCommonStyles && Object.keys(pluginCommonStyles).length > 0) {
+    const pluginThemeConfig: ThemeConfig = {
+      name: theme.name,
+      commonStyles: pluginCommonStyles
+    };
+    mergedTheme = mergeThemeFiles([mergedTheme, pluginThemeConfig]);
   }
-  const pluginThemeConfig: ThemeConfig = {
-    name: theme.name,
-    commonStyles: pluginCommonStyles
-  };
-  return mergeThemeFiles([theme, pluginThemeConfig]);
+  
+  // Then, apply generic theme-contribution.ts contributions
+  if (pluginContributions.length > 0) {
+    // Separate function-based and object-based contributions
+    const functionContributions = pluginContributions.filter(c => c.isFunction && typeof c.theme === 'function');
+    const objectContributions = pluginContributions.filter(c => !c.isFunction && typeof c.theme === 'object');
+    
+    // Apply object contributions first (backwards compatible)
+    if (objectContributions.length > 0) {
+      mergedTheme = mergePluginThemeContributions(mergedTheme, objectContributions);
+    }
+    
+    // Apply function contributions with themeId
+    for (const contribution of functionContributions) {
+      try {
+        const themeConfig = (contribution.theme as (themeId: string) => Partial<ThemeConfig>)(themeId);
+        if (themeConfig && typeof themeConfig === 'object') {
+          mergedTheme = mergePluginThemeContributions(mergedTheme, [{
+            pluginId: contribution.pluginId,
+            theme: themeConfig
+          }]);
+        }
+      } catch (error) {
+        console.warn(`[ThemeLoader] Failed to call theme contribution function for ${contribution.pluginId}:`, error);
+      }
+    }
+  }
+  
+  if (import.meta.env.DEV) {
+    console.log(`[ThemeLoader] Plugin contributions for ${themeId}:`, {
+      jsonContributions: pluginCommonStyles,
+      tsContributions: pluginContributions.length,
+      panelStyles: mergedTheme.commonStyles?.panel
+    });
+  }
+  
+  return mergedTheme;
 }
 
 /**
