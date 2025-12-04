@@ -1,5 +1,13 @@
 # JSON Schema 架构用于数据呈现
 
+## 🚀 快速链接
+
+- 📖 **[快速开始指南](./JSON_SCHEMA_QUICK_START_CN.md)** - 从这里开始！从简单到复杂的渐进式示例
+- 📚 **[常见模式](./JSON_SCHEMA_COMMON_PATTERNS_CN.md)** - 即用配置模板
+- 🎨 **[完整自定义指南](../dashboard/DASHBOARD_JSON_CUSTOMIZATION.md)** - 完整的自定义选项
+
+---
+
 ## 概述
 
 本文档描述了 JSON Schema 如何用于定义数据源结构，在 DataViva 平台中实现智能数据转换和验证。Schema

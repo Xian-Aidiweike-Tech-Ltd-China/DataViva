@@ -1,5 +1,13 @@
 # JSON Schema Architecture for Data Presentation
 
+## 🚀 Quick Links
+
+- 📖 **[Quick Start Guide](./JSON_SCHEMA_QUICK_START.md)** - Start here! Progressive examples from simple to complex
+- 📚 **[Common Patterns](./JSON_SCHEMA_COMMON_PATTERNS.md)** - Ready-to-use configuration templates
+- 🎨 **[Full Customization Guide](../dashboard/DASHBOARD_JSON_CUSTOMIZATION.md)** - Complete customization options
+
+---
+
 ## Overview
 
 This document describes how JSON schemas are used to define data source

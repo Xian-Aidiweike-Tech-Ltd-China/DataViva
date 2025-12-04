@@ -1,5 +1,24 @@
 # Dashboard JSON Schema - Full Customization Guide
 
+## 🚀 Quick Start
+
+**New to dashboard configuration?** Start here:
+
+1. 📖 **[Quick Start Guide](../json-schema/JSON_SCHEMA_QUICK_START.md)** | **[中文版](../json-schema/JSON_SCHEMA_QUICK_START_CN.md)** - Progressive examples from simple (4 fields) to complex
+2. 📚 **[Common Patterns](../json-schema/JSON_SCHEMA_COMMON_PATTERNS.md)** | **[中文版](../json-schema/JSON_SCHEMA_COMMON_PATTERNS_CN.md)** - Ready-to-use configuration templates
+3. 🎯 **Minimal Example:**
+   ```json
+   {
+     "id": "my-card",
+     "pluginId": "card",
+     "position": { "gridColumn": { "start": 1, "end": 2 }, "gridRow": { "start": 1, "end": 2 } },
+     "config": { "title": "Temperature", "value": "25°C" }
+   }
+   ```
+   That's it! Just 4 required fields. Everything else is optional.
+
+---
+
 ## ✅ Yes! Everything is Fully Customizable via Dashboard JSON
 
 **All plugin styling, parameters, and configuration can be set in the dashboard JSON schema** and will be fully respected by plugins. The system is designed for **complete customization through JSON configuration**.
@@ -863,4 +882,12 @@ For detailed information, see [Styling System Architecture](../core-mechanisms/S
 ✅ **Dashboard JSON has highest priority** - overrides themes and defaults
 
 **The dashboard JSON schema is designed for complete customization - you have full control over every aspect of plugin appearance and behavior through JSON configuration!**
+
+---
+
+## Related Documentation
+
+- 📖 **[Quick Start Guide](../json-schema/JSON_SCHEMA_QUICK_START.md)** | **[中文版](../json-schema/JSON_SCHEMA_QUICK_START_CN.md)** - Progressive examples from simple to complex
+- 📚 **[Common Patterns](../json-schema/JSON_SCHEMA_COMMON_PATTERNS.md)** | **[中文版](../json-schema/JSON_SCHEMA_COMMON_PATTERNS_CN.md)** - Ready-to-use configuration templates
+- 🏗️ **[Schema Architecture](../json-schema/JSON_SCHEMA_ARCHITECTURE.md)** | **[中文版](../json-schema/JSON_SCHEMA_ARCHITECTURE_CN.md)** - Detailed schema structure and definitions
 
