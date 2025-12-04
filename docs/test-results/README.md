@@ -10,6 +10,12 @@
   - 测试状态: ✅ 100% 通过 (33/33)
   - 最后更新: 2024-12-19
 
+### Plugin Registry 测试
+- **PLUGIN_REGISTRY_TEST_RESULTS.md** - Plugin Registry 测试结果报告
+  - 测试文件: `src/core/plugin-system/__tests__/plugin-registry.test.ts`
+  - 测试状态: ✅ 100% 通过 (36/36)
+  - 最后更新: 2024-12-19
+
 ### 通用测试结果
 - **TEST_RESULTS.md** - 通用测试结果文档
 - **TEST_COVERAGE.md** - 测试覆盖率报告
@@ -31,6 +37,12 @@
 - **通过率**: 100%
 - **总测试数**: 33
 - **通过测试**: 33
+- **失败测试**: 0
+
+### Plugin Registry
+- **通过率**: 100%
+- **总测试数**: 36
+- **通过测试**: 36
 - **失败测试**: 0
 
 ### 测试覆盖模块
@@ -64,5 +76,6 @@ npm test -- --testNamePattern="test name"
 ## 更新历史
 
 - 2024-12-19: Core Platform 测试达到 100% 通过率
+- 2024-12-19: Plugin Registry 测试达到 100% 通过率 (36/36)
 - 2024-12-19: 创建测试结果文档目录
 
