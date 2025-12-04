@@ -196,7 +196,7 @@ describe('DataTransformer', () => {
           dataId: 'test-id',
           dataName: 'Test Data',
           source: 'test-source',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         const result = DataTransformer.toUnifiedFormat([], 'array', options);
@@ -204,7 +204,7 @@ describe('DataTransformer', () => {
         expect(result.id).toBe('test-id');
         expect(result.name).toBe('Test Data');
         expect(result.metadata.source).toBe('test-source');
-        expect(result.metadata.version).toBe('1.0.0');
+        expect(result.metadata.version).toBe('0.1.0');
       });
 
       it('should use default values when options not provided', () => {
@@ -310,7 +310,7 @@ describe('DataTransformer', () => {
               metadata: {
                 source: 'custom',
                 lastUpdated: Date.now(),
-                version: '1.0.0'
+                version: '0.1.0'
               }
             };
           }
@@ -629,7 +629,7 @@ describe('DataTransformer', () => {
           metadata: {
             source: 'test',
             lastUpdated: Date.now(),
-            version: '1.0.0'
+            version: '0.1.0'
           }
         })
       };
@@ -656,7 +656,7 @@ describe('DataTransformer', () => {
           metadata: {
             source: 'test',
             lastUpdated: Date.now(),
-            version: '1.0.0'
+            version: '0.1.0'
           }
         })
       };
@@ -676,7 +676,7 @@ describe('DataTransformer', () => {
           metadata: {
             source: 'test',
             lastUpdated: Date.now(),
-            version: '1.0.0'
+            version: '0.1.0'
           }
         })
       };
@@ -707,7 +707,7 @@ describe('DataTransformer', () => {
           metadata: {
             source: 'test',
             lastUpdated: Date.now(),
-            version: '1.0.0'
+            version: '0.1.0'
           }
         })
       };
@@ -870,7 +870,7 @@ describe('DataTransformer', () => {
           metadata: {
             source: 'validated',
             lastUpdated: Date.now(),
-            version: '1.0.0'
+            version: '0.1.0'
           }
         }),
         validate: (data: any) => typeof data === 'object' && data !== null

@@ -14,7 +14,7 @@
 
 import type { ThemeConfig } from '@/types/dashboard';
 
-export default function getEchartsThemeContribution(themeId: string): Partial<ThemeConfig> {
+export default function getEchartsThemeContribution(__themeId: string): Partial<ThemeConfig> {
   // Default styles that work well with most themes
   return {
     commonStyles: {

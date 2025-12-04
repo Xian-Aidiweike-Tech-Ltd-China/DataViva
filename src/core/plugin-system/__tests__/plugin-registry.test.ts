@@ -68,14 +68,14 @@ function createValidManifest(overrides?: Partial<PluginManifest>): PluginManifes
   return {
     id: 'test-plugin',
     name: 'Test Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     type: 'presentation',
     category: 'presentation',
     entry: './index.ts',
     description: 'A test plugin',
     author: 'Test Author',
     capabilities: ['render'],
-    platformVersion: '1.0.0',
+    platformVersion: '0.1.0',
     ...overrides
   };
 }
@@ -123,13 +123,13 @@ describe('PluginRegistry', () => {
 
     it('should check dependencies before registration', async () => {
       // Register a dependency plugin first
-      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '1.0.0' });
+      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '0.1.0' });
       await registry.register(depManifest, async () => new MockPlugin(depManifest));
 
       // Register a plugin that depends on it
       const pluginManifest = createValidManifest({
         id: 'dependent-plugin',
-        dependencies: { 'dependency-plugin': '1.0.0' }
+        dependencies: { 'dependency-plugin': '0.1.0' }
       });
 
       const result = await registry.register(
@@ -143,7 +143,7 @@ describe('PluginRegistry', () => {
     it('should reject plugin with missing dependencies', async () => {
       const pluginManifest = createValidManifest({
         id: 'dependent-plugin',
-        dependencies: { 'missing-plugin': '1.0.0' }
+        dependencies: { 'missing-plugin': '0.1.0' }
       });
 
       const result = await registry.register(
@@ -155,8 +155,8 @@ describe('PluginRegistry', () => {
     });
 
     it('should reject plugin with version mismatch in dependencies', async () => {
-      // Register a dependency plugin with version 1.0.0
-      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '1.0.0' });
+      // Register a dependency plugin with version 0.1.0
+      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '0.1.0' });
       await registry.register(depManifest, async () => new MockPlugin(depManifest));
 
       // Try to register a plugin that requires version 2.0.0
@@ -174,7 +174,7 @@ describe('PluginRegistry', () => {
     });
 
     it('should accept wildcard dependency version', async () => {
-      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '1.0.0' });
+      const depManifest = createValidManifest({ id: 'dependency-plugin', version: '0.1.0' });
       await registry.register(depManifest, async () => new MockPlugin(depManifest));
 
       const pluginManifest = createValidManifest({
@@ -482,7 +482,7 @@ describe('PluginRegistry', () => {
       // Register dependent plugins
       const dep1Manifest = createValidManifest({
         id: 'dependent-1',
-        dependencies: { 'base-plugin': '1.0.0' }
+        dependencies: { 'base-plugin': '0.1.0' }
       });
       const dep2Manifest = createValidManifest({
         id: 'dependent-2',
@@ -625,7 +625,7 @@ describe('PluginRegistry', () => {
 
       const depManifest = createValidManifest({
         id: 'dependent-plugin',
-        dependencies: { 'base-plugin': '1.0.0' }
+        dependencies: { 'base-plugin': '0.1.0' }
       });
       await registry.register(depManifest, async () => new MockPlugin(depManifest));
 
@@ -640,8 +640,8 @@ describe('PluginRegistry', () => {
     it('should handle complex dependency chains', async () => {
       // Register plugins in dependency order
       const plugin1 = createValidManifest({ id: 'plugin-1' });
-      const plugin2 = createValidManifest({ id: 'plugin-2', dependencies: { 'plugin-1': '1.0.0' } });
-      const plugin3 = createValidManifest({ id: 'plugin-3', dependencies: { 'plugin-2': '1.0.0' } });
+      const plugin2 = createValidManifest({ id: 'plugin-2', dependencies: { 'plugin-1': '0.1.0' } });
+      const plugin3 = createValidManifest({ id: 'plugin-3', dependencies: { 'plugin-2': '0.1.0' } });
 
       await registry.register(plugin1, async () => new MockPlugin(plugin1));
       await registry.register(plugin2, async () => new MockPlugin(plugin2));

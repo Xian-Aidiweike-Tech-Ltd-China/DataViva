@@ -2,37 +2,36 @@
   "runway-usage-source": {
     "id": "runway-usage-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/runway-usage",
+    "endpoint": "http://192.168.40.32:3001/api/runway-usage",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "time",
+        "flightCount"
+      ],
+      "fields": {
         "time": {
           "type": "array",
           "description": "Time period labels (hours)",
           "required": true,
-          "items": {
-            "type": "string",
-            "constraints": {
-              "pattern": "^\\d{1,2}:\\d{2}$"
-            }
+          "itemType": "string",
+          "constraints": {
+            "pattern": "^\\d{1,2}:\\d{2}$"
           }
         },
         "flightCount": {
           "type": "array",
           "description": "Flight count per time period",
           "required": true,
-          "items": {
-            "type": "number",
-            "constraints": {
-              "min": 0,
-              "max": 200
-            }
+          "itemType": "number",
+          "constraints": {
+            "min": 0,
+            "max": 200
           }
         }
-      },
-      "required": ["time", "flightCount"]
+      }
     },
     "dataMapping": {
       "xField": "time",
@@ -41,18 +40,25 @@
     "validation": {
       "minDataPoints": 1,
       "maxDataPoints": 100,
-      "requiredFields": ["time", "flightCount"]
+      "requiredFields": [
+        "time",
+        "flightCount"
+      ]
     }
   },
   "runway-status-source": {
     "id": "runway-status-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/runway-status",
+    "endpoint": "http://192.168.40.32:3001/api/runway-status",
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "online",
+        "offline",
+        "fault"
+      ],
+      "fields": {
         "online": {
-          "name": "online",
           "type": "number",
           "description": "Number of active runways",
           "required": true,
@@ -61,7 +67,6 @@
           }
         },
         "offline": {
-          "name": "offline",
           "type": "number",
           "description": "Number of closed runways",
           "required": true,
@@ -70,7 +75,6 @@
           }
         },
         "fault": {
-          "name": "fault",
           "type": "number",
           "description": "Number of faulty equipment",
           "required": true,
@@ -78,50 +82,52 @@
             "min": 0
           }
         }
-      },
-      "required": ["online", "offline", "fault"]
+      }
     },
     "dataMapping": {
       "nameField": "status",
       "valueField": "count"
     },
     "validation": {
-      "requiredFields": ["online", "offline", "fault"]
+      "requiredFields": [
+        "online",
+        "offline",
+        "fault"
+      ]
     }
   },
   "maintenance-data-source": {
     "id": "maintenance-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/maintenance-data",
+    "endpoint": "http://192.168.40.32:3001/api/maintenance-data",
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "equipment",
+        "daysRemaining"
+      ],
+      "fields": {
         "equipment": {
           "type": "array",
           "description": "Equipment names",
           "required": true,
-          "items": {
-            "type": "string",
-            "constraints": {
-              "minLength": 1,
-              "maxLength": 50
-            }
+          "itemType": "string",
+          "constraints": {
+            "minLength": 1,
+            "maxLength": 50
           }
         },
         "daysRemaining": {
           "type": "array",
           "description": "Days remaining for maintenance",
           "required": true,
-          "items": {
-            "type": "number",
-            "constraints": {
-              "min": 0,
-              "max": 365
-            }
+          "itemType": "number",
+          "constraints": {
+            "min": 0,
+            "max": 365
           }
         }
-      },
-      "required": ["equipment", "daysRemaining"]
+      }
     },
     "dataMapping": {
       "xField": "equipment",
@@ -130,53 +136,45 @@
     "validation": {
       "minDataPoints": 1,
       "maxDataPoints": 50,
-      "requiredFields": ["equipment", "daysRemaining"]
+      "requiredFields": [
+        "equipment",
+        "daysRemaining"
+      ]
     }
   },
   "material-consumption-source": {
     "id": "material-consumption-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/material-consumption",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "dates",
+        "materials"
+      ],
+      "fields": {
         "dates": {
           "type": "array",
           "description": "Date labels for x-axis",
           "required": true,
-          "items": {
-            "name": "date",
-            "type": "string"
-          }
+          "itemType": "string"
         },
         "materials": {
-          "name": "materials",
           "type": "array",
           "description": "Material consumption data",
           "required": true,
-          "items": {
-            "name": "material",
-            "type": "object",
-            "properties": {
-              "name": {
-                "name": "name",
-                "type": "string"
-              },
-              "data": {
-                "name": "data",
-                "type": "array",
-                "items": {
-                  "name": "value",
-                  "type": "number"
-                }
-              }
+          "itemType": "object",
+          "itemFields": {
+            "name": "string",
+            "data": {
+              "type": "array",
+              "itemType": "number"
             }
           }
         }
-      },
-      "required": ["dates", "materials"]
+      }
     },
     "dataMapping": {
       "xField": "dates",
@@ -186,47 +184,36 @@
   "material-consumption-source-2": {
     "id": "material-consumption-source-2",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/material-consumption-2",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption-2",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "dates",
+        "materials"
+      ],
+      "fields": {
         "dates": {
           "type": "array",
           "description": "Date labels for x-axis",
           "required": true,
-          "items": {
-            "name": "date",
-            "type": "string"
-          }
+          "itemType": "string"
         },
         "materials": {
-          "name": "materials",
           "type": "array",
           "description": "Material consumption data",
           "required": true,
-          "items": {
-            "name": "material",
-            "type": "object",
-            "properties": {
-              "name": {
-                "name": "name",
-                "type": "string"
-              },
-              "data": {
-                "name": "data",
-                "type": "array",
-                "items": {
-                  "name": "value",
-                  "type": "number"
-                }
-              }
+          "itemType": "object",
+          "itemFields": {
+            "name": "string",
+            "data": {
+              "type": "array",
+              "itemType": "number"
             }
           }
         }
-      },
-      "required": ["dates", "materials"]
+      }
     },
     "dataMapping": {
       "xField": "dates",
@@ -236,47 +223,36 @@
   "material-consumption-source-3": {
     "id": "material-consumption-source-3",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/material-consumption-3",
+    "endpoint": "http://192.168.40.32:3001/api/material-consumption-3",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "dates",
+        "materials"
+      ],
+      "fields": {
         "dates": {
           "type": "array",
           "description": "Date labels for x-axis",
           "required": true,
-          "items": {
-            "name": "date",
-            "type": "string"
-          }
+          "itemType": "string"
         },
         "materials": {
-          "name": "materials",
           "type": "array",
           "description": "Material consumption data",
           "required": true,
-          "items": {
-            "name": "material",
-            "type": "object",
-            "properties": {
-              "name": {
-                "name": "name",
-                "type": "string"
-              },
-              "data": {
-                "name": "data",
-                "type": "array",
-                "items": {
-                  "name": "value",
-                  "type": "number"
-                }
-              }
+          "itemType": "object",
+          "itemFields": {
+            "name": "string",
+            "data": {
+              "type": "array",
+              "itemType": "number"
             }
           }
         }
-      },
-      "required": ["dates", "materials"]
+      }
     },
     "dataMapping": {
       "xField": "dates",
@@ -286,57 +262,97 @@
   "environmental-metrics-source": {
     "id": "environmental-metrics-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/environmental-metrics",
+    "endpoint": "http://192.168.40.32:3001/api/environmental-metrics",
     "enableRefresh": true,
     "refreshInterval": 5000,
     "dataSchema": {
       "type": "object",
       "description": "Environmental metrics data as nested object structure",
       "required": true,
-      "properties": {
+      "fields": {
         "temperature": {
           "type": "object",
-          "properties": {
-            "title": {"type": "string"},
-            "value": {"type": "string"},
-            "icon": {"type": "string"},
-            "subtitle": {"type": "string"}
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            }
           }
         },
         "noise": {
           "type": "object",
-          "properties": {
-            "title": {"type": "string"},
-            "value": {"type": "string"},
-            "icon": {"type": "string"},
-            "subtitle": {"type": "string"}
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            }
           }
         },
         "dust": {
           "type": "object",
-          "properties": {
-            "title": {"type": "string"},
-            "value": {"type": "string"},
-            "icon": {"type": "string"},
-            "subtitle": {"type": "string"}
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            }
           }
         },
         "vibration": {
           "type": "object",
-          "properties": {
-            "title": {"type": "string"},
-            "value": {"type": "string"},
-            "icon": {"type": "string"},
-            "subtitle": {"type": "string"}
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            }
           }
         },
         "airQuality": {
           "type": "object",
-          "properties": {
-            "title": {"type": "string"},
-            "value": {"type": "string"},
-            "icon": {"type": "string"},
-            "subtitle": {"type": "string"}
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            }
           }
         }
       }
@@ -345,32 +361,17 @@
   "alarm-data-source": {
     "id": "alarm-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/alarm-data",
+    "endpoint": "http://192.168.40.32:3001/api/alarm-data",
     "dataSchema": {
       "type": "array",
       "description": "Alarm data as object array",
       "required": true,
-      "items": {
-        "name": "alarm",
-        "type": "object",
-        "properties": {
-          "level": {
-            "name": "level",
-            "type": "string"
-          },
-          "event": {
-            "name": "event",
-            "type": "string"
-          },
-          "status": {
-            "name": "status",
-            "type": "string"
-          },
-          "time": {
-            "name": "time",
-            "type": "string"
-          }
-        }
+      "itemType": "object",
+      "itemFields": {
+        "level": "string",
+        "event": "string",
+        "status": "string",
+        "time": "string"
       }
     },
     "dataMapping": {
@@ -381,37 +382,32 @@
   "production-data-source": {
     "id": "production-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/production-data",
+    "endpoint": "http://192.168.40.32:3001/api/production-data",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "products",
+        "production"
+      ],
+      "fields": {
         "products": {
-          "name": "products",
           "type": "array",
           "description": "Product names for x-axis",
           "required": true,
-          "items": {
-            "name": "product",
-            "type": "string"
-          }
+          "itemType": "string"
         },
         "production": {
-          "name": "production",
           "type": "array",
           "description": "Production values for y-axis",
           "required": true,
-          "items": {
-            "name": "value",
-            "type": "number",
-            "constraints": {
-              "min": 0
-            }
+          "itemType": "number",
+          "constraints": {
+            "min": 0
           }
         }
-      },
-      "required": ["products", "production"]
+      }
     },
     "dataMapping": {
       "xField": "products",
@@ -421,38 +417,33 @@
   "temperature-trend-source": {
     "id": "temperature-trend-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/temperature-trend",
+    "endpoint": "http://192.168.40.32:3001/api/temperature-trend",
     "enableRefresh": true,
     "refreshInterval": 10000,
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "times",
+        "temperatures"
+      ],
+      "fields": {
         "times": {
-          "name": "times",
           "type": "array",
           "description": "Time labels for x-axis",
           "required": true,
-          "items": {
-            "name": "time",
-            "type": "string"
-          }
+          "itemType": "string"
         },
         "temperatures": {
-          "name": "temperatures",
           "type": "array",
           "description": "Temperature values for y-axis",
           "required": true,
-          "items": {
-            "name": "temperature",
-            "type": "number",
-            "constraints": {
-              "min": -50,
-              "max": 100
-            }
+          "itemType": "number",
+          "constraints": {
+            "min": -50,
+            "max": 100
           }
         }
-      },
-      "required": ["times", "temperatures"]
+      }
     },
     "dataMapping": {
       "xField": "times",
@@ -462,53 +453,40 @@
   "quality-data-source": {
     "id": "quality-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/quality-data",
+    "endpoint": "http://192.168.40.32:3001/api/quality-data",
     "dataSchema": {
       "type": "array",
       "description": "Quality data points as coordinate array",
       "required": true,
       "items": {
-        "name": "point",
         "type": "array",
-        "items": {
-          "name": "coordinate",
-          "type": "number"
-        },
         "constraints": {
           "minLength": 2,
           "maxLength": 2
-        }
+        },
+        "itemType": "number"
       }
     },
     "dataMapping": {
-      "coordinateFields": ["x", "y"]
+      "coordinateFields": [
+        "x",
+        "y"
+      ]
     }
   },
   "safety-data-source": {
     "id": "safety-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/safety-data",
+    "endpoint": "http://192.168.40.32:3001/api/safety-data",
     "dataSchema": {
       "type": "array",
       "description": "Safety monitoring data as object array",
       "required": true,
-      "items": {
-        "name": "zone",
-        "type": "object",
-        "properties": {
-          "zone": {
-            "name": "zone",
-            "type": "string"
-          },
-          "status": {
-            "name": "status",
-            "type": "string"
-          },
-          "level": {
-            "name": "level",
-            "type": "string"
-          }
-        }
+      "itemType": "object",
+      "itemFields": {
+        "zone": "string",
+        "status": "string",
+        "level": "string"
       }
     },
     "dataMapping": {
@@ -519,28 +497,15 @@
   "performance-data-source": {
     "id": "performance-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/performance-data",
+    "endpoint": "http://192.168.40.32:3001/api/performance-data",
     "dataSchema": {
       "type": "array",
       "description": "Performance metrics data as object array",
       "required": true,
-      "items": {
-        "name": "metric",
-        "type": "object",
-        "properties": {
-          "name": {
-            "name": "name",
-            "type": "string"
-          },
-          "value": {
-            "name": "value",
-            "type": "number",
-            "constraints": {
-              "min": 0,
-              "max": 100
-            }
-          }
-        }
+      "itemType": "object",
+      "itemFields": {
+        "name": "string",
+        "value": "number"
       }
     },
     "dataMapping": {
@@ -551,18 +516,19 @@
   "test-card-data-source": {
     "id": "test-card-data-source",
     "type": "http",
-    "endpoint": "http://http://192.168.40.32:3001/api/test-card-data",
+    "endpoint": "http://192.168.40.32:3001/api/test-card-data",
     "dataSchema": {
       "type": "object",
-      "properties": {
+      "required": [
+        "value"
+      ],
+      "fields": {
         "value": {
-          "name": "value",
           "type": "number",
           "description": "Card main value",
           "required": true
         }
-      },
-      "required": ["value"]
+      }
     },
     "dataMapping": {
       "valueField": "value"

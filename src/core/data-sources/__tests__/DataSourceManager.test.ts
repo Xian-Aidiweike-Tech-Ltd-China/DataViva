@@ -57,7 +57,7 @@ describe('DataSourceManager', () => {
       category: 'data-source',
       id: 'test-plugin',
       name: 'Test Plugin',
-      version: '1.0.0',
+      version: '0.1.0',
       initialize: jest.fn().mockResolvedValue(undefined),
       terminate: jest.fn().mockResolvedValue(undefined),
       fetchData: jest.fn().mockResolvedValue({ data: { test: 'data' } }),

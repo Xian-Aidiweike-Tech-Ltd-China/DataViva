@@ -190,7 +190,7 @@ describe('Event Bus', () => {
             id: 'test-data',
             name: 'Test Data',
             source: 'test',
-            version: '1.0.0',
+            version: '0.1.0',
             timestamp: Date.now(),
             metadata: {
               totalRecords: 0,
@@ -216,7 +216,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         eventBus.onTyped('plugin:loaded', listener1);
@@ -240,7 +240,7 @@ describe('Event Bus', () => {
             id: 'test-data',
             name: 'Test Data',
             source: 'test',
-            version: '1.0.0',
+            version: '0.1.0',
             timestamp: Date.now(),
             metadata: {
               totalRecords: 0,
@@ -268,7 +268,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         eventBus.onTyped('plugin:loaded', listener);
@@ -284,7 +284,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         await eventBus.emitTyped(event);
@@ -303,7 +303,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         eventBus.onTyped('plugin:loaded', typedListener);
@@ -326,7 +326,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         eventBus.onTyped('plugin:loaded', errorListener);
@@ -350,7 +350,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       const event2: PluginLoadedEvent = {
         type: 'plugin:loaded',
@@ -358,7 +358,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin2',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event1);
@@ -379,7 +379,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: `plugin-${i}`,
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         await eventBus.emitTyped(event);
       }
@@ -395,7 +395,7 @@ describe('Event Bus', () => {
         source: 'source1',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       const event2: PluginLoadedEvent = {
         type: 'plugin:loaded',
@@ -403,7 +403,7 @@ describe('Event Bus', () => {
         source: 'source2',
         pluginId: 'plugin2',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event1);
@@ -421,7 +421,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       const event2: PluginLoadedEvent = {
         type: 'plugin:loaded',
@@ -429,7 +429,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin2',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event1);
@@ -448,7 +448,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0',
+        version: '0.1.0',
         correlationId
       };
       const event2: PluginLoadedEvent = {
@@ -457,7 +457,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin2',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event1);
@@ -476,7 +476,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       const event2: PluginLoadedEvent = {
         type: 'plugin:loaded',
@@ -484,7 +484,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin2',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event1);
@@ -507,7 +507,7 @@ describe('Event Bus', () => {
         source: 'test',
         pluginId: 'plugin1',
         pluginType: 'presentation',
-        version: '1.0.0'
+        version: '0.1.0'
       };
       
       await eventBus.emitTyped(event);
@@ -557,7 +557,7 @@ describe('Event Bus', () => {
           source: 'test',
           pluginId: 'test-plugin',
           pluginType: 'presentation',
-          version: '1.0.0'
+          version: '0.1.0'
         };
         
         eventBus.onTyped('plugin:loaded', typedListener);

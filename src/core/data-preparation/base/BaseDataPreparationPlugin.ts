@@ -180,7 +180,7 @@ export abstract class BaseDataPreparationPlugin {
       metadata: {
         source: 'data-preparation',
         lastUpdated: Date.now(),
-        version: '1.0.0'
+        version: '0.1.0'
       }
     };
   }

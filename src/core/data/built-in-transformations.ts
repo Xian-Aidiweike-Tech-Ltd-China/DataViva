@@ -27,7 +27,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Fahrenheit to Celsius',
       description: 'Converts temperature from Fahrenheit to Celsius',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -40,7 +40,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Celsius to Fahrenheit',
       description: 'Converts temperature from Celsius to Fahrenheit',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -53,7 +53,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Kelvin to Celsius',
       description: 'Converts temperature from Kelvin to Celsius',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -81,7 +81,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Currency Format',
       description: 'Formats a number as currency',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -108,7 +108,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Number Format',
       description: 'Formats a number with locale-specific formatting',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -167,7 +167,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Date Format',
       description: 'Formats a date value',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -186,7 +186,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Array Sum',
       description: 'Sums numeric values in an array',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -206,7 +206,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Array Average',
       description: 'Calculates the average of numeric values in an array',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -224,7 +224,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Array Max',
       description: 'Finds the maximum value in an array',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -242,7 +242,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Array Min',
       description: 'Finds the minimum value in an array',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -256,7 +256,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Meters to Feet',
       description: 'Converts length from meters to feet',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -269,7 +269,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Feet to Meters',
       description: 'Converts length from feet to meters',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -282,7 +282,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Kilograms to Pounds',
       description: 'Converts weight from kilograms to pounds',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -295,7 +295,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Pounds to Kilograms',
       description: 'Converts weight from pounds to kilograms',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -310,7 +310,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'To Percentage',
       description: 'Converts a decimal to percentage string',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -325,7 +325,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Round',
       description: 'Rounds a number to specified decimal places',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -339,7 +339,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Uppercase',
       description: 'Converts a string to uppercase',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -352,7 +352,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Lowercase',
       description: 'Converts a string to lowercase',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -365,7 +365,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Capitalize',
       description: 'Capitalizes the first letter of a string',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -378,7 +378,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'To String',
       description: 'Converts a value to string',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -391,7 +391,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'To Number',
       description: 'Converts a value to number',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -409,7 +409,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'To Boolean',
       description: 'Converts a value to boolean',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 
@@ -443,7 +443,7 @@ export function registerBuiltInTransformations(): void {
     {
       name: 'Expression Evaluation',
       description: 'Evaluates safe expressions using JSONata or other expression languages. Install jsonata: yarn add jsonata',
-      version: '1.0.0'
+      version: '0.1.0'
     }
   );
 }

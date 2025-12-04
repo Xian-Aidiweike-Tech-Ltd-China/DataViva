@@ -54,7 +54,7 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
   readonly metadata = {
     id: 'data-aggregation',
     name: 'Data Aggregation Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     description: 'Aggregates data through grouping, time series aggregation, and window functions',
     category: 'aggregation' as const
   };
@@ -122,10 +122,6 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
   } {
     const warnings: string[] = [];
     const processedData = this.cloneDataSet(data);
-    
-    if (!config) {
-      return { data: processedData, modified: 0, warnings };
-    }
     
     // Group data points by time interval
     const groups = new Map<string, UnifiedDataPoint[]>();
@@ -329,10 +325,6 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
   } {
     const warnings: string[] = [];
     const processedData = this.cloneDataSet(data);
-    
-    if (!config) {
-      return { data: processedData, modified: 0, warnings };
-    }
     
     const windowSize = config.size;
     const field = config.field;

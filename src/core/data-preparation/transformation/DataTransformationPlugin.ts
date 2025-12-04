@@ -35,7 +35,7 @@ export class DataTransformationPlugin extends BaseDataPreparationPlugin {
   readonly metadata = {
     id: 'data-transformation',
     name: 'Data Transformation Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     description: 'Transforms data through type conversions, unit conversions, formatting, and expressions',
     category: 'transformation' as const
   };

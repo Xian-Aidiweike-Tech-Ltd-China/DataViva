@@ -59,7 +59,7 @@ export class DataCleaningPlugin extends BaseDataPreparationPlugin {
   readonly metadata = {
     id: 'data-cleaning',
     name: 'Data Cleaning Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     description: 'Cleans data by handling missing values, outliers, duplicates, and normalization',
     category: 'cleaning' as const
   };

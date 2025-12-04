@@ -1352,7 +1352,7 @@ For issues and questions:
 - Comprehensive coordinate validation
 - Enhanced error handling for coordinate operations
 
-### v1.0.0
+### v0.1.0
 - Initial release with hybrid model support
 - Support for 20+ 3D model formats
 - CesiumJS + Three.js integration

@@ -470,7 +470,7 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
    * @example
    * ```typescript
    * const meta = plugin.getPluginMetadata();
-   * // Example: { id: 'myPlugin', name: 'Http API Plugin', version: '1.0.0', endpoints: ['default'], pollingEnabled: true, cacheTTL: 300000 }
+   * // Example: { id: 'myPlugin', name: 'Http API Plugin', version: '0.1.0', endpoints: ['default'], pollingEnabled: true, cacheTTL: 300000 }
    * ```
    */
   getPluginMetadata(): Record<string, any> {

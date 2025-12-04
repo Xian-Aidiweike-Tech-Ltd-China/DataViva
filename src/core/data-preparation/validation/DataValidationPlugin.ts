@@ -52,7 +52,7 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
   readonly metadata = {
     id: 'data-validation',
     name: 'Data Validation Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     description: 'Validates data against schemas and business rules',
     category: 'validation' as const
   };

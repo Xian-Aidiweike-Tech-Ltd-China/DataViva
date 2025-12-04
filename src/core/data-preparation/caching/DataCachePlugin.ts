@@ -96,7 +96,7 @@ export class DataCachePlugin extends BaseDataPreparationPlugin {
   readonly metadata = {
     id: 'data-cache',
     name: 'Data Cache Plugin',
-    version: '1.0.0',
+    version: '0.1.0',
     description: 'Caches data intelligently to improve performance',
     category: 'caching' as const
   };
