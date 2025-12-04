@@ -99,13 +99,16 @@ export class CorePlatform {
       // Note: With eager:true in import.meta.glob, pluginLists is already populated at build time
       // This works in production builds because all plugin-list.ts files are included in the bundle
       const { pluginLists } = await import('@/plugins/index');
-      const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+      const { DataSourceManager } = await import('@/core/data-sources/DataSourceManager');
       
       // Validate pluginLists is available
       if (!pluginLists || !Array.isArray(pluginLists)) {
         console.warn('[CorePlatform] pluginLists not available, skipping auto-registration');
         return;
       }
+      
+      // Get singleton instance of DataSourceManager
+      const dataSourceManager = DataSourceManager.getInstance();
       
       // Auto-register type mappings for all data-source plugins
       const registeredCount = dataSourceManager.autoRegisterTypeMappings(pluginLists);
