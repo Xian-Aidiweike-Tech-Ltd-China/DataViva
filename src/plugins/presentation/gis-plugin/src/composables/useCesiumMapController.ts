@@ -447,6 +447,10 @@ const initViewer = async (container?: HTMLElement | null) => {
     } catch (error) {
       console.error('[CesiumMap] Failed to create Cesium viewer:', error);
       emit('map-error', error);
+      // Call prop callback if provided
+      if (props.onMapError) {
+        props.onMapError(error);
+      }
       return;
     }
     
@@ -999,12 +1003,20 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Emit ready event
     emit('map-ready', viewer.value);
+    // Call prop callback if provided
+    if (props.onMapReady) {
+      await props.onMapReady(viewer.value);
+    }
     setTrackedEntity();
     
   } catch (error) {
     console.error('[CesiumMap] Failed to initialize Cesium viewer:', error);
     // Emit error event
     emit('map-error', error);
+    // Call prop callback if provided
+    if (props.onMapError) {
+      props.onMapError(error);
+    }
   }
 };
 
@@ -2054,6 +2066,10 @@ const setupEventHandlers = () => {
     if (entity) {
       console.log('[CesiumMap] Entity clicked:', entity.id || entity);
       emit('entity-selected', entity);
+      // Call prop callback if provided
+      if (props.onEntitySelected) {
+        props.onEntitySelected(entity);
+      }
     } else {
       const cartesian = viewer.value?.camera.pickEllipsoid(
         movement.position,
@@ -2065,6 +2081,10 @@ const setupEventHandlers = () => {
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
         if (isPointInsideMaskVisibleArea(lng, lat)) {
           emit('map-click', { lng, lat, position: cartesian });
+          // Call prop callback if provided
+          if (props.onMapClick) {
+            props.onMapClick({ lng, lat, position: cartesian });
+          }
         } else {
           console.log('[CesiumMap] Map click ignored because it is outside the mask hole');
         }

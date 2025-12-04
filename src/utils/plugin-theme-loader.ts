@@ -266,40 +266,46 @@ export function mergePluginThemeContributions(
     const { pluginId, theme } = contribution;
     
     try {
+      // Handle theme as function or object
+      const themeConfig = typeof theme === 'function' ? theme((merged as any).id || 'default') : theme;
+      if (!themeConfig || typeof themeConfig !== 'object') {
+        continue;
+      }
+      
       // Merge name (last plugin wins, but usually plugins don't override name)
-      if (theme.name) {
-        merged.name = theme.name;
+      if (themeConfig.name) {
+        merged.name = themeConfig.name;
       }
       
       // Deep merge tokens
-      if (theme.tokens) {
-        merged.tokens = deepMerge(merged.tokens || {}, theme.tokens);
+      if (themeConfig.tokens) {
+        merged.tokens = deepMerge(merged.tokens || {}, themeConfig.tokens);
       }
       
       // Deep merge commonStyles (this is where plugin-specific styles go)
-      if (theme.commonStyles) {
+      if (themeConfig.commonStyles) {
         if (import.meta.env.DEV && pluginId === 'card') {
           console.log(`[PluginThemeLoader] Merging card theme contribution:`, {
             pluginId,
-            commonStyles: theme.commonStyles,
-            cardStyles: theme.commonStyles.card
+            commonStyles: themeConfig.commonStyles,
+            cardStyles: themeConfig.commonStyles.card
           });
         }
-        merged.commonStyles = deepMerge(merged.commonStyles || {}, theme.commonStyles);
+        merged.commonStyles = deepMerge(merged.commonStyles || {}, themeConfig.commonStyles);
         if (import.meta.env.DEV && pluginId === 'card') {
           console.log(`[PluginThemeLoader] After merge, card styles:`, merged.commonStyles?.card);
         }
       }
       
       // Deep merge backgrounds
-      if (theme.backgrounds) {
-        merged.backgrounds = deepMerge(merged.backgrounds || {}, theme.backgrounds);
+      if (themeConfig.backgrounds) {
+        merged.backgrounds = deepMerge(merged.backgrounds || {}, themeConfig.backgrounds);
       }
       
       // Merge any other properties
-      Object.keys(theme).forEach(key => {
+      Object.keys(themeConfig).forEach(key => {
         if (!['name', 'tokens', 'commonStyles', 'backgrounds', 'extends'].includes(key)) {
-          (merged as any)[key] = (theme as any)[key];
+          (merged as any)[key] = (themeConfig as any)[key];
         }
       });
       
@@ -320,6 +326,13 @@ export function mergePluginThemeContributions(
 export async function getPluginThemeContribution(pluginId: string): Promise<Partial<ThemeConfig> | null> {
   const contributions = await discoverPluginThemeContributions();
   const contribution = contributions.find(c => c.pluginId === pluginId);
-  return contribution ? contribution.theme : null;
+  if (!contribution) return null;
+  
+  const theme = contribution.theme;
+  // Handle theme as function or object
+  if (typeof theme === 'function') {
+    return theme('default');
+  }
+  return theme;
 }
 

@@ -669,6 +669,9 @@ export class UnifiedAnimationManager {
   private getStartPosition(target: any): { x: number; y: number; z: number } | { longitude: number; latitude: number; height: number } {
     if (this.cesium && target instanceof this.cesium.Entity && target.position) {
       const cartesian = target.position.getValue(this.cesium.JulianDate.now());
+      if (!cartesian) {
+        return { x: 0, y: 0, z: 0 };
+      }
       const cartographic = this.cesium.Cartographic.fromCartesian(cartesian);
       return {
         longitude: this.cesium.Math.toDegrees(cartographic.longitude),
@@ -760,17 +763,22 @@ export class UnifiedAnimationManager {
     if (!this.cesium || !easing) return undefined;
 
     const Cesium = this.cesium;
+    const EasingFunction = Cesium.EasingFunction;
+    
+    // Map easing names to Cesium EasingFunction constants
+    // Note: Cesium may not have LINEAR, so we use CUBIC_IN_OUT as default
     const easingMap: Record<string, any> = {
-      'LINEAR': Cesium.EasingFunction.LINEAR,
-      'QUADRATIC_IN': Cesium.EasingFunction.QUADRATIC_IN,
-      'QUADRATIC_OUT': Cesium.EasingFunction.QUADRATIC_OUT,
-      'QUADRATIC_IN_OUT': Cesium.EasingFunction.QUADRATIC_IN_OUT,
-      'CUBIC_IN': Cesium.EasingFunction.CUBIC_IN,
-      'CUBIC_OUT': Cesium.EasingFunction.CUBIC_OUT,
-      'CUBIC_IN_OUT': Cesium.EasingFunction.CUBIC_IN_OUT
+      'LINEAR': (EasingFunction as any).LINEAR || EasingFunction.CUBIC_IN_OUT,
+      'QUADRATIC_IN': EasingFunction.QUADRATIC_IN,
+      'QUADRATIC_OUT': EasingFunction.QUADRATIC_OUT,
+      'QUADRATIC_IN_OUT': EasingFunction.QUADRATIC_IN_OUT,
+      'CUBIC_IN': EasingFunction.CUBIC_IN,
+      'CUBIC_OUT': EasingFunction.CUBIC_OUT,
+      'CUBIC_IN_OUT': EasingFunction.CUBIC_IN_OUT
     };
 
-    return easingMap[easing] || Cesium.EasingFunction.LINEAR;
+    // Return mapped easing or default to CUBIC_IN_OUT if not found
+    return easingMap[easing] || EasingFunction.CUBIC_IN_OUT;
   }
 
   /**

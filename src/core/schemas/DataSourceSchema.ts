@@ -473,10 +473,10 @@ export class SchemaInference {
       }
       
       const firstItem = value[0];
-      const itemType = this.getBasicType(firstItem);
       
-      // Use simplified format for simple types
-      if (itemType !== 'object') {
+      // Use simplified format for simple types (non-objects)
+      if (typeof firstItem !== 'object' || firstItem === null) {
+        const itemType = this.getBasicType(firstItem);
         return {
           type: 'array',
           itemType

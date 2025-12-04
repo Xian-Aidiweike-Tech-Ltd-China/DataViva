@@ -28,7 +28,6 @@ import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from '.
 
 // Import unified animation manager
 import { UnifiedAnimationManager } from './utils';
-import type { UnifiedAnimationConfig } from './utils';
 
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
@@ -73,6 +72,9 @@ export default class GisPlugin extends BasePresentationPlugin {
   
   // Event unsubscribers for cleanup
   private eventUnsubscribers: (() => void)[] = [];
+
+  // Event queue for events received before viewer is ready
+  private eventQueue: Array<{ eventName: string; payload: any }> = [];
 
   // Data source management
   private dataSourceConfig: any = null;
@@ -280,6 +282,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Initialize coordinate manager (will be updated when config is set)
     this.coordinateManager = new CoordinateManager();
     
+    // Set up event listeners early (before viewer is ready)
+    // This ensures events from button-group are captured even if viewer isn't ready yet
+    this.setupViewSwitchingListeners();
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
@@ -331,7 +336,7 @@ export default class GisPlugin extends BasePresentationPlugin {
     const mergedConfig = this.mergeGISConfig(mergedWithDataSourceDefaults);
     
     // Prepare terrain provider
-    let terrainProvider = undefined;
+    let terrainProvider: Cesium.TerrainProvider | undefined = undefined;
     if (mergedConfig.terrain?.provider === 'cesium-world-terrain') {
       try {
         terrainProvider = await this.cesium!.createWorldTerrainAsync({
@@ -457,16 +462,19 @@ export default class GisPlugin extends BasePresentationPlugin {
               self.handleDataUpdate(data);
             }
           },
-          onMapReady: async (viewer: any) => {
+          onMapReady: async (...args: any[]) => {
+            const viewer = args[0] as Cesium.Viewer | null;
+            if (!viewer) return;
             self.viewer = viewer;
             // Initialize camera manager
             if (self.cesium) {
               self.cameraManager = new CameraManager(viewer, self.cesium);
             }
             // Initialize unified animation manager
-            if (self.cesium) {
+            if (self.cesium && self.container) {
               const { CesiumThreeJSIntegrator } = await import('./utils/CesiumThreeJSIntegrator');
-              const threejsIntegrator = CesiumThreeJSIntegrator.getInstance(viewer, self.cesium);
+              const threejsIntegrator = new CesiumThreeJSIntegrator(self.cesium, viewer, self.container);
+              threejsIntegrator.initialize();
               self.animationManager = new UnifiedAnimationManager(viewer, self.cesium, threejsIntegrator);
               
               // Initialize global animations from config
@@ -480,6 +488,9 @@ export default class GisPlugin extends BasePresentationPlugin {
             viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
             try {
               self.setupEventHandlers();
+              
+              // Process queued events now that viewer is ready
+              self.processEventQueue();
               
               // If we have stored entities from data source that was stored before viewer was ready, add them now
               if (self.storedEntities && self.storedEntities.length > 0) {
@@ -500,7 +511,8 @@ export default class GisPlugin extends BasePresentationPlugin {
               self.emit('map-error', { error });
             }
           },
-          onEntitySelected: (entity: any) => {
+          onEntitySelected: (...args: any[]) => {
+            const entity = args[0] as Cesium.Entity;
             // Emit standard entity-selected event (internal event)
             self.emit('entity-selected', { entity });
             
@@ -533,10 +545,12 @@ export default class GisPlugin extends BasePresentationPlugin {
               }, { scope: 'dashboard' });
             }
           },
-          onMapClick: (position: any) => {
-            self.emit('map-click', { position });
+          onMapClick: (...args: any[]) => {
+            const payload = args[0] as { lng: number; lat: number; position: Cesium.Cartesian3 };
+            self.emit('map-click', { position: payload.position });
           },
-          onMapError: (error: any) => {
+          onMapError: (...args: any[]) => {
+            const error = args[0] as unknown;
             console.error('[GisPlugin] Map error:', error);
             console.error(`[${self.metadata.id}] GIS map error:`, error);
             self.emit('map-error', { error });
@@ -857,33 +871,58 @@ export default class GisPlugin extends BasePresentationPlugin {
       });
     });
     
-    // Set up event listeners for view switching from button group
-    this.setupViewSwitchingListeners();
+    // Note: setupViewSwitchingListeners() is already called in initialize()
+    // to ensure events are captured even before viewer is ready
   }
 
   /**
    * Set up event listeners for view switching
    * Listens to events from button-group-plugin to switch camera views
+   * This is called early in initialization to capture events even before viewer is ready
    */
   private setupViewSwitchingListeners(): void {
     // Listen for camera view switching events
     const unsubscribe1 = this.subscribeToBroadcasts('gis:camera:flyTo', (payload: any) => {
-      this.handleCameraFlyTo(payload);
+      if (this.viewer && this.cameraManager) {
+        // Viewer is ready, handle immediately
+        this.handleCameraFlyTo(payload);
+      } else {
+        // Viewer not ready yet, queue the event
+        this.eventQueue.push({ eventName: 'gis:camera:flyTo', payload });
+        console.log('[GisPlugin] Viewer not ready, queued flyTo event');
+      }
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe1);
 
     const unsubscribe2 = this.subscribeToBroadcasts('gis:camera:setView', (payload: any) => {
-      this.handleCameraSetView(payload);
+      if (this.viewer && this.cameraManager) {
+        this.handleCameraSetView(payload);
+      } else {
+        this.eventQueue.push({ eventName: 'gis:camera:setView', payload });
+        console.log('[GisPlugin] Viewer not ready, queued setView event');
+      }
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe2);
 
     const unsubscribe3 = this.subscribeToBroadcasts('gis:camera:lookAt', (payload: any) => {
-      this.handleCameraLookAt(payload);
+      if (this.viewer && this.cesium) {
+        // Viewer is ready, handle immediately
+        this.handleCameraLookAt(payload);
+      } else {
+        // Viewer not ready yet, queue the event
+        this.eventQueue.push({ eventName: 'gis:camera:lookAt', payload });
+        console.log('[GisPlugin] Viewer not ready, queued lookAt event');
+      }
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe3);
 
     const unsubscribe4 = this.subscribeToBroadcasts('gis:view:switch', (payload: any) => {
-      this.handleViewSwitch(payload);
+      if (this.viewer && this.cameraManager) {
+        this.handleViewSwitch(payload);
+      } else {
+        this.eventQueue.push({ eventName: 'gis:view:switch', payload });
+        console.log('[GisPlugin] Viewer not ready, queued view:switch event');
+      }
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe4);
     
@@ -906,6 +945,41 @@ export default class GisPlugin extends BasePresentationPlugin {
       }
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe6);
+  }
+
+  /**
+   * Process queued events now that viewer is ready
+   */
+  private processEventQueue(): void {
+    if (this.eventQueue.length === 0) return;
+    
+    console.log(`[GisPlugin] Processing ${this.eventQueue.length} queued events`);
+    
+    // Process all queued events
+    while (this.eventQueue.length > 0) {
+      const { eventName, payload } = this.eventQueue.shift()!;
+      
+      try {
+        switch (eventName) {
+          case 'gis:camera:flyTo':
+            this.handleCameraFlyTo(payload);
+            break;
+          case 'gis:camera:setView':
+            this.handleCameraSetView(payload);
+            break;
+          case 'gis:camera:lookAt':
+            this.handleCameraLookAt(payload);
+            break;
+          case 'gis:view:switch':
+            this.handleViewSwitch(payload);
+            break;
+          default:
+            console.warn(`[GisPlugin] Unknown queued event: ${eventName}`);
+        }
+      } catch (error) {
+        console.error(`[GisPlugin] Error processing queued event ${eventName}:`, error);
+      }
+    }
   }
 
   /**
