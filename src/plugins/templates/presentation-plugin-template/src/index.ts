@@ -308,3 +308,93 @@ export default class MyPresentationPlugin extends BasePresentationPlugin {
     return typeof config === 'object' && config !== null;
   }
 }
+
+/**
+ * ============================================
+ * 💡 COMMON QUESTIONS & TROUBLESHOOTING
+ * ============================================
+ * 
+ * Q: Why isn't my plugin showing up?
+ * A: Check that:
+ *    - plugin-list.ts exists and exports both pluginList and pluginClass
+ *    - Your plugin is in the correct directory (src/plugins/presentation/ or src/plugins/data-source/)
+ *    - The plugin ID in metadata.ts matches the plugin-list.ts
+ * 
+ * Q: How do I add configuration options?
+ * A: 
+ *    1. Add the property to configSchema in metadata.ts:
+ *       properties: {
+ *         myOption: { type: 'string', default: 'defaultValue' }
+ *       }
+ *    2. Access it in your code: this.getConfig().myOption
+ * 
+ * Q: How do I add interactive features?
+ * A: 
+ *    In render(), after creating DOM elements:
+ *    const button = document.createElement('button');
+ *    button.addEventListener('click', () => {
+ *      // Your interaction logic
+ *    });
+ * 
+ * Q: How do I update the plugin when data changes?
+ * A: 
+ *    Implement update() method:
+ *    async update(data: any, config?: any): Promise<void> {
+ *      if (this.getContainer()) {
+ *        await this.render(this.getContainer()!, data, config);
+ *      }
+ *    }
+ * 
+ * Q: How do I use Vue components?
+ * A: 
+ *    See the commented example in render() method (lines 105-139)
+ *    Or check: src/plugins/examples/chart-vue-plugin/
+ * 
+ * Q: How do I handle errors?
+ * A: 
+ *    Use this.handleError(error) - it's already set up!
+ *    Wrap your code in try-catch blocks
+ * 
+ * Q: What's the difference between render() and update()?
+ * A: 
+ *    - render(): Called when plugin is first created or container changes
+ *    - update(): Called when data or config changes (more frequent)
+ *    - For simple plugins, update() can just call render()
+ * 
+ * Q: How do I access data from data sources?
+ * A: 
+ *    The data parameter in render()/update() is already extracted!
+ *    Use this.extractData(data) if you need to re-extract
+ *    Or access this.getData() to get the current data
+ * 
+ * Q: How do I preserve styles during data-only updates?
+ * A: 
+ *    Use this.shouldPreserveConfig(config) in update():
+ *    if (!this.shouldPreserveConfig(config)) {
+ *      // Only merge config if it's not a data-only update
+ *      const mergedConfig = this.mergeConfig(config);
+ *    }
+ * 
+ * Q: Where can I find more examples?
+ * A: 
+ *    - Simple: src/plugins/examples/simple-counter-plugin/
+ *    - Medium: src/plugins/examples/chart-vue-plugin/
+ *    - Complex: src/plugins/presentation/gis-plugin/
+ * 
+ * Q: How do I test my plugin?
+ * A: 
+ *    1. Start dev server: yarn dev
+ *    2. Add plugin to dashboard JSON with pluginId: 'your-plugin-id'
+ *    3. Check browser console for errors
+ *    4. Use browser dev tools to inspect DOM
+ * 
+ * ============================================
+ * 📚 More Help
+ * ============================================
+ * 
+ * - Quick Start: docs/plugin-development/5_MINUTE_QUICK_START.md
+ * - Full Guide: docs/plugin-development/PLUGIN_DEVELOPMENT.md
+ * - Architecture: docs/plugin-development/ARCHITECTURE_DECISIONS.md
+ * - Performance: docs/plugin-development/PERFORMANCE_OPTIMIZATION.md
+ * 
+ */

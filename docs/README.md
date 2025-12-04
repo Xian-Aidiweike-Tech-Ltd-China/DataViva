@@ -25,6 +25,11 @@
 **说明：** 插件开发指南、快速入门、Vue3 开发等
 
 **包含文档：**
+- `README.md` - **插件开发文档主入口**（新）
+- `5_MINUTE_QUICK_START.md` - **5分钟快速开始**（新）
+- `5_MINUTE_QUICK_START_CN.md` - **5分钟快速开始（中文）**（新）
+- `ARCHITECTURE_DECISIONS.md` - **架构决策指南**（新）
+- `PERFORMANCE_OPTIMIZATION.md` - **性能优化指南**（新）
 - `PLUGIN_DEVELOPMENT.md` - 插件开发基础
 - `PLUGIN_DEVELOPMENT_MANUAL.md` - 插件开发手册（英文）
 - `PLUGIN_DEVELOPMENT_MANUAL_CN.md` - 插件开发手册（中文）
@@ -204,7 +209,7 @@
 | 分类 | 文档数量 |
 |------|---------|
 | core-mechanisms | 8 |
-| plugin-development | 8 |
+| plugin-development | 13 |
 | plugin-management | 14 |
 | architecture | 5 |
 | themes | 8 |
@@ -216,9 +221,9 @@
 | optimization | 7 |
 | voice-plugin | 3 |
 | other | 8 |
-| **总计** | **97** |
+| **总计** | **103** |
 
-**注意：** 统计包含根目录的 README.md（1个），实际分类文档 91 个
+**注意：** 统计包含根目录的 README.md（1个），实际分类文档 97 个
 
 ---
 
