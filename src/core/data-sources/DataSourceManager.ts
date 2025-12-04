@@ -352,15 +352,25 @@ export class DataSourceManager {
           version: '0.1.0'
         });
         
+        // Apply data preparation if enabled
+        let preparedData = unifiedData;
+        try {
+          const { dataPreparationManager } = await import('../data-preparation/DataPreparationManager');
+          preparedData = await dataPreparationManager.prepareData(unifiedData);
+        } catch (error) {
+          // If data preparation fails, use original data
+          console.warn(`[DataSourceManager] Data preparation failed for ${config.id}, using original data:`, error);
+        }
+        
         // Validate data quality
-        const validation = DataTransformer.validateData(unifiedData);
+        const validation = DataTransformer.validateData(preparedData);
         if (!validation.isValid) {
           console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
         }
         
         // Return data directly - no event emission here
         // Events are only emitted during polling/async operations (see HttpApiPlugin)
-        resolvePromise!(unifiedData);
+        resolvePromise!(preparedData);
       } catch (error) {
         rejectPromise!(error);
       } finally {
