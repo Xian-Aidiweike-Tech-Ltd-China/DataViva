@@ -9,12 +9,21 @@
 type PluginThemeModule = () => Promise<{ default?: Record<string, any> } | Record<string, any>>;
 
 // Discover all plugin theme contribution files (excluding templates/examples)
-const discoveredThemeModules = import.meta.glob('../plugins/**/themes/*.json') as Record<
+// Support both JSON and TypeScript files for theme-specific contributions
+const discoveredThemeJsonModules = import.meta.glob('../plugins/**/themes/*.json') as Record<
+  string,
+  PluginThemeModule
+>;
+const discoveredThemeTsModules = import.meta.glob('../plugins/**/themes/*.ts') as Record<
   string,
   PluginThemeModule
 >;
 
-const pluginThemeModules = Object.entries(discoveredThemeModules).reduce<Record<string, PluginThemeModule>>(
+// Combine both JSON and TypeScript theme contribution files
+const pluginThemeModules = Object.entries({
+  ...discoveredThemeJsonModules,
+  ...discoveredThemeTsModules
+}).reduce<Record<string, PluginThemeModule>>(
   (acc, [path, loader]) => {
     if (path.includes('/templates/') || path.includes('/examples/')) {
       return acc;
@@ -28,7 +37,10 @@ const pluginThemeModules = Object.entries(discoveredThemeModules).reduce<Record<
 // Debug: Log all discovered theme modules (only in development)
 if (import.meta.env.DEV) {
   console.log('[PluginThemeContributions] Discovered theme modules:', Object.keys(pluginThemeModules));
-  console.log('[PluginThemeContributions] All discovered modules (raw):', Object.keys(discoveredThemeModules));
+  console.log('[PluginThemeContributions] JSON modules:', Object.keys(discoveredThemeJsonModules));
+  console.log('[PluginThemeContributions] TypeScript modules:', Object.keys(discoveredThemeTsModules));
+  console.log('[PluginThemeContributions] Looking for panel-plugin factory-dark:', 
+    Object.keys(pluginThemeModules).filter(p => p.includes('panel-plugin') && p.includes('factory-dark')));
 }
 
 const contributionsCache = new Map<string, Record<string, any>>();
@@ -79,11 +91,14 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
   const mergedContributions: Record<string, any> = {};
 
   const matchingModules = Object.entries(pluginThemeModules).filter(([path]) => {
-    // Match paths ending with /{themeId}.json
+    // Match paths ending with /{themeId}.json or /{themeId}.ts
     // Handle both relative paths like ../plugins/.../themes/factory-dark.json
     // and absolute paths
     const normalizedPath = path.replace(/\\/g, '/');
-    return normalizedPath.endsWith('/' + themeId + '.json') || normalizedPath.endsWith('\\' + themeId + '.json');
+    return normalizedPath.endsWith('/' + themeId + '.json') || 
+           normalizedPath.endsWith('\\' + themeId + '.json') ||
+           normalizedPath.endsWith('/' + themeId + '.ts') ||
+           normalizedPath.endsWith('\\' + themeId + '.ts');
   });
 
   // Debug: Log discovered modules (only in development)
