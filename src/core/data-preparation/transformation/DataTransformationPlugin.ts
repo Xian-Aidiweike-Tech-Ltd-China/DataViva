@@ -8,7 +8,7 @@
  * - Expression evaluation
  */
 
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { BaseDataPreparationPlugin, DataPreparationConfig, DataPreparationResult } from '../base/BaseDataPreparationPlugin';
 import { TransformationRegistry } from '@/core/data/transformation-registry';
 import { ExpressionEngine } from '@/core/data/expression-engine';

@@ -62,7 +62,7 @@ describe('CorePlatform', () => {
       loadedPlugins: [],
       unloadPlugin: jest.fn().mockResolvedValue(true)
     };
-    (usePluginStore as jest.Mock).mockReturnValue(mockPluginStore);
+    (usePluginStore as unknown as jest.Mock).mockReturnValue(mockPluginStore);
 
     // Create new platform instance for each test
     platform = new CorePlatform();
@@ -547,7 +547,7 @@ describe('CorePlatform', () => {
     it('should handle plugin store errors gracefully', async () => {
       // Test that getStatus() handles plugin store errors gracefully
       // Since initialize() doesn't call usePluginStore, we test getStatus() instead
-      (usePluginStore as jest.Mock).mockImplementation(() => {
+      (usePluginStore as unknown as jest.Mock).mockImplementation(() => {
         throw new Error('Store error');
       });
       

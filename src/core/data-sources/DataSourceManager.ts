@@ -71,6 +71,53 @@ export class DataSourceManager {
   }
 
   /**
+   * Automatically discover and register data source type mappings from plugin lists
+   * 
+   * This method scans all data-source plugins and registers their type mappings
+   * based on the `dataSourceType` field in their plugin-list.ts configuration.
+   * 
+   * This allows new data source plugins to be registered without modifying
+   * DataSourceManager.ts - they just need to declare their dataSourceType in plugin-list.ts
+   * 
+   * **Works in production builds**: Because import.meta.glob with eager:true processes
+   * all plugin-list.ts files at build time, pluginLists is already populated with
+   * all discovered plugins when this method is called at runtime.
+   * 
+   * @param pluginLists - Array of plugin list configurations from auto-discovery
+   * @returns Number of type mappings registered
+   */
+  autoRegisterTypeMappings(pluginLists: Array<{ id: string; category?: string; dataSourceType?: string }>): number {
+    if (!pluginLists || !Array.isArray(pluginLists)) {
+      console.warn('[DataSourceManager] Invalid pluginLists provided to autoRegisterTypeMappings');
+      return 0;
+    }
+
+    // Filter for data-source plugins that have a dataSourceType declared
+    const dataSourcePlugins = pluginLists.filter(
+      plugin => plugin.category === 'data-source' && plugin.dataSourceType
+    );
+
+    let registeredCount = 0;
+
+    // Register each plugin's type mapping
+    for (const plugin of dataSourcePlugins) {
+      if (plugin.dataSourceType && plugin.id) {
+        const existingMapping = this.typeMappings[plugin.dataSourceType];
+        this.registerTypeMapping(plugin.dataSourceType, plugin.id);
+        
+        if (existingMapping && existingMapping !== plugin.id) {
+          console.log(`[DataSourceManager] Auto-registered (overwrote): ${plugin.dataSourceType} -> ${plugin.id} (was: ${existingMapping})`);
+        } else {
+          console.log(`[DataSourceManager] Auto-registered: ${plugin.dataSourceType} -> ${plugin.id}`);
+        }
+        registeredCount++;
+      }
+    }
+
+    return registeredCount;
+  }
+
+  /**
    * Get or create a data source plugin instance
    * 
    * Prevents duplicate instance creation when multiple components request the same

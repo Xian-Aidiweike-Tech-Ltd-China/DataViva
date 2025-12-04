@@ -19,7 +19,10 @@ export const pluginList: PluginListConfig = {
   // Plugin-list specific fields only
   importPath: './src/index',
   icon: '💾',
-  tags: ['static', 'data-source', 'inline']
+  tags: ['static', 'data-source', 'inline'],
+  // Declare the data source type this plugin handles
+  // This allows automatic registration with DataSourceManager
+  dataSourceType: 'static'
 };
 
 export const pluginClass = StaticDataPlugin;

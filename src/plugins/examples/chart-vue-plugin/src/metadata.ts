@@ -19,7 +19,6 @@ export const PLUGIN_METADATA: PluginMetadata = {
   author: 'Example Developer',
   capabilities: ['render', 'update', 'resize'],
   category: 'presentation',
-  platformVersion: '0.1.0',
   configSchema: {
     type: 'object',
     properties: {

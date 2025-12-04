@@ -19,7 +19,10 @@ export const pluginList: PluginListConfig = {
   // Plugin-list specific fields only
   importPath: './src/index',
   icon: '🌐',
-  tags: ['http', 'api', 'data-source', 'fetch']
+  tags: ['http', 'api', 'data-source', 'fetch'],
+  // Declare the data source type this plugin handles
+  // This allows automatic registration with DataSourceManager
+  dataSourceType: 'http'
 };
 
 export const pluginClass = HttpApiPlugin;

@@ -72,6 +72,19 @@ export interface PluginListConfig {
    * Optional version
    */
   version?: string;
+  
+  /**
+   * For data-source plugins: the data source type this plugin handles
+   * This allows automatic registration with DataSourceManager without modifying core files
+   * 
+   * @example
+   * // For http-api plugin:
+   * dataSourceType: 'http'
+   * 
+   * // For static-data plugin:
+   * dataSourceType: 'static'
+   */
+  dataSourceType?: string;
 }
 
 /**

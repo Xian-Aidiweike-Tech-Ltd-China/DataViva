@@ -247,10 +247,11 @@ export class DataCleaningPlugin extends BaseDataPreparationPlugin {
             ...point,
             metadata: {
               ...point.metadata,
+              source: point.metadata?.source || 'unknown',
               quality: 'warning',
               tags: [...(point.metadata?.tags || []), 'outlier']
             }
-          };
+          } as UnifiedDataPoint;
         }
         return point;
       });

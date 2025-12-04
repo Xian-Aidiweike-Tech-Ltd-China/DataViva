@@ -115,7 +115,7 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
     }
   }
   
-  private aggregateTimeSeries(data: UnifiedDataSet, config: DataAggregationConfig['timeSeries']!): {
+  private aggregateTimeSeries(data: UnifiedDataSet, config: NonNullable<DataAggregationConfig['timeSeries']>): {
     data: UnifiedDataSet;
     modified: number;
     warnings?: string[];
@@ -322,7 +322,7 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
     };
   }
   
-  private applyWindowFunction(data: UnifiedDataSet, config: DataAggregationConfig['window']!): {
+  private applyWindowFunction(data: UnifiedDataSet, config: NonNullable<DataAggregationConfig['window']>): {
     data: UnifiedDataSet;
     modified: number;
     warnings?: string[];

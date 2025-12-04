@@ -19,7 +19,11 @@ export const pluginList: PluginListConfig = {
   // Plugin-list specific fields only
   importPath: './src/index',
   icon: '📊',
-  tags: ['data-source', 'http']
+  tags: ['data-source', 'http'],
+  // IMPORTANT: Declare the data source type this plugin handles
+  // This allows automatic registration with DataSourceManager without modifying core files
+  // Example: 'http', 'static', 'websocket', 'database', 'kafka', or your custom type
+  dataSourceType: 'my-custom-type' // Change this to your data source type
 };
 
 export const pluginClass = MyDataSourcePlugin;

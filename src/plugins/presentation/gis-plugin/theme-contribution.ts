@@ -14,7 +14,7 @@
 
 import type { ThemeConfig } from '@/types/dashboard';
 
-export default function getGisThemeContribution(themeId: string): Partial<ThemeConfig> {
+export default function getGisThemeContribution(___themeId: string): Partial<ThemeConfig> {
   // Default styles that work well with most themes
   return {
     commonStyles: {

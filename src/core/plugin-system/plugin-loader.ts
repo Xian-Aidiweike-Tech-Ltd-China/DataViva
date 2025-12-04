@@ -18,6 +18,9 @@ export interface PluginLoader {
   loadPlugin(pluginId: string): Promise<any>;
   isStaticPlugin(pluginId: string): boolean;
   getAvailablePlugins(): string[];
+  getPluginLists(): typeof pluginLists;
+  addStaticPlugin(pluginId: string, pluginClass: any): void;
+  clearCache(): void;
 }
 
 class PluginLoaderImpl implements PluginLoader {

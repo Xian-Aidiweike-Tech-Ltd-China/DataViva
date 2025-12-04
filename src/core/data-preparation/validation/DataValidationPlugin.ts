@@ -7,7 +7,7 @@
  * - Data quality assessment
  */
 
-import { UnifiedDataSet, DataValidationResult, DataQualityMetrics } from '@/types/data-protocol';
+import { UnifiedDataSet, UnifiedDataPoint, DataValidationResult, DataQualityMetrics } from '@/types/data-protocol';
 import { BaseDataPreparationPlugin, DataPreparationConfig, DataPreparationResult } from '../base/BaseDataPreparationPlugin';
 
 export interface DataValidationConfig extends DataPreparationConfig {
@@ -118,12 +118,12 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
       if (mergedConfig.removeInvalid || mergedConfig.markInvalid) {
         const invalidIndices = this.getInvalidIndices(processedData, validationResults);
         
-        if (mergedConfig.removeInvalid && invalidIndices.length > 0) {
+        if (mergedConfig.removeInvalid && invalidIndices.size > 0) {
           const originalLength = processedData.data.length;
           processedData.data = processedData.data.filter((_, idx) => !invalidIndices.has(idx));
           recordsModified = originalLength - processedData.data.length;
           warnings.push(`Removed ${recordsModified} invalid records`);
-        } else if (mergedConfig.markInvalid && invalidIndices.length > 0) {
+        } else if (mergedConfig.markInvalid && invalidIndices.size > 0) {
           processedData.data = processedData.data.map((point, idx) => {
             if (invalidIndices.has(idx)) {
               recordsModified++;
@@ -131,10 +131,11 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
                 ...point,
                 metadata: {
                   ...point.metadata,
+                  source: point.metadata?.source || 'unknown',
                   quality: 'error',
                   tags: [...(point.metadata?.tags || []), 'invalid']
                 }
-              };
+              } as UnifiedDataPoint;
             }
             return point;
           });
@@ -157,7 +158,7 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
     }
   }
   
-  private validateSchema(data: UnifiedDataSet, schema: DataValidationConfig['schema']!): DataValidationResult {
+  private validateSchema(data: UnifiedDataSet, schema: NonNullable<DataValidationConfig['schema']>): DataValidationResult {
     const errors: string[] = [];
     const warnings: string[] = [];
     
@@ -230,7 +231,7 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
     };
   }
   
-  private validateBusinessRules(data: UnifiedDataSet, rules: DataValidationConfig['businessRules']!): DataValidationResult {
+  private validateBusinessRules(data: UnifiedDataSet, rules: NonNullable<DataValidationConfig['businessRules']>): DataValidationResult {
     const errors: string[] = [];
     const warnings: string[] = [];
     
@@ -286,7 +287,7 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
     };
   }
   
-  private getInvalidIndices(data: UnifiedDataSet, validationResults: DataValidationResult[]): Set<number> {
+  private getInvalidIndices(data: UnifiedDataSet, _validationResults: DataValidationResult[]): Set<number> {
     const invalidIndices = new Set<number>();
     
     // This is a simplified implementation

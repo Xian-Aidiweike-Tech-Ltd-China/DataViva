@@ -466,7 +466,7 @@ export class SchemaInference {
     };
   }
 
-  private static inferFieldSchema(value: any, name: string): DataSourceFieldSchema {
+  private static inferFieldSchema(value: any, _name: string): DataSourceFieldSchema {
     if (Array.isArray(value)) {
       if (value.length === 0) {
         return { type: 'array', itemType: 'string' };

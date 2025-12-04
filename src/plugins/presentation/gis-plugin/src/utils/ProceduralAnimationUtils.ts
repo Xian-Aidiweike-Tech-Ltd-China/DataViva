@@ -49,7 +49,7 @@ export class ProceduralAnimationUtils {
     entity: Cesium.Entity,
     config: ProceduralAnimationConfig,
     state: ProceduralAnimationState,
-    deltaTime: number
+    _deltaTime: number
   ): void {
     if (!entity.position) return;
 
@@ -91,7 +91,7 @@ export class ProceduralAnimationUtils {
     object: THREE.Object3D,
     config: ProceduralAnimationConfig,
     state: ProceduralAnimationState,
-    deltaTime: number
+    _deltaTime: number
   ): void {
     const elapsed = (Date.now() - state.startTime) / 1000;
     const time = elapsed * (config.speed || 1.0) * (config.frequency || 1.0);
@@ -129,22 +129,21 @@ export class ProceduralAnimationUtils {
    */
   private static updateSpiralCesium(
     entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const radius = config.radius || 1.0;
-    const height = config.height || 0;
-    const turns = config.turns || 1.0;
-    
-    const angle = (time * turns * Math.PI * 2) % (Math.PI * 2 * turns);
-    const currentRadius = radius * (angle / (Math.PI * 2 * turns));
-    const currentHeight = height * (angle / (Math.PI * 2 * turns));
-
-    const startPos = state.startPosition as { longitude: number; latitude: number; height: number };
-    const longitude = startPos.longitude + (currentRadius / 111000) * Math.cos(angle);
-    const latitude = startPos.latitude + (currentRadius / 111000) * Math.sin(angle);
-    const newHeight = startPos.height + currentHeight;
+    // TODO: Use calculated values to update entity position
+    // const radius = config.radius || 1.0;
+    // const height = config.height || 0;
+    // const turns = config.turns || 1.0;
+    // const angle = (time * turns * Math.PI * 2) % (Math.PI * 2 * turns);
+    // const currentRadius = radius * (angle / (Math.PI * 2 * turns));
+    // const currentHeight = height * (angle / (Math.PI * 2 * turns));
+    // const startPos = state.startPosition as { longitude: number; latitude: number; height: number };
+    // const longitude = startPos.longitude + (currentRadius / 111000) * Math.cos(angle);
+    // const latitude = startPos.latitude + (currentRadius / 111000) * Math.sin(angle);
+    // const newHeight = startPos.height + currentHeight;
 
     if (entity.position) {
       // Update position using sampled property or direct assignment
@@ -180,20 +179,20 @@ export class ProceduralAnimationUtils {
    * Orbital animation - Cesium
    */
   private static updateOrbitalCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const radius = config.radius || 1.0;
-    const startAngle = (config.startAngle || 0) * Math.PI / 180;
-    const endAngle = (config.endAngle || 360) * Math.PI / 180;
-    const angleRange = endAngle - startAngle;
-    const angle = startAngle + (time % 1.0) * angleRange;
-
-    const center = config.center || (state.startPosition as { longitude: number; latitude: number; height: number });
-    const longitude = center.longitude + (radius / 111000) * Math.cos(angle);
-    const latitude = center.latitude + (radius / 111000) * Math.sin(angle);
+    // TODO: Use calculated values to update entity position
+    // const radius = config.radius || 1.0;
+    // const startAngle = (config.startAngle || 0) * Math.PI / 180;
+    // const endAngle = (config.endAngle || 360) * Math.PI / 180;
+    // const angleRange = endAngle - startAngle;
+    // const angle = startAngle + (time % 1.0) * angleRange;
+    // const center = config.center || (state.startPosition as { longitude: number; latitude: number; height: number });
+    // const longitude = center.longitude + (radius / 111000) * Math.cos(angle);
+    // const latitude = center.latitude + (radius / 111000) * Math.sin(angle);
 
     // Update entity position
     console.log('[ProceduralAnimation] Orbital animation - Cesium position update needed');
@@ -227,20 +226,19 @@ export class ProceduralAnimationUtils {
    * Figure-8 animation - Cesium
    */
   private static updateFigure8Cesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const radius = config.radius || 1.0;
-    const angle = (time * Math.PI * 2) % (Math.PI * 2);
-    
-    const startPos = state.startPosition as { longitude: number; latitude: number; height: number };
-    const xOffset = Math.sin(angle) * radius / 111000;
-    const zOffset = Math.sin(angle * 2) * radius / 111000 * 0.5;
-    
-    const longitude = startPos.longitude + xOffset;
-    const latitude = startPos.latitude + zOffset;
+    // TODO: Use calculated offsets to update entity position
+    // const radius = _config.radius || 1.0;
+    // const angle = (_time * Math.PI * 2) % (Math.PI * 2);
+    // const startPos = _state.startPosition as { longitude: number; latitude: number; height: number };
+    // const xOffset = Math.sin(angle) * radius / 111000;
+    // const zOffset = Math.sin(angle * 2) * radius / 111000 * 0.5;
+    // const longitude = startPos.longitude + xOffset;
+    // const latitude = startPos.latitude + zOffset;
 
     console.log('[ProceduralAnimation] Figure-8 animation - Cesium position update needed');
   }
@@ -267,28 +265,27 @@ export class ProceduralAnimationUtils {
    * Bounce animation - Cesium
    */
   private static updateBounceCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const gravity = config.gravity || -9.81;
-    const bounceHeight = config.bounceHeight || 10.0;
-    const bounceTime = Math.sqrt(2 * bounceHeight / Math.abs(gravity));
-    const cycleTime = bounceTime * 2;
-    const cycle = time % cycleTime;
-    
-    const startPos = state.startPosition as { longitude: number; latitude: number; height: number };
-    let height: number;
-    
-    if (cycle < bounceTime) {
-      // Falling
-      height = bounceHeight - 0.5 * Math.abs(gravity) * cycle * cycle;
-    } else {
-      // Rising
-      const riseTime = cycle - bounceTime;
-      height = 0.5 * Math.abs(gravity) * riseTime * riseTime;
-    }
+    // TODO: Use calculated height to update entity position
+    // const gravity = _config.gravity || -9.81;
+    // const bounceHeight = _config.bounceHeight || 10.0;
+    // const bounceTime = Math.sqrt(2 * bounceHeight / Math.abs(gravity));
+    // const cycleTime = bounceTime * 2;
+    // const cycle = _time % cycleTime;
+    // const startPos = _state.startPosition as { longitude: number; latitude: number; height: number };
+    // let height: number;
+    // if (cycle < bounceTime) {
+    //   // Falling
+    //   height = bounceHeight - 0.5 * Math.abs(gravity) * cycle * cycle;
+    // } else {
+    //   // Rising
+    //   const riseTime = cycle - bounceTime;
+    //   height = 0.5 * Math.abs(gravity) * riseTime * riseTime;
+    // }
 
     console.log('[ProceduralAnimation] Bounce animation - Cesium position update needed');
   }
@@ -327,13 +324,14 @@ export class ProceduralAnimationUtils {
    * Pulse animation (scale) - Cesium
    */
   private static updatePulseCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const amplitude = config.amplitude || 0.2;
-    const scale = 1.0 + Math.sin(time * Math.PI * 2) * amplitude;
+    // TODO: Use scale to update entity scale
+    // const amplitude = config.amplitude || 0.2;
+    // const scale = 1.0 + Math.sin(time * Math.PI * 2) * amplitude;
     
     // Update entity scale
     console.log('[ProceduralAnimation] Pulse animation - Cesium scale update needed');
@@ -366,14 +364,15 @@ export class ProceduralAnimationUtils {
    * Wave animation - Cesium
    */
   private static updateWaveCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const amplitude = config.amplitude || 1.0;
-    const axis = config.axis || 'y';
-    const offset = Math.sin(time * Math.PI * 2) * amplitude;
+    // TODO: Use axis and offset to update entity position
+    // const amplitude = config.amplitude || 1.0;
+    // const axis = config.axis || 'y';
+    // const offset = Math.sin(time * Math.PI * 2) * amplitude;
     
     console.log('[ProceduralAnimation] Wave animation - Cesium position update needed');
   }
@@ -406,14 +405,15 @@ export class ProceduralAnimationUtils {
    * Rotation animation - Cesium
    */
   private static updateRotationCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const axis = config.axis || 'y';
-    const amplitude = config.amplitude || 1.0;
-    const rotationAmount = time * amplitude;
+    // TODO: Use axis and rotationAmount to update entity rotation
+    // const axis = _config.axis || 'y';
+    // const amplitude = _config.amplitude || 1.0;
+    // const rotationAmount = _time * amplitude;
     
     console.log('[ProceduralAnimation] Rotation animation - Cesium rotation update needed');
   }
@@ -424,7 +424,7 @@ export class ProceduralAnimationUtils {
   private static updateRotationThreeJS(
     object: THREE.Object3D,
     config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
+    _state: ProceduralAnimationState,
     time: number
   ): void {
     const axis = config.axis || 'y';
@@ -444,14 +444,15 @@ export class ProceduralAnimationUtils {
    * Oscillation animation - Cesium
    */
   private static updateOscillationCesium(
-    entity: Cesium.Entity,
-    config: ProceduralAnimationConfig,
-    state: ProceduralAnimationState,
-    time: number
+    _entity: Cesium.Entity,
+    _config: ProceduralAnimationConfig,
+    _state: ProceduralAnimationState,
+    _time: number
   ): void {
-    const axis = config.axis || 'y';
-    const amplitude = config.amplitude || 1.0;
-    const offset = Math.sin(time * Math.PI * 2) * amplitude;
+    // TODO: Use axis and offset to update entity position
+    // const axis = config.axis || 'y';
+    // const amplitude = config.amplitude || 1.0;
+    // const offset = Math.sin(time * Math.PI * 2) * amplitude;
     
     console.log('[ProceduralAnimation] Oscillation animation - Cesium position update needed');
   }

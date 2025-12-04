@@ -1,5 +1,5 @@
 <template>
-  <div class="chart-container" :style="containerStyle">
+  <div class="chart-container" :style="containerStyle as any">
     <h3 v-if="config.title" class="chart-title">{{ config.title }}</h3>
     
     <div class="chart-content" ref="chartContainer">

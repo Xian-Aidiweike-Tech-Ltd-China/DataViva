@@ -6,7 +6,7 @@
  */
 
 import { UnifiedDataSet } from '@/types/data-protocol';
-import { DataPreparationPipeline, PipelineConfig, PipelineResult } from './pipeline/DataPreparationPipeline';
+import { DataPreparationPipeline, PipelineConfig } from './pipeline/DataPreparationPipeline';
 import { BaseDataPreparationPlugin } from './base/BaseDataPreparationPlugin';
 import { DataPreparationRegistry } from './registry';
 import {

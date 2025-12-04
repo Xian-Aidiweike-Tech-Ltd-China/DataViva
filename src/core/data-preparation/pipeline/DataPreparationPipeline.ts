@@ -6,7 +6,7 @@
  * sequentially through the pipeline.
  */
 
-import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { BaseDataPreparationPlugin, DataPreparationConfig, DataPreparationResult } from '../base/BaseDataPreparationPlugin';
 
 /**

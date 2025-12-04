@@ -79,6 +79,46 @@ export class CorePlatform {
   private async initializeDataTransformation(): Promise<void> {
     // Register built-in transformations
     registerBuiltInTransformations();
+    
+    // Auto-register data source type mappings
+    await this.initializeDataSourceMappings();
+  }
+
+  /**
+   * Initialize data source type mappings from plugin auto-discovery
+   * 
+   * This method automatically registers data source type mappings from plugin lists.
+   * It works in both development and production builds because:
+   * - import.meta.glob with eager:true processes all plugins at build time
+   * - pluginLists array is already populated with all discovered plugins
+   * - No file system scanning is needed at runtime
+   */
+  private async initializeDataSourceMappings(): Promise<void> {
+    try {
+      // Import plugin lists from auto-discovery
+      // Note: With eager:true in import.meta.glob, pluginLists is already populated at build time
+      // This works in production builds because all plugin-list.ts files are included in the bundle
+      const { pluginLists } = await import('@/plugins/index');
+      const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+      
+      // Validate pluginLists is available
+      if (!pluginLists || !Array.isArray(pluginLists)) {
+        console.warn('[CorePlatform] pluginLists not available, skipping auto-registration');
+        return;
+      }
+      
+      // Auto-register type mappings for all data-source plugins
+      const registeredCount = dataSourceManager.autoRegisterTypeMappings(pluginLists);
+      
+      // Log in debug mode (safe for test environment - avoids import.meta.env)
+      if (this.config.logLevel === 'debug') {
+        console.log(`[CorePlatform] Auto-registered ${registeredCount} data source type mapping(s)`);
+      }
+    } catch (error) {
+      // Log error but don't fail initialization - manual registration can still be used
+      console.warn('[CorePlatform] Failed to auto-register data source mappings:', error);
+      // Non-critical, continue initialization - default mappings in DataSourceManager still work
+    }
   }
 
   /**
@@ -160,7 +200,7 @@ export class CorePlatform {
 
     for (const plugin of loadedPlugins) {
       try {
-        await pluginStore.unloadPlugin(plugin.id);
+      await pluginStore.unloadPlugin(plugin.id);
       } catch (error) {
         // Log error but continue shutting down other plugins
         console.warn(`Failed to unload plugin ${plugin.id}:`, error);
@@ -183,13 +223,13 @@ export class CorePlatform {
     pluginCount: number;
   } {
     try {
-      const pluginStore = usePluginStore();
-      return {
-        initialized: this.initialized,
-        monitoring: !!this.monitoringInterval,
-        hotReload: this.config.enableHotReload || false,
-        pluginCount: pluginStore.loadedPlugins.length
-      };
+    const pluginStore = usePluginStore();
+    return {
+      initialized: this.initialized,
+      monitoring: !!this.monitoringInterval,
+      hotReload: this.config.enableHotReload || false,
+      pluginCount: pluginStore.loadedPlugins.length
+    };
     } catch (error) {
       // Handle plugin store errors gracefully
       console.warn('Failed to get plugin store status:', error);

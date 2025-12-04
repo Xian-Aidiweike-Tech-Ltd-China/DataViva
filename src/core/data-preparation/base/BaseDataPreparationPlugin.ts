@@ -95,7 +95,7 @@ export abstract class BaseDataPreparationPlugin {
    * @param config - Configuration to validate
    * @returns Validation result
    */
-  validateConfig(config?: DataPreparationConfig): DataValidationResult {
+  validateConfig(_config?: DataPreparationConfig): DataValidationResult {
     // Base implementation - can be overridden
     return {
       isValid: true,

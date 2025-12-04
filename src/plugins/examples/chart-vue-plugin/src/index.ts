@@ -14,7 +14,7 @@
  * - GIS Plugin: ~2000+ lines (Level 3)
  */
 
-import { createApp, reactive } from 'vue';
+import { createApp, reactive, h } from 'vue';
 import { BasePresentationPlugin } from '@/plugins/presentation/BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
 import SimpleChart from './components/SimpleChart.vue';
@@ -79,7 +79,7 @@ export default class ChartVuePlugin extends BasePresentationPlugin {
       const self = this;
       this.vueApp = createApp({
         render() {
-          return SimpleChart({
+          return h(SimpleChart, {
             config: self.reactiveState!.config,
             data: self.reactiveState!.data
           });

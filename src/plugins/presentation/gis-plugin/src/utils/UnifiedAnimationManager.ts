@@ -7,10 +7,9 @@
 
 import type * as Cesium from 'cesium';
 import * as THREE from 'three';
-import { CesiumCameraFlightUtils, type Waypoint, type FlightPathConfig } from './CesiumCameraFlightUtils';
+import { CesiumCameraFlightUtils, type Waypoint } from './CesiumCameraFlightUtils';
 import { CesiumManualAnimationUtils, type AnimationController } from './CesiumManualAnimationUtils';
 import { ProceduralAnimationUtils, type ProceduralAnimationConfig, type ProceduralAnimationState } from './ProceduralAnimationUtils';
-import { updateSimpleAnimation } from '../../utils/threejs/objects';
 
 /**
  * Unified animation configuration
@@ -430,9 +429,9 @@ export class UnifiedAnimationManager {
    * Start keyframe animation
    */
   private async startKeyframeAnimation(
-    config: UnifiedAnimationConfig,
-    state: AnimationState,
-    entityId?: string
+    _config: UnifiedAnimationConfig,
+    _state: AnimationState,
+    _entityId?: string
   ): Promise<void> {
     // Keyframe animations are handled differently for Cesium vs Three.js
     // For now, log that it needs implementation
@@ -450,7 +449,7 @@ export class UnifiedAnimationManager {
     // Transform animations interpolate between from/to states
     if (!config.transform || !entityId) return;
 
-    const { from, to, duration = 1.0, easing = 'easeInOut' } = config.transform;
+    const { from: _from, to: _to, duration: _duration = 1.0, easing: _easing = 'easeInOut' } = config.transform;
     const startTime = Date.now();
     state.startTime = startTime;
 
@@ -462,9 +461,9 @@ export class UnifiedAnimationManager {
    * Start path animation
    */
   private async startPathAnimation(
-    config: UnifiedAnimationConfig,
-    state: AnimationState,
-    entityId?: string
+    _config: UnifiedAnimationConfig,
+    _state: AnimationState,
+    _entityId?: string
   ): Promise<void> {
     // Path animations use existing Cesium path animation system
     // This is already handled by the entity path property
@@ -475,9 +474,9 @@ export class UnifiedAnimationManager {
    * Start sampled animation
    */
   private async startSampledAnimation(
-    config: UnifiedAnimationConfig,
-    state: AnimationState,
-    entityId?: string
+    _config: UnifiedAnimationConfig,
+    _state: AnimationState,
+    _entityId?: string
   ): Promise<void> {
     // Sampled animations use Cesium's sampled properties
     // This is already handled by sampledPosition, sampledRotation, etc.
@@ -489,7 +488,7 @@ export class UnifiedAnimationManager {
    */
   private async startSequenceAnimation(
     config: UnifiedAnimationConfig,
-    state: AnimationState,
+    _state: AnimationState,
     entityId?: string
   ): Promise<void> {
     if (!config.sequence || config.sequence.length === 0) return;
@@ -601,7 +600,7 @@ export class UnifiedAnimationManager {
       this.lastUpdateTime = currentTime;
 
       // Update all procedural animations
-      this.animations.forEach((state, id) => {
+      this.animations.forEach((state, _id) => {
         if (state.isPlaying && !state.isPaused && state.config.type === 'procedural') {
           this.updateProceduralAnimation(state, deltaTime);
         }
