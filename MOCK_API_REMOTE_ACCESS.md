@@ -7,7 +7,7 @@ The mock-api server has been configured to listen on all network interfaces (`0.
 ## Access URLs
 
 - **Local Access**: `http://localhost:3001`
-- **Network Access**: `http://http://192.168.40.32:3001`
+- **Network Access**: `http://192.168.40.32:3001`
 
 ## Available Endpoints
 
@@ -33,12 +33,12 @@ All endpoints are accessible from remote computers:
 
 ### Test Health Endpoint
 ```bash
-curl http://http://192.168.40.32:3001/api/health
+curl http://192.168.40.32:3001/api/health
 ```
 
 ### Test Data Endpoint
 ```bash
-curl http://http://192.168.40.32:3001/api/energy-consumption
+curl http://192.168.40.32:3001/api/energy-consumption
 ```
 
 ## Firewall Configuration
