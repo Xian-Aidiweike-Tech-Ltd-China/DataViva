@@ -1,13 +1,32 @@
 #!/usr/bin/env tsx
 
+/**
+ * Plugin Creator - Command Line Version
+ * 
+ * Creates a new plugin with the specified configuration.
+ * This script generates all necessary files following the plugin architecture:
+ * - Uses metadata.ts as the single source of truth
+ * - Generates plugin-list.ts that imports from metadata.ts
+ * - Supports all plugin types: presentation, data-source, utility, theme, extension
+ * - Follows the three-layer architecture (Core, Presentation, Data Source)
+ * 
+ * Usage:
+ *   yarn create-plugin --name my-plugin --type presentation --plugin-type chart
+ * 
+ * @see docs/plugin-development/README.md for more information
+ */
+
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 
+/**
+ * Plugin configuration interface
+ */
 interface PluginConfig {
   name: string;
-  type: 'visualization' | 'data-source' | 'utility';
-  pluginType: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'custom';
+  type: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
+  pluginType: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'custom' | string;
   description: string;
   author: string;
   version: string;
@@ -17,17 +36,57 @@ interface PluginConfig {
   hasSchema: boolean;
 }
 
+/**
+ * Plugin Creator Class
+ * 
+ * Handles the creation of new plugins following the established architecture.
+ * Ensures all generated code follows the three-layer architecture and uses
+ * metadata.ts as the single source of truth.
+ */
 class PluginCreator {
   private config: PluginConfig;
   private pluginDir: string;
   private templateDir: string;
 
+  /**
+   * Creates a new PluginCreator instance
+   * @param config - Plugin configuration
+   */
   constructor(config: PluginConfig) {
     this.config = config;
-    this.pluginDir = path.join(process.cwd(), 'src', 'plugins', config.type, `${config.name}-plugin`);
+    
+    // Determine plugin type directory
+    let pluginTypeDir: string;
+    if (config.type === 'data-source') {
+      pluginTypeDir = 'data-source';
+    } else if (config.type === 'utility') {
+      pluginTypeDir = 'utility';
+    } else if (config.type === 'theme') {
+      pluginTypeDir = 'theme';
+    } else if (config.type === 'extension') {
+      pluginTypeDir = 'extension';
+    } else {
+      // Default to presentation (also handles 'visualization' for backward compatibility)
+      pluginTypeDir = 'presentation';
+    }
+    
+    this.pluginDir = path.join(process.cwd(), 'src', 'plugins', pluginTypeDir, `${config.name}-plugin`);
     this.templateDir = path.join(process.cwd(), 'src', 'plugins', 'templates');
   }
 
+  /**
+   * Creates a new plugin with all necessary files
+   * 
+   * This method orchestrates the entire plugin creation process:
+   * 1. Creates plugin directory
+   * 2. Copies template files
+   * 3. Updates all configuration files
+   * 4. Creates optional directories (components, utils, types, schemas)
+   * 5. Creates test files
+   * 6. Installs dependencies
+   * 
+   * @throws Error if plugin creation fails
+   */
   async create(): Promise<void> {
     console.log(`🚀 Creating ${this.config.type} plugin: ${this.config.name}`);
     
@@ -76,8 +135,9 @@ class PluginCreator {
       console.log(`✅ Plugin created successfully at: ${this.pluginDir}`);
       console.log(`📝 Next steps:`);
       console.log(`   1. cd ${this.pluginDir}`);
-      console.log(`   2. npm run dev`);
+      console.log(`   2. yarn dev`);
       console.log(`   3. Start developing your plugin!`);
+      console.log(`\n💡 Your plugin will be automatically discovered - no manual registration needed!`);
       
     } catch (error) {
       console.error('❌ Error creating plugin:', error);
@@ -85,6 +145,10 @@ class PluginCreator {
     }
   }
 
+  /**
+   * Creates the plugin directory
+   * @throws Error if directory already exists
+   */
   private createDirectory(): void {
     if (fs.existsSync(this.pluginDir)) {
       throw new Error(`Plugin directory already exists: ${this.pluginDir}`);
@@ -93,15 +157,29 @@ class PluginCreator {
     console.log(`📁 Created directory: ${this.pluginDir}`);
   }
 
+  /**
+   * Copies template files based on plugin type
+   * @throws Error if template not found
+   */
   private async copyTemplateFiles(): Promise<void> {
-    const templateName = this.config.type === 'visualization' 
-      ? 'visualization-plugin-template' 
-      : 'data-source-plugin-template';
+    let templateName: string;
+    if (this.config.type === 'data-source') {
+      templateName = 'data-source-plugin-template';
+    } else if (this.config.type === 'utility') {
+      templateName = 'utility-plugin-template';
+    } else if (this.config.type === 'theme') {
+      templateName = 'theme-plugin-template';
+    } else if (this.config.type === 'extension') {
+      templateName = 'extension-plugin-template';
+    } else {
+      // Default to presentation (also handles 'visualization' for backward compatibility)
+      templateName = 'presentation-plugin-template';
+    }
     
     const templatePath = path.join(this.templateDir, templateName);
     
     if (!fs.existsSync(templatePath)) {
-      throw new Error(`Template not found: ${templatePath}`);
+      throw new Error(`Template not found: ${templatePath}\n   Available templates: ${fs.readdirSync(this.templateDir).filter(f => f.includes('template')).join(', ')}`);
     }
 
     // Copy all files from template
@@ -109,6 +187,11 @@ class PluginCreator {
     console.log(`📋 Copied template files from: ${templateName}`);
   }
 
+  /**
+   * Recursively copies a directory and all its contents
+   * @param src - Source directory path
+   * @param dest - Destination directory path
+   */
   private copyDirectory(src: string, dest: string): void {
     const entries = fs.readdirSync(src, { withFileTypes: true });
     
@@ -125,6 +208,10 @@ class PluginCreator {
     }
   }
 
+  /**
+   * Updates package.json with plugin-specific information
+   * Removes dataviva dependency as it's a local project
+   */
   private updatePackageJson(): void {
     const packageJsonPath = path.join(this.pluginDir, 'package.json');
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
@@ -143,6 +230,11 @@ class PluginCreator {
     console.log(`📦 Updated package.json`);
   }
 
+  /**
+   * Creates or updates metadata.ts file
+   * This file serves as the single source of truth for plugin metadata
+   * and is imported by both the plugin class and plugin-list.ts
+   */
   private updateMetadataFile(): void {
     const metadataFilePath = path.join(this.pluginDir, 'src', 'metadata.ts');
     if (!fs.existsSync(metadataFilePath)) {
@@ -207,6 +299,11 @@ export const PLUGIN_METADATA: PluginMetadata = {
     }
   }
 
+  /**
+   * Updates the main plugin file (src/index.ts)
+   * Replaces all template placeholders with actual plugin information
+   * Ensures the plugin uses metadata.ts as the single source of truth
+   */
   private updateMainPluginFile(): void {
     const pluginFilePath = path.join(this.pluginDir, 'src', 'index.ts');
     let content = fs.readFileSync(pluginFilePath, 'utf8');
@@ -256,6 +353,10 @@ export const PLUGIN_METADATA: PluginMetadata = {
     console.log(`🔧 Updated main plugin file`);
   }
 
+  /**
+   * Creates a Vue component file and index.ts export
+   * Only called if hasVueComponent is true
+   */
   private createVueComponent(): void {
     const componentsDir = path.join(this.pluginDir, 'src', 'components');
     fs.mkdirSync(componentsDir, { recursive: true });
@@ -309,6 +410,10 @@ const emit = defineEmits<{
     console.log(`🎨 Created Vue component: ${componentName}.vue`);
   }
 
+  /**
+   * Creates utility functions directory and index.ts
+   * Only called if hasUtils is true
+   */
   private createUtils(): void {
     const utilsDir = path.join(this.pluginDir, 'src', 'utils');
     fs.mkdirSync(utilsDir, { recursive: true });
@@ -335,6 +440,10 @@ export function processData(data: any): any {
     console.log(`🛠️ Created utils directory and functions`);
   }
 
+  /**
+   * Creates TypeScript types directory and index.ts
+   * Only called if hasTypes is true
+   */
   private createTypes(): void {
     const typesDir = path.join(this.pluginDir, 'src', 'types');
     fs.mkdirSync(typesDir, { recursive: true });
@@ -369,6 +478,10 @@ export interface ${this.toPascalCase(this.config.name)}Options {
     console.log(`📝 Created types directory and definitions`);
   }
 
+  /**
+   * Creates JSON schema directory and validation functions
+   * Only called if hasSchema is true
+   */
   private createSchema(): void {
     const schemasDir = path.join(this.pluginDir, 'src', 'schemas');
     fs.mkdirSync(schemasDir, { recursive: true });
@@ -426,6 +539,10 @@ export function validate${this.toPascalCase(this.config.name)}Config(config: any
     console.log(`📋 Created schema directory and validation`);
   }
 
+  /**
+   * Creates test files directory and index.test.ts
+   * Tests are created for all plugins regardless of hasTests flag
+   */
   private createTests(): void {
     const testsDir = path.join(this.pluginDir, 'tests');
     fs.mkdirSync(testsDir, { recursive: true });
@@ -472,6 +589,11 @@ describe('${this.toPascalCase(this.config.name)}', () => {
     console.log(`🧪 Created test file`);
   }
 
+  /**
+   * Creates or updates plugin-list.ts file
+   * This file uses metadata.ts as the single source of truth
+   * Only plugin-list specific fields (importPath, icon, tags) are defined here
+   */
   private updatePluginList(): void {
     const pluginListPath = path.join(this.pluginDir, 'plugin-list.ts');
     if (!fs.existsSync(pluginListPath)) {
@@ -559,27 +681,52 @@ export default { pluginList, pluginClass };
     }
   }
 
+  /**
+   * Installs plugin dependencies using yarn 4
+   * @see User rules: Always use yarn 4
+   */
   private installDependencies(): void {
     try {
+      const originalCwd = process.cwd();
       process.chdir(this.pluginDir);
-      execSync('npm install', { stdio: 'inherit' });
+      
+      // Use yarn 4 as per project rules
+      execSync('yarn install', { stdio: 'inherit' });
       console.log(`📦 Installed dependencies`);
+      
+      process.chdir(originalCwd);
     } catch (error) {
-      console.warn('⚠️ Failed to install dependencies. Please run "npm install" manually.');
+      console.warn('⚠️ Failed to install dependencies. Please run "yarn install" manually.');
+      process.chdir(process.cwd()); // Ensure we're back in the original directory
     }
   }
 
+  /**
+   * Converts a kebab-case string to PascalCase
+   * @param str - String in kebab-case (e.g., 'my-plugin')
+   * @returns String in PascalCase (e.g., 'MyPlugin')
+   */
   private toPascalCase(str: string): string {
     return str.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase());
   }
 
+  /**
+   * Converts a kebab-case string to Title Case
+   * @param str - String in kebab-case (e.g., 'my-plugin')
+   * @returns String in Title Case (e.g., 'My Plugin')
+   */
   private toTitleCase(str: string): string {
-    return str.replace(/(^|-)([a-z])/g, (_, __, letter) => 
-      (str.indexOf(letter) === 0 ? '' : ' ') + letter.toUpperCase());
+    return str
+      .split('-')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   }
 }
 
-// CLI Interface
+/**
+ * CLI Interface
+ * Parses command-line arguments and creates a plugin
+ */
 async function main() {
   const args = process.argv.slice(2);
   
@@ -590,8 +737,8 @@ async function main() {
 Usage: npm run create-plugin [options]
 
 Options:
-  --name <name>              Plugin name (required)
-  --type <type>              Plugin type: visualization, data-source, utility (default: visualization)
+  --name <name>              Plugin name (required, lowercase with hyphens)
+  --type <type>              Plugin type: presentation, data-source, utility, theme, extension (default: presentation)
   --plugin-type <type>       Plugin subtype: chart, map, table, kpi, ai-insight, vr-scene, control, navigation, custom (default: chart)
   --description <desc>       Plugin description (default: "A plugin")
   --author <author>          Plugin author (default: "Your Name")
@@ -603,9 +750,9 @@ Options:
   --help, -h                Show this help
 
 Examples:
-  npm run create-plugin --name my-chart --type visualization --plugin-type chart --vue-component --utils --types --schema
-  npm run create-plugin --name api-source --type data-source --description "API data source plugin"
-  npm run create-plugin --name my-utility --type utility --utils --types
+  yarn create-plugin --name my-chart --type presentation --plugin-type chart --vue-component --utils --types --schema
+  yarn create-plugin --name api-source --type data-source --description "API data source plugin"
+  yarn create-plugin --name my-utility --type utility --utils --types
 `);
     process.exit(0);
   }
@@ -613,7 +760,7 @@ Examples:
   // Parse arguments
   const config: PluginConfig = {
     name: '',
-    type: 'visualization',
+    type: 'presentation', // Default to presentation (was 'visualization' for backward compatibility)
     pluginType: 'chart',
     description: 'A plugin',
     author: 'Your Name',
@@ -630,7 +777,13 @@ Examples:
         config.name = args[++i];
         break;
       case '--type':
-        config.type = args[++i] as 'visualization' | 'data-source' | 'utility';
+        const typeArg = args[++i];
+        // Support both 'visualization' (legacy) and 'presentation' (current)
+        if (typeArg === 'visualization') {
+          config.type = 'presentation';
+        } else {
+          config.type = typeArg as 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
+        }
         break;
       case '--plugin-type':
         config.pluginType = args[++i] as any;

@@ -4,13 +4,25 @@
  * Interactive Plugin Creator
  * 
  * Makes plugin development as easy as possible with a guided, interactive experience.
- * Just run: yarn create-plugin-interactive
+ * This script generates all necessary files following the plugin architecture:
+ * - Uses metadata.ts as the single source of truth
+ * - Generates plugin-list.ts that imports from metadata.ts
+ * - Supports all plugin types: presentation, data-source, utility, theme, extension
+ * - Follows the three-layer architecture (Core, Presentation, Data Source)
+ * 
+ * Usage:
+ *   yarn create-plugin-interactive
+ * 
+ * @see docs/plugin-development/README.md for more information
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
 
+/**
+ * Plugin configuration interface for interactive creator
+ */
 interface PluginConfig {
   name: string;
   type: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
@@ -444,14 +456,26 @@ class InteractivePluginCreator {
   }
 }
 
-// Enhanced PluginCreator class
+/**
+ * Enhanced PluginCreator class
+ * 
+ * Handles the creation of new plugins following the established architecture.
+ * Ensures all generated code follows the three-layer architecture and uses
+ * metadata.ts as the single source of truth.
+ */
 class PluginCreator {
   private config: PluginConfig;
   private pluginDir: string;
   private templateDir: string;
 
+  /**
+   * Creates a new PluginCreator instance
+   * @param config - Plugin configuration
+   */
   constructor(config: PluginConfig) {
     this.config = config;
+    
+    // Determine plugin type directory
     let pluginTypeDir: string;
     if (config.type === 'data-source') {
       pluginTypeDir = 'data-source';
@@ -464,6 +488,7 @@ class PluginCreator {
     } else {
       pluginTypeDir = 'presentation';
     }
+    
     this.pluginDir = path.join(process.cwd(), 'src', 'plugins', pluginTypeDir, `${config.name}-plugin`);
     this.templateDir = path.join(process.cwd(), 'src', 'plugins', 'templates');
   }
@@ -1333,7 +1358,8 @@ The plugin extends \`BasePresentationPlugin\` which provides:
     console.log('   💡 Tips:');
     console.log(`      - Use helper methods: setupContainer(), mergeConfig(), extractData()`);
     console.log(`      - Check plugin-list.ts for configuration options`);
-    console.log(`      - Your plugin will be auto-discovered on next build\n`);
+    console.log(`      - Your plugin will be auto-discovered on next build`);
+    console.log(`      - No manual registration needed - plugins are automatically discovered!\n`);
     
     console.log('   ✅ Ready to develop! Happy coding! 🎉\n');
   }
