@@ -113,6 +113,15 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
         // Fallback to directory name if not found (for backwards compatibility)
         const pluginId = directoryToPluginId.get(pluginDir) || pluginDir;
         
+        if (import.meta.env.DEV) {
+          console.log(`[PluginThemeLoader] Discovered theme contribution:`, {
+            path,
+            pluginDir,
+            pluginId,
+            isFunction: typeof themeConfig === 'function'
+          });
+        }
+        
         // Support both object and function exports
         if (typeof themeConfig === 'function') {
           // Function export: will be called later with themeId
@@ -269,7 +278,17 @@ export function mergePluginThemeContributions(
       
       // Deep merge commonStyles (this is where plugin-specific styles go)
       if (theme.commonStyles) {
+        if (import.meta.env.DEV && pluginId === 'card') {
+          console.log(`[PluginThemeLoader] Merging card theme contribution:`, {
+            pluginId,
+            commonStyles: theme.commonStyles,
+            cardStyles: theme.commonStyles.card
+          });
+        }
         merged.commonStyles = deepMerge(merged.commonStyles || {}, theme.commonStyles);
+        if (import.meta.env.DEV && pluginId === 'card') {
+          console.log(`[PluginThemeLoader] After merge, card styles:`, merged.commonStyles?.card);
+        }
       }
       
       // Deep merge backgrounds

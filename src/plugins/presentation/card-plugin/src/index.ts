@@ -22,7 +22,9 @@ export default class CardPlugin extends BasePresentationPlugin {
     return {
       title: 'Card Title',
       value: '0',
-      cardStyle: { backgroundColor: '#ffffff', padding: '20px' }
+      // CRITICAL: Do NOT set backgroundColor in defaultConfig - let theme provide it
+      // This ensures theme's transparent background for factory-dark can take effect
+      cardStyle: { padding: '20px' }
     };
   }
 
@@ -52,7 +54,8 @@ export default class CardPlugin extends BasePresentationPlugin {
     
     // CRITICAL: Remove panel-specific properties from baseConfig before merging
     // These should ONLY come from instance config, never from parent/theme or previous config
-    const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+    // Use base class constant to ensure consistency
+    const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
     const cleanedBaseConfig = { ...baseConfig };
     panelSpecificKeys.forEach(key => {
       // Always remove panel-specific keys from baseConfig - they should ONLY come from instance config
@@ -87,17 +90,30 @@ export default class CardPlugin extends BasePresentationPlugin {
       }
     }
     
+    // Automatically identify style keys from config (ending with 'Style')
+    // This allows flexibility without hardcoding style property names
+    const styleKeys = Object.keys(mergedConfigWithDefaults).filter(key => 
+      this.STYLE_PROPERTY_PATTERN.test(key)
+    );
+    
     // Merge config with style preservation (simplified approach)
     // Use cleanedBaseConfig to prevent panel properties from being merged
     const mergedConfig = this.mergeConfigWithStyles(
       cleanedBaseConfig,
       mergedConfigWithDefaults,
-      ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle']
+      styleKeys.length > 0 ? styleKeys : ['cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle']
     );
     
     // CRITICAL: Final safeguard - ensure panel-specific properties are removed from merged config
     // These should ONLY come from the instance config (childConfig.config), never from parent/theme
+    // NOTE: cardStyle is NOT panel-specific for card plugin itself - it should be deep-merged from theme
+    // Only panel-specific properties like title, icon, subtitle should be removed
     panelSpecificKeys.forEach(key => {
+      // Skip cardStyle - it's a style property that should be deep-merged, not treated as panel-specific
+      if (key === 'cardStyle') {
+        return; // Don't remove cardStyle - it should be preserved from theme merge
+      }
+      
       // Only keep if it's explicitly set in the instance config
       if (!config || (config as any)[key] === undefined) {
         delete (mergedConfig as any)[key];
@@ -141,7 +157,7 @@ export default class CardPlugin extends BasePresentationPlugin {
       // CRITICAL: Create reactiveConfig from scratch, NOT from mergedConfig
       // This ensures panel-specific properties are NEVER included unless explicitly from instance config
       const reactiveConfig: any = {};
-      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
       
       // Copy all non-panel-specific properties from mergedConfig
       Object.keys(mergedConfig).forEach(key => {
@@ -208,7 +224,7 @@ export default class CardPlugin extends BasePresentationPlugin {
         // CRITICAL: Preserve existing style objects - never overwrite them completely
         // Only update non-style properties and merge style objects deeply
         // BUT: Panel-specific properties should ONLY come from instance config, never from mergedConfig if it came from parent
-        const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+        const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
         Object.keys(mergedConfig).forEach(key => {
           // Skip panel-specific keys - they should only come from instance config
           if (panelSpecificKeys.includes(key)) {
@@ -350,7 +366,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     if (!this.shouldPreserveConfig(config)) {
       // CRITICAL: Remove panel-specific properties from currentConfig before merging
       // Panel properties should NEVER be inherited by child plugins
-      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
       const cleanedCurrentConfig = { ...this.currentConfig };
       panelSpecificKeys.forEach(key => {
         // Always remove panel-specific keys from currentConfig - they should ONLY come from instance config
@@ -514,7 +530,7 @@ export default class CardPlugin extends BasePresentationPlugin {
       // Config was provided - update reactive state with deep merge to preserve styles
       // CRITICAL: Remove panel-specific properties before updating reactive state
       // Panel properties should NEVER be inherited by child plugins
-      const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+      const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
       
       // CRITICAL: Panel-specific properties should ONLY come from instance config (set during render())
       // They should NEVER be updated via update() config parameter - parent and child configs are separate
@@ -716,7 +732,14 @@ export default class CardPlugin extends BasePresentationPlugin {
   }
 
   resize(): void {}
-  setTheme(_theme: string | object): void {}
+  
+  /**
+   * Set the theme for the card plugin
+   * Stores the theme object for use in mergeThemeStyles
+   */
+  setTheme(theme: string | object): void {
+    this.theme = theme;
+  }
 
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()
   // This method is kept for backward compatibility but delegates to the base class

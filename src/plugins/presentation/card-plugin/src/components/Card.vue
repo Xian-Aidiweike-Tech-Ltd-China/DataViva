@@ -768,12 +768,11 @@ const getCardStyle = computed(() => {
     position: 'relative'
   };
   
-  // Only set default backgroundColor if not provided in cardStyle
-  if (!cardStyle.backgroundColor) {
-    containerStyle.backgroundColor = 'rgba(255, 255, 255, 0.95)';
-  }
+  // CRITICAL: Do NOT set default backgroundColor here - it should come from theme or config
+  // Setting a default here would override theme's transparent background
+  // Theme and config should provide backgroundColor if needed
   
-  // Only set default padding if not provided in cardStyle
+  // Only set default padding if not provided in cardStyle (padding is less critical)
   if (!cardStyle.padding) {
     containerStyle.padding = '20px';
   }

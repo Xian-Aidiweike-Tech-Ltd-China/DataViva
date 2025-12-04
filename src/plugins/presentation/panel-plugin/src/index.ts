@@ -1016,7 +1016,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
         // Panel-specific properties (title, showHeader, headerStyle, contentStyle, layout, children)
         // should NOT be passed to child plugins - they are only for the panel itself
         const panelConfig = this.getConfig();
-        const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
+        // Use base class constant to ensure consistency
+        const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
         const filteredParentConfig: any = {};
         if (panelConfig && typeof panelConfig === 'object') {
           Object.keys(panelConfig).forEach(key => {

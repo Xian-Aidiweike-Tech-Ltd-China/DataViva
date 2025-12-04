@@ -57,6 +57,25 @@ const THEME_KEY_ALIASES: Record<string, string> = {
   'panel-plugin': 'panel'
 };
 
+/**
+ * Configuration Priority Rules
+ * 
+ * For STYLE PROPERTIES (ending with 'Style' or 'styles'):
+ *   Priority: Dashboard JSON > Theme > Data Source Defaults > Plugin Defaults
+ *   - These properties are deep-merged (nested objects are merged, not replaced)
+ *   - Example: cardStyle.backgroundColor from theme will merge with cardStyle.padding from defaults
+ *   - Style properties are automatically identified by the '*Style' naming convention
+ * 
+ * For BUSINESS PROPERTIES (title, icon, subtitle, data, columns, etc.):
+ *   Priority: Dashboard JSON > Plugin Defaults
+ *   - These properties are NOT merged from theme
+ *   - They come directly from dashboard JSON or plugin defaults
+ *   - Example: title is always from dashboard JSON, never from theme
+ * 
+ * For OTHER PROPERTIES (layout, alignment, etc.):
+ *   Priority: Dashboard JSON > Theme > Data Source Defaults > Plugin Defaults
+ *   - These follow standard priority but are not deep-merged (shallow merge)
+ */
 export abstract class BasePresentationPlugin extends BasePlugin {
   /** Container manager - handles container setup and resize observation */
   protected containerManager: ContainerManager = new ContainerManager();
@@ -69,6 +88,30 @@ export abstract class BasePresentationPlugin extends BasePlugin {
   
   /** Parent plugin configuration - stored separately, not merged into config */
   protected parent: any = null;
+
+  /**
+   * Pattern to identify style properties (properties ending with 'Style')
+   * Style properties are automatically deep-merged from theme
+   */
+  protected readonly STYLE_PROPERTY_PATTERN = /Style$/;
+
+  /**
+   * Business logic properties that should NOT be merged from theme
+   * These properties come directly from dashboard JSON or plugin defaults
+   */
+  protected readonly BUSINESS_PROPERTY_KEYS: readonly string[] = [
+    'columns', 'data', 'pagination', 'selection', 
+    'id', 'type', 'title', 'icon', 'subtitle'
+  ];
+
+  /**
+   * Panel-specific properties that should NOT be inherited by child plugins
+   * These are panel container properties, not child plugin properties
+   */
+  protected readonly PANEL_SPECIFIC_KEYS: readonly string[] = [
+    'title', 'showHeader', 'headerStyle', 'contentStyle', 
+    'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'
+  ];
   
   /**
    * Set the theme for the visualization
@@ -104,6 +147,9 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * - Built-in theme overrides base config defaults
    * - Instance config (dashboard JSON) will override theme after this method returns
    * 
+   * Style properties (ending with 'Style') are automatically identified and deep-merged.
+   * Business properties (title, icon, data, etc.) are excluded from theme merging.
+   * 
    * @param baseConfig - Base configuration (already includes plugin defaults and data source defaults)
    * @param pluginType - Plugin type (e.g., 'table', 'card', 'panel') - used to access theme.commonStyles[pluginType]
    * @returns Normalized merged configuration with theme styles applied on top of base config
@@ -118,18 +164,39 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     }
     
     const themeStyles = (this.theme as any).commonStyles?.[themeKey];
+    if (import.meta.env.DEV && pluginType === 'card') {
+      console.log(`[BasePresentationPlugin] 🔍 Card theme merge:`, {
+        pluginType,
+        themeKey,
+        hasTheme: !!this.theme,
+        commonStylesKeys: Object.keys((this.theme as any).commonStyles || {}),
+        hasThemeStyles: !!themeStyles,
+        themeStylesKeys: themeStyles ? Object.keys(themeStyles) : [],
+        cardStyle: themeStyles?.cardStyle
+      });
+    }
     if (!themeStyles || Object.keys(themeStyles).length === 0) {
-      console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${pluginType} found`);
+      if (import.meta.env.DEV) {
+        console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${themeKey} found for plugin ${pluginType}`, {
+          availableKeys: Object.keys((this.theme as any).commonStyles || {}),
+          themeKey,
+          pluginType
+        });
+      }
       return baseConfig;
     }
     
-    // Deep merge style objects (headerStyle, rowStyle, etc.)
-    const styleKeys = ['headerStyle', 'rowStyle', 'cardStyle', 'titleStyle', 'subtitleStyle', 'valueStyle', 'iconStyle', 'descriptionStyle', 'containerStyle', 'buttonStyle'];
+    // Automatically identify style properties by naming convention (*Style)
+    // This allows plugins to add new style properties without modifying the base class
+    const allThemeKeys = Object.keys(themeStyles);
+    const styleKeys = allThemeKeys.filter(key => 
+      this.STYLE_PROPERTY_PATTERN.test(key) || key === 'styles'
+    );
     
-    // List of keys that should not be merged from theme (plugin-specific)
+    // Business logic properties that should NOT be merged from theme
     // CRITICAL: title, icon, subtitle should ONLY come from plugin config, never from theme
     // This ensures dashboard JSON configuration takes precedence over theme defaults
-    const excludeKeys = ['columns', 'data', 'pagination', 'selection', 'id', 'type', 'title', 'icon', 'subtitle'];
+    const excludeKeys = this.BUSINESS_PROPERTY_KEYS;
     
     // Start with base config (which already includes plugin defaults)
     // Extract properties from both themeStyles and themeStyles.styles
@@ -260,6 +327,18 @@ export abstract class BasePresentationPlugin extends BasePlugin {
    * 4. Instance config (from dashboard JSON pages - specific component instance) - highest priority
    * 
    * Priority: Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON Schema
+   * 
+   * Style Properties (ending with 'Style'):
+   *   - Deep-merged at each layer (nested objects are merged, not replaced)
+   *   - Example: cardStyle.backgroundColor from theme merges with cardStyle.padding from defaults
+   * 
+   * Business Properties (title, icon, data, columns, etc.):
+   *   - NOT merged from theme (only from dashboard JSON or plugin defaults)
+   *   - Example: title always comes from dashboard JSON, never from theme
+   * 
+   * Other Properties (layout, alignment, etc.):
+   *   - Shallow-merged (replaced, not deep-merged)
+   *   - Follow standard priority order
    * 
    * NOTE: Parent config is NOT merged here - it's passed separately via this.parent
    * Plugins can explicitly merge parent styles if needed: { ...parent?.cardStyle, ...config.cardStyle }

@@ -11,25 +11,18 @@ This is a template for creating new visualization/presentation plugins for the D
 
 2. **Update the files**:
    - `src/index.ts` - Replace class name and add your plugin logic
-   - `plugin-list.ts` - Update plugin metadata and configuration
+   - `src/metadata.ts` - Update plugin metadata (single source of truth)
+   - `plugin-list.ts` - Update plugin-list specific fields (icon, tags)
    - `package.json` - Update package name and description
 
-3. **Register your plugin** in `src/plugins/index.ts`:
-   ```typescript
-   import myNewPluginList from './presentation/my-new-plugin/plugin-list';
+3. **That's it!** Your plugin will be **automatically discovered** and registered.
    
-   export const pluginLists = [
-     // ... existing plugins
-     myNewPluginList.pluginList,
-   ];
+   The platform uses automatic plugin discovery via `import.meta.glob`, so you don't need to manually register your plugin. Just make sure:
+   - ✅ Your plugin has a `plugin-list.ts` file (already included in template)
+   - ✅ Your plugin is in the correct directory (`src/plugins/presentation/` for presentation plugins)
+   - ✅ Your plugin exports both `pluginList` and `pluginClass` from `plugin-list.ts`
    
-   export const pluginClasses = {
-     // ... existing plugins
-     'my-new-plugin': myNewPluginList.pluginClass,
-   };
-   ```
-
-4. **That's it!** Your plugin is ready to use.
+   The plugin will be automatically loaded when the platform starts!
 
 ## 📁 File Structure
 

@@ -105,10 +105,31 @@ my-plugin/
 
 ### Installation
 
-1. Copy the appropriate template from `src/plugins/templates/`
-2. Update the plugin name and metadata
-3. Install dependencies: `npm install`
-4. Start development: `npm run dev`
+1. Copy the appropriate template from `src/plugins/templates/` to your plugin directory:
+   ```bash
+   # For presentation plugins
+   cp -r src/plugins/templates/presentation-plugin-template src/plugins/presentation/my-new-plugin
+   
+   # For data source plugins
+   cp -r src/plugins/templates/data-source-plugin-template src/plugins/data-source/my-new-plugin
+   ```
+
+2. Update the plugin name and metadata:
+   - `src/metadata.ts` - Update plugin metadata (single source of truth)
+   - `plugin-list.ts` - Update plugin-list specific fields (icon, tags)
+   - `package.json` - Update package name and description
+
+3. **That's it!** Your plugin will be **automatically discovered** and registered.
+   
+   The platform uses automatic plugin discovery via `import.meta.glob`, so you don't need to manually register your plugin. Just make sure:
+   - ✅ Your plugin has a `plugin-list.ts` file (already included in template)
+   - ✅ Your plugin is in the correct directory
+   - ✅ Your plugin exports both `pluginList` and `pluginClass` from `plugin-list.ts`
+   
+   The plugin will be automatically loaded when the platform starts!
+
+4. Install dependencies: `npm install`
+5. Start development: `npm run dev`
 
 ## Plugin Templates
 
@@ -373,9 +394,9 @@ describe('MyPlugin', () => {
 
 Test your plugin with the platform:
 
-1. Copy your plugin to the platform's plugins directory
-2. Register the plugin in the platform
-3. Test in the dashboard
+1. Copy your plugin to the platform's plugins directory (e.g., `src/plugins/presentation/` or `src/plugins/data-source/`)
+2. **No registration needed!** The plugin will be automatically discovered via `plugin-list.ts`
+3. Test in the dashboard - your plugin should appear automatically
 
 ## Packaging
 

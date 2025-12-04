@@ -93,6 +93,7 @@ export class ConfigManager {
   ): any {
     // CRITICAL: Panel-specific properties should ONLY come from newConfig, never from baseConfig
     // These properties should not be merged - they should be explicitly set in instance config
+    // NOTE: This list should match BasePresentationPlugin.PANEL_SPECIFIC_KEYS for consistency
     const panelSpecificKeys = ['title', 'showHeader', 'headerStyle', 'contentStyle', 'layout', 'children', 'background', 'cardStyle', 'icon', 'subtitle'];
     
     // Start with newConfig (instance config) - this takes precedence
@@ -109,18 +110,13 @@ export class ConfigManager {
       }
     });
     
-    // Deep merge style objects (but not panel-specific ones like cardStyle)
+    // Deep merge style objects
+    // NOTE: cardStyle is only panel-specific when used by panel plugin for child plugins
+    // For card plugin itself, cardStyle should be deep-merged like other style properties
     styleKeys.forEach(key => {
-      // Skip panel-specific style keys - they should only come from newConfig
-      if (panelSpecificKeys.includes(key)) {
-        // Use newConfig value if it exists, otherwise don't merge from baseConfig
-        if (newConfig[key]) {
-          merged[key] = newConfig[key];
-        }
-        return;
-      }
-      
-      // For non-panel-specific style keys, deep merge
+      // For style keys, always deep merge (even if they're in panelSpecificKeys)
+      // The panelSpecificKeys check above only prevents non-style properties from being merged
+      // Style properties should always be deep-merged to preserve theme styles
       if (newConfig[key] || baseConfig[key]) {
         merged[key] = this.mergeStyles(baseConfig[key] || {}, newConfig[key] || {});
       }

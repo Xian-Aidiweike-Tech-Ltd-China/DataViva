@@ -119,7 +119,9 @@ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Pr
     console.log(`[ThemeLoader] Plugin contributions for ${themeId}:`, {
       jsonContributions: pluginCommonStyles,
       tsContributions: pluginContributions.length,
-      panelStyles: mergedTheme.commonStyles?.panel
+      panelStyles: mergedTheme.commonStyles?.panel,
+      cardStyles: mergedTheme.commonStyles?.card,
+      allPluginIds: pluginContributions.map(c => c.pluginId)
     });
   }
   
