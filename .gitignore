@@ -1,1 +1,7 @@
 node_modules
+
+# Yarn optimization artifacts
+.yarn/install-state.gz
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
