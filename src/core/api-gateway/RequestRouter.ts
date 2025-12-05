@@ -161,7 +161,7 @@ export class RequestRouter {
         data: req.body,
         headers: {
           ...req.headers,
-          'x-forwarded-for': req.ip || req.connection.remoteAddress,
+          'x-forwarded-for': req.ip || (req.connection && req.connection.remoteAddress) || 'unknown',
           'x-forwarded-proto': req.protocol,
           'x-forwarded-host': req.get('host')
         }

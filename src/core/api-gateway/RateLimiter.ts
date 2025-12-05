@@ -92,8 +92,10 @@ export class RateLimiter {
 
     // Check if limit is exceeded
     if (requestCount >= rule.maxRequests) {
-      const oldestRequest = recentRequests[0];
-      const resetTime = oldestRequest.timestamp + rule.windowMs;
+      // Calculate reset time based on oldest request or current time
+      const resetTime = recentRequests.length > 0
+        ? recentRequests[0].timestamp + rule.windowMs
+        : now + rule.windowMs;
       const retryAfter = Math.ceil((resetTime - now) / 1000);
 
       // Call limit reached callback
@@ -112,7 +114,7 @@ export class RateLimiter {
     // Add current request
     recentRequests.push({
       timestamp: now,
-      ip: req.ip || req.connection.remoteAddress || 'unknown',
+      ip: req.ip || (req.connection && req.connection.remoteAddress) || 'unknown',
       userAgent: req.get('User-Agent') || 'unknown',
       path: req.path,
       method: req.method
@@ -180,7 +182,7 @@ export class RateLimiter {
    * Get default key generator (IP-based)
    */
   private getDefaultKey(req: Request): string {
-    const ip = req.ip || req.connection.remoteAddress || 'unknown';
+    const ip = req.ip || (req.connection && req.connection.remoteAddress) || 'unknown';
     return `ip:${ip}`;
   }
 
