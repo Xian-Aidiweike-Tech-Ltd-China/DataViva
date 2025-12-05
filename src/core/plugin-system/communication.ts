@@ -103,7 +103,11 @@ export class PluginCommunicator {
         ttl: timeout
       };
       
-      eventBus.emit('plugin:request', request);
+      // Emit request event - fire and forget, handlers will process it asynchronously
+      // The response will come back through the 'plugin:response' event
+      eventBus.emit('plugin:request', request).catch(err => {
+        console.error(`Error emitting plugin:request event:`, err);
+      });
     });
   }
   
