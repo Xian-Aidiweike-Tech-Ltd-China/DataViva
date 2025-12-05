@@ -1,5 +1,6 @@
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
+import { layoutManager } from '@/core/layout';
 
 /**
  * Composable for dashboard style calculation utilities
@@ -126,85 +127,25 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
    * Get unified position style from position configuration
    * 
    * Supports grid-based positioning (preferred) and absolute positioning (fallback)
+   * Uses core layout service for position conversion.
    * 
    * @param position - Position configuration object
    * @param defaultZIndex - Default z-index value
+   * @param gridColumns - Grid columns for grid-based positioning (default: 12)
    * @returns CSS style object with positioning properties
    */
-  const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
+  const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10, gridColumns: number = 12) => {
     const baseStyle: any = {
       'z-index': position?.zIndex || defaultZIndex,
       'pointer-events': 'auto' as const,
     };
 
-    // Handle grid-based positioning (preferred)
-    if (position?.gridColumn || position?.gridRow) {
-      // Use CSS Grid positioning
-      if (position.gridColumn) {
-        if (position.gridColumn.start) {
-          baseStyle['grid-column-start'] = position.gridColumn.start;
-        }
-        if (position.gridColumn.end) {
-          baseStyle['grid-column-end'] = position.gridColumn.end;
-        }
-        if (position.gridColumn.span) {
-          baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
-        }
-      }
-      
-      if (position.gridRow) {
-        if (position.gridRow.start) {
-          baseStyle['grid-row-start'] = position.gridRow.start;
-        }
-        if (position.gridRow.end) {
-          baseStyle['grid-row-end'] = position.gridRow.end;
-        }
-        if (position.gridRow.span) {
-          baseStyle['grid-row'] = `span ${position.gridRow.span}`;
-        }
-      }
-    } else if (position?.x !== undefined || position?.y !== undefined) {
-      // Handle x,y,w,h positioning (like panels) - use grid positioning
-      if (position.w !== undefined) {
-        baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
-      }
-      if (position.h !== undefined) {
-        baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
-      }
-      if (position.x !== undefined) {
-        baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
-      }
-      if (position.y !== undefined) {
-        baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
-      }
-    } else {
-      // Fallback to pixel-based positioning
-      baseStyle.position = 'absolute' as const;
-      if (position?.top !== undefined) {
-        baseStyle.top = typeof position.top === 'number' 
-          ? `${position.top}px` 
-          : position.top;
-      }
-      if (position?.left !== undefined) {
-        baseStyle.left = typeof position.left === 'number' 
-          ? `${position.left}px` 
-          : position.left;
-      }
-      if (position?.right !== undefined) {
-        baseStyle.right = typeof position.right === 'number' 
-          ? `${position.right}px` 
-          : position.right;
-      }
-      if (position?.width !== undefined) {
-        baseStyle.width = typeof position.width === 'number' 
-          ? `${position.width}px` 
-          : position.width;
-      }
-      if (position?.height !== undefined) {
-        baseStyle.height = typeof position.height === 'number' 
-          ? `${position.height}px` 
-          : position.height;
-      }
+    // Use core layout service to convert position
+    if (position) {
+      const positionStyles = layoutManager.convertPosition(position, {
+        gridColumns
+      });
+      Object.assign(baseStyle, positionStyles);
     }
 
     return baseStyle;

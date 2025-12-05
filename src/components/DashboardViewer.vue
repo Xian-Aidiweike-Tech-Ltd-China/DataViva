@@ -294,6 +294,7 @@
             :style="getPageGridStyle(page)"
             :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
           >
+            <!-- Plugin items -->
             <div
               v-for="plugin in page.plugins"
               :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
@@ -321,6 +322,7 @@ import { computed, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
+import { calculateGridBackgroundStyles } from '@/core/layout';
 import type { DashboardConfig } from '@/types/dashboard';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
 import { useDashboardPages } from '@/composables/useDashboardPages';
@@ -503,12 +505,67 @@ const getDashboardGridStyle = () => {
   
   // Show grid lines for debugging if enabled
   if (showGrid) {
+    // Extract numeric gap value for calculation
+    const gapValue = typeof gridConfig.gap === 'number'
+      ? gridConfig.gap
+      : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
+    
+    // Calculate cell size: (100% - (N-1) * gap) / N
+    // For columns: cell width = (100% - (columns-1) * gap) / columns
+    // For rows: cell height = (100% - (rows-1) * gap) / rows
+    const columnCellWidth = `calc((100% - ${(numColumns - 1) * gapValue}px) / ${numColumns})`;
+    const rowCellHeight = `calc((100% - ${(numRows - 1) * gapValue}px) / ${numRows})`;
+    
+    // Background size should be (cell size + gap) to repeat correctly
+    // The pattern repeats: cell + gap, so lines appear at cell boundaries
+    const columnPatternSize = `calc(${columnCellWidth} + ${gapValue}px)`;
+    const rowPatternSize = `calc(${rowCellHeight} + ${gapValue}px)`;
+    
     style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
                              linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-    style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+    style.backgroundSize = `${columnPatternSize} 100%, 100% ${rowPatternSize}`;
   }
   
   return style;
+};
+
+// Check if showGrid is enabled for a page
+const getPageShowGrid = (page: any): boolean => {
+  const pageLayout = page?.layout || {};
+  const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+  return pageLayout.showGrid !== undefined 
+    ? pageLayout.showGrid 
+    : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
+};
+
+// Generate all grid cell positions
+const getAllGridCells = (page: any) => {
+  const pageLayout = page?.layout || {};
+  const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+  
+  const gridColumns = pageLayout.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+  const gridRows = pageLayout.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
+  
+  const cells: Array<{ row: number; col: number }> = [];
+  for (let row = 1; row <= gridRows; row++) {
+    for (let col = 1; col <= gridColumns; col++) {
+      cells.push({ row, col });
+    }
+  }
+  return cells;
+};
+
+// Get style for grid cell placeholder
+const getCellPlaceholderStyle = (cell: { row: number; col: number }) => {
+  return {
+    gridColumnStart: cell.col,
+    gridColumnEnd: cell.col + 1,
+    gridRowStart: cell.row,
+    gridRowEnd: cell.row + 1,
+    position: 'relative' as const,
+    pointerEvents: 'none' as const,
+    zIndex: 1
+  };
 };
 
 // Page grid style computation - uses global grid configuration
@@ -547,6 +604,17 @@ const getPageGridStyle = (page: any) => {
     ? pageGridConfig.padding 
     : (gridConfig.padding !== undefined ? gridConfig.padding : '16px');
   
+  // Calculate minimum height to ensure all rows are visible
+  const gapValue = typeof pageLayout.gap === 'number'
+    ? pageLayout.gap
+    : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
+  const paddingValue = typeof padding === 'string' 
+    ? parseFloat(padding.replace('px', '').replace('rem', '').replace('em', '')) || 0 
+    : (typeof padding === 'number' ? padding : 16);
+  
+  // Use auto height to let grid grow naturally to fit all rows
+  const calculatedMinHeight = `calc(100vh - ${paddingValue * 2}px)`;
+  
   const style: any = {
     display: 'grid',
     gridTemplateColumns: columns,
@@ -554,16 +622,21 @@ const getPageGridStyle = (page: any) => {
     gap: gap,
     padding: padding,
     width: '100%',
-    height: '100%',
-    minHeight: '100vh',
+    height: 'auto',
+    minHeight: calculatedMinHeight,
     boxSizing: 'border-box' as const
   };
   
   // Show grid lines for debugging if enabled
   if (showGrid) {
-    style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
-                             linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-    style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+    const backgroundStyles = calculateGridBackgroundStyles(
+      numColumns,
+      numRows,
+      gap,
+      padding,
+      gridColor
+    );
+    Object.assign(style, backgroundStyles);
   }
   
   return style;
@@ -2222,7 +2295,8 @@ onUnmounted(() => {
 
 .page-grid {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
+  height: auto;
   overflow: auto;
   pointer-events: none; /* Allow events to pass through to background */
 }
@@ -2265,5 +2339,39 @@ onUnmounted(() => {
 
 .nav-button-icon:only-child {
   margin-right: 0;
+}
+
+/* Grid cell numbers when showGrid is enabled */
+.page-grid.show-grid-numbers {
+  position: relative;
+}
+
+.grid-cell-placeholder {
+  position: relative;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.grid-cell-number {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(0, 150, 255, 0.8);
+  background: rgba(255, 255, 255, 0.7);
+  padding: 2px 4px;
+  border-radius: 2px;
+  line-height: 1;
+  font-family: 'Courier New', monospace;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1000;
+}
+
+/* Ensure grid items appear above placeholders */
+.page-grid.show-grid-numbers .grid-item {
+  position: relative;
+  z-index: 10;
 }
 </style>

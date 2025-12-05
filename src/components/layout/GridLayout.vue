@@ -27,6 +27,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { eventBus } from '@/core/event-bus';
+import { layoutManager } from '@/core/layout';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import type { PageConfig, PluginInstanceConfig } from '@/types/dashboard';
 
@@ -72,22 +73,28 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleWindowResize);
 });
 
-// Compute grid styles based on layout configuration
+// Compute grid styles using core layout service
 const gridStyle = computed(() => {
   const { layout } = props.page;
+  
+  // Use core layout service to calculate grid layout
+  const layoutResult = layoutManager.calculateGridLayout({
+    type: 'grid',
+    columns: layout.gridColumns || 12,
+    rows: layout.gridRows,
+    gap: layout.gap || 8
+  });
+  
+  // Merge with additional styles needed for the component
   return {
-    display: 'grid',
-    gridTemplateColumns: `repeat(${layout.gridColumns || 12}, 1fr)`,
-    gridTemplateRows: layout.gridRows ? `repeat(${layout.gridRows}, 1fr)` : `repeat(${12}, 1fr)`,
-    gap: `${layout.gap || 8}px`,
+    ...layoutResult.styles,
     height: '100%',
     width: '100%',
     position: 'relative' as const, // Enable absolute positioning for background
   };
 });
 
-
-// Compute styles for each grid item using unified positioning
+// Compute styles for each grid item using core layout service
 const getItemStyle = (plugin: PluginInstanceConfig) => {
   const { position } = plugin;
   
@@ -111,37 +118,29 @@ const getItemStyle = (plugin: PluginInstanceConfig) => {
     baseStyle.minWidth = '0';
   }
 
-  // Handle unified grid positioning (preferred)
-  if (position?.gridColumn || position?.gridRow) {
-    if (position.gridColumn) {
-      if (position.gridColumn.start) {
-        baseStyle.gridColumnStart = position.gridColumn.start;
-      }
-      if (position.gridColumn.end) {
-        baseStyle.gridColumnEnd = position.gridColumn.end;
-      }
-      if (position.gridColumn.span) {
-        baseStyle.gridColumn = `span ${position.gridColumn.span}`;
-      }
+  // Use core layout service to convert position to styles
+  if (position) {
+    // Handle unified positioning (grid or pixel-based)
+    const posAny = position as any;
+    if (position.gridColumn || position.gridRow || 
+        posAny.top !== undefined || posAny.left !== undefined) {
+      const positionStyles = layoutManager.convertPosition(position, {
+        gridColumns: props.page.layout.gridColumns || 12
+      });
+      Object.assign(baseStyle, positionStyles);
+    } else if (position.x !== undefined || position.y !== undefined) {
+      // Handle legacy x,y,w,h positioning
+      const itemStyles = layoutManager.calculateGridItemStyles(
+        {
+          x: position.x,
+          y: position.y,
+          w: position.w,
+          h: position.h
+        },
+        props.page.layout.gridColumns || 12
+      );
+      Object.assign(baseStyle, itemStyles);
     }
-    
-    if (position.gridRow) {
-      if (position.gridRow.start) {
-        baseStyle.gridRowStart = position.gridRow.start;
-      }
-      if (position.gridRow.end) {
-        baseStyle.gridRowEnd = position.gridRow.end;
-      }
-      if (position.gridRow.span) {
-        baseStyle.gridRow = `span ${position.gridRow.span}`;
-      }
-    }
-  } else {
-    // Fallback to legacy x,y,w,h positioning
-    baseStyle.gridColumnStart = (position?.x || 0) + 1; // CSS grid is 1-indexed
-    baseStyle.gridColumnEnd = (position?.x || 0) + (position?.w || 1) + 1;
-    baseStyle.gridRowStart = (position?.y || 0) + 1; // CSS grid is 1-indexed
-    baseStyle.gridRowEnd = (position?.y || 0) + (position?.h || 1) + 1;
   }
 
   return baseStyle;

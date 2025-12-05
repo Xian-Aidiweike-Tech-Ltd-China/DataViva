@@ -216,7 +216,7 @@ export class PluginCommunicator {
           });
         } else {
           setTimeout(() => {
-            pending.reject(new Error(response.error || 'Unknown error'));
+        pending.reject(new Error(response.error || 'Unknown error'));
           }, 0);
         }
       }

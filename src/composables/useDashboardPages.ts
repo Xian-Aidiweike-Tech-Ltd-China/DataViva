@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInstanceConfig } from '@/types/dashboard';
+import { layoutManager, calculateGridBackgroundStyles } from '@/core/layout';
 import { useDashboardStyles } from './useDashboardStyles';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
 import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
@@ -381,6 +382,20 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const showGrid = pageLayoutAny.showGrid !== undefined ? pageLayoutAny.showGrid : (pageGridDefaults.showGrid ?? (gridConfig.showGrid ?? false));
     const gridColor = pageLayoutAny.gridColor ?? pageGridDefaults.gridColor ?? (gridConfig.gridColor ?? 'rgba(255, 0, 0, 0.15)');
     
+    // Calculate minimum height needed for all rows
+    // Height = (number of rows * row height) + (number of gaps * gap size) + padding
+    // Since rows use 1fr, we need to ensure container is tall enough
+    const gapValue = typeof pageLayoutAny.gap === 'number' 
+      ? pageLayoutAny.gap 
+      : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
+    const paddingValue = typeof padding === 'string' 
+      ? parseFloat(padding.replace('px', '').replace('rem', '').replace('em', '')) || 0 
+      : (typeof padding === 'number' ? padding : 16);
+    
+    // Calculate minimum height: ensure all rows fit
+    // Use auto height to let grid grow naturally, or calculate based on viewport
+    const calculatedMinHeight = `calc(100vh - ${paddingValue * 2}px)`;
+    
     const style: any = {
       display: 'grid',
       gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
@@ -388,16 +403,21 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       gap: gap,
       padding: padding,
       width: pageGridDefaults.width ?? '100%',
-      height: pageGridDefaults.height ?? '100%',
-      minHeight: pageGridDefaults.minHeight ?? '100vh',
+      height: 'auto',
+      minHeight: calculatedMinHeight,
       boxSizing: pageGridDefaults.boxSizing ?? 'border-box',
     };
     
     // Show grid lines for debugging if enabled
     if (showGrid) {
-      style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
-                               linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-      style.backgroundSize = `calc((100% + ${gap}) / ${gridColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${gridRows} - ${gap})`;
+      const backgroundStyles = calculateGridBackgroundStyles(
+        gridColumns,
+        gridRows,
+        gap,
+        padding,
+        gridColor
+      );
+      Object.assign(style, backgroundStyles);
     }
     
     return style;
@@ -543,79 +563,32 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       baseStyle.minWidth = '0';
     }
 
-    // Handle unified grid positioning (preferred)
-    if (position?.gridColumn || position?.gridRow) {
-      // Use CSS Grid positioning
-      if (position.gridColumn) {
-        if (position.gridColumn.start) {
-          baseStyle['grid-column-start'] = position.gridColumn.start;
-        }
-        if (position.gridColumn.end) {
-          baseStyle['grid-column-end'] = position.gridColumn.end;
-        }
-        if (position.gridColumn.span) {
-          baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
-        }
-      }
+    // Use core layout service to convert position to styles
+    if (position) {
+      // Get current page layout for grid columns
+      const page = dashboard.value?.pages?.find(p => p.id === currentPageId.value);
+      const gridColumns = page?.layout?.gridColumns || 12;
       
-      if (position.gridRow) {
-        if (position.gridRow.start) {
-          baseStyle['grid-row-start'] = position.gridRow.start;
-        }
-        if (position.gridRow.end) {
-          baseStyle['grid-row-end'] = position.gridRow.end;
-        }
-        if (position.gridRow.span) {
-          baseStyle['grid-row'] = `span ${position.gridRow.span}`;
-        }
-      }
-    } else if (position?.x !== undefined || position?.y !== undefined) {
-      // Handle x,y,w,h positioning (like panels) - use grid positioning
-      if (position.w !== undefined) {
-        baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
-      }
-      if (position.h !== undefined) {
-        baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
-      }
-      if (position.x !== undefined) {
-        baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
-      }
-      if (position.y !== undefined) {
-        baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
-      }
-    } else if (position && ((position as any).top !== undefined || (position as any).left !== undefined || (position as any).right !== undefined || (position as any).bottom !== undefined)) {
-      // Fallback to pixel-based positioning
+      // Handle unified positioning (grid or pixel-based)
       const posAny = position as any;
-      baseStyle.position = 'absolute' as const;
-      if (posAny.top !== undefined) {
-        baseStyle.top = typeof posAny.top === 'number' 
-          ? `${posAny.top}px` 
-          : posAny.top;
-      }
-      if (posAny.left !== undefined) {
-        baseStyle.left = typeof posAny.left === 'number' 
-          ? `${posAny.left}px` 
-          : posAny.left;
-      }
-      if (posAny.right !== undefined) {
-        baseStyle.right = typeof posAny.right === 'number' 
-          ? `${posAny.right}px` 
-          : posAny.right;
-      }
-      if (posAny.bottom !== undefined) {
-        baseStyle.bottom = typeof posAny.bottom === 'number' 
-          ? `${posAny.bottom}px` 
-          : posAny.bottom;
-      }
-      if (posAny.width !== undefined) {
-        baseStyle.width = typeof posAny.width === 'number' 
-          ? `${posAny.width}px` 
-          : posAny.width;
-      }
-      if (posAny.height !== undefined) {
-        baseStyle.height = typeof posAny.height === 'number' 
-          ? `${posAny.height}px` 
-          : posAny.height;
+      if (position.gridColumn || position.gridRow || 
+          posAny.top !== undefined || posAny.left !== undefined) {
+        const positionStyles = layoutManager.convertPosition(position, {
+          gridColumns
+        });
+        Object.assign(baseStyle, positionStyles);
+      } else if (position.x !== undefined || position.y !== undefined) {
+        // Handle legacy x,y,w,h positioning
+        const itemStyles = layoutManager.calculateGridItemStyles(
+          {
+            x: position.x,
+            y: position.y,
+            w: position.w,
+            h: position.h
+          },
+          gridColumns
+        );
+        Object.assign(baseStyle, itemStyles);
       }
     }
     
