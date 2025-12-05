@@ -1,7 +1,7 @@
 # RenderEngine 测试结果报告
 
 **测试文件**: `src/core/render-engine/__tests__/RenderEngine.test.ts`  
-**测试日期**: 2024-12-19  
+**测试日期**: 2025-12-04  
 **测试框架**: Jest  
 **组件**: `src/core/render-engine/RenderEngine.ts`
 

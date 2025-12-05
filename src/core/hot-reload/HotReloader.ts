@@ -85,6 +85,10 @@ export class HotReloader {
    * Handle plugin file change
    */
   private handlePluginFileChange(pluginId: string, _filePath: string): void {
+    // Don't handle changes if disabled
+    if (!this.config.enabled) {
+      return;
+    }
 
     // Debounce reloads to avoid rapid-fire reloads
     const existingTimeout = this.reloadQueue.get(pluginId);
@@ -95,7 +99,10 @@ export class HotReloader {
 
     const timeout = setTimeout(() => {
       this.reloadQueue.delete(pluginId);
-      this.reloadPlugin(pluginId);
+      // Only reload if still enabled
+      if (this.config.enabled) {
+        this.reloadPlugin(pluginId);
+      }
     }, this.config.debounceMs);
 
     this.reloadQueue.set(pluginId, timeout as any);
@@ -105,6 +112,11 @@ export class HotReloader {
    * Reload a specific plugin
    */
   async reloadPlugin(pluginId: string): Promise<boolean> {
+    // Check if hot reloading is enabled
+    if (!this.config.enabled) {
+      return false;
+    }
+
     const retryCount = this.retryCounts.get(pluginId) || 0;
 
     if (retryCount >= (this.config.maxRetries || 3)) {

@@ -1,7 +1,7 @@
 # DataCleaningPlugin 测试结果报告
 
 **测试文件**: `src/core/data-preparation/__tests__/DataCleaningPlugin.test.ts`  
-**测试日期**: 2024-12-19  
+**测试日期**: 2025-12-04  
 **测试框架**: Jest  
 **插件**: `src/core/data-preparation/cleaning/DataCleaningPlugin.ts`
 
@@ -174,5 +174,5 @@ DataCleaningPlugin 已通过 29 个全面的测试用例进行了彻底测试，
 npm test -- src/core/data-preparation/__tests__/DataCleaningPlugin.test.ts
 ```
 
-**最后更新**: 2024-12-19
+**最后更新**: 2025-12-04
 

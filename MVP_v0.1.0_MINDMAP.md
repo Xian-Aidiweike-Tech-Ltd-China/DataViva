@@ -54,10 +54,10 @@
 
 ### 问题修复
 
-## MVP/v0.1.0 实施计划 (10小时)
+## MVP/v0.1.0 实施计划 (10小时 - 修订版，包含布局系统)
 
 ### 实施顺序
-- Phase 1: 核心平台 (2小时) - 第一优先级
+- Phase 1: 核心平台 + 布局系统 (3小时) - 第一优先级
   - 事件总线 (30分钟)
     - 基础事件发射器
     - emit(), on(), off() 方法
@@ -71,6 +71,12 @@
     - BasePlugin
     - BasePresentationPlugin
     - BaseDataSourcePlugin
+  - 布局系统 (1小时) - 核心功能
+    - 网格布局管理器
+    - 弹性布局管理器
+    - 绝对定位管理器
+    - 布局配置接口
+    - 响应式布局处理
 
 - Phase 2: ECharts插件 (1.5小时) - 第二优先级
   - ECharts初始化
@@ -92,11 +98,19 @@
   - JSON → UnifiedDataSet 转换
   - 基础错误处理
 
+- Phase 5: 布局插件 (1小时) - 第五优先级
+  - 布局容器组件
+  - 网格布局支持 (CSS Grid)
+  - 弹性布局支持 (Flex)
+  - 绝对定位支持
+  - 子插件渲染
+  - 响应式处理
+
 - Phase 5: 仪表板查看器 (1小时) - 第五优先级
   - JSON加载器
   - 插件渲染器
   - 数据源连接
-  - 简单网格布局
+  - 核心布局系统集成
   - 不包含编辑器 (按需求)
 
 - Phase 6: GIS插件 + ILS场景 (4小时) - 最后实施
@@ -118,6 +132,7 @@
   - 3种图表类型 (柱状、折线、饼图)
   - 简单数据表格
   - HTTP数据源
+  - 布局系统 (核心功能：网格/弹性/绝对定位)
   - JSON仪表板配置
   - 基础插件系统
   - 简单数据转换
@@ -137,13 +152,14 @@
 
 ### 成功标准
 - ✅ 核心平台可以初始化并管理插件
+- ✅ 布局系统提供网格、弹性和绝对定位管理 (核心功能)
 - ✅ ECharts插件可以渲染3种图表类型
 - ✅ 表格插件可以显示带分页的数据
 - ✅ HTTP数据源可以获取并转换数据
-- ✅ 仪表板查看器可以加载并渲染完整仪表板
+- ✅ 仪表板查看器可以使用核心布局系统加载并渲染完整仪表板
 - ✅ GIS插件可以显示3D地图 (Cesium)
 - ✅ ILS天线设备场景可以正确可视化
-- ✅ 所有插件可以在仪表板中协同工作
+- ✅ 所有插件可以在使用核心布局管理的仪表板中协同工作
 
 ## 评估维度
 
@@ -201,7 +217,7 @@
   - 功能选择：极度聚焦，只做那些没有它产品就不成立的核心功能。
   - MVP/v0.1.0 当前阶段
     - 实施时间：10小时
-    - 核心功能：Core + ECharts + Table + HTTP + Viewer + GIS + ILS场景
+    - 核心功能：Core (含布局系统) + ECharts + Table + HTTP + Viewer + GIS + ILS场景
     - 验证目标：ILS盲降设备天线可视化场景
 
 - 成长期
@@ -239,7 +255,7 @@
   - 需要快速搭建数据看板的用户
 
 - 必需功能
-  - ✅ 核心平台 (事件总线、插件注册、数据转换)
+  - ✅ 核心平台 (事件总线、插件注册、数据转换、布局系统)
   - ✅ ECharts插件 (3种基础图表)
   - ✅ 表格插件 (基础表格+分页)
   - ✅ HTTP数据源插件
@@ -249,7 +265,7 @@
   - ❌ 仪表板编辑器 (v0.1.0不包含)
 
 - 实施时间表
-  - 第1-2小时：核心平台
+  - 第1-3小时：核心平台 + 布局系统
   - 第3-4.5小时：ECharts插件
   - 第4.5-5.5小时：表格插件
   - 第5.5-6小时：HTTP数据源
@@ -278,17 +294,18 @@
 
 ### 🎯 版本宣言
 - v0.1.0: "快速验证核心价值，专注ILS场景可视化"
-  - 10小时快速实施
+  - 10小时快速实施 (包含核心布局系统)
   - 核心功能完整
   - 插件化架构验证
+  - 核心布局管理系统
   - ILS盲降设备天线场景可用
 
 ---
 
 ## 实施计划详细说明
 
-### Phase 1: 核心平台 (2小时)
-**目标：** 建立最小可用的核心平台
+### Phase 1: 核心平台 + 布局系统 (3小时)
+**目标：** 建立最小可用的核心平台，包含布局管理功能
 
 **任务清单：**
 - [ ] 实现基础事件总线 (`src/core/event-bus/index.ts`)
@@ -306,6 +323,13 @@
   - BasePlugin
   - BasePresentationPlugin
   - BaseDataSourcePlugin
+- [ ] 实现布局系统 (核心功能)
+  - [ ] 布局管理器 (`src/core/layout/LayoutManager.ts`)
+  - [ ] 网格布局管理器 (`src/core/layout/managers/GridLayoutManager.ts`)
+  - [ ] 弹性布局管理器 (`src/core/layout/managers/FlexLayoutManager.ts`)
+  - [ ] 绝对布局管理器 (`src/core/layout/managers/AbsoluteLayoutManager.ts`)
+  - [ ] 布局工具和辅助函数
+  - [ ] 响应式布局处理
 
 ### Phase 2: ECharts插件 (1.5小时)
 **目标：** 实现3种基础图表类型
@@ -337,6 +361,17 @@
 - [ ] 转换为UnifiedDataSet格式
 - [ ] 基础错误处理
 
+### Phase 5: 布局插件 (1小时)
+**目标：** 实现容器插件用于管理子插件布局
+
+**任务清单：**
+- [ ] 布局容器组件
+- [ ] 网格布局支持 (CSS Grid)
+- [ ] 弹性布局支持 (Flex)
+- [ ] 绝对定位支持
+- [ ] 子插件渲染
+- [ ] 响应式处理
+
 ### Phase 5: 仪表板查看器 (1小时)
 **目标：** 加载并渲染JSON配置的仪表板
 
@@ -344,7 +379,7 @@
 - [ ] JSON配置文件加载
 - [ ] 插件实例化
 - [ ] 数据源连接
-- [ ] 简单网格布局
+- [ ] 核心布局系统集成
 - [ ] 插件生命周期管理
 
 ### Phase 6: GIS插件 + ILS场景 (4小时)
@@ -410,6 +445,14 @@ src/
 │       ├── echarts-plugin/        # ECharts插件
 │       ├── table-plugin/          # 表格插件
 │       └── gis-plugin/            # GIS插件 + ILS场景
+├── core/
+│   ├── layout/                    # 布局系统 (核心功能)
+│   │   ├── LayoutManager.ts
+│   │   ├── managers/
+│   │   │   ├── GridLayoutManager.ts
+│   │   │   ├── FlexLayoutManager.ts
+│   │   │   └── AbsoluteLayoutManager.ts
+│   │   └── utils/
 ├── components/
 │   └── DashboardViewer.vue        # 仪表板查看器
 └── main.ts                        # 应用入口
@@ -419,15 +462,24 @@ src/
 
 ## 数据格式
 
-### Dashboard JSON (MVP)
+### Dashboard JSON (MVP - 使用核心布局系统)
 ```json
 {
   "version": "0.1.0",
+  "layout": {
+    "type": "grid",
+    "columns": 12,
+    "rows": 8,
+    "gap": 8
+  },
   "plugins": [
     {
       "id": "chart-1",
       "pluginId": "echarts",
-      "position": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "position": {
+        "gridColumn": { "start": 1, "end": 6 },
+        "gridRow": { "start": 1, "end": 4 }
+      },
       "config": {
         "chartType": "bar"
       },
@@ -439,9 +491,26 @@ src/
       }
     },
     {
+      "id": "table-1",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 7, "end": 12 },
+        "gridRow": { "start": 1, "end": 4 }
+      },
+      "dataSource": {
+        "pluginId": "http-api-plugin",
+        "config": {
+          "url": "/api/table-data"
+        }
+      }
+    },
+    {
       "id": "ils-scene",
       "pluginId": "gis-plugin",
-      "position": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "position": {
+        "gridColumn": { "start": 1, "end": 12 },
+        "gridRow": { "start": 5, "end": 8 }
+      },
       "config": {
         "initialView": {
           "longitude": 116.4074,
@@ -485,10 +554,11 @@ src/
 ## 注意事项
 
 1. **GIS插件最后实施** - 因为需要创建ILS盲降设备天线场景，需要其他组件都已就绪
-2. **不包含编辑器** - v0.1.0专注于查看器，编辑器在后续版本
-3. **最小化功能** - 只实现核心功能，避免过度开发
-4. **时间控制** - 严格按照10小时时间分配，避免功能蔓延
-5. **ILS场景优先** - GIS插件的核心目标是ILS天线设备可视化
+2. **布局系统为核心功能** - 布局系统是核心平台的一部分，不是插件，所有组件都可使用
+3. **不包含编辑器** - v0.1.0专注于查看器，编辑器在后续版本
+4. **最小化功能** - 只实现核心功能，避免过度开发
+5. **时间控制** - 严格按照10小时时间分配，避免功能蔓延
+6. **ILS场景优先** - GIS插件的核心目标是ILS天线设备可视化
 
 ---
 

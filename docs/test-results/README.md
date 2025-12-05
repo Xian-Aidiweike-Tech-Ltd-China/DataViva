@@ -8,55 +8,55 @@
 - **COREPLATFORM_TEST_RESULTS.md** - Core Platform 测试结果报告
   - 测试文件: `src/core/platform/__tests__/CorePlatform.test.ts`
   - 测试状态: ✅ 100% 通过 (33/33)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Plugin Registry 测试
 - **PLUGIN_REGISTRY_TEST_RESULTS.md** - Plugin Registry 测试结果报告
   - 测试文件: `src/core/plugin-system/__tests__/plugin-registry.test.ts`
   - 测试状态: ✅ 100% 通过 (36/36)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Plugin Loader 测试
 - **PLUGIN_LOADER_TEST_RESULTS.md** - Plugin Loader 测试结果报告
   - 测试文件: `src/core/plugin-system/__tests__/plugin-loader.test.ts`
   - 测试状态: ✅ 100% 通过 (21/21)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Plugin Communication 测试
 - **PLUGIN_COMMUNICATION_TEST_RESULTS.md** - Plugin Communication 测试结果报告
   - 测试文件: `src/core/plugin-system/__tests__/plugin-communication.test.ts`
   - 测试状态: ✅ ~96-100% 通过 (23-24/24)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Event Bus 测试
 - **EVENT_BUS_TEST_RESULTS.md** - Event Bus 测试结果报告
   - 测试文件: `src/core/event-bus/__tests__/event-bus.test.ts`
   - 测试状态: ✅ 100% 通过 (48/48)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Data Transformation 测试
 - **DATA_TRANSFORMATION_TEST_RESULTS.md** - Data Transformation 测试结果报告
   - 测试文件: `src/core/data/__tests__/transformer.test.ts`
   - 测试状态: ✅ 100% 通过 (45/45)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Transformation Registry 测试
 - **TRANSFORMATION_REGISTRY_TEST_RESULTS.md** - Transformation Registry 测试结果报告
   - 测试文件: `src/core/data/__tests__/transformation-registry.test.ts`
   - 测试状态: ✅ 100% 通过 (40/40)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Expression Engine 测试
 - **EXPRESSION_ENGINE_TEST_RESULTS.md** - Expression Engine 测试结果报告
   - 测试文件: `src/core/data/__tests__/expression-engine.test.ts`
   - 测试状态: ✅ 100% 通过 (34/34)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### Data Source Manager 测试
 - **DATA_SOURCE_MANAGER_TEST_RESULTS.md** - Data Source Manager 测试结果报告
   - 测试文件: `src/core/data-sources/__tests__/DataSourceManager.test.ts`
   - 测试状态: ✅ 100% 通过 (40/40)
-  - 最后更新: 2024-12-19
+  - 最后更新: 2025-12-04
 
 ### 通用测试结果
 - **TEST_RESULTS.md** - 通用测试结果文档
@@ -159,8 +159,8 @@ npm test -- --testNamePattern="test name"
 
 ## 更新历史
 
-- 2024-12-19: Core Platform 测试达到 100% 通过率
-- 2024-12-19: Plugin Registry 测试达到 100% 通过率 (36/36)
-- 2024-12-19: Plugin Loader 测试达到 100% 通过率 (21/21)
-- 2024-12-19: 创建测试结果文档目录
+- 2025-12-04: Core Platform 测试达到 100% 通过率
+- 2025-12-04: Plugin Registry 测试达到 100% 通过率 (36/36)
+- 2025-12-04: Plugin Loader 测试达到 100% 通过率 (21/21)
+- 2025-12-04: 创建测试结果文档目录
 
