@@ -101,11 +101,18 @@ export class DataAggregationPlugin extends BaseDataPreparationPlugin {
         if (result.warnings) warnings.push(...result.warnings);
       }
       
-      return this.createSuccessResult(processedData, {
+      const result = this.createSuccessResult(processedData, {
         processingTime: Date.now() - startTime,
         recordsProcessed: processedData.data.length,
         recordsModified
       });
+      
+      // Add warnings if any
+      if (warnings.length > 0) {
+        result.warnings = warnings;
+      }
+      
+      return result;
     } catch (error) {
       return this.createErrorResult(
         error instanceof Error ? error.message : String(error),

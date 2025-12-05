@@ -137,11 +137,18 @@ export class DataCachePlugin extends BaseDataPreparationPlugin {
           if (!DataCachePlugin.memoryCache.isExpired(cacheKey, mergedConfig.ttl || 0)) {
             const cachedData = DataCachePlugin.memoryCache.get(cacheKey);
             if (cachedData) {
-              return this.createSuccessResult(cachedData, {
+              const result = this.createSuccessResult(cachedData, {
                 processingTime: Date.now() - startTime,
                 recordsProcessed: cachedData.data.length,
                 recordsModified: 0
               });
+              
+              // Add warnings if any
+              if (warnings.length > 0) {
+                result.warnings = warnings;
+              }
+              
+              return result;
             }
           } else {
             // Expired, remove from cache
@@ -157,19 +164,33 @@ export class DataCachePlugin extends BaseDataPreparationPlugin {
       }
       
       // Data passes through unchanged (caching is transparent)
-      return this.createSuccessResult(data, {
+      const result = this.createSuccessResult(data, {
         processingTime: Date.now() - startTime,
         recordsProcessed: data.data.length,
         recordsModified: 0
       });
+      
+      // Add warnings if any
+      if (warnings.length > 0) {
+        result.warnings = warnings;
+      }
+      
+      return result;
     } catch (error) {
       // On error, just pass data through
       warnings.push(`Cache error: ${error instanceof Error ? error.message : String(error)}`);
-      return this.createSuccessResult(data, {
+      const result = this.createSuccessResult(data, {
         processingTime: Date.now() - startTime,
         recordsProcessed: data.data.length,
         recordsModified: 0
       });
+      
+      // Add warnings if any
+      if (warnings.length > 0) {
+        result.warnings = warnings;
+      }
+      
+      return result;
     }
   }
   

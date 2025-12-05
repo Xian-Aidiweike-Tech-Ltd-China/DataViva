@@ -143,12 +143,19 @@ export class DataValidationPlugin extends BaseDataPreparationPlugin {
         }
       }
       
-      return this.createSuccessResult(processedData, {
+      const result = this.createSuccessResult(processedData, {
         processingTime: Date.now() - startTime,
         recordsProcessed: processedData.data.length,
         recordsModified,
         qualityMetrics
       });
+      
+      // Add warnings if any
+      if (warnings.length > 0) {
+        result.warnings = warnings;
+      }
+      
+      return result;
     } catch (error) {
       return this.createErrorResult(
         error instanceof Error ? error.message : String(error),
