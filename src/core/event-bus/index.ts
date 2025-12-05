@@ -113,6 +113,46 @@ export class EventBus {
       }
     }
   }
+
+  /**
+   * Emit an event synchronously (for use in Promise constructors where await is not possible)
+   * This method executes handlers immediately (synchronously) for immediate execution.
+   * Async handlers will execute asynchronously but the call is not awaited.
+   * 
+   * @param event - Event name
+   * @param data - Optional data to pass to callbacks
+   */
+  emitSync(event: string, data?: any): void {
+    // Execute handlers immediately (synchronously)
+    // Regular events
+    const callbacks = this.events.get(event);
+    if (callbacks) {
+      // Use slice() to create a copy to avoid issues if handlers modify the array
+      const handlers = callbacks.slice();
+      for (const callback of handlers) {
+        try {
+          // Call handler - execute immediately
+          // If handler is async, it will start executing but we don't await it
+          callback(data);
+        } catch (error) {
+          console.error(`Error in event handler for ${event}:`, error);
+        }
+      }
+    }
+    
+    // Once events
+    const onceCallbacks = this.onceEvents.get(event);
+    if (onceCallbacks) {
+      this.onceEvents.delete(event);
+      for (const callback of onceCallbacks) {
+        try {
+          callback(data);
+        } catch (error) {
+          console.error(`Error in once event handler for ${event}:`, error);
+        }
+      }
+    }
+  }
   
   once(event: string, callback: EventCallback): void {
     if (!this.onceEvents.has(event)) {

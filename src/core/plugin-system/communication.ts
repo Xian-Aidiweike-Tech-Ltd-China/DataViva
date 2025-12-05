@@ -76,7 +76,22 @@ export class PluginCommunicator {
     const correlationId = this.generateCorrelationId();
     const timeout = options?.timeout || 5000;
     
-    return new Promise((resolve, reject) => {
+    // Send request
+    const request: PluginRequest = {
+      type: 'request',
+      source: 'system',
+      target: targetPluginId,
+      method,
+      payload: { method, parameters },
+      timestamp: Date.now(),
+      correlationId,
+      priority: options?.priority || 'normal',
+      ttl: timeout
+    };
+    
+    // Set up the response promise before emitting the request
+    // This ensures the response handler is ready when the response arrives
+    const responsePromise = new Promise<T>((resolve, reject) => {
       // Set up timeout
       const timeoutHandle = setTimeout(() => {
         this.pendingRequests.delete(correlationId);
@@ -89,26 +104,16 @@ export class PluginCommunicator {
         reject,
         timeout: timeoutHandle
       });
-      
-      // Send request
-      const request: PluginRequest = {
-        type: 'request',
-        source: 'system',
-        target: targetPluginId,
-        method,
-        payload: { method, parameters },
-        timestamp: Date.now(),
-        correlationId,
-        priority: options?.priority || 'normal',
-        ttl: timeout
-      };
-      
-      // Emit request event - fire and forget, handlers will process it asynchronously
-      // The response will come back through the 'plugin:response' event
-      eventBus.emit('plugin:request', request).catch(err => {
-        console.error(`Error emitting plugin:request event:`, err);
-      });
     });
+    
+    // Emit request event - handlers will process it asynchronously
+    // The response will come back through the 'plugin:response' event
+    // Use emitSync for immediate synchronous execution of handlers
+    // This ensures handlers execute even when called from Promise constructor
+    // Note: async handlers will execute asynchronously but we don't await them here
+    eventBus.emitSync('plugin:request', request);
+    
+    return responsePromise;
   }
   
   /**
@@ -130,7 +135,8 @@ export class PluginCommunicator {
       success
     };
     
-    eventBus.emit('plugin:response', response);
+    // Use emitSync to ensure handlers execute even when called from async handlers
+    eventBus.emitSync('plugin:response', response);
   }
   
   /**
