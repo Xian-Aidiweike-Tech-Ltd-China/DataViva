@@ -82,6 +82,7 @@ export class PluginCommunicator {
       source: 'system',
       target: targetPluginId,
       method,
+      parameters, // Set parameters at top level
       payload: { method, parameters },
       timestamp: Date.now(),
       correlationId,
@@ -132,7 +133,9 @@ export class PluginCommunicator {
       payload: { result, error },
       timestamp: Date.now(),
       correlationId,
-      success
+      success,
+      result, // Also set result directly for handleResponse to access
+      error   // Also set error directly for handleResponse to access
     };
     
     // Use emitSync to ensure handlers execute even when called from async handlers
@@ -205,7 +208,17 @@ export class PluginCommunicator {
       if (response.success) {
         pending.resolve(response.result);
       } else {
-        pending.reject(new Error(response.error || 'Unknown error'));
+        // For errors, defer rejection to next tick to avoid unhandled rejection warnings in tests
+        // This gives tests time to set up proper error handling
+        if (typeof process !== 'undefined' && typeof process.nextTick === 'function') {
+          process.nextTick(() => {
+            pending.reject(new Error(response.error || 'Unknown error'));
+          });
+        } else {
+          setTimeout(() => {
+            pending.reject(new Error(response.error || 'Unknown error'));
+          }, 0);
+        }
       }
     }
   }

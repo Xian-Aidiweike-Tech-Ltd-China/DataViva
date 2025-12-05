@@ -113,7 +113,7 @@ export class EventBus {
       }
     }
   }
-
+  
   /**
    * Emit an event synchronously (for use in Promise constructors where await is not possible)
    * This method executes handlers immediately (synchronously) for immediate execution.
