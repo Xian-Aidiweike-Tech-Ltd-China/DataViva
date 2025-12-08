@@ -47,10 +47,6 @@
               "border": "2px solid #409EFF",
               "borderRadius": "8px"
             }
-          },
-          "styles": {
-            "border": "2px solid #409EFF",
-            "borderRadius": "8px"
           }
         },
         {
@@ -75,10 +71,6 @@
               "border": "2px solid #67C23A",
               "borderRadius": "8px"
             }
-          },
-          "styles": {
-            "border": "2px solid #67C23A",
-            "borderRadius": "8px"
           }
         },
         {
@@ -103,10 +95,6 @@
               "border": "2px solid #E6A23C",
               "borderRadius": "8px"
             }
-          },
-          "styles": {
-            "border": "2px solid #E6A23C",
-            "borderRadius": "8px"
           }
         }
       ]
