@@ -4,8 +4,7 @@
     "columns": 12,
     "rows": 25,
     "gap": 16,
-    "showGrid": true,
-    "gridColor": "rgba(0, 150, 255, 0.3)"
+    "showGrid": true
   }
 }
 

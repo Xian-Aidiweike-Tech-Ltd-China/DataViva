@@ -27,7 +27,7 @@ export function calculateGridBackgroundStyles(
   rows: number,
   gap: number | string,
   _padding?: string | number, // Currently unused, kept for API compatibility
-  gridColor: string = 'rgba(0, 150, 255, 0.3)'
+  gridColor: string = 'rgba(100, 140, 255, 0.15)'
 ): Record<string, any> {
   // Extract numeric gap value
   const gapValue = typeof gap === 'number' 

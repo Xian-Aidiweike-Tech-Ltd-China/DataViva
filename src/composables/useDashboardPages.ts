@@ -324,7 +324,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
     const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 6;
     const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
-    const gridColor = gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
+    const gridColor = gridConfig.gridColor || 'rgba(100, 140, 255, 0.15)';
     const gap = gridConfig.gap || '8px';
     
     const style: any = {
@@ -403,7 +403,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const showGrid = pageLayoutAny?.showGrid !== undefined 
       ? pageLayoutAny.showGrid 
       : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid ?? false);
-    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor ?? 'rgba(255, 0, 0, 0.15)';
+    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor ?? 'rgba(100, 140, 255, 0.15)';
     
     const style: any = {
       display: 'grid',

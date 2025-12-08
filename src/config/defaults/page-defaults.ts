@@ -78,7 +78,7 @@ export const pageGridDefaults = {
   gap: '8px',
   padding: '16px',
   showGrid: false,
-  gridColor: 'rgba(255, 0, 0, 0.15)',
+  gridColor: 'rgba(100, 140, 255, 0.15)',
   boxSizing: 'border-box' as 'border-box' | 'content-box',
   width: '100%',
   height: '100%',

@@ -494,7 +494,7 @@ const getDashboardGridStyle = () => {
   const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
   const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 6;
   const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
-  const gridColor = gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
+  const gridColor = gridConfig.gridColor || 'rgba(100, 140, 255, 0.15)';
   const gap = gridConfig.gap || '8px';
   
   const style: any = {
