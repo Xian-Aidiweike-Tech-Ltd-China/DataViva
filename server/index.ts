@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { existsSync } from 'fs';
 import { ApiGateway } from '../src/core/api-gateway/ApiGateway.ts';
 import tableRouter from './api/table.ts';
 import mockDataRouter from './api/mock-data.ts';
@@ -60,24 +61,121 @@ app.use('/api', mockDataRouter);
 // In production, serve static files from dist
 if (process.env.NODE_ENV === 'production') {
   const clientBuildPath = path.join(__dirname, '../../dist');
+  const publicPath = path.join(__dirname, '../../public');
   
-  // Serve static files with ETag support for hot reload
+  // Get custom JSON data path from environment variable
+  // Supports both absolute paths and relative paths (relative to project root)
+  // If not set, defaults to public directory
+  const customDataPath = process.env.DASHBOARD_DATA_PATH;
+  let jsonDataPath: string | null = null;
+  
+  if (customDataPath) {
+    // Resolve path: if absolute, use as-is; if relative, resolve from project root (code/)
+    // __dirname is server/, so project root (code/) is ../ from here
+    const projectRoot = path.join(__dirname, '../');
+    if (path.isAbsolute(customDataPath)) {
+      jsonDataPath = customDataPath;
+    } else {
+      // Use path.resolve to correctly handle relative paths like ../test-layout
+      // path.resolve resolves relative paths from the current working directory
+      // We want to resolve from project root, so we use path.resolve(projectRoot, customDataPath)
+      jsonDataPath = path.resolve(projectRoot, customDataPath);
+    }
+    
+    // Verify the path exists and is a directory
+    if (!existsSync(jsonDataPath)) {
+      console.warn(`⚠️  DASHBOARD_DATA_PATH specified but path does not exist: ${jsonDataPath}`);
+      console.warn(`   Falling back to default public directory: ${publicPath}`);
+      jsonDataPath = null;
+    } else {
+      console.log(`📁 Using custom JSON data path: ${jsonDataPath}`);
+    }
+  }
+  
+  // Serve JSON files with priority: custom path > public > dist
+  // This allows JSON schema changes to be reflected without rebuilding
+  app.use((req, res, next) => {
+    // Check if the request is for a JSON file
+    if (req.path.endsWith('.json')) {
+      // Priority order: custom path > public > dist
+      const pathsToTry: Array<{ path: string; name: string }> = [];
+      
+      if (jsonDataPath) {
+        pathsToTry.push({ path: jsonDataPath, name: 'custom' });
+      }
+      pathsToTry.push({ path: publicPath, name: 'public' });
+      pathsToTry.push({ path: clientBuildPath, name: 'dist' });
+      
+      // Try each path in priority order
+      let triedPaths = 0;
+      const tryNextPath = (index: number) => {
+        if (index >= pathsToTry.length) {
+          // All paths tried, let it fall through
+          return next();
+        }
+        
+        const { path: tryPath, name: pathName } = pathsToTry[index];
+        const filePath = path.join(tryPath, req.path);
+        
+        if (existsSync(filePath)) {
+          // Serve from this path
+          express.static(tryPath, {
+            etag: true, // Enable ETag generation
+            lastModified: true, // Enable Last-Modified headers
+            setHeaders: (res, filePath) => {
+              // For JSON files, ensure no caching to allow hot reload
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+              res.setHeader('Pragma', 'no-cache');
+              res.setHeader('Expires', '0');
+              // ETag and Last-Modified are set by express.static automatically
+            }
+          })(req, res, (err) => {
+            // If serving from this path fails, try next path
+            if (err) {
+              tryNextPath(index + 1);
+            } else {
+              // Successfully served
+            }
+          });
+        } else {
+          // File doesn't exist in this path, try next
+          tryNextPath(index + 1);
+        }
+      };
+      
+      // Start trying paths
+      tryNextPath(0);
+    } else {
+      next();
+    }
+  });
+  
+  // Serve other static files (HTML, JS, CSS, etc.) from dist
+  // Also serves JSON files as fallback if not found in public
   app.use(express.static(clientBuildPath, {
     etag: true, // Enable ETag generation
     lastModified: true, // Enable Last-Modified headers
     setHeaders: (res, filePath) => {
-      // For JSON files, ensure no caching to allow hot reload
+      // For JSON files in dist (fallback), also ensure no caching
       if (filePath.endsWith('.json')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
-        // ETag and Last-Modified are set by express.static automatically
       }
     }
   }));
   
-  // Handle SPA routing
-  app.get('*', (req, res) => {
+  // Handle SPA routing - serve index.html from dist for all non-API routes
+  app.get('*', (req, res, next) => {
+    // Skip API routes
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+    // Skip JSON files (already handled above)
+    if (req.path.endsWith('.json')) {
+      return next();
+    }
+    // Serve index.html for SPA routing
     res.sendFile(path.join(clientBuildPath, 'index.html'));
   });
 }
