@@ -1,0 +1,11 @@
+{
+  "type": "grid",
+  "grid": {
+    "columns": 12,
+    "rows": 6,
+    "gap": 16,
+    "showGrid": true,
+    "gridColor": "rgba(0, 150, 255, 0.3)"
+  }
+}
+

@@ -606,7 +606,7 @@
     },
     "PageConfig": {
       "type": "object",
-      "required": ["id", "title", "layout", "plugins"],
+      "required": ["id", "title", "plugins"],
       "properties": {
         "id": {
           "type": "string",

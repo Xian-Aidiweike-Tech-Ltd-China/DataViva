@@ -27,8 +27,8 @@ export const pageDefaults: Partial<PageConfig> = {
   cache: undefined,
   
   // Page layout defaults (will be merged with LayoutConfig)
-  // Note: layout is required in PageConfig, so we don't set a default here
-  // Instead, defaults are handled in getPageGridStyle
+  // Note: layout is optional in PageConfig - if not provided, inherits from global layout
+  // Defaults are handled in getPageGridStyle
   
   // Page background defaults (handled by pageBackgroundDefaults)
   background: undefined,

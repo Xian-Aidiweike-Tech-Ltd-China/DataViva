@@ -238,7 +238,7 @@ export interface PageConfig {
   order?: number;
   hidden?: boolean;
   roles?: string[];
-  layout: LayoutConfig;
+  layout?: LayoutConfig;
   plugins: PluginInstanceConfig[];
   background?: BackgroundConfig;
   header?: HeaderConfig;

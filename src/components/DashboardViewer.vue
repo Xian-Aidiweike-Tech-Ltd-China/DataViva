@@ -2216,7 +2216,10 @@ onUnmounted(() => {
 
 .page-grid {
   width: 100%;
-  height: 100%;
+  min-height: 100%; /* Ensure grid fills container */
+  height: auto; /* Allow grid to grow beyond viewport for many rows */
+  overflow-y: auto; /* Enable vertical scrolling when content exceeds viewport */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
   pointer-events: none; /* Allow events to pass through to background */
 }
 
