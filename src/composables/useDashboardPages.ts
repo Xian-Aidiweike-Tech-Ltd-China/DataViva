@@ -336,9 +336,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Show grid lines for debugging if enabled
     if (showGrid) {
-      style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
-                               linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-      style.backgroundSize = `calc((100% + ${gap}) / ${numColumns} - ${gap}) 100%, 100% calc((100% + ${gap}) / ${numRows} - ${gap})`;
+      // Use core layout service to calculate grid background styles
+      const backgroundStyles = calculateGridBackgroundStyles(
+        numColumns,
+        numRows,
+        gap,
+        undefined, // padding not used in dashboard grid
+        gridColor
+      );
+      Object.assign(style, backgroundStyles);
     }
     
     return style;
@@ -374,38 +380,34 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const pageLayout = merged.layout || {};
     const pageLayoutAny = pageLayout as any; // Type assertion for extended properties
     
-    // Get grid configuration with priority: page layout > theme > defaults
-    const gridColumns = pageLayoutAny.gridColumns ?? pageGridDefaults.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-    const gridRows = pageLayoutAny.gridRows ?? pageGridDefaults.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
-    const gap = pageLayoutAny.gap ? `${pageLayoutAny.gap}px` : (pageGridDefaults.gap ?? gridConfig.gap ?? '8px');
-    const padding = pageLayoutAny.padding !== undefined ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) : (pageGridDefaults.padding ?? (gridConfig.padding ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) : '16px'));
-    const showGrid = pageLayoutAny.showGrid !== undefined ? pageLayoutAny.showGrid : (pageGridDefaults.showGrid ?? (gridConfig.showGrid ?? false));
-    const gridColor = pageLayoutAny.gridColor ?? pageGridDefaults.gridColor ?? (gridConfig.gridColor ?? 'rgba(255, 0, 0, 0.15)');
-    
-    // Calculate minimum height needed for all rows
-    // Height = (number of rows * row height) + (number of gaps * gap size) + padding
-    // Since rows use 1fr, we need to ensure container is tall enough
-    const gapValue = typeof pageLayoutAny.gap === 'number' 
-      ? pageLayoutAny.gap 
-      : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
-    const paddingValue = typeof padding === 'string' 
-      ? parseFloat(padding.replace('px', '').replace('rem', '').replace('em', '')) || 0 
-      : (typeof padding === 'number' ? padding : 16);
-    
-    // Calculate minimum height: ensure all rows fit
-    // Use auto height to let grid grow naturally, or calculate based on viewport
-    const calculatedMinHeight = `calc(100vh - ${paddingValue * 2}px)`;
+    // Get grid configuration with priority: page layout > global layout > defaults
+    // If page layout is not configured, use global layout; if global layout is not configured, use defaults
+    const gridColumns = pageLayoutAny.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : pageGridDefaults.gridColumns ?? 12);
+    const gridRows = pageLayoutAny.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows ?? 6);
+    const gap = pageLayoutAny.gap ? `${pageLayoutAny.gap}px` : (gridConfig.gap ?? pageGridDefaults.gap ?? '8px');
+    const padding = pageLayoutAny.padding !== undefined 
+      ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) 
+      : (gridConfig.padding 
+        ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
+        : pageGridDefaults.padding ?? '16px');
+    const showGrid = pageLayoutAny.showGrid !== undefined 
+      ? pageLayoutAny.showGrid 
+      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid ?? false);
+    const gridColor = pageLayoutAny.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor ?? 'rgba(255, 0, 0, 0.15)';
     
     const style: any = {
       display: 'grid',
       gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
       gridTemplateRows: `repeat(${gridRows}, 1fr)`,
+      gridAutoRows: '1fr', // Ensure implicit rows also have equal height
       gap: gap,
       padding: padding,
       width: pageGridDefaults.width ?? '100%',
-      height: 'auto',
-      minHeight: calculatedMinHeight,
+      height: '100%',
       boxSizing: pageGridDefaults.boxSizing ?? 'border-box',
+      // Ensure all rows have equal height
+      alignItems: 'stretch',
+      alignContent: 'stretch',
     };
     
     // Show grid lines for debugging if enabled

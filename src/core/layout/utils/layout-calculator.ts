@@ -26,7 +26,7 @@ export function calculateGridBackgroundStyles(
   columns: number,
   rows: number,
   gap: number | string,
-  padding?: string | number,
+  _padding?: string | number, // Currently unused, kept for API compatibility
   gridColor: string = 'rgba(0, 150, 255, 0.3)'
 ): Record<string, any> {
   // Extract numeric gap value
@@ -36,17 +36,59 @@ export function calculateGridBackgroundStyles(
   
   // Calculate cell size: (100% - (N-1) * gap) / N
   const columnCellWidth = `calc((100% - ${(columns - 1) * gapValue}px) / ${columns})`;
-  const rowCellHeight = `calc((100% - ${(rows - 1) * gapValue}px) / ${rows})`;
+  
+  // For rows: calculate cell height using the formula: (containerHeight - lineThickness * (rows + 1)) / rows
+  // This accounts for: top line + (rows-1) middle lines + bottom line = (rows+1) lines
+  // rowCellHeight = (100% - lineThickness * (rows + 1)) / rows
+  const rowCellHeight = `calc((100% - ${gapValue * (rows + 1)}px) / ${rows})`;
   
   // Background size should be (cell size + gap) to repeat correctly
   // The pattern repeats: cell + gap, so lines appear at cell boundaries
   const columnPatternSize = `calc(${columnCellWidth} + ${gapValue}px)`;
-  // For rows with auto height, use the calculated row height + gap
-  // This ensures the pattern aligns with actual grid rows
+  // For rows: pattern size = cell + line = rowCellHeight + lineThickness
+  // = (100% - lineThickness * (rows + 1)) / rows + lineThickness
+  // = (100% - lineThickness * (rows + 1) + lineThickness * rows) / rows
+  // = (100% - lineThickness) / rows
   const rowPatternSize = `calc(${rowCellHeight} + ${gapValue}px)`;
   
   // Line thickness equals gap value
   const lineThickness = `${gapValue}px`;
+  
+  // For horizontal lines (columns): line from 0 to gapValue, transparent from gapValue to patternSize
+  // Since backgroundSize is set to columnPatternSize, the gradient covers one pattern unit
+  // Pixel values in gradient stops are relative to the backgroundSize
+  const horizontalGradient = `linear-gradient(to right, ${gridColor} 0, ${gridColor} ${lineThickness}, transparent ${lineThickness}, transparent 100%)`;
+  
+  // For vertical lines (rows): calculate transparent height correctly
+  // According to the formula: cell height = (containerHeight - lineThickness * (rows + 1)) / rows
+  // This accounts for: top line + (rows-1) middle lines + bottom line = (rows+1) lines
+  // Pattern size = line + cell = lineThickness + cell height
+  // 
+  // Cell height = (100% - lineThickness * (rows + 1)) / rows
+  // Pattern size (rowPatternSize) = cell + line = (100% - lineThickness * (rows + 1)) / rows + lineThickness
+  // = (100% - lineThickness * (rows + 1) + lineThickness * rows) / rows
+  // = (100% - lineThickness) / rows
+  //
+  // In the gradient, we need:
+  // - From 0 to lineThickness: color (the line)
+  // - From lineThickness to (lineThickness + cell height): transparent (the cell)
+  //
+  // Since backgroundSize is rowPatternSize, the gradient stops are relative to this size.
+  // Line percentage = lineThickness / rowPatternSize = lineThickness / ((100% - lineThickness) / rows)
+  // = lineThickness * rows / (100% - lineThickness)
+  //
+  // Cell end percentage = (lineThickness + cell height) / rowPatternSize
+  // = (lineThickness + (100% - lineThickness * (rows + 1)) / rows) / ((100% - lineThickness) / rows)
+  // = (lineThickness * rows + 100% - lineThickness * (rows + 1)) / (100% - lineThickness)
+  // = (lineThickness * rows + 100% - lineThickness * rows - lineThickness) / (100% - lineThickness)
+  // = (100% - lineThickness) / (100% - lineThickness)
+  // = 100%
+  //
+  // So the gradient should be: color 0 to lineThickness, transparent lineThickness to 100%
+  // But we need to calculate lineThickness as a percentage of rowPatternSize
+  // Since CSS doesn't support calc() in gradient stops, we use pixel values
+  // The browser should scale them correctly relative to the calculated backgroundSize
+  const verticalGradient = `linear-gradient(to bottom, ${gridColor} 0, ${gridColor} ${lineThickness}, transparent ${lineThickness}, transparent 100%)`;
   
   // Lines at cell boundaries with thickness equal to gap
   // Background starts at 0,0 so first row is at the top
@@ -54,8 +96,7 @@ export function calculateGridBackgroundStyles(
   // For auto-height containers, the pattern repeats automatically
   // The rowPatternSize calculation ensures each pattern unit matches one row + gap
   const backgroundStyles: Record<string, any> = {
-    backgroundImage: `linear-gradient(to right, ${gridColor} ${lineThickness}, transparent ${lineThickness}),
-                      linear-gradient(to bottom, ${gridColor} ${lineThickness}, transparent ${lineThickness})`,
+    backgroundImage: `${horizontalGradient}, ${verticalGradient}`,
     backgroundSize: `${columnPatternSize} 100%, 100% ${rowPatternSize}`,
     backgroundPosition: '0 0',
     backgroundRepeat: 'repeat',

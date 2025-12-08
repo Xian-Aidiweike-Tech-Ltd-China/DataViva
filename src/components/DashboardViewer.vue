@@ -335,6 +335,7 @@ const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentD
 // Use composable for dashboard container style and other utilities
 const dashboardPagesComposable = useDashboardPages(dashboard);
 const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDashboardContainerStyle;
+const getPageGridStyle = dashboardPagesComposable.getPageGridStyle;
 const currentPage = dashboardPagesComposable.currentPage;
 const resolveDataSource = dashboardPagesComposable.resolveDataSource;
 const switchPage = dashboardPagesComposable.switchPage;
@@ -505,25 +506,15 @@ const getDashboardGridStyle = () => {
   
   // Show grid lines for debugging if enabled
   if (showGrid) {
-    // Extract numeric gap value for calculation
-    const gapValue = typeof gridConfig.gap === 'number'
-      ? gridConfig.gap
-      : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
-    
-    // Calculate cell size: (100% - (N-1) * gap) / N
-    // For columns: cell width = (100% - (columns-1) * gap) / columns
-    // For rows: cell height = (100% - (rows-1) * gap) / rows
-    const columnCellWidth = `calc((100% - ${(numColumns - 1) * gapValue}px) / ${numColumns})`;
-    const rowCellHeight = `calc((100% - ${(numRows - 1) * gapValue}px) / ${numRows})`;
-    
-    // Background size should be (cell size + gap) to repeat correctly
-    // The pattern repeats: cell + gap, so lines appear at cell boundaries
-    const columnPatternSize = `calc(${columnCellWidth} + ${gapValue}px)`;
-    const rowPatternSize = `calc(${rowCellHeight} + ${gapValue}px)`;
-    
-    style.backgroundImage = `linear-gradient(to right, ${gridColor} 1px, transparent 1px),
-                             linear-gradient(to bottom, ${gridColor} 1px, transparent 1px)`;
-    style.backgroundSize = `${columnPatternSize} 100%, 100% ${rowPatternSize}`;
+    // Use core layout service to calculate grid background styles
+    const backgroundStyles = calculateGridBackgroundStyles(
+      numColumns,
+      numRows,
+      gap,
+      undefined, // padding not used in dashboard grid
+      gridColor
+    );
+    Object.assign(style, backgroundStyles);
   }
   
   return style;
@@ -568,79 +559,7 @@ const getCellPlaceholderStyle = (cell: { row: number; col: number }) => {
   };
 };
 
-// Page grid style computation - uses global grid configuration
-const getPageGridStyle = (page: any) => {
-  // Use global grid configuration from dashboard
-  const gridConfig = (dashboard.value as any)?.layout?.grid || {};
-  
-  // Page-specific grid overrides
-  const pageLayout = page?.layout || {};
-  const pageGridConfig = pageLayout.gridColumns ? {
-    columns: pageLayout.gridColumns,
-    rows: pageLayout.gridRows,
-    gap: `${pageLayout.gap}px`,
-    gridColor: pageLayout.gridColor,
-    showGrid: pageLayout.showGrid,
-    padding: pageLayout.padding
-  } : {};
-  
-  // Convert simple numbers to CSS grid template values
-  const columns = typeof gridConfig.columns === 'number' 
-    ? `repeat(${gridConfig.columns}, 1fr)` 
-    : gridConfig.columns || 'repeat(12, 1fr)';
-  
-  const rows = typeof gridConfig.rows === 'number' 
-    ? `repeat(${gridConfig.rows}, 1fr)` 
-    : gridConfig.rows || 'repeat(6, 1fr)';
-  
-  const numColumns = typeof pageGridConfig.columns !== 'undefined' ? pageGridConfig.columns : (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-  const numRows = typeof pageGridConfig.rows !== 'undefined' ? pageGridConfig.rows : (typeof gridConfig.rows === 'number' ? gridConfig.rows : 6);
-  const showGrid = typeof pageGridConfig.showGrid !== 'undefined' ? pageGridConfig.showGrid : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
-  const gridColor = pageGridConfig.gridColor || gridConfig.gridColor || 'rgba(255, 0, 0, 0.15)';
-  
-  const gap = pageGridConfig.gap || gridConfig.gap || '8px';
-  // Use default padding of 16px if not specified (schema default)
-  const padding = pageGridConfig.padding !== undefined 
-    ? pageGridConfig.padding 
-    : (gridConfig.padding !== undefined ? gridConfig.padding : '16px');
-  
-  // Calculate minimum height to ensure all rows are visible
-  const gapValue = typeof pageLayout.gap === 'number'
-    ? pageLayout.gap
-    : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
-  const paddingValue = typeof padding === 'string' 
-    ? parseFloat(padding.replace('px', '').replace('rem', '').replace('em', '')) || 0 
-    : (typeof padding === 'number' ? padding : 16);
-  
-  // Use auto height to let grid grow naturally to fit all rows
-  const calculatedMinHeight = `calc(100vh - ${paddingValue * 2}px)`;
-  
-  const style: any = {
-    display: 'grid',
-    gridTemplateColumns: columns,
-    gridTemplateRows: rows,
-    gap: gap,
-    padding: padding,
-    width: '100%',
-    height: 'auto',
-    minHeight: calculatedMinHeight,
-    boxSizing: 'border-box' as const
-  };
-  
-  // Show grid lines for debugging if enabled
-  if (showGrid) {
-    const backgroundStyles = calculateGridBackgroundStyles(
-      numColumns,
-      numRows,
-      gap,
-      padding,
-      gridColor
-    );
-    Object.assign(style, backgroundStyles);
-  }
-  
-  return style;
-};
+// Page grid style is now provided by useDashboardPages composable
 
 // Unified positioning utility function
 const getUnifiedPositionStyle = (position: any, defaultZIndex: number = 10) => {
@@ -2224,6 +2143,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  max-height: 100%; /* Prevent grid item from exceeding row height */
+  overflow: hidden; /* Prevent content from expanding beyond grid cell */
   pointer-events: auto; /* Allow grid items to receive events */
   outline: none;
   background: transparent; /* Ensure no background shows through under panels */
@@ -2295,9 +2216,7 @@ onUnmounted(() => {
 
 .page-grid {
   width: 100%;
-  min-height: 100%;
-  height: auto;
-  overflow: auto;
+  height: 100%;
   pointer-events: none; /* Allow events to pass through to background */
 }
 
