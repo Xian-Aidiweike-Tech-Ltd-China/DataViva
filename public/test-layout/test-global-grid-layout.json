@@ -11,18 +11,19 @@
     "position": "top",
     "defaultPage": "test-page"
   },
+  "layout": {
+    "grid": {
+      "columns": 12,
+      "rows": 25,
+      "gap": 16,
+      "showGrid": true,
+      "gridColor": "rgba(0, 150, 255, 0.3)"
+    }
+  },
   "pages": [
     {
       "id": "test-page",
       "title": "Layout Test",
-      "layout": {
-        "type": "grid",
-        "gridColumns": 12,
-        "gridRows": 25,
-        "gap": 16,
-        "showGrid": true,
-        "gridColor": "rgba(0, 150, 255, 0.3)"
-      },
       "plugins": [
         {
           "id": "card-1",

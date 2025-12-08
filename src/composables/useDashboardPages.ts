@@ -384,12 +384,20 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // If page layout is not configured, use global layout; if global layout is not configured, use defaults
     const gridColumns = pageLayoutAny.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : pageGridDefaults.gridColumns ?? 12);
     const gridRows = pageLayoutAny.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows ?? 6);
-    const gap = pageLayoutAny.gap ? `${pageLayoutAny.gap}px` : (gridConfig.gap ?? pageGridDefaults.gap ?? '8px');
+    
+    // Gap: page layout > global layout > defaults
+    // Handle both number and string types, ensure proper formatting
+    const gap = pageLayoutAny.gap !== undefined
+      ? (typeof pageLayoutAny.gap === 'number' ? `${pageLayoutAny.gap}px` : pageLayoutAny.gap)
+      : (gridConfig.gap !== undefined
+          ? (typeof gridConfig.gap === 'number' ? `${gridConfig.gap}px` : gridConfig.gap)
+          : pageGridDefaults.gap ?? '8px');
+    
     const padding = pageLayoutAny.padding !== undefined 
       ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) 
-      : (gridConfig.padding 
-        ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
-        : pageGridDefaults.padding ?? '16px');
+      : (gridConfig.padding !== undefined
+          ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
+          : pageGridDefaults.padding ?? '16px');
     const showGrid = pageLayoutAny.showGrid !== undefined 
       ? pageLayoutAny.showGrid 
       : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid ?? false);
