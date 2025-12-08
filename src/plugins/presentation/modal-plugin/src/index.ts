@@ -1238,31 +1238,55 @@ export default class ModalPlugin extends BasePresentationPlugin {
       const flexDirection = layout.direction || 'column';
       if (flexDirection === 'column') {
         // For column direction, merge top/bottom padding
+        // Always check and apply gap padding, even if existing padding is empty
+        const gapPaddingTop = parseFloat(String(flexStyles.paddingTop || '0').replace('px', '')) || 0;
+        const gapPaddingBottom = parseFloat(String(flexStyles.paddingBottom || '0').replace('px', '')) || 0;
+        
         if (existingPaddingTop) {
+          // Merge existing padding with gap padding
           const existingTop = parseFloat(existingPaddingTop) || 0;
-          const gapPadding = parseFloat(String(flexStyles.paddingTop || '0').replace('px', '')) || 0;
-          container.style.paddingTop = `${existingTop + gapPadding}px`;
+          container.style.paddingTop = `${existingTop + gapPaddingTop}px`;
+        } else if (gapPaddingTop > 0) {
+          // Apply gap padding even if no existing padding
+          container.style.paddingTop = `${gapPaddingTop}px`;
         }
+        
         if (existingPaddingBottom) {
+          // Merge existing padding with gap padding
           const existingBottom = parseFloat(existingPaddingBottom) || 0;
-          const gapPadding = parseFloat(String(flexStyles.paddingBottom || '0').replace('px', '')) || 0;
-          container.style.paddingBottom = `${existingBottom + gapPadding}px`;
+          container.style.paddingBottom = `${existingBottom + gapPaddingBottom}px`;
+        } else if (gapPaddingBottom > 0) {
+          // Apply gap padding even if no existing padding
+          container.style.paddingBottom = `${gapPaddingBottom}px`;
         }
+        
         // Preserve left/right padding if they exist
         if (existingPaddingLeft) container.style.paddingLeft = existingPaddingLeft;
         if (existingPaddingRight) container.style.paddingRight = existingPaddingRight;
       } else {
         // For row direction, merge left/right padding
+        // Always check and apply gap padding, even if existing padding is empty
+        const gapPaddingLeft = parseFloat(String(flexStyles.paddingLeft || '0').replace('px', '')) || 0;
+        const gapPaddingRight = parseFloat(String(flexStyles.paddingRight || '0').replace('px', '')) || 0;
+        
         if (existingPaddingLeft) {
+          // Merge existing padding with gap padding
           const existingLeft = parseFloat(existingPaddingLeft) || 0;
-          const gapPadding = parseFloat(String(flexStyles.paddingLeft || '0').replace('px', '')) || 0;
-          container.style.paddingLeft = `${existingLeft + gapPadding}px`;
+          container.style.paddingLeft = `${existingLeft + gapPaddingLeft}px`;
+        } else if (gapPaddingLeft > 0) {
+          // Apply gap padding even if no existing padding
+          container.style.paddingLeft = `${gapPaddingLeft}px`;
         }
+        
         if (existingPaddingRight) {
+          // Merge existing padding with gap padding
           const existingRight = parseFloat(existingPaddingRight) || 0;
-          const gapPadding = parseFloat(String(flexStyles.paddingRight || '0').replace('px', '')) || 0;
-          container.style.paddingRight = `${existingRight + gapPadding}px`;
+          container.style.paddingRight = `${existingRight + gapPaddingRight}px`;
+        } else if (gapPaddingRight > 0) {
+          // Apply gap padding even if no existing padding
+          container.style.paddingRight = `${gapPaddingRight}px`;
         }
+        
         // Preserve top/bottom padding if they exist
         if (existingPaddingTop) container.style.paddingTop = existingPaddingTop;
         if (existingPaddingBottom) container.style.paddingBottom = existingPaddingBottom;
