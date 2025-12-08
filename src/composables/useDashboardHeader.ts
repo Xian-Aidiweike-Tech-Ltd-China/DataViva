@@ -107,6 +107,8 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       'z-index': merged.position?.zIndex ?? headerDefaults.position?.zIndex ?? 20,
       'pointer-events': 'auto' as const,
       position: 'relative' as const, // Enable absolute positioning for children
+      width: 'auto', // Default header width is auto (no line break)
+      whiteSpace: 'nowrap', // Prevent line breaks
     };
     
     // If header has children, titlePosition, descriptionPosition, or logo, make it a grid container
@@ -160,7 +162,27 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       }
     } else {
       // Fallback: use getUnifiedPositionStyle for legacy positioning
-      Object.assign(baseStyle, getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20));
+      const unifiedStyle = getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20);
+      Object.assign(baseStyle, unifiedStyle);
+      
+      // Default: header spans all columns, occupies 4 rows, and has auto width (no line break)
+      // Since dashboard-grid-layout always uses grid, we can always use grid-column and grid-row
+      if (!position?.gridColumn && !position?.width) {
+        baseStyle['grid-column'] = '1 / -1'; // Span from first column to last column
+        baseStyle['grid-row'] = '1 / 5'; // Default to occupy 4 rows
+        baseStyle.width = 'auto'; // Default width is auto (no line break)
+        baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
+      } else {
+        // Ensure width is auto by default unless explicitly set in position
+        if (!merged.position?.width) {
+          baseStyle.width = 'auto';
+          baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
+        }
+        // Ensure header occupies 4 rows by default if gridRow is not specified
+        if (!position?.gridRow) {
+          baseStyle['grid-row'] = '1 / 5'; // Default to occupy 4 rows
+        }
+      }
     }
     
     // Apply background from merged config (already has priority applied)
@@ -222,7 +244,11 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
    */
   const getTitleStyle = (headerConfig: HeaderConfig | undefined) => {
     const merged = getMergedConfig(headerConfig);
-    const style: any = {};
+    const style: any = {
+      margin: 0, // Reset default h2 margin to ensure consistent height
+      padding: 0, // Reset default padding
+      lineHeight: '1.2', // Set consistent line-height to match container height
+    };
     
     // Apply title style from merged config (already has priority applied)
     if (merged.titleStyle) {
@@ -231,8 +257,8 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       if (titleStyle.fontWeight) style.fontWeight = titleStyle.fontWeight;
       if (titleStyle.color) style.color = titleStyle.color;
       if (titleStyle.textAlign) style.textAlign = titleStyle.textAlign;
-      if (titleStyle.margin) style.margin = titleStyle.margin;
-      if (titleStyle.lineHeight) style.lineHeight = titleStyle.lineHeight;
+      if (titleStyle.margin !== undefined) style.margin = titleStyle.margin; // Allow explicit margin override
+      if (titleStyle.lineHeight !== undefined) style.lineHeight = titleStyle.lineHeight; // Allow explicit lineHeight override
       if (titleStyle.fontFamily) style.fontFamily = titleStyle.fontFamily;
       if (titleStyle.textShadow) style.textShadow = titleStyle.textShadow;
       if (titleStyle.letterSpacing) style.letterSpacing = titleStyle.letterSpacing;
@@ -280,6 +306,12 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   const getHeaderTitleGridStyle = (headerConfig: HeaderConfig | undefined) => {
     const merged = getMergedConfig(headerConfig);
     const style: any = {};
+    
+    // Check if header is using grid layout (has children, titlePosition, descriptionPosition, or logo.position)
+    const isGridLayout = merged.children && merged.children.length > 0 || 
+                        merged.titlePosition || 
+                        merged.descriptionPosition ||
+                        (merged.logo && merged.logo.position);
     
     // Position title in grid - use titlePosition if specified
     if (merged.titlePosition) {
@@ -343,6 +375,22 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
         if (posAny.alignSelf !== undefined) style.alignSelf = posAny.alignSelf;
         if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
+    } else if (isGridLayout) {
+      // Default: if using grid layout and no titlePosition specified, place title in row 1
+      // This ensures title appears above description by default
+      style['grid-row-start'] = 1;
+      style['grid-row-end'] = 2;
+    }
+    
+    // Ensure container height matches content height
+    // Set display to flex and align-items to center to ensure h2 height matches container
+    if (style.display === undefined) {
+      style.display = 'flex';
+      style.alignItems = 'center'; // Vertically center h2 within container
+    }
+    // Ensure height is fit-content to match h2 height (unless explicitly set)
+    if (style.height === undefined && !merged.titlePosition) {
+      style.height = 'fit-content';
     }
     
     // Title alignment - from merged config (already has priority applied)
@@ -522,6 +570,12 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     const merged = getMergedConfig(headerConfig);
     const style: any = {};
     
+    // Check if header is using grid layout (has children, titlePosition, descriptionPosition, or logo.position)
+    const isGridLayout = merged.children && merged.children.length > 0 || 
+                        merged.titlePosition || 
+                        merged.descriptionPosition ||
+                        (merged.logo && merged.logo.position);
+    
     // Position description in grid - use descriptionPosition if specified
     if (merged.descriptionPosition) {
       const pos = merged.descriptionPosition;
@@ -579,6 +633,11 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
         if (posAny.alignSelf !== undefined) style.alignSelf = posAny.alignSelf;
         if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
+    } else if (isGridLayout) {
+      // Default: if using grid layout and no descriptionPosition specified, place description in row 2
+      // This ensures description appears below title by default
+      style['grid-row-start'] = 2;
+      style['grid-row-end'] = 3;
     }
     
     // Description alignment (only if specified) - may be extended property

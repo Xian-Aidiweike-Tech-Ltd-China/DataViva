@@ -17,7 +17,7 @@ export const headerDefaults: HeaderConfig = {
     zIndex: 20,
   },
   gridColumns: 12,
-  gridRows: 1,
+  gridRows: 4,
   gap: '8px',
   padding: '16px 20px',
   background: 'transparent',
@@ -30,7 +30,7 @@ export const headerDefaults: HeaderConfig = {
   titleStyle: {
     fontSize: '24px',
     fontWeight: 600,
-    color: '#1a202c',
+    color: '#2d3748', // Deep dark color (matches --color-text-primary)
     textAlign: 'left',
     margin: '0',
     lineHeight: '1.5',
@@ -41,7 +41,7 @@ export const headerDefaults: HeaderConfig = {
   descriptionStyle: {
     fontSize: '14px',
     fontWeight: 400,
-    color: '#718096',
+    color: '#4a5568', // Dark gray color (matches --color-text-secondary)
     textAlign: 'left',
     margin: '4px 0 0 0',
     lineHeight: '1.5',

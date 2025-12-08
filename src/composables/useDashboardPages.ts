@@ -323,7 +323,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
-    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 6;
+    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
     const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
     const gridColor = gridConfig.gridColor || 'rgba(100, 140, 255, 0.15)';
     const gap = gridConfig.gap || '8px';
@@ -385,7 +385,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // Get grid configuration with priority: page layout > global layout > defaults
     // If page layout is not configured (undefined), use global layout; if global layout is not configured, use defaults
     const gridColumns = pageLayoutAny?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : pageGridDefaults.gridColumns ?? 12);
-    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows ?? 6);
+    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows ?? 24);
     
     // Gap: page layout > global layout > defaults
     // Handle both number and string types, ensure proper formatting
@@ -875,6 +875,60 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     }, { immediate: true, deep: true, flush: 'post' });
   };
 
+  /**
+   * Check if showGrid is enabled for a page
+   * 
+   * @param page - Page configuration
+   * @returns Whether to show grid lines
+   */
+  const getPageShowGrid = (page: PageConfig): boolean => {
+    const pageLayout = page?.layout || {};
+    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+    return pageLayout.showGrid !== undefined 
+      ? pageLayout.showGrid 
+      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
+  };
+
+  /**
+   * Generate all grid cell positions for a page
+   * 
+   * @param page - Page configuration
+   * @returns Array of grid cell positions
+   */
+  const getAllGridCells = (page: PageConfig) => {
+    const pageLayout = page?.layout || {};
+    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+    
+    const gridColumns = pageLayout.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+    const gridRows = pageLayout.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
+    
+    const cells: Array<{ row: number; col: number }> = [];
+    for (let row = 1; row <= gridRows; row++) {
+      for (let col = 1; col <= gridColumns; col++) {
+        cells.push({ row, col });
+      }
+    }
+    return cells;
+  };
+
+  /**
+   * Get style for grid cell placeholder
+   * 
+   * @param cell - Grid cell position
+   * @returns CSS style object for the cell
+   */
+  const getCellPlaceholderStyle = (cell: { row: number; col: number }) => {
+    return {
+      gridColumnStart: cell.col,
+      gridColumnEnd: cell.col + 1,
+      gridRowStart: cell.row,
+      gridRowEnd: cell.row + 1,
+      position: 'relative' as const,
+      pointerEvents: 'none' as const,
+      zIndex: 1
+    };
+  };
+
   return {
     currentPageId,
     currentPage,
@@ -889,6 +943,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     getPluginStyle,
     switchPage,
     initializePage,
+    getPageShowGrid,
+    getAllGridCells,
+    getCellPlaceholderStyle,
   };
 }
 

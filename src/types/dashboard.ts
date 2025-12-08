@@ -240,7 +240,7 @@ export interface PageConfig {
   roles?: string[];
   layout?: LayoutConfig;
   plugins: PluginInstanceConfig[];
-  background?: BackgroundConfig;
+  background?: BackgroundConfig | string;
   header?: HeaderConfig;
   navigation?: PageNavigationConfig;
   dataSources?: DataSourceConfig[];

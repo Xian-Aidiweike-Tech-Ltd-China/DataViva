@@ -11,7 +11,7 @@
       "titleStyle": {
         "fontSize": "28px",
         "fontWeight": "700",
-        "color": "#ffffff",
+        "color": "#2d3748",
         "textAlign": "center",
         "margin": "0",
         "lineHeight": "1.3",
@@ -19,6 +19,9 @@
         "textShadow": "0 3px 12px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.2)",
         "position": "relative",
         "overflow": "hidden"
+      },
+      "descriptionStyle": {
+        "color": "#4a5568"
       },
       "titleAlignment": {
         "horizontal": "center",

@@ -74,7 +74,7 @@ export const pageContainerDefaults = {
  */
 export const pageGridDefaults = {
   gridColumns: 12,
-  gridRows: 6,
+  gridRows: 24,
   gap: '8px',
   padding: '16px',
   showGrid: false,

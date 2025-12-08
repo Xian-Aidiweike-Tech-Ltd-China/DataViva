@@ -174,7 +174,7 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
    * @returns Merged page background configuration
    */
   function getMergedPageBackgroundConfig(
-    pageBackgroundConfig: BackgroundConfig | undefined,
+    pageBackgroundConfig: BackgroundConfig | string | undefined,
     themePageBackground: any
   ): Partial<BackgroundConfig> {
     // Start with defaults
@@ -186,8 +186,20 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     }
     
     // Apply page config (overrides theme and defaults)
+    // If it's a string, convert to BackgroundConfig with backgroundColor
     if (pageBackgroundConfig) {
-      merged = deepMerge(merged, pageBackgroundConfig);
+      if (typeof pageBackgroundConfig === 'string') {
+        // Convert string to BackgroundConfig
+        const stringConfig: Partial<BackgroundConfig> = {
+          containerStyle: {
+            ...pageBackgroundDefaults.containerStyle,
+            backgroundColor: pageBackgroundConfig,
+          }
+        };
+        merged = deepMerge(merged, stringConfig);
+      } else {
+        merged = deepMerge(merged, pageBackgroundConfig);
+      }
     }
     
     return merged;
@@ -202,9 +214,25 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
    * @returns CSS style object for page background
    */
   const getPageBackgroundStyle = (page: PageConfig | undefined) => {
-    // Get merged configuration with priority applied
+    // Get merged configuration with priority applied (even for string backgrounds)
     const themePageBackground = dashboard.value?.theme?.commonStyles?.pageBackground;
     const merged = getMergedPageBackgroundConfig(page?.background, themePageBackground);
+    
+    // Support string background (simple color) - but still use merged config for other properties
+    if (page?.background && typeof page.background === 'string') {
+      // Use merged containerStyle but override backgroundColor with page config (highest priority)
+      const containerStyle = merged.containerStyle || pageBackgroundDefaults.containerStyle || {};
+      return {
+        position: containerStyle.position ?? 'absolute',
+        top: containerStyle.top ?? 0,
+        left: containerStyle.left ?? 0,
+        width: containerStyle.width ?? '100%',
+        height: containerStyle.height ?? '100%',
+        zIndex: containerStyle.zIndex ?? 2,
+        pointerEvents: containerStyle.pointerEvents ?? 'auto',
+        backgroundColor: page.background, // Page config has highest priority
+      };
+    }
     
     // If no background config at all, return empty style
     if (!page?.background && !merged) {
