@@ -1366,8 +1366,14 @@ export default class ModalPlugin extends BasePresentationPlugin {
           const flexDirection = layout.direction || 'column';
           
           // Calculate gap margin
+          // Note: Use isNaN check instead of || to preserve explicit gap: 0 values
           const gapValue = layout.gap !== undefined 
-            ? (typeof layout.gap === 'number' ? layout.gap : parseFloat(String(layout.gap).replace('px', '')) || 16)
+            ? (typeof layout.gap === 'number' 
+                ? layout.gap 
+                : (() => {
+                    const parsed = parseFloat(String(layout.gap).replace('px', ''));
+                    return isNaN(parsed) ? 16 : parsed; // Use default only if parsing fails
+                  })())
             : 16;
           const gapHalf = gapValue / 2;
           

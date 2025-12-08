@@ -168,9 +168,9 @@ const autoSymlinkPlugin = () => {
     buildStart() {
       // Also execute in buildStart as a fallback
       // This ensures it runs even if configResolved doesn't fire
-      const projectRoot = fileURLToPath(new URL('.', import.meta.url));
-      const env = loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', projectRoot, '');
-      createSymlink(env.NODE_ENV || 'development');
+      // Use process.env.NODE_ENV directly (not from loadEnv) since loadEnv only loads .env files
+      const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+      createSymlink(mode);
     }
   };
 };

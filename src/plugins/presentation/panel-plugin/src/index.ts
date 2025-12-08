@@ -893,8 +893,14 @@ export default class PanelPlugin extends BasePresentationPlugin {
         } else {
           // Flex layout: apply margin for gap spacing
           const flexDirection = layout.direction || 'column';
+          // Note: Use isNaN check instead of || to preserve explicit gap: 0 values
           const gapValue = layout.gap !== undefined 
-            ? (typeof layout.gap === 'number' ? layout.gap : parseFloat(String(layout.gap).replace('px', '')) || 16)
+            ? (typeof layout.gap === 'number' 
+                ? layout.gap 
+                : (() => {
+                    const parsed = parseFloat(String(layout.gap).replace('px', ''));
+                    return isNaN(parsed) ? 16 : parsed; // Use default only if parsing fails
+                  })())
             : 16;
           const gapHalf = gapValue / 2;
           

@@ -460,11 +460,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const direction = pageLayoutAny?.direction ?? flexConfig.direction ?? 'row';
     // Default gap is undefined (not configured) - padding will be 0
     // Only use gap if explicitly configured in page or global layout
+    // Note: Use isNaN check instead of || to preserve explicit gap: 0 values
+    const parseGapValue = (gapValue: number | string): number | undefined => {
+      if (typeof gapValue === 'number') return gapValue;
+      const parsed = parseFloat(String(gapValue).replace('px', ''));
+      return isNaN(parsed) ? undefined : parsed;
+    };
     const gap = pageLayoutAny?.gap !== undefined
-      ? (typeof pageLayoutAny.gap === 'number' ? pageLayoutAny.gap : parseFloat(String(pageLayoutAny.gap).replace('px', '')) || undefined)
-      : (flexConfig.gap !== undefined
-          ? (typeof flexConfig.gap === 'number' ? flexConfig.gap : parseFloat(String(flexConfig.gap).replace('px', '')) || undefined)
-          : undefined);
+      ? parseGapValue(pageLayoutAny.gap)
+      : (flexConfig.gap !== undefined ? parseGapValue(flexConfig.gap) : undefined);
     const justifyContent = pageLayoutAny?.justifyContent ?? flexConfig.justifyContent ?? 'flex-start';
     const alignItems = pageLayoutAny?.alignItems ?? flexConfig.alignItems ?? 'stretch';
     const wrap = pageLayoutAny?.wrap ?? flexConfig.wrap ?? 'nowrap';
@@ -719,11 +723,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       const direction = pageLayoutAny?.direction ?? flexConfig.direction ?? 'row';
       // Default gap is undefined (not configured) - margin will be 0
       // Only use gap if explicitly configured in page or global layout
+      // Note: Use isNaN check instead of || to preserve explicit gap: 0 values
+      const parseGapValue = (gapValue: number | string): number | undefined => {
+        if (typeof gapValue === 'number') return gapValue;
+        const parsed = parseFloat(String(gapValue).replace('px', ''));
+        return isNaN(parsed) ? undefined : parsed;
+      };
       const gap = pageLayoutAny?.gap !== undefined
-        ? (typeof pageLayoutAny.gap === 'number' ? pageLayoutAny.gap : parseFloat(String(pageLayoutAny.gap).replace('px', '')) || undefined)
-        : (flexConfig.gap !== undefined
-            ? (typeof flexConfig.gap === 'number' ? flexConfig.gap : parseFloat(String(flexConfig.gap).replace('px', '')) || undefined)
-            : undefined);
+        ? parseGapValue(pageLayoutAny.gap)
+        : (flexConfig.gap !== undefined ? parseGapValue(flexConfig.gap) : undefined);
       // If gap is undefined or 0, margin will be 0
       const gapHalf = gap !== undefined && gap > 0 ? gap / 2 : 0;
       
