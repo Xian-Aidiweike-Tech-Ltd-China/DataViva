@@ -34,11 +34,13 @@ export function calculateGridBackgroundStyles(
     ? gap 
     : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
   
-  // Calculate cell size: (100% - (N-1) * gap) / N
-  const columnCellWidth = `calc((100% - ${(columns - 1) * gapValue}px) / ${columns})`;
+  // Calculate cell size using the formula: (containerSize - lineThickness * (num + 1)) / num
+  // This accounts for: left/top line + (num-1) middle lines + right/bottom line = (num+1) lines
+  // For columns: left line + (columns-1) middle lines + right line = (columns+1) lines
+  // columnCellWidth = (100% - lineThickness * (columns + 1)) / columns
+  const columnCellWidth = `calc((100% - ${gapValue * (columns + 1)}px) / ${columns})`;
   
-  // For rows: calculate cell height using the formula: (containerHeight - lineThickness * (rows + 1)) / rows
-  // This accounts for: top line + (rows-1) middle lines + bottom line = (rows+1) lines
+  // For rows: top line + (rows-1) middle lines + bottom line = (rows+1) lines
   // rowCellHeight = (100% - lineThickness * (rows + 1)) / rows
   const rowCellHeight = `calc((100% - ${gapValue * (rows + 1)}px) / ${rows})`;
   

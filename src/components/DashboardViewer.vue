@@ -1752,7 +1752,7 @@ const getPluginStyle = (plugin: any) => {
   
   const baseStyle: any = {
     minWidth: 0, // Prevents content from overflowing
-    minHeight: isModal ? 0 : '100px', // No minimum height for modals (teleported)
+    // No minHeight - let CSS Grid control row height via gridTemplateRows: 1fr
     position: 'relative' as const, // Enable z-index stacking
     'z-index': position?.zIndex || 10, // Ensure items appear above background
     'pointer-events': 'auto' as const, // Ensure panels are interactive
