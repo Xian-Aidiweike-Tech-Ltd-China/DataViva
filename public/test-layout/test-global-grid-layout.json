@@ -35,7 +35,7 @@
             },
             "gridRow": {
               "start": 1,
-              "end": 26
+              "end": 5
             }
           },
           "config": {
@@ -58,12 +58,12 @@
           "pluginId": "card",
           "position": {
             "gridColumn": {
-              "start": 5,
-              "end": 9
+              "start": 1,
+              "end": 3
             },
             "gridRow": {
-              "start": 1,
-              "end": 4
+              "start": 5,
+              "end": 9
             }
           },
           "config": {

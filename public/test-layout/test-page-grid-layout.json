@@ -1,0 +1,115 @@
+{
+  "$schema": "./dashboard-schema.json",
+  "version": "1.0.0",
+  "metadata": {
+    "title": "Layout Test Dashboard",
+    "description": "Simple dashboard for testing layout system",
+    "createdAt": "2024-12-05T00:00:00.000Z"
+  },
+  "navigation": {
+    "type": "tabs",
+    "position": "top",
+    "defaultPage": "test-page"
+  },
+  "pages": [
+    {
+      "id": "test-page",
+      "title": "Layout Test",
+      "layout": {
+        "type": "grid",
+        "gridColumns": 12,
+        "gridRows": 25,
+        "gap": 16,
+        "showGrid": true,
+        "gridColor": "rgba(0, 150, 255, 0.3)"
+      },
+      "plugins": [
+        {
+          "id": "card-1",
+          "type": "control",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 5
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 5
+            }
+          },
+          "config": {
+            "title": "Card 1",
+            "value": "100",
+            "layout": "vertical",
+            "cardStyle": {
+              "border": "2px solid #409EFF",
+              "borderRadius": "8px"
+            }
+          },
+          "styles": {
+            "border": "2px solid #409EFF",
+            "borderRadius": "8px"
+          }
+        },
+        {
+          "id": "card-2",
+          "type": "control",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 3
+            },
+            "gridRow": {
+              "start": 5,
+              "end": 9
+            }
+          },
+          "config": {
+            "title": "Card 2",
+            "value": "200",
+            "layout": "vertical",
+            "cardStyle": {
+              "border": "2px solid #67C23A",
+              "borderRadius": "8px"
+            }
+          },
+          "styles": {
+            "border": "2px solid #67C23A",
+            "borderRadius": "8px"
+          }
+        },
+        {
+          "id": "card-3",
+          "type": "control",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": {
+              "start": 9,
+              "end": 13
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 4
+            }
+          },
+          "config": {
+            "title": "Card 3",
+            "value": "300",
+            "layout": "vertical",
+            "cardStyle": {
+              "border": "2px solid #E6A23C",
+              "borderRadius": "8px"
+            }
+          },
+          "styles": {
+            "border": "2px solid #E6A23C",
+            "borderRadius": "8px"
+          }
+        }
+      ]
+    }
+  ]
+}
+
