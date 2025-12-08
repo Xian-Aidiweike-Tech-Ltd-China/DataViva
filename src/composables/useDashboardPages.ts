@@ -2,6 +2,7 @@ import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInstanceConfig } from '@/types/dashboard';
 import { layoutManager, calculateGridBackgroundStyles } from '@/core/layout';
+import { calculateFlexLayoutStyles } from '@/core/layout/utils/layout-calculator';
 import { useDashboardStyles } from './useDashboardStyles';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
 import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
@@ -436,6 +437,95 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
+   * Get page flex style - uses global flex configuration with page-specific overrides
+   * 
+   * Priority: Page config > Global layout > Default values
+   * 
+   * @param page - Page configuration object
+   * @returns CSS style object for page flex layout
+   */
+  const getPageFlexStyle = (page: PageConfig) => {
+    // Get merged page configuration with priority applied
+    const merged = getMergedPageConfigInternal(page);
+    
+    // Use global flex configuration from dashboard as fallback
+    const flexConfig = (dashboard.value as any)?.layout?.flex || {};
+    
+    // Get page layout from merged config (already has priority applied)
+    // Page layout is optional - if not provided, all settings inherit from global layout
+    const pageLayout = merged.layout;
+    const pageLayoutAny = pageLayout as any; // Type assertion for extended properties
+    
+    // Get flex configuration with priority: page layout > global layout > defaults
+    const direction = pageLayoutAny?.direction ?? flexConfig.direction ?? 'row';
+    // Default gap is undefined (not configured) - padding will be 0
+    // Only use gap if explicitly configured in page or global layout
+    const gap = pageLayoutAny?.gap !== undefined
+      ? (typeof pageLayoutAny.gap === 'number' ? pageLayoutAny.gap : parseFloat(String(pageLayoutAny.gap).replace('px', '')) || undefined)
+      : (flexConfig.gap !== undefined
+          ? (typeof flexConfig.gap === 'number' ? flexConfig.gap : parseFloat(String(flexConfig.gap).replace('px', '')) || undefined)
+          : undefined);
+    const justifyContent = pageLayoutAny?.justifyContent ?? flexConfig.justifyContent ?? 'flex-start';
+    const alignItems = pageLayoutAny?.alignItems ?? flexConfig.alignItems ?? 'stretch';
+    const wrap = pageLayoutAny?.wrap ?? flexConfig.wrap ?? 'nowrap';
+    
+    // Use calculateFlexLayoutStyles to automatically calculate padding from gap
+    // If gap is undefined, padding will default to 0
+    const flexStyles = calculateFlexLayoutStyles({
+      type: 'flex',
+      direction,
+      gap, // Can be undefined - padding will be 0
+      justifyContent,
+      alignItems,
+      wrap
+    });
+    
+    const style: any = {
+      ...flexStyles,
+      width: '100%',
+      minHeight: '100%', // Use minHeight to allow growth, but ensure minimum fill
+      height: 'auto', // Allow flex container to grow with content
+      boxSizing: 'border-box'
+    };
+    
+    return style;
+  };
+
+  /**
+   * Get page layout style - automatically selects grid or flex based on layout type
+   * 
+   * @param page - Page configuration object
+   * @returns CSS style object for page layout
+   */
+  const getPageLayoutStyle = (page: PageConfig) => {
+    // Get merged page configuration with priority applied
+    const merged = getMergedPageConfigInternal(page);
+    
+    // Determine layout type: page layout > global layout > default (grid)
+    const pageLayout = merged.layout;
+    const pageLayoutType = pageLayout?.type;
+    const globalLayoutType = (dashboard.value as any)?.layout?.type;
+    const layoutType = pageLayoutType ?? globalLayoutType ?? 'grid';
+    
+    // Return appropriate style based on layout type
+    switch (layoutType) {
+      case 'flex':
+        return getPageFlexStyle(page);
+      case 'freeform':
+      case 'absolute':
+        // Freeform/absolute layout doesn't need container styles
+        return {
+          position: 'relative',
+          width: '100%',
+          height: '100%'
+        };
+      case 'grid':
+      default:
+        return getPageGridStyle(page);
+    }
+  };
+
+  /**
    * Get page container style (for inner shadows, transitions, visibility, etc.)
    * 
    * Priority: Page config > Built-in theme > Default values
@@ -537,7 +627,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
-   * Get plugin style for grid positioning
+   * Get plugin style for grid positioning or flex layout
    * 
    * Priority: Plugin config > Built-in theme > Default values
    * 
@@ -553,7 +643,41 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const merged = getMergedPluginConfig(plugin, themePluginStyles);
     
     // Get position from merged config (already has priority applied)
+    // NOTE: For flex layout, position object should be ignored completely
     const position = merged.position || plugin?.position;
+    
+    // Debug: Check if position object exists and what it contains
+    if (import.meta.env.DEV && position) {
+      const posAny = position as any;
+      if (posAny.top !== undefined || posAny.left !== undefined || 
+          posAny.right !== undefined || posAny.bottom !== undefined) {
+        console.log('[getPluginStyle] Position object with top/left/right/bottom detected:', {
+          pluginId: plugin?.pluginId,
+          position,
+          willBeProcessed: false // Will be false for flex layout
+        });
+      }
+    }
+    
+    // Get current page to determine layout type
+    const page = dashboard.value?.pages?.find(p => p.id === currentPageId.value);
+    const pageLayout = page?.layout;
+    const pageLayoutType = pageLayout?.type;
+    const globalLayoutType = (dashboard.value as any)?.layout?.type;
+    const layoutType = pageLayoutType ?? globalLayoutType ?? 'grid';
+    
+    // Debug: Log layout type for troubleshooting
+    if (import.meta.env.DEV && layoutType === 'flex') {
+      console.log('[getPluginStyle] Flex layout detected:', {
+        pluginId: plugin?.pluginId,
+        pluginId2: merged.pluginId,
+        pageLayoutType,
+        globalLayoutType,
+        layoutType,
+        hasPosition: !!position,
+        positionKeys: position ? Object.keys(position) : []
+      });
+    }
     
     // Modals are teleported to #modal-root, so they should never take grid space
     const isModal = merged.pluginId === 'modal' || plugin?.pluginId === 'modal';
@@ -566,6 +690,17 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       'pointer-events': pluginContainerDefaults.pointerEvents,
     };
     
+    // For grid layout, ensure grid items don't affect row height
+    // Grid items should fill their grid cell but not expand beyond it
+    if (layoutType === 'grid') {
+      baseStyle.height = '100%'; // Fill grid cell height
+      baseStyle.maxHeight = '100%'; // Don't exceed grid cell height
+      baseStyle.overflow = 'hidden'; // Prevent content from expanding grid cell
+      baseStyle.minHeight = '0'; // Critical: allow grid item to shrink to fit grid cell
+      baseStyle.alignSelf = 'stretch'; // Ensure grid item stretches to fill grid cell
+      // Don't set flex properties for grid items - they should use height: 100%
+    }
+    
     // Hide modal plugins from grid layout (they're teleported to modal-root)
     if (isModal) {
       baseStyle.display = 'none'; // Remove from grid layout entirely
@@ -575,43 +710,132 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       baseStyle.minWidth = '0';
     }
 
-    // Use core layout service to convert position to styles
-    if (position) {
-      // Get current page layout for grid columns
-      const page = dashboard.value?.pages?.find(p => p.id === currentPageId.value);
-      const gridColumns = page?.layout?.gridColumns || 12;
+    // Handle flex layout: apply margin for gap spacing
+    if (layoutType === 'flex') {
+      // Get flex configuration: page layout > global layout > defaults
+      const pageLayoutAny = pageLayout as any;
+      const flexConfig = (dashboard.value as any)?.layout?.flex || {};
       
-      // Handle unified positioning (grid or pixel-based)
-      const posAny = position as any;
-      if (position.gridColumn || position.gridRow || 
-          posAny.top !== undefined || posAny.left !== undefined) {
-        const positionStyles = layoutManager.convertPosition(position, {
-          gridColumns
-        });
-        Object.assign(baseStyle, positionStyles);
-      } else if (position.x !== undefined || position.y !== undefined) {
-        // Handle legacy x,y,w,h positioning
-        const itemStyles = layoutManager.calculateGridItemStyles(
-          {
-            x: position.x,
-            y: position.y,
-            w: position.w,
-            h: position.h
-          },
-          gridColumns
-        );
-        Object.assign(baseStyle, itemStyles);
+      const direction = pageLayoutAny?.direction ?? flexConfig.direction ?? 'row';
+      // Default gap is undefined (not configured) - margin will be 0
+      // Only use gap if explicitly configured in page or global layout
+      const gap = pageLayoutAny?.gap !== undefined
+        ? (typeof pageLayoutAny.gap === 'number' ? pageLayoutAny.gap : parseFloat(String(pageLayoutAny.gap).replace('px', '')) || undefined)
+        : (flexConfig.gap !== undefined
+            ? (typeof flexConfig.gap === 'number' ? flexConfig.gap : parseFloat(String(flexConfig.gap).replace('px', '')) || undefined)
+            : undefined);
+      // If gap is undefined or 0, margin will be 0
+      const gapHalf = gap !== undefined && gap > 0 ? gap / 2 : 0;
+      
+      // Apply margin based on flex direction (only if gap is configured and > 0)
+      if (gapHalf > 0) {
+        if (direction === 'column') {
+          baseStyle.marginTop = `${gapHalf}px`;
+          baseStyle.marginBottom = `${gapHalf}px`;
+        } else {
+          baseStyle.marginLeft = `${gapHalf}px`;
+          baseStyle.marginRight = `${gapHalf}px`;
+        }
+      }
+      
+      // For flex layout, plugins should use flex properties
+      // Ensure position is relative (not absolute) for flex layout
+      // Use flex: 1 1 0% to fill available space in flex container
+      baseStyle.flex = '1 1 0%'; // Fill available space in column direction
+      baseStyle.minHeight = '0'; // Allow shrinking below content size
+      baseStyle.minWidth = '0';
+      baseStyle.position = 'relative'; // Override any absolute positioning for flex layout
+      // Remove height: 100% - flex handles the height in column direction
+      
+      // CRITICAL: For flex layout, completely ignore position object (top/left/etc.) as it's not applicable
+      // Flex items should not use absolute positioning
+      // Even if position object exists, do NOT convert it to styles
+      // This prevents convertPosition from being called later and setting position: absolute
+    } else {
+      // Use core layout service to convert position to styles (for grid/absolute layouts)
+      if (position) {
+        const gridColumns = pageLayout?.gridColumns || (dashboard.value as any)?.layout?.grid?.columns || 12;
+        
+        // Handle unified positioning (grid or pixel-based)
+        const posAny = position as any;
+        if (position.gridColumn || position.gridRow || 
+            posAny.top !== undefined || posAny.left !== undefined) {
+          const positionStyles = layoutManager.convertPosition(position, {
+            gridColumns
+          });
+          Object.assign(baseStyle, positionStyles);
+        } else if (position.x !== undefined || position.y !== undefined) {
+          // Handle legacy x,y,w,h positioning
+          const itemStyles = layoutManager.calculateGridItemStyles(
+            {
+              x: position.x,
+              y: position.y,
+              w: position.w,
+              h: position.h
+            },
+            gridColumns
+          );
+          Object.assign(baseStyle, itemStyles);
+        }
       }
     }
     
+    // CRITICAL CHECK: If layoutType is flex, ensure we never have position: absolute
+    // This is a safety check in case position object was processed before layoutType was determined
+    if (layoutType === 'flex' && baseStyle.position === 'absolute') {
+      if (import.meta.env.DEV) {
+        console.warn('[getPluginStyle] WARNING: position:absolute detected in flex layout, forcing to relative', {
+          pluginId: plugin?.pluginId,
+          layoutType,
+          baseStyleBefore: { ...baseStyle }
+        });
+      }
+      baseStyle.position = 'relative';
+      delete baseStyle.top;
+      delete baseStyle.left;
+      delete baseStyle.right;
+      delete baseStyle.bottom;
+    }
+    
     // Apply custom styles from merged config (highest priority)
+    // BUT: For flex layout, exclude position-related styles that might set position to absolute
     if (merged.styles) {
-      Object.assign(baseStyle, merged.styles);
+      const stylesToApply = { ...merged.styles };
+      if (layoutType === 'flex') {
+        // Remove position-related properties that might conflict with flex layout
+        delete stylesToApply.position;
+        delete stylesToApply.top;
+        delete stylesToApply.left;
+        delete stylesToApply.right;
+        delete stylesToApply.bottom;
+      }
+      Object.assign(baseStyle, stylesToApply);
     }
     
     // Also apply styles from original plugin config if not already merged
+    // BUT: For flex layout, exclude position-related styles
     if (plugin?.styles && !merged.styles) {
-      Object.assign(baseStyle, plugin.styles);
+      const stylesToApply = { ...plugin.styles };
+      if (layoutType === 'flex') {
+        // Remove position-related properties that might conflict with flex layout
+        delete stylesToApply.position;
+        delete stylesToApply.top;
+        delete stylesToApply.left;
+        delete stylesToApply.right;
+        delete stylesToApply.bottom;
+      }
+      Object.assign(baseStyle, stylesToApply);
+    }
+    
+    // For flex layout, ensure position is always relative (override any styles that might set it to absolute)
+    // This is the final override to ensure position is never absolute in flex layout
+    if (layoutType === 'flex') {
+      baseStyle.position = 'relative';
+      // Also remove any absolute positioning properties
+      delete baseStyle.top;
+      delete baseStyle.left;
+      delete baseStyle.right;
+      delete baseStyle.bottom;
     }
 
     return baseStyle;
@@ -651,6 +875,8 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     getDashboardContainerStyle,
     getDashboardGridStyle,
     getPageGridStyle,
+    getPageFlexStyle,
+    getPageLayoutStyle,
     getPageContainerStyle,
     getPluginStyle,
     switchPage,

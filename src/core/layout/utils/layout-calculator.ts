@@ -156,6 +156,12 @@ export function calculateGridLayoutStyles(
 
 /**
  * Calculate flex layout styles
+ * 
+ * Note: Instead of using CSS `gap` property (which may not work in all browsers),
+ * we use margin + padding approach:
+ * - Container padding = gap / 2
+ * - Each child margin = gap / 2
+ * This ensures consistent spacing: padding (gap/2) + margin (gap/2) = gap
  */
 export function calculateFlexLayoutStyles(
   config: FlexLayoutConfig
@@ -176,14 +182,53 @@ export function calculateFlexLayoutStyles(
     styles.alignItems = config.alignItems;
   }
   
-  if (config.gap !== undefined) {
-    styles.gap = typeof config.gap === 'number' 
-      ? `${config.gap}px` 
-      : config.gap;
-  }
-  
   if (config.wrap) {
     styles.flexWrap = config.wrap;
+  }
+  
+  // Use margin + padding instead of gap for better browser compatibility
+  // Note: Container padding should be automatically calculated from gap
+  // If container already has padding, it should be preserved and gap padding added to it
+  // This function only calculates gap-based padding, existing padding should be merged separately
+  // Default padding is 0 - only apply padding when gap is explicitly configured
+  if (config.gap !== undefined && config.gap !== null) {
+    // Calculate gap value (convert to number if string)
+    const gapValue = typeof config.gap === 'number' 
+      ? config.gap 
+      : parseFloat(String(config.gap).replace('px', '').replace('rem', '').replace('em', '')) || 0;
+    
+    // Only apply padding if gap value is valid and greater than 0
+    if (gapValue > 0) {
+      const gapHalf = gapValue / 2;
+      const gapHalfPx = `${gapHalf}px`;
+      
+      // Set container padding based on flex direction
+      // These padding values will be merged with existing container padding
+      if (config.direction === 'row') {
+        styles.paddingLeft = gapHalfPx;
+        styles.paddingRight = gapHalfPx;
+      } else {
+        // direction is 'column' (or undefined, but default is now 'row' so this is explicit column)
+        styles.paddingTop = gapHalfPx;
+        styles.paddingBottom = gapHalfPx;
+      }
+    } else {
+      // Gap is 0 or invalid, set padding to 0
+      if (config.direction === 'row') {
+        styles.paddingLeft = '0';
+        styles.paddingRight = '0';
+      } else {
+        styles.paddingTop = '0';
+        styles.paddingBottom = '0';
+      }
+    }
+    
+    // Note: Child element margins should be set separately when rendering children
+    // This function only returns container styles
+    // Child margins will be applied in the plugin rendering code
+  } else {
+    // No gap configured, default padding is 0
+    // Don't set padding properties - let CSS defaults handle it
   }
   
   return styles;

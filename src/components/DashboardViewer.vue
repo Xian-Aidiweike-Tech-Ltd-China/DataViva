@@ -288,10 +288,10 @@
           :class="{ 'page-visible': page.id === currentPageId, 'page-hidden': page.id !== currentPageId }"
           :style="getPageContainerStyle(page)"
         >
-          <!-- Page plugins in their own grid -->
+          <!-- Page plugins in their own layout (grid, flex, or freeform) -->
           <div 
             class="page-grid" 
-            :style="getPageGridStyle(page)"
+            :style="getPageLayoutStyle(page)"
             :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
           >
             <!-- Plugin items -->
@@ -336,6 +336,8 @@ const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentD
 const dashboardPagesComposable = useDashboardPages(dashboard);
 const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDashboardContainerStyle;
 const getPageGridStyle = dashboardPagesComposable.getPageGridStyle;
+const getPageLayoutStyle = dashboardPagesComposable.getPageLayoutStyle;
+const getPluginStyle = dashboardPagesComposable.getPluginStyle; // Use composable's getPluginStyle for flex layout support
 const currentPage = dashboardPagesComposable.currentPage;
 const resolveDataSource = dashboardPagesComposable.resolveDataSource;
 const switchPage = dashboardPagesComposable.switchPage;
@@ -1744,101 +1746,13 @@ const handleCustomNavClick = (event: MouseEvent) => {
 // Page switching method is now provided by useDashboardPages composable
 
 // Plugin style computation (same as GridLayout logic)
-const getPluginStyle = (plugin: any) => {
-  const { position } = plugin;
-  
-  // Modals are teleported to #modal-root, so they should never take grid space
-  const isModal = plugin.pluginId === 'modal';
-  
-  const baseStyle: any = {
-    minWidth: 0, // Prevents content from overflowing
-    // No minHeight - let CSS Grid control row height via gridTemplateRows: 1fr
-    position: 'relative' as const, // Enable z-index stacking
-    'z-index': position?.zIndex || 10, // Ensure items appear above background
-    'pointer-events': 'auto' as const, // Ensure panels are interactive
-  };
-  
-  // Hide modal plugins from grid layout (they're teleported to modal-root)
-  if (isModal) {
-    baseStyle.display = 'none'; // Remove from grid layout entirely
-    baseStyle.height = '0';
-    baseStyle.width = '0';
-    baseStyle.minHeight = '0';
-    baseStyle.minWidth = '0';
-  }
-
-  // Handle unified grid positioning (preferred)
-  if (position?.gridColumn || position?.gridRow) {
-    // Use CSS Grid positioning
-    if (position.gridColumn) {
-      if (position.gridColumn.start) {
-        baseStyle['grid-column-start'] = position.gridColumn.start;
-      }
-      if (position.gridColumn.end) {
-        baseStyle['grid-column-end'] = position.gridColumn.end;
-      }
-      if (position.gridColumn.span) {
-        baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
-      }
-    }
-    
-    if (position.gridRow) {
-      if (position.gridRow.start) {
-        baseStyle['grid-row-start'] = position.gridRow.start;
-      }
-      if (position.gridRow.end) {
-        baseStyle['grid-row-end'] = position.gridRow.end;
-      }
-      if (position.gridRow.span) {
-        baseStyle['grid-row'] = `span ${position.gridRow.span}`;
-      }
-    }
-  } else if (position?.x !== undefined || position?.y !== undefined) {
-    // Handle x,y,w,h positioning (like panels) - use grid positioning
-    if (position.w !== undefined) {
-      baseStyle['grid-column'] = `span ${position.w} / span ${position.w}`;
-    }
-    if (position.h !== undefined) {
-      baseStyle['grid-row'] = `span ${position.h} / span ${position.h}`;
-    }
-    if (position.x !== undefined) {
-      baseStyle['grid-column-start'] = position.x + 1; // CSS grid is 1-indexed
-    }
-    if (position.y !== undefined) {
-      baseStyle['grid-row-start'] = position.y + 1; // CSS grid is 1-indexed
-    }
-  } else {
-    // Fallback to pixel-based positioning
-    baseStyle.position = 'absolute' as const;
-    if (position?.top !== undefined) {
-      baseStyle.top = typeof position.top === 'number' 
-        ? `${position.top}px` 
-        : position.top;
-    }
-    if (position?.left !== undefined) {
-      baseStyle.left = typeof position.left === 'number' 
-        ? `${position.left}px` 
-        : position.left;
-    }
-    if (position?.right !== undefined) {
-      baseStyle.right = typeof position.right === 'number' 
-        ? `${position.right}px` 
-        : position.right;
-    }
-    if (position?.width !== undefined) {
-      baseStyle.width = typeof position.width === 'number' 
-        ? `${position.width}px` 
-        : position.width;
-    }
-    if (position?.height !== undefined) {
-      baseStyle.height = typeof position.height === 'number' 
-        ? `${position.height}px` 
-        : position.height;
-    }
-  }
-
-  return baseStyle;
-};
+// getPluginStyle is now imported from useDashboardPages composable
+// This ensures proper support for flex layout (position: relative) and other layout types
+// The composable version handles:
+// - Flex layout: position: relative, flex properties, margin for gap
+// - Grid layout: grid positioning
+// - Absolute layout: absolute positioning
+// - Layout type detection: page layout > global layout > default (grid)
 
 // Plugin event handler
 const handlePluginEvent = (_event: any) => {
@@ -2139,22 +2053,28 @@ onUnmounted(() => {
 
 /* Grid item styles */
 .grid-item {
+  position: relative; /* Default to relative for flex/grid layouts */
   height: 100%;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: 0; /* Critical: allow grid items to shrink to fit grid cell, preventing content from expanding row */
   max-height: 100%; /* Prevent grid item from exceeding row height */
   overflow: hidden; /* Prevent content from expanding beyond grid cell */
   pointer-events: auto; /* Allow grid items to receive events */
   outline: none;
   background: transparent; /* Ensure no background shows through under panels */
+  align-self: stretch; /* Ensure grid items stretch to fill grid cell height */
+  /* For grid layout: items should fill grid cell without affecting row height */
+  /* For flex layout: items use flex properties set inline */
 }
 
 .grid-item .plugin-renderer {
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
+  flex: 1 1 0%; /* Use flex to fill available space in column direction */
+  min-height: 0; /* Critical: allow plugin-renderer to shrink, preventing content from expanding grid item */
   width: 100%;
+  max-height: 100%; /* Prevent plugin-renderer from exceeding grid item height */
+  overflow: hidden; /* Prevent content from expanding beyond grid item */
+  /* Remove height: 100% - flex handles the height in column direction */
 }
 
 /* Allow events for interactive elements and plugins */

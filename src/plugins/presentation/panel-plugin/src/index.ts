@@ -770,16 +770,78 @@ export default class PanelPlugin extends BasePresentationPlugin {
         width: 100%;
       `;
     } else if (layout.type === 'flex') {
+      // Use calculateFlexLayoutStyles to automatically calculate padding from gap
+      const { calculateFlexLayoutStyles } = await import('@/core/layout/utils/layout-calculator');
+      // Map layout properties to FlexLayoutConfig format
+      // Note: PanelLayout uses 'start'/'end' instead of 'flex-start'/'flex-end'
+      const mapJustifyContent = (value?: string): 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly' | undefined => {
+        if (!value) return undefined;
+        if (value === 'start') return 'flex-start';
+        if (value === 'end') return 'flex-end';
+        return value as 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+      };
+      const mapAlignItems = (value?: string): 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline' | undefined => {
+        if (!value) return undefined;
+        if (value === 'start') return 'flex-start';
+        if (value === 'end') return 'flex-end';
+        return value as 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
+      };
+      const flexConfig = {
+        type: 'flex' as const,
+        direction: layout.direction,
+        gap: layout.gap,
+        justifyContent: mapJustifyContent(layout.justifyContent),
+        alignItems: mapAlignItems(layout.alignItems),
+        wrap: layout.wrap as 'nowrap' | 'wrap' | 'wrap-reverse' | undefined
+      };
+      const flexStyles = calculateFlexLayoutStyles(flexConfig);
+      
+      // Merge flex styles with existing container styles
+      // Preserve existing padding and merge with gap-calculated padding
+      const existingPaddingTop = container.style.paddingTop;
+      const existingPaddingBottom = container.style.paddingBottom;
+      const existingPaddingLeft = container.style.paddingLeft;
+      const existingPaddingRight = container.style.paddingRight;
+      
+      // Apply flex styles (this will set gap-calculated padding)
+      Object.assign(container.style, flexStyles);
+      
+      // Merge padding: if container already has padding, add gap padding to it
       const flexDirection = layout.direction || 'column';
-      container.style.cssText = existingStyles + `
-        display: flex;
-        flex-direction: ${flexDirection};
-        gap: ${layout.gap || 16}px;
-        height: 100%;
-        width: 100%;
-        ${layout.justifyContent ? `justify-content: ${layout.justifyContent};` : ''}
-        ${layout.alignItems ? `align-items: ${layout.alignItems};` : ''}
-      `;
+      if (flexDirection === 'column') {
+        // For column direction, merge top/bottom padding
+        if (existingPaddingTop) {
+          const existingTop = parseFloat(existingPaddingTop) || 0;
+          const gapPadding = parseFloat(String(flexStyles.paddingTop || '0').replace('px', '')) || 0;
+          container.style.paddingTop = `${existingTop + gapPadding}px`;
+        }
+        if (existingPaddingBottom) {
+          const existingBottom = parseFloat(existingPaddingBottom) || 0;
+          const gapPadding = parseFloat(String(flexStyles.paddingBottom || '0').replace('px', '')) || 0;
+          container.style.paddingBottom = `${existingBottom + gapPadding}px`;
+        }
+        // Preserve left/right padding if they exist
+        if (existingPaddingLeft) container.style.paddingLeft = existingPaddingLeft;
+        if (existingPaddingRight) container.style.paddingRight = existingPaddingRight;
+      } else {
+        // For row direction, merge left/right padding
+        if (existingPaddingLeft) {
+          const existingLeft = parseFloat(existingPaddingLeft) || 0;
+          const gapPadding = parseFloat(String(flexStyles.paddingLeft || '0').replace('px', '')) || 0;
+          container.style.paddingLeft = `${existingLeft + gapPadding}px`;
+        }
+        if (existingPaddingRight) {
+          const existingRight = parseFloat(existingPaddingRight) || 0;
+          const gapPadding = parseFloat(String(flexStyles.paddingRight || '0').replace('px', '')) || 0;
+          container.style.paddingRight = `${existingRight + gapPadding}px`;
+        }
+        // Preserve top/bottom padding if they exist
+        if (existingPaddingTop) container.style.paddingTop = existingPaddingTop;
+        if (existingPaddingBottom) container.style.paddingBottom = existingPaddingBottom;
+      }
+      
+      container.style.height = '100%';
+      container.style.width = '100%';
     }
 
     // Import RenderEngine
@@ -829,7 +891,21 @@ export default class PanelPlugin extends BasePresentationPlugin {
           minHeightValue = '100px';
           minWidthValue = '100px';
         } else {
+          // Flex layout: apply margin for gap spacing
           const flexDirection = layout.direction || 'column';
+          const gapValue = layout.gap !== undefined 
+            ? (typeof layout.gap === 'number' ? layout.gap : parseFloat(String(layout.gap).replace('px', '')) || 16)
+            : 16;
+          const gapHalf = gapValue / 2;
+          
+          // Apply margin based on flex direction
+          let marginStyles = '';
+          if (flexDirection === 'column') {
+            marginStyles = `margin-top: ${gapHalf}px; margin-bottom: ${gapHalf}px;`;
+          } else {
+            marginStyles = `margin-left: ${gapHalf}px; margin-right: ${gapHalf}px;`;
+          }
+          
           if (flexDirection === 'column') {
             sizingStyles = `
               flex: 1 1 auto;
@@ -838,6 +914,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
               min-height: 0;
               max-height: 100%;
               align-self: stretch;
+              ${marginStyles}
             `;
           } else {
             sizingStyles = `
@@ -847,6 +924,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
               min-width: 0;
               max-width: 100%;
               align-self: stretch;
+              ${marginStyles}
             `;
           }
           minHeightValue = '0';

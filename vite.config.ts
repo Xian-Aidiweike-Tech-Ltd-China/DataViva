@@ -1,9 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import cesium from 'vite-plugin-cesium';
 import { fileURLToPath, URL } from 'node:url';
-import { copyFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'fs';
-import { join } from 'path';
+import { copyFileSync, mkdirSync, readdirSync, statSync, existsSync, lstatSync, symlinkSync, unlinkSync, readlinkSync } from 'fs';
+import { join, resolve, dirname, basename, relative } from 'path';
 
 // Plugin to copy built-in themes from src/config/themes to public/themes
 const copyThemesPlugin = () => {
@@ -49,6 +49,132 @@ const copyThemesPlugin = () => {
   };
 };
 
+// Plugin to automatically create symlink for DASHBOARD_DATA_PATH
+const autoSymlinkPlugin = () => {
+  // Shared function to create symlink
+  const createSymlink = (mode: string) => {
+    // Load environment variables from .env files
+    // Vite only exposes VITE_* variables by default, so we need to load all env vars
+    const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+    const env = loadEnv(mode, projectRoot, '');
+    
+    // Try to get DASHBOARD_DATA_PATH from env (loaded from .env.local)
+    const customDataPath = env.DASHBOARD_DATA_PATH || process.env.DASHBOARD_DATA_PATH;
+    
+    if (!customDataPath) {
+      console.log('ℹ️  DASHBOARD_DATA_PATH not configured, skipping symlink creation');
+      return; // No custom path configured
+    }
+    
+    console.log(`🔗 [auto-symlink] DASHBOARD_DATA_PATH=${customDataPath}`);
+    
+    const resolvedPath = customDataPath.startsWith('/')
+      ? customDataPath
+      : resolve(projectRoot, customDataPath);
+    
+    if (!existsSync(resolvedPath)) {
+      console.warn(`⚠️  DASHBOARD_DATA_PATH does not exist: ${resolvedPath}`);
+      return;
+    }
+    
+    // Extract directory name from path (last component)
+    const dirName = basename(resolvedPath);
+    
+    // Try to extract URL path from VITE_DASHBOARD_URL if available
+    // Format: /path/to/manifest.json -> path
+    let urlPathName = dirName; // Default to directory name
+    const dashboardUrl = env.VITE_DASHBOARD_URL || process.env.VITE_DASHBOARD_URL;
+    if (dashboardUrl) {
+      // Extract first path component from URL (e.g., /test-layout/... -> test-layout)
+      const urlMatch = dashboardUrl.match(/^\/([^\/]+)/);
+      if (urlMatch && urlMatch[1]) {
+        urlPathName = urlMatch[1];
+      }
+    }
+    
+    const publicSymlinkPath = join(projectRoot, 'public', urlPathName);
+    
+    // Check if symlink already exists and is correct
+    if (existsSync(publicSymlinkPath)) {
+      try {
+        const stats = lstatSync(publicSymlinkPath);
+        if (stats.isSymbolicLink()) {
+          const currentTarget = resolve(dirname(publicSymlinkPath), readlinkSync(publicSymlinkPath));
+          const expectedTarget = resolve(resolvedPath);
+          
+          // Check for circular reference
+          if (currentTarget === expectedTarget) {
+            // Symlink is already correct
+            console.log(`✅ [auto-symlink] Symlink already exists and is correct: public/${urlPathName} -> ${relative(join(projectRoot, 'public'), resolvedPath)}`);
+            return;
+          } else {
+            // Remove incorrect symlink
+            console.log(`🔄 [auto-symlink] Updating incorrect symlink: ${publicSymlinkPath}`);
+            unlinkSync(publicSymlinkPath);
+          }
+        } else {
+          // Exists but is not a symlink - don't overwrite
+          console.warn(`⚠️  [auto-symlink] ${publicSymlinkPath} exists but is not a symlink. Skipping.`);
+          return;
+        }
+      } catch (error: any) {
+        console.warn(`⚠️  [auto-symlink] Error checking symlink: ${error.message}`);
+        return;
+      }
+    }
+    
+    // Check for circular symlink in target directory
+    // Prevent creating symlink if target directory contains a symlink with the same name
+    const targetSymlinkPath = join(resolvedPath, urlPathName);
+    if (existsSync(targetSymlinkPath)) {
+      try {
+        const targetStats = lstatSync(targetSymlinkPath);
+        if (targetStats.isSymbolicLink()) {
+          const targetLinkTarget = resolve(dirname(targetSymlinkPath), readlinkSync(targetSymlinkPath));
+          // Check if it would create a cycle
+          if (targetLinkTarget === resolvedPath || targetLinkTarget === resolve(publicSymlinkPath)) {
+            console.warn(`⚠️  [auto-symlink] Circular symlink detected in target directory: ${targetSymlinkPath}`);
+            console.warn(`   Removing circular symlink to prevent ELOOP errors`);
+            unlinkSync(targetSymlinkPath);
+          }
+        }
+      } catch (error: any) {
+        // Ignore errors when checking target directory
+      }
+    }
+    
+    // Calculate relative path from public/ to target
+    // Use relative path to avoid issues with absolute paths
+    const relativePath = relative(join(projectRoot, 'public'), resolvedPath);
+    
+    try {
+      symlinkSync(relativePath, publicSymlinkPath, 'dir');
+      console.log(`✅ [auto-symlink] Auto-created symlink: public/${urlPathName} -> ${relativePath}`);
+    } catch (error: any) {
+      if (error.code === 'EEXIST') {
+        console.warn(`⚠️  [auto-symlink] Symlink already exists: ${publicSymlinkPath}`);
+      } else {
+        console.warn(`⚠️  [auto-symlink] Failed to create symlink: ${error.message}`);
+      }
+    }
+  };
+
+  return {
+    name: 'auto-symlink-dashboard-data',
+    configResolved(config) {
+      // Execute in configResolved to ensure config is ready
+      createSymlink(config.mode);
+    },
+    buildStart() {
+      // Also execute in buildStart as a fallback
+      // This ensures it runs even if configResolved doesn't fire
+      const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+      const env = loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', projectRoot, '');
+      createSymlink(env.NODE_ENV || 'development');
+    }
+  };
+};
+
 export default defineConfig({
   plugins: [
     vue({
@@ -59,7 +185,8 @@ export default defineConfig({
       }
     }), 
     cesium(),
-    copyThemesPlugin()
+    copyThemesPlugin(),
+    autoSymlinkPlugin() // Auto-create symlink for DASHBOARD_DATA_PATH
   ],
   css: {
     preprocessorOptions: {

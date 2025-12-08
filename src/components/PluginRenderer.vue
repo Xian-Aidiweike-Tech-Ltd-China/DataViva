@@ -742,7 +742,7 @@ onUnmounted(() => {
 <style scoped>
 .plugin-renderer {
   width: 100%;
-  height: 100%;
+  /* Remove height: 100% - flex handles the height in column direction */
   position: relative;
   display: flex;
   flex-direction: column;
@@ -750,8 +750,17 @@ onUnmounted(() => {
   min-width: 0; /* Ensure no minimum width override */
   overflow: hidden; /* Prevent content from overflowing */
   box-sizing: border-box; /* Include padding and border in sizing */
-  flex: 1; /* Take all available space in flex container */
+  /* flex is set by parent (.grid-item .plugin-renderer) */
   background: transparent; /* Ensure no background shows through under panel UI */
+}
+
+/* Automatically make all direct child plugins flex: 1 to fill available space */
+.plugin-renderer > * {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Ensure loading and error overlays are positioned above content */

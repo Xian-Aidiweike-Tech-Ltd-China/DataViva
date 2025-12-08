@@ -163,19 +163,43 @@ export class StandardRenderStrategy implements IRenderStrategy {
         
         // Ensure container has proper sizing for adaptive height
         // This is especially important for panel children
-        if (!context.container.style.height && !context.container.style.flex) {
-          // If container doesn't have explicit height, set it to 100% for adaptive behavior
-          context.container.style.height = '100%';
-        }
-        if (!context.container.style.width) {
-          context.container.style.width = '100%';
-        }
-        // Ensure box-sizing for proper height calculation
-        if (!context.container.style.boxSizing) {
-          context.container.style.boxSizing = 'border-box';
+        // NOTE: plugin-renderer should be display: flex, so we don't set height/width here
+        // Instead, we rely on CSS flex properties to handle sizing
+        // Only set these if container is NOT a plugin-renderer (e.g., child containers in panels)
+        const isPluginRenderer = context.container.classList?.contains('plugin-renderer');
+        
+        if (!isPluginRenderer) {
+          // For non-plugin-renderer containers (e.g., panel children), set sizing
+          if (!context.container.style.height && !context.container.style.flex) {
+            // If container doesn't have explicit height, set it to 100% for adaptive behavior
+            context.container.style.height = '100%';
+          }
+          if (!context.container.style.width) {
+            context.container.style.width = '100%';
+          }
+          // Ensure box-sizing for proper height calculation
+          if (!context.container.style.boxSizing) {
+            context.container.style.boxSizing = 'border-box';
+          }
+        } else {
+          // For plugin-renderer, ALWAYS ensure it's display: flex (override any block setting)
+          // This is critical because some plugins or ContainerManager may set display: block
+          context.container.style.display = 'flex';
+          // Ensure flex-direction is column
+          context.container.style.flexDirection = 'column';
+          // Ensure min-height and min-width for flex shrinking
+          context.container.style.minHeight = '0';
+          context.container.style.minWidth = '0';
         }
         
         await instance.render(context.container, context.data, context.config);
+        
+        // AFTER plugin render, ensure plugin-renderer still has display: flex
+        // This is critical because ContainerManager.setup() may have set display: block
+        if (isPluginRenderer) {
+          context.container.style.display = 'flex';
+          context.container.style.flexDirection = 'column';
+        }
         
       } else {
         console.warn(`[StandardRenderStrategy] Plugin ${context.pluginId} has no render method or container`);
