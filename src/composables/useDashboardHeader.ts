@@ -111,13 +111,20 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       whiteSpace: 'nowrap', // Prevent line breaks
     };
     
-    // If header has children, titlePosition, descriptionPosition, or logo, make it a grid container
-    // Otherwise, keep it as flex for title/description layout
-    if (merged.children && merged.children.length > 0 || 
+    // Check if using sections structure (new approach)
+    if (merged.sections && (merged.sections.left || merged.sections.center || merged.sections.right)) {
+      // Use flex layout for three-section structure
+      baseStyle.display = 'flex';
+      baseStyle.flexDirection = 'row';
+      baseStyle.justifyContent = 'space-between';
+      baseStyle.alignItems = 'center';
+      baseStyle.width = '100%';
+      baseStyle.whiteSpace = 'normal'; // Allow wrapping in sections
+    } else if (merged.children && merged.children.length > 0 || 
         merged.titlePosition || 
         merged.descriptionPosition ||
         (merged.logo && merged.logo.position)) {
-      // Use CSS Grid for layout
+      // Use CSS Grid for layout (legacy approach)
       const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? 12;
       const gridRows = merged.gridRows ?? headerDefaults.gridRows ?? 1;
       const gap = merged.gap ?? headerDefaults.gap ?? '8px';
@@ -130,7 +137,7 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       // Default to flex for title/description layout
       baseStyle.display = 'flex';
       baseStyle.flexDirection = 'column';
-      baseStyle.justifyContent = 'center';
+      baseStyle.justifyContent = 'flex-start';
     }
     
     // Apply grid positioning for header itself
@@ -165,22 +172,29 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
       const unifiedStyle = getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20);
       Object.assign(baseStyle, unifiedStyle);
       
-      // Default: header spans all columns, occupies 4 rows, and has auto width (no line break)
-      // Since dashboard-grid-layout always uses grid, we can always use grid-column and grid-row
+      // Default: header spans all columns, height is auto (based on content), and has auto width
+      // Since dashboard-grid-layout always uses grid, we can always use grid-column
+      // Height is auto by default - header will size based on content, not fixed grid rows
+      // Use align-self: start to prevent grid from stretching header, allowing padding to affect height
       if (!position?.gridColumn && !position?.width) {
         baseStyle['grid-column'] = '1 / -1'; // Span from first column to last column
-        baseStyle['grid-row'] = '1 / 5'; // Default to occupy 4 rows
+        // Don't set grid-row - let it use default row, but use align-self to prevent stretching
         baseStyle.width = 'auto'; // Default width is auto (no line break)
         baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
+        baseStyle.height = 'auto'; // Height is auto, not fixed to grid rows
+        baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow content-based height
+        baseStyle.minHeight = 'fit-content'; // Ensure minimum height includes padding
       } else {
         // Ensure width is auto by default unless explicitly set in position
         if (!merged.position?.width) {
           baseStyle.width = 'auto';
           baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
         }
-        // Ensure header occupies 4 rows by default if gridRow is not specified
-        if (!position?.gridRow) {
-          baseStyle['grid-row'] = '1 / 5'; // Default to occupy 4 rows
+        // Height is auto by default - only set grid-row if explicitly specified
+        if (!position?.gridRow && !merged.position?.height) {
+          baseStyle.height = 'auto'; // Default height is auto, not fixed to grid rows
+          baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow content-based height
+          baseStyle.minHeight = 'fit-content'; // Ensure minimum height includes padding
         }
       }
     }
@@ -425,6 +439,11 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
         if (horizontalMap[titleAlignment.horizontal]) {
           style.alignItems = horizontalMap[titleAlignment.horizontal];
         }
+      }
+    } else {
+      // Default to flex-start when no titleAlignment is specified
+      if (style.justifyContent === undefined && style.display === 'flex') {
+        style.justifyContent = 'flex-start';
       }
     }
     
@@ -784,6 +803,85 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     return baseStyle;
   };
 
+  /**
+   * Get header section style (for left, center, right sections)
+   * 
+   * @param section - Header section configuration
+   * @returns CSS style object for header section
+   */
+  const getHeaderSectionStyle = (section: any) => {
+    if (!section) return {};
+    
+    const style: any = {};
+    const layout = section.layout || 'flex';
+    
+    // Apply layout-specific styles
+    if (layout === 'grid') {
+      style.display = 'grid';
+      const gridColumns = section.gridColumns ?? 12;
+      const gridRows = section.gridRows ?? 1;
+      const gap = section.gap ?? '8px';
+      style.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
+      style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
+      style.gap = typeof gap === 'number' ? `${gap}px` : gap;
+    } else if (layout === 'flex') {
+      style.display = 'flex';
+      style.flexDirection = section.flexDirection || 'row';
+      style.justifyContent = section.justifyContent || 'flex-start';
+      style.alignItems = section.alignItems || 'center';
+      if (section.flexWrap) {
+        style.flexWrap = section.flexWrap;
+      }
+    } else if (layout === 'absolute') {
+      style.position = 'absolute';
+      if (section.position) {
+        const posStyle = getUnifiedPositionStyle(section.position);
+        Object.assign(style, posStyle);
+      }
+    }
+    
+    // Apply section-specific styles
+    if (section.padding) {
+      style.padding = typeof section.padding === 'number' 
+        ? `${section.padding}px` 
+        : section.padding;
+    }
+    
+    if (section.background) {
+      if (typeof section.background === 'string') {
+        style.background = section.background;
+      } else {
+        const bgStyles = generateMultiLayerBackground(section.background);
+        Object.assign(style, bgStyles);
+      }
+    }
+    
+    if (section.border) {
+      style.border = `${section.border.width || '1px'} solid ${section.border.color || '#e2e8f0'}`;
+      if (section.border.radius) {
+        style.borderRadius = `${section.border.radius}px`;
+      }
+    }
+    
+    // Apply custom styles
+    if (section.style) {
+      Object.assign(style, section.style);
+    }
+    
+    return style;
+  };
+
+  /**
+   * Check if header uses sections structure
+   * 
+   * @param headerConfig - Header configuration
+   * @returns true if sections are defined
+   */
+  const usesSections = (headerConfig: HeaderConfig | undefined): boolean => {
+    const merged = getMergedConfig(headerConfig);
+    return !!(merged.sections && (merged.sections.left || merged.sections.center || merged.sections.right));
+  };
+
   return {
     getHeaderStyle,
     getTitleStyle,
@@ -793,6 +891,8 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     getHeaderLogoGridStyle,
     getHeaderDescriptionGridStyle,
     getHeaderChildStyle,
+    getHeaderSectionStyle,
+    usesSections,
     getMergedConfig, // Export for testing/debugging
   };
 }

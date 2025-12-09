@@ -276,6 +276,58 @@ export interface UnifiedPosition {
   zIndex?: number;
 }
 
+/**
+ * Header section configuration for left, center, and right parts
+ * Each section can have its own layout (grid, flex, or absolute) and children
+ */
+export interface HeaderSection {
+  // Layout type: grid, flex, or absolute
+  layout?: 'grid' | 'flex' | 'absolute';
+  
+  // Grid configuration (when layout === 'grid')
+  gridColumns?: number;
+  gridRows?: number;
+  gap?: string | number;
+  
+  // Flex configuration (when layout === 'flex')
+  flexDirection?: 'row' | 'column';
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
+  flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
+  
+  // Absolute positioning (when layout === 'absolute')
+  position?: UnifiedPosition;
+  
+  // Children elements (plugins) that can be positioned in grid, flex, or absolute way
+  children?: PluginInstanceConfig[];
+  
+  // Section-specific styling
+  style?: Record<string, any>;
+  padding?: string | number;
+  background?: string | {
+    color?: string;
+    gradient?: {
+      type: 'linear' | 'radial';
+      colors: string[];
+      angle?: number;
+      position?: string;
+    };
+    image?: {
+      url: string;
+      size?: string;
+      position?: string;
+      repeat?: string;
+    };
+    blur?: number;
+    opacity?: number;
+  };
+  border?: {
+    width?: string | number;
+    color?: string;
+    radius?: number;
+  };
+}
+
 export interface HeaderConfig {
   showTitle?: boolean;
   showDescription?: boolean;
@@ -358,12 +410,19 @@ export interface HeaderConfig {
     radius?: number;
   };
   padding?: string | number;
-  // Grid configuration for children layout
+  // Grid configuration for children layout (legacy, used when sections is not defined)
   gridColumns?: number;
   gridRows?: number;
   gap?: string | number;
-  // Children elements (plugins) that can be positioned in grid or absolute way
+  // Children elements (plugins) that can be positioned in grid or absolute way (legacy, used when sections is not defined)
   children?: PluginInstanceConfig[];
+  // New: Three-section structure (left, center, right)
+  // When sections is defined, it takes priority over children, logo, titlePosition, etc.
+  sections?: {
+    left?: HeaderSection;
+    center?: HeaderSection;
+    right?: HeaderSection;
+  };
   // Additional styling properties
   backdropFilter?: string;
   borderBottom?: string;

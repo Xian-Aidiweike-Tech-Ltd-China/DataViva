@@ -71,53 +71,178 @@
           class="dashboard-header-layout"
           :style="getHeaderStyle(dashboard.header)"
         >
-          <!-- Logo - independently positioned -->
-          <div 
-            v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
-            class="header-logo-item"
-            :style="getHeaderLogoGridStyle(dashboard.header)"
-          >
-            <img 
-              :src="dashboard.header.logo.src"
-              :alt="dashboard.header.logo.alt || 'Logo'"
-              :style="getLogoStyle(dashboard.header)"
-            />
-          </div>
-          
-          <!-- Title - independently positioned -->
-          <div
-              v-if="dashboard.header.showTitle !== false" 
-            class="header-title-item"
-            :style="getHeaderTitleGridStyle(dashboard.header)"
-          >
-            <h2 
-              :style="getTitleStyle(dashboard.header)"
+          <!-- New: Three-section structure (left, center, right) -->
+          <template v-if="usesSections(dashboard.header)">
+            <!-- Left section -->
+            <div 
+              v-if="dashboard.header.sections?.left"
+              class="header-section header-section-left"
+              :style="getHeaderSectionStyle(dashboard.header.sections.left)"
             >
-              {{ dashboard.metadata.title }}
-            </h2>
-          </div>
-          
-          <!-- Description/Subtitle - independently positioned -->
-          <div
-              v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
-            class="header-description-item"
-            :style="getHeaderDescriptionGridStyle(dashboard.header)"
-          >
-            <p 
-              :style="getDescriptionStyle(dashboard.header)"
+              <!-- Logo (if enabled and no logo in children) -->
+              <div 
+                v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections.left.children?.some(c => c.id === 'header-logo')"
+                class="header-logo-item"
+                :style="getHeaderLogoGridStyle(dashboard.header)"
+              >
+                <img 
+                  :src="dashboard.header.logo.src"
+                  :alt="dashboard.header.logo.alt || 'Logo'"
+                  :style="getLogoStyle(dashboard.header)"
+                />
+              </div>
+              <!-- Render children plugins -->
+              <template v-if="dashboard.header.sections.left.children">
+                <div
+                  v-for="child in dashboard.header.sections.left.children"
+                  :key="child.id"
+                  class="header-section-child"
+                  :style="getHeaderChildStyle(child)"
+                >
+                  <plugin-renderer
+                    v-if="child.pluginId"
+                    :plugin-id="child.pluginId"
+                    :config="child.config"
+                    :data-binding="child.dataBinding"
+                    :theme="dashboard.theme"
+                    :allow-pointer-events="true"
+                    :key="`header-left-${child.id}`"
+                    @plugin-event="handlePluginEvent"
+                  />
+                </div>
+              </template>
+            </div>
+            
+            <!-- Center section -->
+            <div 
+              v-if="dashboard.header.sections?.center"
+              class="header-section header-section-center"
+              :style="getHeaderSectionStyle(dashboard.header.sections.center)"
             >
-              {{ dashboard.metadata.description }}
-            </p>
-          </div>
+              <!-- Title (if enabled and no title in children) -->
+              <div
+                v-if="dashboard.header.showTitle !== false && !dashboard.header.sections.center.children?.some(c => c.id === 'header-title')"
+                class="header-title-item"
+                :style="getHeaderTitleGridStyle(dashboard.header)"
+              >
+                <h2 
+                  :style="getTitleStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.title }}
+                </h2>
+              </div>
+              <!-- Description (if enabled and no description in children) -->
+              <div
+                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description && !dashboard.header.sections.center.children?.some(c => c.id === 'header-description')"
+                class="header-description-item"
+                :style="getHeaderDescriptionGridStyle(dashboard.header)"
+              >
+                <p 
+                  :style="getDescriptionStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.description }}
+                </p>
+              </div>
+              <!-- Render children plugins -->
+              <template v-if="dashboard.header.sections.center.children">
+                <div
+                  v-for="child in dashboard.header.sections.center.children"
+                  :key="child.id"
+                  class="header-section-child"
+                  :style="getHeaderChildStyle(child)"
+                >
+                  <plugin-renderer
+                    v-if="child.pluginId"
+                    :plugin-id="child.pluginId"
+                    :config="child.config"
+                    :data-binding="child.dataBinding"
+                    :theme="dashboard.theme"
+                    :allow-pointer-events="true"
+                    :key="`header-center-${child.id}`"
+                    @plugin-event="handlePluginEvent"
+                  />
+                </div>
+              </template>
+            </div>
+            
+            <!-- Right section -->
+            <div 
+              v-if="dashboard.header.sections?.right"
+              class="header-section header-section-right"
+              :style="getHeaderSectionStyle(dashboard.header.sections.right)"
+            >
+              <!-- Render children plugins -->
+              <template v-if="dashboard.header.sections.right.children">
+                <div
+                  v-for="child in dashboard.header.sections.right.children"
+                  :key="child.id"
+                  class="header-section-child"
+                  :style="getHeaderChildStyle(child)"
+                >
+                  <plugin-renderer
+                    v-if="child.pluginId"
+                    :plugin-id="child.pluginId"
+                    :config="child.config"
+                    :data-binding="child.dataBinding"
+                    :theme="dashboard.theme"
+                    :allow-pointer-events="true"
+                    :key="`header-right-${child.id}`"
+                    @plugin-event="handlePluginEvent"
+                  />
+                </div>
+              </template>
+            </div>
+          </template>
           
-          <!-- Header children (plugins/elements) -->
-          <template v-if="dashboard.header.children && dashboard.header.children.length > 0">
+          <!-- Legacy: Original structure (logo, title, description, children) -->
+          <template v-else>
+            <!-- Logo - independently positioned -->
+            <div 
+              v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
+              class="header-logo-item"
+              :style="getHeaderLogoGridStyle(dashboard.header)"
+            >
+              <img 
+                :src="dashboard.header.logo.src"
+                :alt="dashboard.header.logo.alt || 'Logo'"
+                :style="getLogoStyle(dashboard.header)"
+              />
+            </div>
+            
+            <!-- Title - independently positioned -->
             <div
-              v-for="child in dashboard.header.children"
-              :key="child.id"
-              class="header-child"
-              :style="getHeaderChildStyle(child)"
+                v-if="dashboard.header.showTitle !== false" 
+              class="header-title-item"
+              :style="getHeaderTitleGridStyle(dashboard.header)"
             >
+              <h2 
+                :style="getTitleStyle(dashboard.header)"
+              >
+                {{ dashboard.metadata.title }}
+              </h2>
+            </div>
+            
+            <!-- Description/Subtitle - independently positioned -->
+            <div
+                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
+              class="header-description-item"
+              :style="getHeaderDescriptionGridStyle(dashboard.header)"
+            >
+              <p 
+                :style="getDescriptionStyle(dashboard.header)"
+              >
+                {{ dashboard.metadata.description }}
+              </p>
+            </div>
+            
+            <!-- Header children (plugins/elements) -->
+            <template v-if="dashboard.header.children && dashboard.header.children.length > 0">
+              <div
+                v-for="child in dashboard.header.children"
+                :key="child.id"
+                class="header-child"
+                :style="getHeaderChildStyle(child)"
+              >
               <!-- Special handling for navigation in header -->
               <div
                 v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
@@ -202,6 +327,7 @@
                 @plugin-event="handlePluginEvent"
               />
             </div>
+          </template>
           </template>
         </div>
         
@@ -384,6 +510,8 @@ const getLogoStyle = headerComposable.getLogoStyle;
 const getHeaderLogoGridStyle = headerComposable.getHeaderLogoGridStyle;
 const getHeaderDescriptionGridStyle = headerComposable.getHeaderDescriptionGridStyle;
 const getHeaderChildStyle = headerComposable.getHeaderChildStyle;
+const getHeaderSectionStyle = headerComposable.getHeaderSectionStyle;
+const usesSections = headerComposable.usesSections;
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
@@ -634,14 +762,46 @@ onUnmounted(() => {
 .dashboard-header-layout {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 60px;
-  box-sizing: border-box;
+  height: auto; /* Height is auto, based on content */
+  box-sizing: border-box; /* Include padding in height calculation */
   position: relative; /* Needed for absolute positioning of children */
   overflow: visible; /* Allow children to overflow if needed */
+  /* Ensure padding is included in height calculation */
+  min-height: fit-content; /* Allow header to grow based on content + padding */
 }
 
-/* Header children */
+/* Header sections (left, center, right) */
+.dashboard-header-layout .header-section {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  flex: 0 1 auto; /* Don't grow, can shrink, auto basis */
+}
+
+.dashboard-header-layout .header-section-left {
+  justify-self: flex-start;
+}
+
+.dashboard-header-layout .header-section-center {
+  flex: 1 1 auto; /* Can grow and shrink */
+  justify-self: center;
+}
+
+.dashboard-header-layout .header-section-right {
+  justify-self: flex-end;
+}
+
+.dashboard-header-layout .header-section-child {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* Header children (legacy) */
 .dashboard-header-layout .header-child {
   position: relative;
   min-width: 0;

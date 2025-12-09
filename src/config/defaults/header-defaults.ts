@@ -17,7 +17,7 @@ export const headerDefaults: HeaderConfig = {
     zIndex: 20,
   },
   gridColumns: 12,
-  gridRows: 4,
+  gridRows: 1, // Only used for internal grid layout when header uses grid, not for header height
   gap: '8px',
   padding: '16px 20px',
   background: 'transparent',
@@ -50,7 +50,7 @@ export const headerDefaults: HeaderConfig = {
   },
   titleAlignment: {
     horizontal: 'left',
-    vertical: 'center',
+    vertical: 'top',
   },
   logo: {
     src: '',
