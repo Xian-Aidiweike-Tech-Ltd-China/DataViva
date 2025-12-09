@@ -73,15 +73,15 @@
         >
           <!-- New: Three-section structure (left, center, right) -->
           <template v-if="usesSections(dashboard.header)">
-            <!-- Left section (only render if explicitly defined or has logo) -->
+            <!-- Left section -->
             <div 
-              v-if="dashboard.header.sections?.left || (!dashboard.header.sections && dashboard.header.showLogo !== false && dashboard.header.logo?.src)"
+              v-if="dashboard.header.sections?.left"
               class="header-section header-section-left"
-              :style="getHeaderSectionStyle(dashboard.header.sections?.left, 'left')"
+              :style="getHeaderSectionStyle(dashboard.header.sections.left)"
             >
               <!-- Logo (if enabled and no logo in children) -->
               <div 
-                v-if="mergedHeader?.showLogo !== false && mergedHeader?.logo?.src && (!dashboard.header.sections?.left || !dashboard.header.sections.left.children?.some(c => c.id === 'header-logo'))"
+                v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections.left.children?.some(c => c.id === 'header-logo')"
                 class="header-logo-item"
                 :style="getHeaderLogoGridStyle(dashboard.header)"
               >
@@ -92,7 +92,7 @@
                 />
               </div>
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections?.left?.children">
+              <template v-if="dashboard.header.sections.left.children">
                 <div
                   v-for="child in dashboard.header.sections.left.children"
                   :key="child.id"
@@ -113,14 +113,15 @@
               </template>
             </div>
             
-            <!-- Center section (always render by default when using sections) -->
+            <!-- Center section -->
             <div 
+              v-if="dashboard.header.sections?.center"
               class="header-section header-section-center"
-              :style="getHeaderSectionStyle(dashboard.header.sections?.center, 'center')"
+              :style="getHeaderSectionStyle(dashboard.header.sections.center)"
             >
               <!-- Title (if enabled and no title in children) -->
               <div
-                v-if="mergedHeader?.showTitle !== false && (!dashboard.header.sections?.center || !dashboard.header.sections.center.children?.some(c => c.id === 'header-title'))"
+                v-if="dashboard.header.showTitle !== false && !dashboard.header.sections.center.children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -132,7 +133,7 @@
               </div>
               <!-- Description (if enabled and no description in children) -->
               <div
-                v-if="mergedHeader?.showDescription === true && dashboard.metadata.description && (!dashboard.header.sections?.center || !dashboard.header.sections.center.children?.some(c => c.id === 'header-description'))"
+                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description && !dashboard.header.sections.center.children?.some(c => c.id === 'header-description')"
                 class="header-description-item"
                 :style="getHeaderDescriptionGridStyle(dashboard.header)"
               >
@@ -143,7 +144,7 @@
                 </p>
               </div>
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections?.center?.children">
+              <template v-if="dashboard.header.sections.center.children">
                 <div
                   v-for="child in dashboard.header.sections.center.children"
                   :key="child.id"
@@ -164,14 +165,14 @@
               </template>
             </div>
             
-            <!-- Right section (only render if explicitly defined or has children) -->
+            <!-- Right section -->
             <div 
-              v-if="dashboard.header.sections?.right || (!dashboard.header.sections && dashboard.header.children && dashboard.header.children.length > 0)"
+              v-if="dashboard.header.sections?.right"
               class="header-section header-section-right"
-              :style="getHeaderSectionStyle(dashboard.header.sections?.right, 'right')"
+              :style="getHeaderSectionStyle(dashboard.header.sections.right)"
             >
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections?.right?.children">
+              <template v-if="dashboard.header.sections.right.children">
                 <div
                   v-for="child in dashboard.header.sections.right.children"
                   :key="child.id"
@@ -197,7 +198,7 @@
           <template v-else>
             <!-- Logo - independently positioned -->
             <div 
-              v-if="mergedHeader?.showLogo !== false && mergedHeader?.logo?.src"
+              v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
               class="header-logo-item"
               :style="getHeaderLogoGridStyle(dashboard.header)"
             >
@@ -210,7 +211,7 @@
             
             <!-- Title - independently positioned -->
             <div
-                v-if="mergedHeader?.showTitle !== false" 
+                v-if="dashboard.header.showTitle !== false" 
               class="header-title-item"
               :style="getHeaderTitleGridStyle(dashboard.header)"
             >
@@ -223,7 +224,7 @@
             
             <!-- Description/Subtitle - independently positioned -->
             <div
-                v-if="mergedHeader?.showDescription === true && dashboard.metadata.description"
+                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description"
               class="header-description-item"
               :style="getHeaderDescriptionGridStyle(dashboard.header)"
             >
@@ -511,12 +512,6 @@ const getHeaderDescriptionGridStyle = headerComposable.getHeaderDescriptionGridS
 const getHeaderChildStyle = headerComposable.getHeaderChildStyle;
 const getHeaderSectionStyle = headerComposable.getHeaderSectionStyle;
 const usesSections = headerComposable.usesSections;
-const getMergedHeaderConfig = headerComposable.getMergedConfig;
-
-// Get merged header config for template use (includes defaults)
-const mergedHeader = computed(() => {
-  return dashboard.value?.header ? getMergedHeaderConfig(dashboard.value.header) : null;
-});
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
@@ -765,12 +760,16 @@ onUnmounted(() => {
 
 /* Configurable header layout */
 .dashboard-header-layout {
-  /* display, flex-direction, height are set via inline styles from getHeaderStyle() */
-  /* Default fallback styles (only used if inline styles don't override) */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 60px;
+  height: auto; /* Height is auto, based on content */
   box-sizing: border-box; /* Include padding in height calculation */
   position: relative; /* Needed for absolute positioning of children */
   overflow: visible; /* Allow children to overflow if needed */
-  min-height: 60px; /* Minimum height fallback */
+  /* Ensure padding is included in height calculation */
+  min-height: fit-content; /* Allow header to grow based on content + padding */
 }
 
 /* Header sections (left, center, right) */

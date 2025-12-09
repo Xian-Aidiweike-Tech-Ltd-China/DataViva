@@ -332,10 +332,6 @@ export interface HeaderConfig {
   showTitle?: boolean;
   showDescription?: boolean;
   showLogo?: boolean;
-  // Size and layering properties (independent from position)
-  width?: string | number;
-  height?: string | number;
-  zIndex?: number;
   logo?: {
     src: string;
     alt?: string;
