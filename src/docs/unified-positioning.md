@@ -88,9 +88,11 @@ export interface UnifiedPosition {
 ## Supported Elements
 
 ### 1. Global Header
-- Uses `HeaderConfig.position: UnifiedPosition`
+- Uses `HeaderConfig.position: UnifiedPosition` for positioning (gridColumn, gridRow, top, left, etc.)
+- Uses `HeaderConfig.width`, `HeaderConfig.height`, `HeaderConfig.zIndex` for size and layering (independent from position)
 - Positioned in the top row of the dashboard grid
 - Example: Spans columns 1-3, row 1
+- **Note**: `width`, `height`, and `zIndex` should be set directly on `HeaderConfig`, not inside `position` object
 
 ### 2. Global Navigation
 - Uses `PageNavigationConfig.position: UnifiedPosition`

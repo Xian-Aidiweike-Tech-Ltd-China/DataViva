@@ -10,12 +10,13 @@ import type { HeaderConfig } from '@/types/dashboard';
  * 3. Default values (lowest priority, this file)
  */
 export const headerDefaults: HeaderConfig = {
-  showTitle: true,
-  showDescription: true,
-  showLogo: true,
-  position: {
-    zIndex: 20,
-  },
+  showTitle: true, // Default: show title (can be overridden by theme or dashboard config)
+  showDescription: false, // Default: hide description (can be overridden by theme or dashboard config)
+  showLogo: true, // Default: show logo (can be overridden by theme or dashboard config)
+  width: undefined, // Default: auto width (based on content)
+  height: undefined, // Default: auto height (based on content)
+  zIndex: 20, // Default z-index for header layering
+  position: undefined, // Default: no specific positioning (spans all columns)
   gridColumns: 12,
   gridRows: 1, // Only used for internal grid layout when header uses grid, not for header height
   gap: '8px',
@@ -74,5 +75,26 @@ export const headerDefaults: HeaderConfig = {
   titlePosition: undefined,
   descriptionPosition: undefined,
   children: undefined,
+  // Default sections configuration (used when sections structure is defined)
+  sections: {
+    left: {
+      layout: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      alignItems: 'center',
+    },
+    center: {
+      layout: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+      alignItems: 'flex-start',
+    },
+    right: {
+      layout: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+    },
+  },
 };
 
