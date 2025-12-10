@@ -296,21 +296,20 @@ describe('useDashboardHeader', () => {
       });
       
       // Since deepMerge preserves defaults and we're setting position to undefined,
-      // the default position: 'left' should still be there, so grid is expected
-      // Let's change the test to verify the actual behavior
-      expect(style.display).toBe('grid'); // Default logo has position, so grid is expected
+      // Simple sections structure (only showLogo) should use flex layout by default
+      expect(style.display).toBe('flex'); // Sections structure uses flex layout
     });
 
-    it('should use grid layout when logo has position (default behavior)', () => {
-      // Default logo has position: 'left', which should trigger grid layout
+    it('should use flex layout for sections structure (default behavior)', () => {
+      // Simple sections structure (showTitle/showDescription/showLogo) should use flex layout
       const style = headerComposable.getHeaderStyle({
         showTitle: true,
         showDescription: true
       });
       
-      // Since default logo has position: 'left', it should use grid
-      expect(style.display).toBe('grid');
-      expect(style.gridTemplateColumns).toBe(`repeat(${headerDefaults.gridColumns}, 1fr)`);
+      // Sections structure uses flex layout by default (more natural for left/center/right)
+      expect(style.display).toBe('flex');
+      expect(style.flexDirection).toBe('row');
     });
 
     it('should use grid layout when children are present', () => {
@@ -345,7 +344,8 @@ describe('useDashboardHeader', () => {
       expect(style.display).toBe('grid');
     });
 
-    it('should use grid layout when logo position is specified', () => {
+    it('should use flex layout when logo position is left (sections structure)', () => {
+      // Logo with position 'left' uses sections structure, which defaults to flex layout
       const style = headerComposable.getHeaderStyle({
         logo: {
           src: '/logo.png',
@@ -353,7 +353,8 @@ describe('useDashboardHeader', () => {
         }
       });
       
-      expect(style.display).toBe('grid');
+      // Sections structure uses flex layout by default
+      expect(style.display).toBe('flex');
     });
 
     it('should apply grid positioning when position.gridColumn is specified', () => {
@@ -669,16 +670,17 @@ describe('useDashboardHeader', () => {
   });
 
   describe('getHeaderLogoGridStyle', () => {
-    it('should return default flex style when no logo position configured', () => {
+    it('should return default flex style when no logo position configured (sections structure)', () => {
       const style = headerComposable.getHeaderLogoGridStyle({
         logo: {
           src: '/logo.png'
         }
       });
       
+      // For sections structure, logo container uses center alignment
       expect(style.display).toBe('flex');
       expect(style.alignItems).toBe('center');
-      expect(style.justifyContent).toBe('flex-start');
+      expect(style.justifyContent).toBe('center');
     });
 
     it('should handle string position keywords for logo', () => {

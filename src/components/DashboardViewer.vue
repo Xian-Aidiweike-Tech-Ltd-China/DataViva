@@ -817,13 +817,13 @@ onUnmounted(() => {
   /* Note: flex-direction is set dynamically via inline styles (row for sections, column for legacy) */
   display: flex;
   justify-content: flex-start;
-  min-height: 60px;
-  height: auto; /* Height is auto, based on content */
-  box-sizing: border-box; /* Include padding in height calculation */
+  min-height: 60px; /* Minimum height when height is auto */
+  height: auto; /* Height is auto, based on content (can be overridden by inline style) */
+  box-sizing: border-box; /* Include padding and border in height calculation */
   position: relative; /* Needed for absolute positioning of children */
   overflow: visible; /* Allow children to overflow if needed */
-  /* Ensure padding is included in height calculation */
-  min-height: fit-content; /* Allow header to grow based on content + padding */
+  /* Note: min-height: fit-content is set via inline style when height is auto */
+  /* When explicit height is set via inline style, min-height is removed to respect the explicit height */
 }
 
 /* Header sections (left, center, right) */

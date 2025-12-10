@@ -13,7 +13,8 @@ import type { DashboardConfig } from '@/types/dashboard';
  */
 export function createStyleFunctions(
   dashboard: ComputedRef<DashboardConfig | null>,
-  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig
+  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig,
+  usesSections?: (headerConfig: HeaderConfig | undefined) => boolean
 ) {
   const { generateMultiLayerBackground, getUnifiedPositionStyle } = useDashboardStyles(dashboard);
 
@@ -40,8 +41,37 @@ export function createStyleFunctions(
     // Check if explicitly configured with gridColumn.end or width (allows wrapping)
     const hasExplicitWidth = position?.gridColumn?.end !== undefined || position?.width !== undefined;
     
-    // Check if header uses grid layout (has gridColumns or gridRows)
-    if (merged.gridColumns !== undefined || merged.gridRows !== undefined) {
+    // Determine layout type:
+    // 1. If explicitly configured with gridColumns/gridRows -> Grid
+    // 2. If legacy structure (titlePosition/descriptionPosition/logo.position) -> Grid
+    // 3. If legacy structure with positioned children -> Grid
+    // 4. If using sections structure -> Flex (more natural for left/center/right)
+    // 5. Otherwise -> Flex (simpler default)
+    // 
+    // Check if gridColumns/gridRows were explicitly set in the original config
+    const explicitlySetGridColumns = headerConfig?.gridColumns !== undefined;
+    const explicitlySetGridRows = headerConfig?.gridRows !== undefined;
+    const explicitlyUsesGrid = explicitlySetGridColumns || explicitlySetGridRows;
+    
+    // Check if using sections structure first (needed for legacy structure detection)
+    const usesSectionsStructure = usesSections ? usesSections(headerConfig) : false;
+    
+    // Legacy structure uses Grid layout (titlePosition, descriptionPosition, logo.position)
+    // If logo.position is explicitly set and NOT using sections structure, it indicates legacy
+    const usesLegacyStructure = 
+      headerConfig?.titlePosition !== undefined ||
+      headerConfig?.descriptionPosition !== undefined ||
+      (headerConfig?.logo?.position !== undefined && !usesSectionsStructure);
+    
+    // Legacy structure with children needs Grid (children require grid positioning)
+    const hasLegacyChildren = merged.children && merged.children.length > 0;
+    const legacyNeedsGrid = hasLegacyChildren || (merged.children?.some((child: any) => 
+      child.position?.gridColumn || child.position?.gridRow
+    ) ?? false);
+    
+    // Use Grid layout if explicitly configured, legacy structure, or legacy with positioned children
+    // Otherwise, use Flex layout (default for sections structure and simple cases)
+    if (explicitlyUsesGrid || usesLegacyStructure || legacyNeedsGrid) {
       // Use CSS Grid for layout
       const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? 12;
       const gap = merged.gap ?? headerDefaults.gap ?? '8px';
@@ -123,7 +153,8 @@ export function createStyleFunctions(
       }
     } else {
       // Use flex layout for three-section structure (left, center, right)
-      // Center section is always present when header exists
+      // This is the default for sections structure and simple cases
+      // Flex is more natural for horizontal three-column layout (left/center/right)
       baseStyle.display = 'flex';
       baseStyle.flexDirection = 'row';
       baseStyle.justifyContent = 'space-between'; // Space sections evenly
@@ -333,6 +364,10 @@ export function createStyleFunctions(
           baseStyle.height = trimmed;
         }
       }
+      
+      // When height is explicitly set, remove min-height to prevent it from overriding the explicit height
+      // CSS has min-height: fit-content which would override explicit height if content is taller
+      baseStyle.minHeight = undefined; // Remove min-height when explicit height is set
       
       // When height is explicitly set but no gridRow is specified, ensure alignSelf is set
       // This prevents dashboard grid from stretching header and allows explicit height to work

@@ -13,7 +13,8 @@ import type { DashboardConfig } from '@/types/dashboard';
  */
 export function createPositioningFunctions(
   dashboard: ComputedRef<DashboardConfig | null>,
-  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig
+  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig,
+  usesSections?: (headerConfig: HeaderConfig | undefined) => boolean
 ) {
   const { getStringPositionStyle } = useDashboardStyles(dashboard);
 
@@ -171,6 +172,86 @@ export function createPositioningFunctions(
     
     // Position logo in grid - use logo.position if specified
     const logoPosition = merged.logo?.position ?? headerDefaults.logo?.position;
+    
+    // Check if logo.position is a UnifiedPosition object (legacy structure)
+    // If it's an object (not a string), it's a UnifiedPosition object and should use legacy logic
+    const isUnifiedPositionObject = logoPosition && typeof logoPosition === 'object';
+    
+    // Check if logo.position is a non-default string (legacy structure)
+    // Only 'left' (default) or undefined should use sections structure
+    const isNonDefaultStringPosition = logoPosition && typeof logoPosition === 'string' && 
+      logoPosition !== 'left' && logoPosition !== headerDefaults.logo?.position;
+    
+    // Check if using sections structure (only if logo.position is default 'left' or undefined, not UnifiedPosition object or non-default string)
+    const isSectionsStructure = usesSections && !isUnifiedPositionObject && !isNonDefaultStringPosition 
+      ? usesSections(headerConfig) : false;
+    
+    // For sections structure with default logo.position ('left' or undefined), apply new logo container styles:
+    // - Height: header height
+    // - Width: logo width
+    // - Position: not absolute (relative)
+    // - Display: flex
+    // - Justify-content and align-items: center
+    if (isSectionsStructure && !isUnifiedPositionObject && !isNonDefaultStringPosition) {
+      // 1. Display: flex
+      style.display = 'flex';
+      
+      // 2. Justify-content and align-items: center (as requested by user)
+      style.justifyContent = 'center';
+      style.alignItems = 'center';
+      
+      // 3. Position: not absolute (ensure relative or static)
+      style.position = 'relative';
+      
+      // 4. Height: header height
+      const headerHeight = merged.position?.height ?? merged.height;
+      if (headerHeight !== undefined && headerHeight !== null) {
+        style.height = typeof headerHeight === 'number' ? `${headerHeight}px` : headerHeight;
+      } else {
+        // Use 100% if header height is auto
+        style.height = '100%';
+      }
+      
+      // 5. Width: logo width (from logo.style.width or logo.width)
+      const logoWidth = merged.logo?.style?.width ?? merged.logo?.width;
+      if (logoWidth !== undefined && logoWidth !== null) {
+        style.width = typeof logoWidth === 'number' ? `${logoWidth}px` : logoWidth;
+      } else {
+        // If no explicit width, use auto (fit content)
+        style.width = 'auto';
+      }
+      
+      // 6. Padding-right: for spacing between logo and center section
+      // Default: 16px, can be overridden by sections.left.padding
+      const leftSectionPadding = merged.sections?.left?.padding;
+      if (leftSectionPadding) {
+        // Extract padding-right from padding string
+        if (typeof leftSectionPadding === 'string' && leftSectionPadding.includes(' ')) {
+          // Multiple values: "top right bottom left" or "vertical horizontal"
+          const parts = leftSectionPadding.trim().split(/\s+/);
+          if (parts.length === 2) {
+            // "vertical horizontal" -> use horizontal for right
+            style.paddingRight = parts[1];
+          } else if (parts.length === 4) {
+            // "top right bottom left" -> use right
+            style.paddingRight = parts[1];
+          } else {
+            // Fallback: use the value as-is
+            style.paddingRight = leftSectionPadding;
+          }
+        } else {
+          // Single value: use it for padding-right
+          style.paddingRight = typeof leftSectionPadding === 'number' ? `${leftSectionPadding}px` : leftSectionPadding;
+        }
+      } else {
+        // Default padding-right: 16px
+        style.paddingRight = '16px';
+      }
+      
+      return style;
+    }
+    
+    // Legacy structure: keep existing logic
     
     if (logoPosition) {
       const pos = logoPosition;

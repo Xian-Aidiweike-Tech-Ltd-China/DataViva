@@ -18,23 +18,7 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   // Create configuration function
   const getMergedConfig = createGetMergedConfig(dashboard);
 
-  // Create style functions
-  const {
-    getHeaderStyle,
-    getTitleStyle,
-    getDescriptionStyle,
-    getLogoStyle,
-  } = createStyleFunctions(dashboard, getMergedConfig);
-
-  // Create positioning functions
-  const {
-    getHeaderTitleGridStyle,
-    getHeaderLogoGridStyle,
-    getHeaderDescriptionGridStyle,
-    getHeaderChildStyle,
-  } = createPositioningFunctions(dashboard, getMergedConfig);
-
-  // Create section functions
+  // Create section functions first (needed for style functions)
   const {
     getHeaderSectionStyle,
     hasSectionContent,
@@ -44,6 +28,22 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     shouldRenderRightSection,
     usesSections,
   } = createSectionFunctions(dashboard, getMergedConfig);
+
+  // Create style functions (pass usesSections for layout selection)
+  const {
+    getHeaderStyle,
+    getTitleStyle,
+    getDescriptionStyle,
+    getLogoStyle,
+  } = createStyleFunctions(dashboard, getMergedConfig, usesSections);
+
+  // Create positioning functions (pass usesSections for logo container styling)
+  const {
+    getHeaderTitleGridStyle,
+    getHeaderLogoGridStyle,
+    getHeaderDescriptionGridStyle,
+    getHeaderChildStyle,
+  } = createPositioningFunctions(dashboard, getMergedConfig, usesSections);
 
   return {
     getHeaderStyle,
