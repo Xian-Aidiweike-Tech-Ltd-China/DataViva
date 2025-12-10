@@ -30,6 +30,21 @@ function getMergedHeaderConfig(
   // Apply dashboard config (overrides theme and defaults)
   if (dashboardConfig) {
     merged = deepMerge(merged, dashboardConfig);
+    
+    // Debug: log background merging in development
+    try {
+      const isDev = (globalThis as any).import?.meta?.env?.DEV ?? false;
+      if (isDev && (dashboardConfig.background !== undefined || themeHeaderStyles?.background !== undefined)) {
+        console.log('[Header Config] Background merging:', {
+          dashboardConfig: dashboardConfig.background,
+          themeHeaderStyles: themeHeaderStyles?.background,
+          defaults: headerDefaults.background,
+          merged: merged.background
+        });
+      }
+    } catch {
+      // Ignore errors in test environment
+    }
   }
   
   return merged;

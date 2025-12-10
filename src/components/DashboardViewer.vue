@@ -814,8 +814,8 @@ onUnmounted(() => {
 
 /* Configurable header layout */
 .dashboard-header-layout {
+  /* Note: flex-direction is set dynamically via inline styles (row for sections, column for legacy) */
   display: flex;
-  flex-direction: column;
   justify-content: flex-start;
   min-height: 60px;
   height: auto; /* Height is auto, based on content */
@@ -832,20 +832,29 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
-  flex: 0 1 auto; /* Don't grow, can shrink, auto basis */
+  flex-shrink: 1; /* Can shrink if needed */
+  flex-grow: 0; /* Don't grow by default */
+  flex-basis: auto; /* Auto basis */
 }
 
 .dashboard-header-layout .header-section-left {
-  justify-self: flex-start;
+  flex-grow: 0; /* Don't grow - use content width */
+  flex-shrink: 0; /* Don't shrink - preserve logo space */
+  flex-basis: auto;
+  z-index: 1; /* Ensure left section appears above center */
 }
 
 .dashboard-header-layout .header-section-center {
-  flex: 1 1 auto; /* Can grow and shrink */
-  justify-self: center;
+  flex: 1 1 auto; /* Can grow and shrink - takes remaining space */
+  min-width: 0; /* Allow shrinking below content size */
+  z-index: 0; /* Lower z-index to ensure left/right sections appear above */
 }
 
 .dashboard-header-layout .header-section-right {
-  justify-self: flex-end;
+  flex-grow: 0; /* Don't grow - use content width */
+  flex-shrink: 0; /* Don't shrink - preserve content space */
+  flex-basis: auto;
+  z-index: 1; /* Ensure right section appears above center */
 }
 
 .dashboard-header-layout .header-section-child {

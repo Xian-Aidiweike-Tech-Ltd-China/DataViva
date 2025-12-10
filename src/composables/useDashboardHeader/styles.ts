@@ -114,12 +114,19 @@ export function createStyleFunctions(
           baseStyle.height = merged.height;
         }
       }
+      
+      // When height is explicitly set but no gridRow is specified, use alignSelf to prevent grid stretching
+      // This ensures height is respected instead of being controlled by grid-row
+      const hasExplicitHeight = merged.position?.height !== undefined || merged.height !== undefined;
+      if (hasExplicitHeight && !position?.gridRow) {
+        baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow explicit height
+      }
     } else {
       // Use flex layout for three-section structure (left, center, right)
       // Center section is always present when header exists
       baseStyle.display = 'flex';
       baseStyle.flexDirection = 'row';
-      baseStyle.justifyContent = 'space-between';
+      baseStyle.justifyContent = 'space-between'; // Space sections evenly
       baseStyle.alignItems = 'center';
       
       // Only allow wrapping if explicitly configured with gridColumn.end or width
@@ -225,12 +232,56 @@ export function createStyleFunctions(
       const configBackground = merged.background;
       if (typeof configBackground === 'string') {
         baseStyle.background = configBackground;
+        // Debug: log background application
+        try {
+          const isDev = (globalThis as any).import?.meta?.env?.DEV ?? false;
+          if (isDev) {
+            console.log('[Header] Background applied (string):', {
+              value: configBackground,
+              fromConfig: headerConfig?.background,
+              fromTheme: dashboard.value?.theme?.commonStyles?.header?.background,
+              fromDefaults: headerDefaults.background,
+              merged: merged.background
+            });
+          }
+        } catch {
+          // Ignore errors in test environment
+        }
       } else {
         const bgStyles = generateMultiLayerBackground(configBackground);
         Object.assign(baseStyle, bgStyles);
         if (configBackground.blur) {
           baseStyle.backdropFilter = `blur(${configBackground.blur}px)`;
         }
+        // Debug: log background application
+        try {
+          const isDev = (globalThis as any).import?.meta?.env?.DEV ?? false;
+          if (isDev) {
+            console.log('[Header] Background applied (object):', {
+              config: configBackground,
+              styles: bgStyles,
+              fromConfig: headerConfig?.background,
+              fromTheme: dashboard.value?.theme?.commonStyles?.header?.background
+            });
+          }
+        } catch {
+          // Ignore errors in test environment
+        }
+      }
+    } else {
+      // Debug: log when background is not set
+      try {
+        const isDev = (globalThis as any).import?.meta?.env?.DEV ?? false;
+        if (isDev) {
+          console.log('[Header] No background applied:', {
+            mergedBackground: merged.background,
+            headerConfigBackground: headerConfig?.background,
+            themeBackground: dashboard.value?.theme?.commonStyles?.header?.background,
+            defaultBackground: headerDefaults.background
+          });
+        }
+      } catch {
+        // Ignore errors in test environment
       }
     }
     
@@ -281,6 +332,12 @@ export function createStyleFunctions(
         if (trimmed !== '') {
           baseStyle.height = trimmed;
         }
+      }
+      
+      // When height is explicitly set but no gridRow is specified, ensure alignSelf is set
+      // This prevents dashboard grid from stretching header and allows explicit height to work
+      if (!position?.gridRow && baseStyle.alignSelf === undefined) {
+        baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow explicit height
       }
     }
     

@@ -354,14 +354,17 @@ export function createSectionFunctions(
     // Check if title or description should be displayed
     const shouldShowTitle = headerConfig.showTitle !== false;
     const shouldShowDescription = headerConfig.showDescription !== false;
-    const hasMetadata = dashboard.value?.metadata?.title || dashboard.value?.metadata?.description;
+    
+    // Check if title/description metadata actually exists
+    const hasTitleMetadata = !!dashboard.value?.metadata?.title;
+    const hasDescriptionMetadata = !!dashboard.value?.metadata?.description;
     
     // Check if title/description are not in children (if using sections)
     const hasTitleInChildren = headerConfig.sections?.center?.children?.some(c => c.id === 'header-title');
     const hasDescriptionInChildren = headerConfig.sections?.center?.children?.some(c => c.id === 'header-description');
     
-    const shouldShowNativeTitle = shouldShowTitle && !hasTitleInChildren;
-    const shouldShowNativeDescription = shouldShowDescription && hasMetadata && !hasDescriptionInChildren;
+    const shouldShowNativeTitle = shouldShowTitle && hasTitleMetadata && !hasTitleInChildren;
+    const shouldShowNativeDescription = shouldShowDescription && hasDescriptionMetadata && !hasDescriptionInChildren;
     
     return hasContent || shouldShowNativeTitle || shouldShowNativeDescription;
   };
