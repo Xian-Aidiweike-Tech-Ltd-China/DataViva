@@ -1,0 +1,440 @@
+import type { HeaderConfig, HeaderSection } from '@/types/dashboard';
+import { headerDefaults } from '@/config/defaults/header-defaults';
+import { useDashboardStyles } from '../useDashboardStyles';
+import type { ComputedRef } from 'vue';
+import type { DashboardConfig } from '@/types/dashboard';
+
+/**
+ * Create section-related functions for header
+ * 
+ * @param dashboard - Computed reference to the dashboard configuration
+ * @param getMergedConfig - Function to get merged header configuration
+ * @returns Section-related functions
+ */
+export function createSectionFunctions(
+  dashboard: ComputedRef<DashboardConfig | null>,
+  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig
+) {
+  const { generateMultiLayerBackground, getUnifiedPositionStyle } = useDashboardStyles(dashboard);
+
+  /**
+   * Get header section style (for left, center, right sections)
+   * 
+   * @param section - Header section configuration
+   * @param headerConfig - Full header configuration (to check if header uses grid layout)
+   * @param sectionType - Type of section: 'left', 'center', or 'right'
+   * @returns CSS style object for header section
+   */
+  const getHeaderSectionStyle = (section: any, headerConfig?: HeaderConfig | undefined, sectionType?: 'left' | 'center' | 'right') => {
+    // If section is not provided, check if we should auto-create it for auto-detected scenarios
+    if (!section && headerConfig && sectionType) {
+      // Check if this is an auto-detected simple scenario
+      const hasSimpleContent = 
+        (headerConfig.showTitle !== false) ||
+        (headerConfig.showDescription !== false) ||
+        (headerConfig.showLogo !== false && headerConfig.logo?.src);
+      
+      const hasComplexPositioning = 
+        headerConfig.titlePosition !== undefined ||
+        headerConfig.descriptionPosition !== undefined ||
+        (headerConfig.children && headerConfig.children.length > 0) ||
+        (headerConfig.gridColumns !== undefined || headerConfig.gridRows !== undefined);
+      
+      // Auto-create default section for simple scenarios
+      if (hasSimpleContent && !hasComplexPositioning && !headerConfig.sections) {
+        if (sectionType === 'left' || sectionType === 'right') {
+          // Default flex layout for left/right sections
+          section = {
+            layout: 'flex',
+            flexDirection: 'row',
+            justifyContent: sectionType === 'left' ? 'flex-start' : 'flex-end',
+            alignItems: 'center'
+          };
+        } else if (sectionType === 'center') {
+          // Default grid layout for center section
+          section = {
+            layout: 'grid',
+            gridColumns: 12,
+            gridRows: 2,
+            gap: '4px'
+          };
+        }
+      } else {
+        // Not auto-detected, return empty
+        return {};
+      }
+    }
+    
+    if (!section) return {};
+    
+    const style: any = {};
+    const layout = section.layout || 'flex';
+    
+    // Check if header uses grid layout
+    const merged = headerConfig ? getMergedConfig(headerConfig) : null;
+    const headerUsesGrid = merged && (merged.gridColumns !== undefined || merged.gridRows !== undefined);
+    
+    // If header uses grid layout, sections need grid positioning
+    if (headerUsesGrid && sectionType) {
+      const gridColumns = merged!.gridColumns ?? headerDefaults.gridColumns ?? 12;
+      
+      // Check if left and right sections exist and have content
+      const leftSection = headerConfig?.sections?.left;
+      const rightSection = headerConfig?.sections?.right;
+      const hasLeft = leftSection && (
+        (Array.isArray(leftSection.children) && leftSection.children.length > 0) ||
+        leftSection.layout ||
+        leftSection.gridColumns !== undefined ||
+        leftSection.gridRows !== undefined ||
+        leftSection.gap !== undefined ||
+        leftSection.flexDirection !== undefined ||
+        leftSection.justifyContent !== undefined ||
+        leftSection.alignItems !== undefined ||
+        leftSection.flexWrap !== undefined ||
+        leftSection.position ||
+        leftSection.padding !== undefined ||
+        leftSection.background !== undefined ||
+        leftSection.border !== undefined ||
+        (leftSection.style && Object.keys(leftSection.style).length > 0)
+      );
+      const hasRight = rightSection && (
+        (Array.isArray(rightSection.children) && rightSection.children.length > 0) ||
+        rightSection.layout ||
+        rightSection.gridColumns !== undefined ||
+        rightSection.gridRows !== undefined ||
+        rightSection.gap !== undefined ||
+        rightSection.flexDirection !== undefined ||
+        rightSection.justifyContent !== undefined ||
+        rightSection.alignItems !== undefined ||
+        rightSection.flexWrap !== undefined ||
+        rightSection.position ||
+        rightSection.padding !== undefined ||
+        rightSection.background !== undefined ||
+        rightSection.border !== undefined ||
+        (rightSection.style && Object.keys(rightSection.style).length > 0)
+      );
+      
+      // Calculate left and right section end positions for center width calculation
+      let leftEnd = 0;
+      let rightStart = gridColumns + 1;
+      
+      if (hasLeft && leftSection) {
+        if (leftSection.position?.gridColumn) {
+          const gc = leftSection.position.gridColumn;
+          if (gc.end !== undefined) {
+            leftEnd = gc.end;
+          } else if (gc.start !== undefined && gc.span !== undefined) {
+            leftEnd = gc.start + gc.span;
+          } else if (gc.span !== undefined) {
+            leftEnd = gc.span; // If only span is specified, assume starts at 1
+          } else {
+            leftEnd = 4; // Default: left section is columns 1-3, ends at 4
+          }
+        } else {
+          leftEnd = 4; // Default: left section is columns 1-3, ends at 4
+        }
+      }
+      
+      if (hasRight && rightSection) {
+        if (rightSection.position?.gridColumn) {
+          const gc = rightSection.position.gridColumn;
+          if (gc.start !== undefined) {
+            rightStart = gc.start;
+          } else if (gc.end !== undefined && gc.span !== undefined) {
+            rightStart = gc.end - gc.span;
+          } else {
+            rightStart = gridColumns - 2; // Default: right section starts at column 10 (for 12-column grid)
+          }
+        } else {
+          rightStart = gridColumns - 2; // Default: right section starts at column 10 (for 12-column grid)
+        }
+      }
+      
+      // Default grid positioning for sections
+      if (sectionType === 'left') {
+        // Left section: columns 1-3 (or use section.position if specified)
+        if (section.position?.gridColumn) {
+          const gc = section.position.gridColumn;
+          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+        } else {
+          style['grid-column'] = '1 / 4'; // Default: first 3 columns
+        }
+      } else if (sectionType === 'center') {
+        // Center section: dynamic width based on left and right sections
+        if (section.position?.gridColumn) {
+          // Use explicit position if specified
+          const gc = section.position.gridColumn;
+          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+        } else {
+          // Dynamic width calculation based on left and right sections
+          if (!hasLeft && !hasRight) {
+            // Case 1: No left and no right - center takes full width
+            style['grid-column'] = '1 / -1';
+          } else if (hasLeft && !hasRight) {
+            // Case 2: Has left but no right - center takes remaining width after left
+            style['grid-column'] = `${leftEnd} / -1`;
+          } else if (!hasLeft && hasRight) {
+            // Case 3: Has right but no left - center takes remaining width before right
+            style['grid-column'] = `1 / ${rightStart + 1}`;
+          } else {
+            // Case 4: Has both left and right - center takes middle
+            style['grid-column'] = `${leftEnd} / ${rightStart + 1}`;
+          }
+        }
+      } else if (sectionType === 'right') {
+        // Right section: columns 10-12 (or use section.position if specified)
+        if (section.position?.gridColumn) {
+          const gc = section.position.gridColumn;
+          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+        } else {
+          // Right section typically takes last 3 columns
+          const defaultRightStart = gridColumns - 2;
+          style['grid-column'] = `${defaultRightStart + 1} / -1`;
+        }
+      }
+    }
+    
+    // Apply layout-specific styles for section's internal layout
+    if (layout === 'grid') {
+      style.display = 'grid';
+      const gridColumns = section.gridColumns ?? 12;
+      const gridRows = section.gridRows ?? 1;
+      const gap = section.gap ?? '8px';
+      style.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
+      style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
+      style.gap = typeof gap === 'number' ? `${gap}px` : gap;
+    } else if (layout === 'flex') {
+      style.display = 'flex';
+      style.flexDirection = section.flexDirection || 'row';
+      style.justifyContent = section.justifyContent || 'flex-start';
+      style.alignItems = section.alignItems || 'center';
+      if (section.flexWrap) {
+        style.flexWrap = section.flexWrap;
+      }
+    } else if (layout === 'absolute') {
+      style.position = 'absolute';
+      if (section.position) {
+        const posStyle = getUnifiedPositionStyle(section.position);
+        Object.assign(style, posStyle);
+      }
+    }
+    
+    // Apply section-specific styles
+    if (section.padding) {
+      style.padding = typeof section.padding === 'number' 
+        ? `${section.padding}px` 
+        : section.padding;
+    }
+    
+    if (section.background) {
+      if (typeof section.background === 'string') {
+        style.background = section.background;
+      } else {
+        const bgStyles = generateMultiLayerBackground(section.background);
+        Object.assign(style, bgStyles);
+      }
+    }
+    
+    if (section.border) {
+      style.border = `${section.border.width || '1px'} solid ${section.border.color || '#e2e8f0'}`;
+      if (section.border.radius) {
+        style.borderRadius = `${section.border.radius}px`;
+      }
+    }
+    
+    // Apply custom styles
+    if (section.style) {
+      Object.assign(style, section.style);
+    }
+    
+    return style;
+  };
+
+  /**
+   * Determine whether a header section has any meaningful content or styling.
+   */
+  const hasSectionContent = (section?: HeaderSection): boolean => {
+    if (!section) {
+      return false;
+    }
+
+    const hasChildren = Array.isArray(section.children) && section.children.length > 0;
+    const hasLayout = !!section.layout;
+    const hasGridConfig =
+      section.gridColumns !== undefined ||
+      section.gridRows !== undefined ||
+      section.gap !== undefined;
+    const hasFlexConfig =
+      section.flexDirection !== undefined ||
+      section.justifyContent !== undefined ||
+      section.alignItems !== undefined ||
+      section.flexWrap !== undefined;
+    const hasPosition = !!section.position;
+    const hasPadding = section.padding !== undefined;
+    const hasBackground = section.background !== undefined;
+    const hasBorder = section.border !== undefined;
+    const hasStyle = !!(section.style && Object.keys(section.style).length > 0);
+
+    return (
+      hasChildren ||
+      hasLayout ||
+      hasGridConfig ||
+      hasFlexConfig ||
+      hasPosition ||
+      hasPadding ||
+      hasBackground ||
+      hasBorder ||
+      hasStyle
+    );
+  };
+
+  /**
+   * Get the center section, creating it if it doesn't exist.
+   * The center section is always present to host title and description.
+   * 
+   * When sections are auto-detected (simple scenario), automatically creates
+   * a default center section with grid layout.
+   * 
+   * @param headerConfig - Header configuration
+   * @returns Center section (created if not present)
+   */
+  const getCenterSection = (headerConfig: HeaderConfig | undefined): HeaderSection => {
+    if (!headerConfig) return {};
+    
+    // If sections are explicitly defined, use them
+    if (headerConfig.sections?.center) {
+      return headerConfig.sections.center;
+    }
+    
+    // If sections structure is auto-detected but not defined, create default center section
+    // Check for simple scenario: only title/description/logo, no complex positioning
+    const hasSimpleContent = 
+      (headerConfig.showTitle !== false) ||
+      (headerConfig.showDescription !== false) ||
+      (headerConfig.showLogo !== false && headerConfig.logo?.src);
+    
+    const hasComplexPositioning = 
+      headerConfig.titlePosition !== undefined ||
+      headerConfig.descriptionPosition !== undefined ||
+      (headerConfig.children && headerConfig.children.length > 0) ||
+      (headerConfig.gridColumns !== undefined || headerConfig.gridRows !== undefined);
+    
+    // Auto-create default center section for simple scenarios
+    if (hasSimpleContent && !hasComplexPositioning && !headerConfig.sections) {
+      return {
+        layout: 'grid',
+        gridColumns: 12,
+        gridRows: 2,
+        gap: '4px'
+      };
+    }
+    
+    // Otherwise return empty (legacy structure or no sections)
+    return {};
+  };
+
+  /**
+   * Check whether the center section should render.
+   * Center section should render if:
+   * 1. It has content (children, layout, styles, etc.)
+   * 2. Title or description is enabled and should be displayed
+   */
+  const shouldRenderCenterSection = (headerConfig: HeaderConfig | undefined): boolean => {
+    if (!headerConfig) return false;
+    
+    // Check if center section has explicit content
+    const hasContent = hasSectionContent(headerConfig.sections?.center);
+    
+    // Check if title or description should be displayed
+    const shouldShowTitle = headerConfig.showTitle !== false;
+    const shouldShowDescription = headerConfig.showDescription !== false;
+    const hasMetadata = dashboard.value?.metadata?.title || dashboard.value?.metadata?.description;
+    
+    // Check if title/description are not in children (if using sections)
+    const hasTitleInChildren = headerConfig.sections?.center?.children?.some(c => c.id === 'header-title');
+    const hasDescriptionInChildren = headerConfig.sections?.center?.children?.some(c => c.id === 'header-description');
+    
+    const shouldShowNativeTitle = shouldShowTitle && !hasTitleInChildren;
+    const shouldShowNativeDescription = shouldShowDescription && hasMetadata && !hasDescriptionInChildren;
+    
+    return hasContent || shouldShowNativeTitle || shouldShowNativeDescription;
+  };
+
+  /**
+   * Check whether the left section should render.
+   * Left section should render if:
+   * 1. It has content (children, layout, styles, etc.)
+   * 2. Logo is enabled and should be displayed in left section
+   */
+  const shouldRenderLeftSection = (headerConfig: HeaderConfig | undefined): boolean => {
+    const hasContent = hasSectionContent(headerConfig?.sections?.left);
+    const shouldShowLogo = headerConfig?.showLogo !== false && 
+                          headerConfig?.logo?.src && 
+                          !headerConfig?.sections?.left?.children?.some(c => c.id === 'header-logo');
+    return hasContent || shouldShowLogo;
+  };
+
+  /**
+   * Check whether the right section should render.
+   */
+  const shouldRenderRightSection = (headerConfig: HeaderConfig | undefined): boolean => {
+    return hasSectionContent(headerConfig?.sections?.right);
+  };
+
+  /**
+   * Check if header uses sections structure
+   * 
+   * Automatically uses sections structure for simple scenarios (only title/description/logo)
+   * to simplify configuration. For complex scenarios with custom positioning or children,
+   * explicitly define sections or use legacy structure.
+   * 
+   * @param headerConfig - Header configuration
+   * @returns true if header uses sections structure
+   */
+  const usesSections = (headerConfig: HeaderConfig | undefined): boolean => {
+    if (!headerConfig) return false;
+    
+    // Explicitly defined sections - always use sections structure
+    if (headerConfig.sections) {
+      return true;
+    }
+    
+    // Auto-detect simple scenario: only title/description/logo, no complex positioning
+    // Use sections structure automatically for better organization
+    const hasSimpleContent = 
+      (headerConfig.showTitle !== false) ||
+      (headerConfig.showDescription !== false) ||
+      (headerConfig.showLogo !== false && headerConfig.logo?.src);
+    
+    const hasComplexPositioning = 
+      headerConfig.titlePosition !== undefined ||
+      headerConfig.descriptionPosition !== undefined ||
+      (headerConfig.children && headerConfig.children.length > 0) ||
+      (headerConfig.gridColumns !== undefined || headerConfig.gridRows !== undefined);
+    
+    // If has simple content but no complex positioning, auto-use sections structure
+    // This simplifies configuration for common cases
+    if (hasSimpleContent && !hasComplexPositioning) {
+      return true;
+    }
+    
+    // Otherwise, use legacy structure
+    return false;
+  };
+
+  return {
+    getHeaderSectionStyle,
+    hasSectionContent,
+    getCenterSection,
+    shouldRenderCenterSection,
+    shouldRenderLeftSection,
+    shouldRenderRightSection,
+    usesSections,
+  };
+}

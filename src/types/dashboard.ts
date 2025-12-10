@@ -410,6 +410,8 @@ export interface HeaderConfig {
     radius?: number;
   };
   padding?: string | number;
+  // Height of the header
+  height?: string | number;
   // Grid configuration for children layout (legacy, used when sections is not defined)
   gridColumns?: number;
   gridRows?: number;

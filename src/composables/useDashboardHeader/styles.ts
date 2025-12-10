@@ -1,0 +1,421 @@
+import type { HeaderConfig } from '@/types/dashboard';
+import { headerDefaults } from '@/config/defaults/header-defaults';
+import { useDashboardStyles } from '../useDashboardStyles';
+import type { ComputedRef } from 'vue';
+import type { DashboardConfig } from '@/types/dashboard';
+
+/**
+ * Create style functions for header elements
+ * 
+ * @param dashboard - Computed reference to the dashboard configuration
+ * @param getMergedConfig - Function to get merged header configuration
+ * @returns Style functions for header, title, description, and logo
+ */
+export function createStyleFunctions(
+  dashboard: ComputedRef<DashboardConfig | null>,
+  getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig
+) {
+  const { generateMultiLayerBackground, getUnifiedPositionStyle } = useDashboardStyles(dashboard);
+
+  /**
+   * Get header container style
+   * 
+   * @param headerConfig - Header configuration object from dashboard JSON schema
+   * @returns CSS style object for header container
+   */
+  const getHeaderStyle = (headerConfig: HeaderConfig | undefined) => {
+    // Get merged configuration with priority applied
+    const merged = getMergedConfig(headerConfig);
+    const position = merged.position;
+    
+    // Use grid positioning instead of absolute
+    const baseStyle: any = {
+      'z-index': position?.zIndex ?? headerDefaults.position?.zIndex ?? 20,
+      'pointer-events': 'auto' as const,
+      position: 'relative' as const, // Enable absolute positioning for children
+      width: 'auto', // Default header width is auto (no line break)
+      whiteSpace: 'nowrap', // Prevent line breaks
+    };
+    
+    // Check if explicitly configured with gridColumn.end or width (allows wrapping)
+    const hasExplicitWidth = position?.gridColumn?.end !== undefined || position?.width !== undefined;
+    
+    // Check if header uses grid layout (has gridColumns or gridRows)
+    if (merged.gridColumns !== undefined || merged.gridRows !== undefined) {
+      // Use CSS Grid for layout
+      const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? 12;
+      const gap = merged.gap ?? headerDefaults.gap ?? '8px';
+      
+      // Use gridRows if explicitly specified, otherwise calculate based on content
+      let gridRows: number;
+      if (merged.gridRows !== undefined) {
+        // Use explicitly specified gridRows
+        gridRows = merged.gridRows;
+      } else {
+        // Calculate gridRows based on content
+        // Since we always use sections structure now, sections are horizontal (1 row)
+        // But check if any section needs multiple rows or if legacy children need multiple rows
+        let calculatedRows = 1;
+        
+        // Check sections for gridRow requirements
+        if (merged.sections) {
+          // Check each section's internal gridRows if using grid layout
+          const sections = [merged.sections.left, merged.sections.center, merged.sections.right].filter(Boolean);
+          for (const section of sections) {
+            if (section?.layout === 'grid' && section.gridRows) {
+              calculatedRows = Math.max(calculatedRows, section.gridRows);
+            }
+          }
+        }
+        
+        // Check legacy children for gridRow requirements
+        if (merged.children && merged.children.length > 0) {
+          const maxChildRow = Math.max(
+            ...merged.children.map(child => {
+              const childRow = (child as any).position?.gridRow;
+              if (childRow?.end) return childRow.end;
+              if (childRow?.start && childRow?.span) return childRow.start + childRow.span - 1;
+              if (childRow?.span) return childRow.span;
+              return 1;
+            })
+          );
+          calculatedRows = Math.max(calculatedRows, maxChildRow);
+        }
+        
+        gridRows = calculatedRows;
+      }
+      
+      baseStyle.display = 'grid';
+      baseStyle.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
+      baseStyle.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
+      baseStyle.gap = gap;
+      
+      // Only allow wrapping if explicitly configured with gridColumn.end or width
+      if (hasExplicitWidth) {
+      baseStyle.width = '100%';
+      baseStyle.whiteSpace = 'normal';
+      } else {
+        // Keep default: no wrapping
+        baseStyle.width = 'auto';
+        baseStyle.whiteSpace = 'nowrap';
+      }
+      
+      // Apply height if specified (for grid layout) - apply early to ensure it's set
+      if (merged.position?.height !== undefined) {
+        if (typeof merged.position.height === 'number') {
+          baseStyle.height = `${merged.position.height}px`;
+        } else {
+          baseStyle.height = merged.position.height;
+        }
+      } else if (merged.height !== undefined && merged.height !== null) {
+        if (typeof merged.height === 'number') {
+          baseStyle.height = `${merged.height}px`;
+        } else if (typeof merged.height === 'string' && merged.height.trim() !== '') {
+          baseStyle.height = merged.height;
+        }
+      }
+    } else {
+      // Use flex layout for three-section structure (left, center, right)
+      // Center section is always present when header exists
+      baseStyle.display = 'flex';
+      baseStyle.flexDirection = 'row';
+      baseStyle.justifyContent = 'space-between';
+      baseStyle.alignItems = 'center';
+      
+      // Only allow wrapping if explicitly configured with gridColumn.end or width
+      if (hasExplicitWidth) {
+      baseStyle.width = '100%';
+        baseStyle.whiteSpace = 'normal'; // Allow wrapping when explicitly configured
+      } else {
+        // Keep default: no wrapping
+        baseStyle.width = 'auto';
+        baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks by default
+      }
+    }
+    
+    // Apply grid positioning for header itself
+    if (position?.gridColumn || position?.gridRow) {
+      // Use CSS Grid positioning
+      if (position.gridColumn) {
+        if (position.gridColumn.start) {
+          baseStyle['grid-column-start'] = position.gridColumn.start;
+        }
+        if (position.gridColumn.end) {
+          baseStyle['grid-column-end'] = position.gridColumn.end;
+        }
+        if (position.gridColumn.span) {
+          baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+        }
+      }
+      
+      if (position.gridRow) {
+        if (position.gridRow.start) {
+          baseStyle['grid-row-start'] = position.gridRow.start;
+        }
+        if (position.gridRow.end) {
+          baseStyle['grid-row-end'] = position.gridRow.end;
+        }
+        if (position.gridRow.span) {
+          baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+        }
+      }
+      
+      // After applying grid positioning, ensure width and whiteSpace are set correctly
+      // Only allow wrapping if explicitly configured with gridColumn.end or width
+      const hasExplicitWidth = position.gridColumn?.end !== undefined || position.width !== undefined;
+      if (hasExplicitWidth) {
+        baseStyle.width = position.width !== undefined 
+          ? (typeof position.width === 'number' ? `${position.width}px` : position.width)
+          : '100%';
+        baseStyle.whiteSpace = 'normal'; // Allow wrapping when explicitly configured
+      } else {
+        // Keep default: no wrapping
+        baseStyle.width = 'auto';
+        baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks by default
+      }
+    } else {
+      // Fallback: use getUnifiedPositionStyle for legacy positioning
+      const unifiedStyle = getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20);
+      Object.assign(baseStyle, unifiedStyle);
+      
+      // Preserve height if it was set in grid layout branch or if header.height is specified
+      // getUnifiedPositionStyle might have set height from position.height, but we want to preserve header.height if specified
+      const heightToPreserve = merged.height ?? (merged.position?.height !== undefined ? undefined : baseStyle.height);
+      if (heightToPreserve !== undefined) {
+        if (typeof heightToPreserve === 'number') {
+          baseStyle.height = `${heightToPreserve}px`;
+        } else if (typeof heightToPreserve === 'string' && heightToPreserve.trim() !== '') {
+          baseStyle.height = heightToPreserve;
+        }
+      }
+      
+      // Default: header spans all columns, height is auto (based on content), and has auto width
+      // Since dashboard-grid-layout always uses grid, we can always use grid-column
+      // Height is auto by default - header will size based on content, not fixed grid rows
+      // Use align-self: start to prevent grid from stretching header, allowing padding to affect height
+      if (!position?.gridColumn && !position?.width) {
+        baseStyle['grid-column'] = '1 / -1'; // Span from first column to last column
+        // Don't set grid-row - let it use default row, but use align-self to prevent stretching
+        baseStyle.width = 'auto'; // Default width is auto (no line break)
+        baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
+        // Only set height to auto if not explicitly specified
+        if (merged.position?.height === undefined && merged.height === undefined) {
+          baseStyle.height = 'auto'; // Height is auto, not fixed to grid rows
+        }
+        baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow content-based height
+        baseStyle.minHeight = 'fit-content'; // Ensure minimum height includes padding
+      } else {
+        // Ensure width is auto by default unless explicitly set in position
+        if (!merged.position?.width) {
+          baseStyle.width = 'auto';
+          baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
+        }
+        // Height is auto by default - only set grid-row if explicitly specified
+        // Only set height to auto if not explicitly specified
+        if (!position?.gridRow && merged.position?.height === undefined && merged.height === undefined) {
+          baseStyle.height = 'auto'; // Default height is auto, not fixed to grid rows
+          baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow content-based height
+          baseStyle.minHeight = 'fit-content'; // Ensure minimum height includes padding
+        }
+      }
+    }
+    
+    // Apply background from merged config (already has priority applied)
+    if (merged.background) {
+      const configBackground = merged.background;
+      if (typeof configBackground === 'string') {
+        baseStyle.background = configBackground;
+      } else {
+        const bgStyles = generateMultiLayerBackground(configBackground);
+        Object.assign(baseStyle, bgStyles);
+        if (configBackground.blur) {
+          baseStyle.backdropFilter = `blur(${configBackground.blur}px)`;
+        }
+      }
+    }
+    
+    // Apply other styles from merged config
+    if (merged.backdropFilter) {
+      baseStyle.backdropFilter = merged.backdropFilter;
+    }
+    
+    if (merged.borderBottom) {
+      baseStyle.borderBottom = merged.borderBottom;
+    }
+    
+    if (merged.borderImage) {
+      baseStyle.borderImage = merged.borderImage;
+    }
+    
+    if (merged.boxShadow !== undefined) {
+      baseStyle.boxShadow = merged.boxShadow;
+    }
+    
+    if (merged.borderRadius !== undefined) {
+      baseStyle.borderRadius = merged.borderRadius;
+    }
+    
+    if (merged.border) {
+      baseStyle.border = `${merged.border.width || '1px'} solid ${merged.border.color || '#e2e8f0'}`;
+      if (merged.border.radius) {
+        baseStyle.borderRadius = `${merged.border.radius}px`;
+      }
+    }
+    
+    if (merged.padding) {
+      baseStyle.padding = typeof merged.padding === 'number' 
+        ? `${merged.padding}px` 
+        : merged.padding;
+    }
+    
+    // Apply height if specified (priority: position.height > header.height)
+    // This must be at the end to ensure it's not overridden by other code
+    // Force apply height to ensure it's always set if specified
+    // This is the final and definitive height setting
+    const heightValue = merged.position?.height ?? merged.height;
+    if (heightValue !== undefined && heightValue !== null) {
+      if (typeof heightValue === 'number') {
+        baseStyle.height = `${heightValue}px`;
+      } else if (typeof heightValue === 'string') {
+        const trimmed = heightValue.trim();
+        if (trimmed !== '') {
+          baseStyle.height = trimmed;
+        }
+      }
+    }
+    
+    // Debug: log height value to console (remove in production)
+    if (merged.height !== undefined || merged.position?.height !== undefined) {
+      console.log('[Header] Height config:', {
+        'header.height': merged.height,
+        'position.height': merged.position?.height,
+        'final height': baseStyle.height,
+        'merged config': merged
+      });
+    }
+    
+    return baseStyle;
+  };
+
+  /**
+   * Get title style
+   * 
+   * @param headerConfig - Header configuration object from dashboard JSON schema
+   * @returns CSS style object for title
+   */
+  const getTitleStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
+    const style: any = {
+      margin: 0, // Reset default h2 margin to ensure consistent height
+      padding: 0, // Reset default padding
+      lineHeight: '1.2', // Set consistent line-height to match container height
+      whiteSpace: 'nowrap', // Prevent title from wrapping
+    };
+    
+    // Apply title style from merged config (already has priority applied)
+    if (merged.titleStyle) {
+      const titleStyle = merged.titleStyle;
+      if (titleStyle.fontSize) style.fontSize = titleStyle.fontSize;
+      if (titleStyle.fontWeight) style.fontWeight = titleStyle.fontWeight;
+      if (titleStyle.color) style.color = titleStyle.color;
+      if (titleStyle.textAlign) style.textAlign = titleStyle.textAlign;
+      if (titleStyle.margin !== undefined) style.margin = titleStyle.margin; // Allow explicit margin override
+      if (titleStyle.lineHeight !== undefined) style.lineHeight = titleStyle.lineHeight; // Allow explicit lineHeight override
+      if (titleStyle.fontFamily) style.fontFamily = titleStyle.fontFamily;
+      if (titleStyle.textShadow) style.textShadow = titleStyle.textShadow;
+      if (titleStyle.letterSpacing) style.letterSpacing = titleStyle.letterSpacing;
+      // Note: position and overflow are not in HeaderConfig.titleStyle type but may be in theme
+      const titleStyleAny = titleStyle as any;
+      if (titleStyleAny.position) style.position = titleStyleAny.position;
+      if (titleStyleAny.overflow) style.overflow = titleStyleAny.overflow;
+      // Note: whiteSpace is not allowed to be overridden - title must not wrap
+      // Do not apply whiteSpace from titleStyle to ensure title never wraps
+    }
+    
+    // Ensure whiteSpace is always nowrap (title must not wrap)
+    style.whiteSpace = 'nowrap';
+    
+    return style;
+  };
+
+  /**
+   * Get description style
+   * 
+   * @param headerConfig - Header configuration object from dashboard JSON schema
+   * @returns CSS style object for description
+   */
+  const getDescriptionStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
+    const style: any = {};
+    
+    // Apply description style from merged config (already has priority applied)
+    if (merged.descriptionStyle) {
+      const descStyle = merged.descriptionStyle;
+      if (descStyle.fontSize) style.fontSize = descStyle.fontSize;
+      if (descStyle.fontWeight) style.fontWeight = descStyle.fontWeight;
+      if (descStyle.color) style.color = descStyle.color;
+      if (descStyle.textAlign) style.textAlign = descStyle.textAlign;
+      if (descStyle.margin) style.margin = descStyle.margin;
+      if (descStyle.lineHeight) style.lineHeight = descStyle.lineHeight;
+      if (descStyle.fontFamily) style.fontFamily = descStyle.fontFamily;
+      if (descStyle.opacity !== undefined) style.opacity = descStyle.opacity;
+    }
+    
+    return style;
+  };
+
+  /**
+   * Get logo style
+   * 
+   * @param headerConfig - Header configuration object from dashboard JSON schema
+   * @returns CSS style object for logo
+   */
+  const getLogoStyle = (headerConfig: HeaderConfig | undefined) => {
+    const merged = getMergedConfig(headerConfig);
+    const style: any = {};
+    
+    // Apply logo style from merged config (already has priority applied)
+    if (merged.logo?.style) {
+      const logoStyle = merged.logo.style;
+      if (logoStyle.width !== undefined) style.width = typeof logoStyle.width === 'number' ? `${logoStyle.width}px` : logoStyle.width;
+      if (logoStyle.height !== undefined) style.height = typeof logoStyle.height === 'number' ? `${logoStyle.height}px` : logoStyle.height;
+      if (logoStyle.maxWidth !== undefined) style.maxWidth = typeof logoStyle.maxWidth === 'number' ? `${logoStyle.maxWidth}px` : logoStyle.maxWidth;
+      if (logoStyle.maxHeight !== undefined) style.maxHeight = typeof logoStyle.maxHeight === 'number' ? `${logoStyle.maxHeight}px` : logoStyle.maxHeight;
+      if (logoStyle.objectFit) style.objectFit = logoStyle.objectFit;
+      if (logoStyle.margin) style.margin = logoStyle.margin;
+      if (logoStyle.padding) style.padding = logoStyle.padding;
+      if (logoStyle.opacity !== undefined) style.opacity = logoStyle.opacity;
+      if (logoStyle.filter) style.filter = logoStyle.filter;
+      if (logoStyle.transform) style.transform = logoStyle.transform;
+    }
+    
+    // Apply default width/height from logo config if not in style
+    if (!style.width && merged.logo?.width) {
+      style.width = typeof merged.logo.width === 'number' ? `${merged.logo.width}px` : merged.logo.width;
+    }
+    if (!style.height && merged.logo?.height) {
+      style.height = typeof merged.logo.height === 'number' ? `${merged.logo.height}px` : merged.logo.height;
+    }
+    
+    // Apply defaults from headerDefaults if nothing specified
+    const defaultLogoStyle = headerDefaults.logo?.style;
+    if (!style.height && defaultLogoStyle?.height) {
+      style.height = typeof defaultLogoStyle.height === 'number' ? `${defaultLogoStyle.height}px` : defaultLogoStyle.height;
+    }
+    if (!style.maxHeight && defaultLogoStyle?.maxHeight) {
+      style.maxHeight = typeof defaultLogoStyle.maxHeight === 'number' ? `${defaultLogoStyle.maxHeight}px` : defaultLogoStyle.maxHeight;
+    }
+    if (!style.objectFit && defaultLogoStyle?.objectFit) {
+      style.objectFit = defaultLogoStyle.objectFit;
+    }
+    
+    return style;
+  };
+
+  return {
+    getHeaderStyle,
+    getTitleStyle,
+    getDescriptionStyle,
+    getLogoStyle,
+  };
+}

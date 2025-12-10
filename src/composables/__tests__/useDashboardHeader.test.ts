@@ -183,6 +183,83 @@ describe('useDashboardHeader', () => {
       expect(merged.titleStyle?.fontWeight).toBe(700); // From theme
       expect(merged.titleStyle?.margin).toBe('10px'); // From dashboard config
     });
+
+    it('should merge all theme properties including showTitle, showLogo, sections, logo', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        theme: {
+          commonStyles: {
+            header: {
+              showTitle: false,
+              showLogo: false,
+              showDescription: false,
+              logo: {
+                src: '/theme-logo.png',
+                alt: 'Theme Logo',
+                style: {
+                  height: '50px'
+                }
+              },
+              sections: {
+                left: {
+                  layout: 'flex',
+                  flexDirection: 'row'
+                },
+                center: {
+                  layout: 'grid',
+                  gridColumns: 10
+                }
+              }
+            }
+          }
+        }
+      };
+      
+      const merged = headerComposable.getMergedConfig(undefined);
+      
+      // Verify all theme properties are merged
+      expect(merged.showTitle).toBe(false); // From theme
+      expect(merged.showLogo).toBe(false); // From theme
+      expect(merged.showDescription).toBe(false); // From theme
+      expect(merged.logo?.src).toBe('/theme-logo.png'); // From theme
+      expect(merged.logo?.alt).toBe('Theme Logo'); // From theme
+      expect(merged.logo?.style?.height).toBe('50px'); // From theme
+      expect(merged.sections?.left?.layout).toBe('flex'); // From theme
+      expect(merged.sections?.left?.flexDirection).toBe('row'); // From theme
+      expect(merged.sections?.center?.layout).toBe('grid'); // From theme
+      expect(merged.sections?.center?.gridColumns).toBe(10); // From theme
+    });
+
+    it('should allow dashboard config to override theme properties', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        theme: {
+          commonStyles: {
+            header: {
+              showTitle: false,
+              showLogo: false,
+              logo: {
+                src: '/theme-logo.png'
+              }
+            }
+          }
+        }
+      };
+      
+      const headerConfig: HeaderConfig = {
+        showTitle: true, // Override theme
+        logo: {
+          src: '/dashboard-logo.png' // Override theme
+        }
+      };
+      
+      const merged = headerComposable.getMergedConfig(headerConfig);
+      
+      // Dashboard config should override theme
+      expect(merged.showTitle).toBe(true); // From dashboard config
+      expect(merged.showLogo).toBe(false); // From theme (not overridden)
+      expect(merged.logo?.src).toBe('/dashboard-logo.png'); // From dashboard config
+    });
   });
 
   describe('getHeaderStyle', () => {
