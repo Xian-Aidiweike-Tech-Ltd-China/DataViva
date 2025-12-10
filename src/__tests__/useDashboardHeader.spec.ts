@@ -168,7 +168,7 @@ describe('useDashboardHeader section rendering', () => {
     expect(composable.usesSections(header)).toBe(false);
   });
 
-  test('usesSections returns false for legacy structure with children', () => {
+  test('usesSections returns false for legacy structure with children (multi-row)', () => {
     const header: HeaderConfig = {
       showTitle: true,
       children: [
@@ -182,8 +182,30 @@ describe('useDashboardHeader section rendering', () => {
     };
     const composable = createComposable(header);
 
-    // Should use legacy structure when children are defined
+    // Should use legacy structure when children are defined without gridRows: 1
     expect(composable.usesSections(header)).toBe(false);
+  });
+
+  test('usesSections returns true for single-row layout with children', () => {
+    const header: HeaderConfig = {
+      showTitle: true,
+      gridRows: 1,
+      children: [
+        {
+          id: 'header-navigation',
+          pluginId: 'navigation',
+          type: 'navigation',
+          position: {
+            gridColumn: { start: 10, span: 3 },
+            gridRow: { start: 1, span: 1 },
+          },
+        } as any,
+      ],
+    };
+    const composable = createComposable(header);
+
+    // Should use sections structure when gridRows: 1 (single row layout)
+    expect(composable.usesSections(header)).toBe(true);
   });
 
   test('usesSections returns true when sections property is defined', () => {
@@ -219,11 +241,12 @@ describe('useDashboardHeader section rendering', () => {
 
     const centerSection = composable.getCenterSection(header);
 
-    // Should auto-create default center section with grid layout
+    // Should auto-create default center section with flex layout (vertical stacking for title/description)
     expect(centerSection).toEqual({
-      layout: 'grid',
-      gridColumns: 12,
-      gridRows: 2,
+      layout: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'flex-start',
       gap: '4px'
     });
   });

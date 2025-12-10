@@ -169,12 +169,12 @@
             <div 
               v-if="shouldRenderRightSection(dashboard.header)"
               class="header-section header-section-right"
-              :style="getHeaderSectionStyle(dashboard.header.sections?.right, dashboard.header, 'right')"
+              :style="getHeaderSectionStyle(getRightSection(dashboard.header), dashboard.header, 'right')"
             >
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections?.right?.children">
+              <template v-if="getRightSection(dashboard.header).children">
                 <div
-                  v-for="child in dashboard.header.sections.right.children"
+                  v-for="child in getRightSection(dashboard.header).children"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
@@ -566,6 +566,7 @@ const shouldRenderLeftSection = headerComposable.shouldRenderLeftSection;
 const shouldRenderCenterSection = headerComposable.shouldRenderCenterSection;
 const shouldRenderRightSection = headerComposable.shouldRenderRightSection;
 const getCenterSection = headerComposable.getCenterSection;
+const getRightSection = headerComposable.getRightSection;
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
@@ -879,7 +880,8 @@ onUnmounted(() => {
 /* Header title item - ensure height matches h2 */
 .header-title-item {
   display: flex;
-  align-items: center;
+  /* align-items and justify-content are set via inline styles from getHeaderTitleGridStyle */
+  /* Default align-items: center is set in getHeaderTitleGridStyle if not specified */
   height: fit-content;
   min-height: 0;
   box-sizing: border-box;

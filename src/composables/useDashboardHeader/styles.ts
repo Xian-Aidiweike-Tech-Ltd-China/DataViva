@@ -48,13 +48,14 @@ export function createStyleFunctions(
     // 4. If using sections structure -> Flex (more natural for left/center/right)
     // 5. Otherwise -> Flex (simpler default)
     // 
-    // Check if gridColumns/gridRows were explicitly set in the original config
-    const explicitlySetGridColumns = headerConfig?.gridColumns !== undefined;
-    const explicitlySetGridRows = headerConfig?.gridRows !== undefined;
-    const explicitlyUsesGrid = explicitlySetGridColumns || explicitlySetGridRows;
-    
     // Check if using sections structure first (needed for legacy structure detection)
     const usesSectionsStructure = usesSections ? usesSections(headerConfig) : false;
+    
+    // Check if gridColumns/gridRows were explicitly set in the original config
+    // BUT: If using sections structure, ignore gridColumns/gridRows (sections use Flex layout)
+    const explicitlySetGridColumns = !usesSectionsStructure && headerConfig?.gridColumns !== undefined;
+    const explicitlySetGridRows = !usesSectionsStructure && headerConfig?.gridRows !== undefined;
+    const explicitlyUsesGrid = explicitlySetGridColumns || explicitlySetGridRows;
     
     // Legacy structure uses Grid layout (titlePosition, descriptionPosition, logo.position)
     // If logo.position is explicitly set and NOT using sections structure, it indicates legacy
@@ -64,12 +65,13 @@ export function createStyleFunctions(
       (headerConfig?.logo?.position !== undefined && !usesSectionsStructure);
     
     // Legacy structure with children needs Grid (children require grid positioning)
-    const hasLegacyChildren = merged.children && merged.children.length > 0;
-    const legacyNeedsGrid = hasLegacyChildren || (merged.children?.some((child: any) => 
+    // BUT: If using sections structure, children are handled in sections (Flex layout)
+    const hasLegacyChildren = !usesSectionsStructure && merged.children && merged.children.length > 0;
+    const legacyNeedsGrid = hasLegacyChildren || (!usesSectionsStructure && (merged.children?.some((child: any) => 
       child.position?.gridColumn || child.position?.gridRow
-    ) ?? false);
+    ) ?? false));
     
-    // Use Grid layout if explicitly configured, legacy structure, or legacy with positioned children
+    // Use Grid layout if explicitly configured (and NOT using sections), legacy structure, or legacy with positioned children
     // Otherwise, use Flex layout (default for sections structure and simple cases)
     if (explicitlyUsesGrid || usesLegacyStructure || legacyNeedsGrid) {
       // Use CSS Grid for layout

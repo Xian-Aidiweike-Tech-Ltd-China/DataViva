@@ -14,7 +14,8 @@ import type { DashboardConfig } from '@/types/dashboard';
 export function createPositioningFunctions(
   dashboard: ComputedRef<DashboardConfig | null>,
   getMergedConfig: (headerConfig: HeaderConfig | undefined) => HeaderConfig,
-  usesSections?: (headerConfig: HeaderConfig | undefined) => boolean
+  usesSections?: (headerConfig: HeaderConfig | undefined) => boolean,
+  getCenterSection?: (headerConfig: HeaderConfig | undefined) => any
 ) {
   const { getStringPositionStyle } = useDashboardStyles(dashboard);
 
@@ -33,6 +34,10 @@ export function createPositioningFunctions(
                         merged.titlePosition || 
                         merged.descriptionPosition ||
                         (merged.logo && merged.logo.position);
+    
+    // Check if gridRows was explicitly set in the original config (not from defaults)
+    const gridRowsExplicitlySet = headerConfig?.gridRows !== undefined;
+    const gridRows = gridRowsExplicitlySet ? headerConfig!.gridRows : undefined;
     
     // Position title in grid - use titlePosition if specified
     if (merged.titlePosition) {
@@ -65,14 +70,26 @@ export function createPositioningFunctions(
         // Handle UnifiedPosition object
         // Grid positioning
         if (pos.gridColumn) {
-          if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
-          if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
-          if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+          // If both start and span are provided, use shorthand: start / span N (most common case)
+          if (pos.gridColumn.start !== undefined && pos.gridColumn.span !== undefined) {
+            style['grid-column'] = `${pos.gridColumn.start} / span ${pos.gridColumn.span}`;
+          } else {
+            // Otherwise, set properties separately (for backward compatibility with tests)
+            if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
+            if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
+            if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+          }
         }
         if (pos.gridRow) {
-          if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
-          if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
-          if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+          // If both start and span are provided, use shorthand: start / span N (most common case)
+          if (pos.gridRow.start !== undefined && pos.gridRow.span !== undefined) {
+            style['grid-row'] = `${pos.gridRow.start} / span ${pos.gridRow.span}`;
+          } else {
+            // Otherwise, set properties separately (for backward compatibility with tests)
+            if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
+            if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
+            if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+          }
         }
         
         // Absolute positioning
@@ -98,10 +115,24 @@ export function createPositioningFunctions(
       }
     } else if (isGridLayout) {
       // Default: if using grid layout and no titlePosition specified, place title in row 1
-      // This ensures title appears above description by default
-      style['grid-row-start'] = 1;
-      style['grid-row-end'] = 2;
+      // Only use single-row layout if gridRows was explicitly set to 1
+      if (gridRowsExplicitlySet && gridRows === 1) {
+        // Single row layout: place title in row 1, and provide default column positioning
+        style['grid-row'] = '1';
+        // Default: title takes columns 3-9 (after logo, before navigation)
+        // Logo typically takes 1-2, navigation takes 10-12
+        style['grid-column'] = '3 / 10';
+      } else {
+        // Multi-row layout (default when gridRows is undefined or > 1): title in row 1
+        style['grid-row-start'] = 1;
+        style['grid-row-end'] = 2;
+      }
     }
+    
+    // Check if using sections structure with grid layout in center section
+    const isSectionsStructure = usesSections ? usesSections(headerConfig) : false;
+    const centerSection = getCenterSection ? getCenterSection(headerConfig) : null;
+    const centerUsesGrid = centerSection?.layout === 'grid';
     
     // Ensure container height matches content height
     // Set display to flex and align-items to center to ensure h2 height matches container
@@ -109,13 +140,23 @@ export function createPositioningFunctions(
       style.display = 'flex';
       style.alignItems = 'center'; // Vertically center h2 within container
     }
-    // Ensure height is fit-content to match h2 height (unless explicitly set)
-    if (style.height === undefined && !merged.titlePosition) {
-      style.height = 'fit-content';
-    }
     
     // Title alignment - from merged config (already has priority applied)
+    // Note: In flex row layout (default), justifyContent controls horizontal alignment, alignItems controls vertical alignment
     const titleAlignment = merged.titleAlignment;
+    
+    // Determine height based on context:
+    // - In sections structure with grid layout: use 100% to fill grid cell (allows vertical alignment)
+    // - Otherwise: use fit-content (content-based height)
+    if (style.height === undefined && !merged.titlePosition) {
+      if (isSectionsStructure && centerUsesGrid && titleAlignment?.vertical) {
+        // In grid layout, set height to 100% to fill the grid cell, allowing vertical alignment to work
+        style.height = '100%';
+      } else {
+        // Default: fit-content to match h2 height
+        style.height = 'fit-content';
+      }
+    }
     
     if (titleAlignment) {
       // Ensure display is flex if alignment is specified (unless already set in titlePosition)
@@ -123,20 +164,10 @@ export function createPositioningFunctions(
         style.display = 'flex';
       }
       const titleAlignmentAny = titleAlignment as any;
+      
+      // Horizontal alignment → justifyContent (in flex row layout)
       if (titleAlignmentAny.justifyContent !== undefined) {
         style.justifyContent = titleAlignmentAny.justifyContent;
-      } else if (titleAlignment.vertical !== undefined) {
-        const verticalMap: Record<string, string> = {
-          'top': 'flex-start',
-          'center': 'center',
-          'bottom': 'flex-end'
-        };
-        if (verticalMap[titleAlignment.vertical]) {
-          style.justifyContent = verticalMap[titleAlignment.vertical];
-        }
-      }
-      if (titleAlignmentAny.alignItems !== undefined) {
-        style.alignItems = titleAlignmentAny.alignItems;
       } else if (titleAlignment.horizontal !== undefined) {
         const horizontalMap: Record<string, string> = {
           'left': 'flex-start',
@@ -144,7 +175,22 @@ export function createPositioningFunctions(
           'right': 'flex-end'
         };
         if (horizontalMap[titleAlignment.horizontal]) {
-          style.alignItems = horizontalMap[titleAlignment.horizontal];
+          style.justifyContent = horizontalMap[titleAlignment.horizontal];
+        }
+      }
+      
+      // Vertical alignment → alignItems (in flex row layout)
+      // This only works when container height > content height (e.g., height: 100% in grid cell)
+      if (titleAlignmentAny.alignItems !== undefined) {
+        style.alignItems = titleAlignmentAny.alignItems;
+      } else if (titleAlignment.vertical !== undefined) {
+        const verticalMap: Record<string, string> = {
+          'top': 'flex-start',
+          'center': 'center',
+          'bottom': 'flex-end'
+        };
+        if (verticalMap[titleAlignment.vertical]) {
+          style.alignItems = verticalMap[titleAlignment.vertical];
         }
       }
     } else {
@@ -253,6 +299,24 @@ export function createPositioningFunctions(
     
     // Legacy structure: keep existing logic
     
+    // If no logo position specified in legacy structure, provide default grid positioning
+    // Check if header is using grid layout
+    const isGridLayout = merged.children && merged.children.length > 0 || 
+                        merged.titlePosition || 
+                        merged.descriptionPosition ||
+                        (merged.logo && merged.logo.position);
+    
+    if (!logoPosition && isGridLayout) {
+      // Default: logo in column 1-2, row 1
+      const gridRows = merged.gridRows;
+      style['grid-column'] = '1 / 3';
+      style['grid-row'] = '1';
+      style.display = 'flex';
+      style.alignItems = 'center';
+      style.justifyContent = 'center';
+      return style;
+    }
+    
     if (logoPosition) {
       const pos = logoPosition;
       
@@ -337,6 +401,10 @@ export function createPositioningFunctions(
                         merged.descriptionPosition ||
                         (merged.logo && merged.logo.position);
     
+    // Check if gridRows was explicitly set in the original config (not from defaults)
+    const gridRowsExplicitlySet = headerConfig?.gridRows !== undefined;
+    const gridRows = gridRowsExplicitlySet ? headerConfig!.gridRows : undefined;
+    
     // Position description in grid - use descriptionPosition if specified
     if (merged.descriptionPosition) {
       const pos = merged.descriptionPosition;
@@ -365,14 +433,26 @@ export function createPositioningFunctions(
       } else {
         // Handle UnifiedPosition object - similar to title positioning
         if (pos.gridColumn) {
-          if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
-          if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
-          if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+          // If both start and span are provided, use shorthand: start / span N (most common case)
+          if (pos.gridColumn.start !== undefined && pos.gridColumn.span !== undefined) {
+            style['grid-column'] = `${pos.gridColumn.start} / span ${pos.gridColumn.span}`;
+          } else {
+            // Otherwise, set properties separately (for backward compatibility with tests)
+            if (pos.gridColumn.start !== undefined) style['grid-column-start'] = pos.gridColumn.start;
+            if (pos.gridColumn.end !== undefined) style['grid-column-end'] = pos.gridColumn.end;
+            if (pos.gridColumn.span !== undefined) style['grid-column'] = `span ${pos.gridColumn.span}`;
+          }
         }
         if (pos.gridRow) {
-          if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
-          if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
-          if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+          // If both start and span are provided, use shorthand: start / span N (most common case)
+          if (pos.gridRow.start !== undefined && pos.gridRow.span !== undefined) {
+            style['grid-row'] = `${pos.gridRow.start} / span ${pos.gridRow.span}`;
+          } else {
+            // Otherwise, set properties separately (for backward compatibility with tests)
+            if (pos.gridRow.start !== undefined) style['grid-row-start'] = pos.gridRow.start;
+            if (pos.gridRow.end !== undefined) style['grid-row-end'] = pos.gridRow.end;
+            if (pos.gridRow.span !== undefined) style['grid-row'] = `span ${pos.gridRow.span}`;
+          }
         }
         
         const posAny = pos as any;
@@ -395,10 +475,20 @@ export function createPositioningFunctions(
         if (posAny.justifySelf !== undefined) style.justifySelf = posAny.justifySelf;
       }
     } else if (isGridLayout) {
-      // Default: if using grid layout and no descriptionPosition specified, place description in row 2
-      // This ensures description appears below title by default
-      style['grid-row-start'] = 2;
-      style['grid-row-end'] = 3;
+      // Default: if using grid layout and no descriptionPosition specified
+      // Only use single-row layout if gridRows was explicitly set to 1
+      if (gridRowsExplicitlySet && gridRows === 1) {
+        // Single row layout: description should not be displayed (only one row available)
+        // Or could be placed in the same row, but that would cause overlap
+        // For now, we'll hide it by not setting grid positioning
+        // User should explicitly set descriptionPosition if they want it in single row
+        // Or increase gridRows to 2
+        // Don't set grid positioning, return style as-is
+      } else {
+        // Multi-row layout (default when gridRows is undefined or > 1): description in row 2
+        style['grid-row-start'] = 2;
+        style['grid-row-end'] = 3;
+      }
     }
     
     // Description alignment (only if specified) - may be extended property
@@ -462,26 +552,38 @@ export function createPositioningFunctions(
     if (position?.gridColumn || position?.gridRow) {
       // Use CSS Grid positioning
       if (position.gridColumn) {
-        if (position.gridColumn.start !== undefined) {
-          baseStyle['grid-column-start'] = position.gridColumn.start;
-        }
-        if (position.gridColumn.end !== undefined) {
-          baseStyle['grid-column-end'] = position.gridColumn.end;
-        }
-        if (position.gridColumn.span !== undefined) {
-          baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+        // If both start and span are provided, use shorthand: start / span N (most common case)
+        if (position.gridColumn.start !== undefined && position.gridColumn.span !== undefined) {
+          baseStyle['grid-column'] = `${position.gridColumn.start} / span ${position.gridColumn.span}`;
+        } else {
+          // Otherwise, set properties separately (for backward compatibility with tests)
+          if (position.gridColumn.start !== undefined) {
+            baseStyle['grid-column-start'] = position.gridColumn.start;
+          }
+          if (position.gridColumn.end !== undefined) {
+            baseStyle['grid-column-end'] = position.gridColumn.end;
+          }
+          if (position.gridColumn.span !== undefined) {
+            baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+          }
         }
       }
       
       if (position.gridRow) {
-        if (position.gridRow.start !== undefined) {
-          baseStyle['grid-row-start'] = position.gridRow.start;
-        }
-        if (position.gridRow.end !== undefined) {
-          baseStyle['grid-row-end'] = position.gridRow.end;
-        }
-        if (position.gridRow.span !== undefined) {
-          baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+        // If both start and span are provided, use shorthand: start / span N (most common case)
+        if (position.gridRow.start !== undefined && position.gridRow.span !== undefined) {
+          baseStyle['grid-row'] = `${position.gridRow.start} / span ${position.gridRow.span}`;
+        } else {
+          // Otherwise, set properties separately (for backward compatibility with tests)
+          if (position.gridRow.start !== undefined) {
+            baseStyle['grid-row-start'] = position.gridRow.start;
+          }
+          if (position.gridRow.end !== undefined) {
+            baseStyle['grid-row-end'] = position.gridRow.end;
+          }
+          if (position.gridRow.span !== undefined) {
+            baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+          }
         }
       }
     } else if (position?.x !== undefined || position?.y !== undefined) {

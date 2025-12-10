@@ -51,11 +51,12 @@ export function createSectionFunctions(
             alignItems: 'center'
           };
         } else if (sectionType === 'center') {
-          // Default grid layout for center section
+          // Default flex layout for center section (vertical stacking for title/description)
           section = {
-            layout: 'grid',
-            gridColumns: 12,
-            gridRows: 2,
+            layout: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'flex-start',
             gap: '4px'
           };
         }
@@ -70,11 +71,17 @@ export function createSectionFunctions(
     const style: any = {};
     const layout = section.layout || 'flex';
     
-    // Check if header uses grid layout
-    const merged = headerConfig ? getMergedConfig(headerConfig) : null;
-    const headerUsesGrid = merged && (merged.gridColumns !== undefined || merged.gridRows !== undefined);
+    // Check if header uses sections structure
+    // When using sections structure, header uses Flex layout, so sections don't need grid positioning
+    const isSectionsStructure = usesSections(headerConfig);
     
-    // If header uses grid layout, sections need grid positioning
+    // Check if header uses grid layout (only for legacy structure, not sections structure)
+    // Even if gridColumns/gridRows are set, if using sections structure, header uses Flex layout
+    const merged = headerConfig ? getMergedConfig(headerConfig) : null;
+    const headerUsesGrid = !isSectionsStructure && merged && (merged.gridColumns !== undefined || merged.gridRows !== undefined);
+    
+    // If header uses grid layout (legacy structure only), sections need grid positioning
+    // When using sections structure, header uses Flex layout, so sections use flex properties instead
     if (headerUsesGrid && sectionType) {
       const gridColumns = merged!.gridColumns ?? headerDefaults.gridColumns ?? 12;
       
@@ -198,6 +205,25 @@ export function createSectionFunctions(
           style['grid-column'] = `${defaultRightStart + 1} / -1`;
         }
       }
+    } else if (isSectionsStructure && sectionType) {
+      // When using sections structure, header uses Flex layout
+      // Sections use flex properties for width and positioning
+      // Left section: flex-shrink: 0 (fixed width based on content)
+      // Center section: flex: 1 1 auto (takes remaining space)
+      // Right section: flex-shrink: 0 (fixed width based on content)
+      
+      if (sectionType === 'left') {
+        style.flexShrink = 0;
+        style.flexGrow = 0;
+        style.flexBasis = 'auto';
+      } else if (sectionType === 'center') {
+        style.flex = '1 1 auto';
+        style.minWidth = 0; // Allow shrinking below content size
+      } else if (sectionType === 'right') {
+        style.flexShrink = 0;
+        style.flexGrow = 0;
+        style.flexBasis = 'auto';
+      }
     }
     
     // Apply layout-specific styles for section's internal layout
@@ -299,7 +325,7 @@ export function createSectionFunctions(
    * The center section is always present to host title and description.
    * 
    * When sections are auto-detected (simple scenario), automatically creates
-   * a default center section with grid layout.
+   * a default center section with flex layout (vertical stacking for title/description).
    * 
    * @param headerConfig - Header configuration
    * @returns Center section (created if not present)
@@ -319,19 +345,35 @@ export function createSectionFunctions(
       (headerConfig.showDescription !== false) ||
       (headerConfig.showLogo !== false && headerConfig.logo?.src);
     
-    const hasComplexPositioning = 
+    // Check for explicit complex positioning (titlePosition/descriptionPosition)
+    const hasExplicitPositioning = 
       headerConfig.titlePosition !== undefined ||
-      headerConfig.descriptionPosition !== undefined ||
-      (headerConfig.children && headerConfig.children.length > 0) ||
-      (headerConfig.gridColumns !== undefined || headerConfig.gridRows !== undefined);
+      headerConfig.descriptionPosition !== undefined;
+    
+    // Check if gridRows is explicitly set to 1 (single row layout)
+    const isSingleRowLayout = headerConfig.gridRows === 1;
     
     // Auto-create default center section for simple scenarios
-    if (hasSimpleContent && !hasComplexPositioning && !headerConfig.sections) {
+    if (hasSimpleContent && !hasExplicitPositioning && !headerConfig.sections) {
+      // Default flex layout for center section (vertical stacking for title/description)
       return {
-        layout: 'grid',
-        gridColumns: 12,
-        gridRows: 2,
-        gap: '4px'
+        layout: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        gap: headerConfig.gap ?? '4px'
+      };
+    }
+    
+    // Special case: single row layout (gridRows: 1) with children but no explicit positioning
+    // Auto-create center section for children (use flex for consistency)
+    if (isSingleRowLayout && !hasExplicitPositioning && !headerConfig.sections) {
+      return {
+        layout: 'flex',
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        gap: headerConfig.gap ?? '4px'
       };
     }
     
@@ -387,7 +429,41 @@ export function createSectionFunctions(
    * Check whether the right section should render.
    */
   const shouldRenderRightSection = (headerConfig: HeaderConfig | undefined): boolean => {
-    return hasSectionContent(headerConfig?.sections?.right);
+    // Check if right section has explicit content
+    const hasContent = hasSectionContent(headerConfig?.sections?.right);
+    
+    // If using sections structure and header has children at top level,
+    // they should be rendered in right section (auto-migration)
+    if (usesSections(headerConfig) && headerConfig?.children && headerConfig.children.length > 0) {
+      return true;
+    }
+    
+    return hasContent;
+  };
+  
+  /**
+   * Get right section, auto-creating it if needed for header-level children
+   */
+  const getRightSection = (headerConfig: HeaderConfig | undefined): HeaderSection => {
+    if (!headerConfig) return {};
+    
+    // If sections are explicitly defined, use them
+    if (headerConfig.sections?.right) {
+      return headerConfig.sections.right;
+    }
+    
+    // If using sections structure and header has children at top level,
+    // auto-create right section for them
+    if (usesSections(headerConfig) && headerConfig.children && headerConfig.children.length > 0) {
+      return {
+        layout: 'flex',
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        children: headerConfig.children
+      };
+    }
+    
+    return {};
   };
 
   /**
@@ -415,15 +491,26 @@ export function createSectionFunctions(
       (headerConfig.showDescription !== false) ||
       (headerConfig.showLogo !== false && headerConfig.logo?.src);
     
-    const hasComplexPositioning = 
+    // Check for explicit complex positioning (titlePosition/descriptionPosition)
+    const hasExplicitPositioning = 
       headerConfig.titlePosition !== undefined ||
-      headerConfig.descriptionPosition !== undefined ||
-      (headerConfig.children && headerConfig.children.length > 0) ||
-      (headerConfig.gridColumns !== undefined || headerConfig.gridRows !== undefined);
+      headerConfig.descriptionPosition !== undefined;
     
-    // If has simple content but no complex positioning, auto-use sections structure
+    // Check if gridRows is explicitly set to 1 (single row layout - perfect for sections)
+    const isSingleRowLayout = headerConfig.gridRows === 1;
+    
+    // Check if header has children at top level
+    const hasChildren = headerConfig.children && headerConfig.children.length > 0;
+    
+    // If has simple content but no explicit positioning and no children, auto-use sections structure
     // This simplifies configuration for common cases
-    if (hasSimpleContent && !hasComplexPositioning) {
+    if (hasSimpleContent && !hasExplicitPositioning && !hasChildren) {
+      return true;
+    }
+    
+    // Special case: single row layout (gridRows: 1) with children but no explicit positioning
+    // Use sections structure for better organization (left/center/right layout)
+    if (isSingleRowLayout && !hasExplicitPositioning) {
       return true;
     }
     
@@ -435,6 +522,7 @@ export function createSectionFunctions(
     getHeaderSectionStyle,
     hasSectionContent,
     getCenterSection,
+    getRightSection,
     shouldRenderCenterSection,
     shouldRenderLeftSection,
     shouldRenderRightSection,

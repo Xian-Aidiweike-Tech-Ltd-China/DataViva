@@ -607,8 +607,10 @@ describe('useDashboardHeader', () => {
       });
       
       expect(style.display).toBe('flex');
-      expect(style.justifyContent).toBe('flex-start'); // top maps to flex-start
-      expect(style.alignItems).toBe('center');
+      // Fixed: horizontal maps to justifyContent (horizontal alignment in flex row)
+      expect(style.justifyContent).toBe('center'); // horizontal: 'center' maps to justifyContent: 'center'
+      // Fixed: vertical maps to alignItems (vertical alignment in flex row)
+      expect(style.alignItems).toBe('flex-start'); // vertical: 'top' maps to alignItems: 'flex-start'
     });
   });
 

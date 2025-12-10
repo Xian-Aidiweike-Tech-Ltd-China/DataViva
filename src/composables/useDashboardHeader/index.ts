@@ -23,6 +23,7 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     getHeaderSectionStyle,
     hasSectionContent,
     getCenterSection,
+    getRightSection,
     shouldRenderCenterSection,
     shouldRenderLeftSection,
     shouldRenderRightSection,
@@ -37,13 +38,13 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     getLogoStyle,
   } = createStyleFunctions(dashboard, getMergedConfig, usesSections);
 
-  // Create positioning functions (pass usesSections for logo container styling)
+  // Create positioning functions (pass usesSections and getCenterSection for styling)
   const {
     getHeaderTitleGridStyle,
     getHeaderLogoGridStyle,
     getHeaderDescriptionGridStyle,
     getHeaderChildStyle,
-  } = createPositioningFunctions(dashboard, getMergedConfig, usesSections);
+  } = createPositioningFunctions(dashboard, getMergedConfig, usesSections, getCenterSection);
 
   return {
     getHeaderStyle,
@@ -60,6 +61,7 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
     shouldRenderCenterSection,
     shouldRenderRightSection,
     getCenterSection,
+    getRightSection,
     getMergedConfig, // Export for testing/debugging
   };
 }
