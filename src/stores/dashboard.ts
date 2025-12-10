@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
 import { loadDashboard, loadSingleFileDashboard, loadSplitFileDashboard } from '@/utils/dashboard-loader';
+import type { ValidationError } from '@/utils/dashboard-validator';
 
 export const useDashboardStore = defineStore('dashboard', () => {
   // Current dashboard state
@@ -10,15 +11,19 @@ export const useDashboardStore = defineStore('dashboard', () => {
   // Dashboard loading state
   const isLoading = ref(false);
   const error = ref<Error | null>(null);
+  const validationWarnings = ref<ValidationError[]>([]);
   
   // Computed properties
   const hasDashboard = computed(() => currentDashboard.value !== null);
   const dashboardTitle = computed(() => currentDashboard.value?.metadata.title || '');
   
   // Actions
-  async function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false) {
+  async function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false, warnings: ValidationError[] = []) {
     // Create a new object reference to ensure Vue reactivity
     const newDashboard = JSON.parse(JSON.stringify(dashboard));
+    
+    // Store validation warnings
+    validationWarnings.value = warnings;
     
     // If this is a hot reload, clean up old data source instances to prevent duplicate polling
     if (isHotReload) {
@@ -80,6 +85,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   
   function clearDashboard() {
     currentDashboard.value = null;
+    validationWarnings.value = [];
     localStorage.removeItem('dashboard-config');
   }
   
@@ -105,7 +111,12 @@ export const useDashboardStore = defineStore('dashboard', () => {
         data = await loadDashboard(url);
       }
       
-      setDashboard(data);
+      // Extract validation warnings from dashboard object
+      const warnings = (data as any).__validationWarnings || [];
+      // Remove warnings from dashboard object (they're stored in store now)
+      delete (data as any).__validationWarnings;
+      
+      setDashboard(data, false, false, warnings);
       return data;
     } catch (err) {
       error.value = err instanceof Error ? err : new Error('Failed to load dashboard');
@@ -136,6 +147,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     currentDashboard,
     isLoading,
     error,
+    validationWarnings,
     
     // Computed
     hasDashboard,

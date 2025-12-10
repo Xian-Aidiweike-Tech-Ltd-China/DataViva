@@ -7,6 +7,7 @@
 
 import type { DashboardConfig } from '@/types/dashboard';
 import { loadDashboard } from './dashboard-loader';
+import { validateDashboard, formatValidationErrors } from './dashboard-validator';
 
 export interface DashboardHotReloadConfig {
   enabled: boolean;
@@ -486,11 +487,19 @@ export class DashboardHotReloader {
       // Reload dashboard
       const dashboard = await loadDashboard(dashboardUrl);
       
+      // Validation is already done in loadDashboard, warnings are attached to dashboard
+      const warnings = (dashboard as any).__validationWarnings || [];
+      if (warnings.length > 0) {
+        const errorMessage = formatValidationErrors(warnings);
+        console.warn('[DashboardHotReload] ⚠️ Dashboard validation warnings:', errorMessage);
+      }
+      
       console.log('[DashboardHotReload] Dashboard loaded, pages:', dashboard.pages?.length);
       console.log('[DashboardHotReload] First page plugins:', dashboard.pages?.[0]?.plugins?.length);
       
       // Call the reload callback with skipLocalStorage flag to prevent flicker
       // The callback should handle the update smoothly
+      // Pass warnings to callback
       this.onReloadCallback(dashboard);
       
       console.log('[DashboardHotReload] ✅ Dashboard reloaded successfully');

@@ -92,10 +92,11 @@ function validateDashboard(dashboard: any): boolean {
     if (typeof page.id !== 'string') return false;
     if (typeof page.title !== 'string') return false;
     if (typeof page.layout !== 'object') return false;
-    if (!Array.isArray(page.plugins)) return false;
+    // plugins is optional, but if present must be an array
+    if (page.plugins !== undefined && !Array.isArray(page.plugins)) return false;
     
     // Basic plugin validation
-    for (const plugin of page.plugins) {
+    for (const plugin of (page.plugins || [])) {
       if (typeof plugin.id !== 'string') return false;
       if (typeof plugin.type !== 'string') return false;
       if (typeof plugin.pluginId !== 'string') return false;

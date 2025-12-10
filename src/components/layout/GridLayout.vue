@@ -6,7 +6,7 @@
   >
     <!-- Grid items -->
     <div 
-      v-for="plugin in page.plugins" 
+      v-for="plugin in (page.plugins || [])" 
       :key="plugin.id"
       class="grid-item"
       :style="getItemStyle(plugin)"
@@ -42,7 +42,7 @@ const gridRef = ref<HTMLElement | null>(null);
 watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && newWidth && newWidth > 0) {
     // Trigger resize for all plugins in this grid
-    props.page.plugins.forEach(plugin => {
+    (props.page.plugins || []).forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { width: newWidth });
     });
   }
@@ -51,7 +51,7 @@ watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
 watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
   if (newHeight !== oldHeight && newHeight && newHeight > 0) {
     // Trigger resize for all plugins in this grid
-    props.page.plugins.forEach(plugin => {
+    (props.page.plugins || []).forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { height: newHeight });
     });
   }
@@ -60,7 +60,7 @@ watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
 // Handle window resize
 const handleWindowResize = () => {
   // Trigger resize for all plugins when window resizes
-  props.page.plugins.forEach(plugin => {
+  (props.page.plugins || []).forEach(plugin => {
     eventBus.emit(`plugin:${plugin.id}:resize`, {});
   });
 };

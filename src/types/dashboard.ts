@@ -239,7 +239,7 @@ export interface PageConfig {
   hidden?: boolean;
   roles?: string[];
   layout?: LayoutConfig;
-  plugins: PluginInstanceConfig[];
+  plugins?: PluginInstanceConfig[];
   background?: BackgroundConfig | string;
   header?: HeaderConfig;
   navigation?: PageNavigationConfig;

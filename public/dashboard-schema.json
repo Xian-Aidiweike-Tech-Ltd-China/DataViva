@@ -356,6 +356,11 @@
       },
       "additionalProperties": false
     },
+    "header": {
+      "type": "object",
+      "description": "Dashboard header configuration (flexible structure)",
+      "additionalProperties": true
+    },
     "pages": {
       "type": "array",
       "minItems": 1,
@@ -638,7 +643,7 @@
     },
     "PageConfig": {
       "type": "object",
-      "required": ["id", "title", "plugins"],
+      "required": ["id", "title"],
       "properties": {
         "id": {
           "type": "string",
@@ -709,11 +714,11 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "PluginInstanceConfig": {
       "type": "object",
-      "required": ["id", "type", "pluginId", "position"],
+      "required": ["id", "type", "pluginId"],
       "properties": {
         "id": {
           "type": "string",

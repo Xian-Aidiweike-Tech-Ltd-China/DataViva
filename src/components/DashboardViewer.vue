@@ -1,5 +1,26 @@
 <template>
   <div class="dashboard-viewer">
+    <!-- Validation warnings banner -->
+    <div v-if="visibleWarnings.length > 0" class="validation-warnings-banner">
+      <div class="validation-warnings-content">
+        <div class="validation-warnings-header">
+          <span class="validation-warnings-icon">⚠️</span>
+          <span class="validation-warnings-title">Dashboard Validation Warnings ({{ visibleWarnings.length }})</span>
+          <button @click="dismissWarnings" class="validation-warnings-dismiss" title="Dismiss">×</button>
+        </div>
+        <div class="validation-warnings-list">
+          <div 
+            v-for="(warning, index) in visibleWarnings" 
+            :key="index"
+            class="validation-warning-item"
+          >
+            <span class="validation-warning-path">{{ warning.path || 'root' }}:</span>
+            <span class="validation-warning-message">{{ warning.message }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
     <div v-if="!dashboard" class="empty-state">
       <p>No dashboard loaded. Please load a dashboard configuration.</p>
       <button @click="loadExampleDashboard" class="btn btn-primary">
@@ -99,8 +120,85 @@
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
+                  <!-- Special handling for navigation in header sections -->
+                  <div
+                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
+                    class="dashboard-navigation-layout"
+                    :style="getNavigationStyle(child.config || dashboard.navigation)"
+                  >
+                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
+                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
+                      <n-tabs 
+                        v-model:value="currentPageId"
+                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
+                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
+                        class="nav-tabs"
+                        :style="getTabStyle()"
+                      >
+                        <n-tab-pane 
+                          v-for="page in dashboard.pages" 
+                          :key="page.id"
+                          :name="page.id"
+                          :tab="page.title"
+                        />
+                      </n-tabs>
+                    </div>
+                    
+                    <!-- Render custom HTML content when navigation type is 'custom' -->
+                    <div 
+                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
+                      class="nav-custom"
+                      :key="`custom-nav-${currentPageId}`"
+                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
+                      @click="handleCustomNavClick"
+                    ></div>
+                    
+                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
+                    <template v-else>
+                      <!-- Render page navigation buttons -->
+                      <n-button 
+                        v-for="page in dashboard.pages" 
+                        :key="page.id"
+                        @click="switchPage(page.id)"
+                        :type="getButtonType(page.id)"
+                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
+                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
+                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
+                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
+                        :style="getButtonStyle(page.id)"
+                        class="nav-button"
+                      >
+                        <template v-if="page.icon">
+                          <span class="nav-button-icon">{{ page.icon }}</span>
+                        </template>
+                        {{ page.title }}
+                      </n-button>
+                      
+                      <!-- Render custom navigation buttons -->
+                      <n-button 
+                        v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
+                        :key="btn.id"
+                        @click="handleCustomButton(btn)"
+                        :disabled="btn.disabled"
+                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
+                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
+                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
+                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
+                        :style="getCustomButtonStyle(btn)"
+                        class="nav-button"
+                      >
+                        <template v-if="btn.icon">
+                          <span class="nav-button-icon">{{ btn.icon }}</span>
+                        </template>
+                        {{ btn.label }}
+                      </n-button>
+                    </template>
+                  </div>
+                  
                   <plugin-renderer
-                    v-if="child.pluginId"
+                    v-else-if="child.pluginId"
                     :plugin-id="child.pluginId"
                     :config="child.config"
                     :data-binding="child.dataBinding"
@@ -151,8 +249,85 @@
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
+                  <!-- Special handling for navigation in header sections -->
+                  <div
+                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
+                    class="dashboard-navigation-layout"
+                    :style="getNavigationStyle(child.config || dashboard.navigation)"
+                  >
+                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
+                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
+                      <n-tabs 
+                        v-model:value="currentPageId"
+                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
+                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
+                        class="nav-tabs"
+                        :style="getTabStyle()"
+                      >
+                        <n-tab-pane 
+                          v-for="page in dashboard.pages" 
+                          :key="page.id"
+                          :name="page.id"
+                          :tab="page.title"
+                        />
+                      </n-tabs>
+                    </div>
+                    
+                    <!-- Render custom HTML content when navigation type is 'custom' -->
+                    <div 
+                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
+                      class="nav-custom"
+                      :key="`custom-nav-${currentPageId}`"
+                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
+                      @click="handleCustomNavClick"
+                    ></div>
+                    
+                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
+                    <template v-else>
+                      <!-- Render page navigation buttons -->
+                      <n-button 
+                        v-for="page in dashboard.pages" 
+                        :key="page.id"
+                        @click="switchPage(page.id)"
+                        :type="getButtonType(page.id)"
+                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
+                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
+                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
+                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
+                        :style="getButtonStyle(page.id)"
+                        class="nav-button"
+                      >
+                        <template v-if="page.icon">
+                          <span class="nav-button-icon">{{ page.icon }}</span>
+                        </template>
+                        {{ page.title }}
+                      </n-button>
+                      
+                      <!-- Render custom navigation buttons -->
+                      <n-button 
+                        v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
+                        :key="btn.id"
+                        @click="handleCustomButton(btn)"
+                        :disabled="btn.disabled"
+                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
+                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
+                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
+                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
+                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
+                        :style="getCustomButtonStyle(btn)"
+                        class="nav-button"
+                      >
+                        <template v-if="btn.icon">
+                          <span class="nav-button-icon">{{ btn.icon }}</span>
+                        </template>
+                        {{ btn.label }}
+                      </n-button>
+                    </template>
+                  </div>
+                  
                   <plugin-renderer
-                    v-if="child.pluginId"
+                    v-else-if="child.pluginId"
                     :plugin-id="child.pluginId"
                     :config="child.config"
                     :data-binding="child.dataBinding"
@@ -474,7 +649,7 @@
           >
             <!-- Plugin items -->
             <div
-              v-for="plugin in page.plugins"
+              v-for="plugin in (page.plugins || [])"
               :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
               class="grid-item"
               :style="getPluginStyle(plugin)"
@@ -496,7 +671,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
@@ -510,6 +685,18 @@ import { useDashboardHeader } from '@/composables/useDashboardHeader';
 
 const dashboardStore = useDashboardStore();
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
+const validationWarnings = computed(() => dashboardStore.validationWarnings);
+const dismissedWarnings = ref<number[]>([]);
+
+// Filter out dismissed warnings
+const visibleWarnings = computed(() => {
+  return validationWarnings.value.filter((_, index) => !dismissedWarnings.value.includes(index));
+});
+
+function dismissWarnings() {
+  // Dismiss all warnings by adding all indices
+  dismissedWarnings.value = validationWarnings.value.map((_, index) => index);
+}
 
 // Use composable for dashboard container style and other utilities
 const dashboardPagesComposable = useDashboardPages(dashboard);
@@ -680,7 +867,7 @@ const loadExampleDashboard = async () => {
       ]
     };
     
-    dashboardStore.setDashboard(exampleDashboard);
+    dashboardStore.setDashboard(exampleDashboard, false, false, []);
   } catch (error) {
     console.error('Failed to load example dashboard:', error);
     // Show error to user
@@ -1102,6 +1289,88 @@ onUnmounted(() => {
 
 .nav-button-icon:only-child {
   margin-right: 0;
+}
+
+/* Validation warnings banner */
+.validation-warnings-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  background-color: #fff3cd;
+  border-bottom: 2px solid #ffc107;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.validation-warnings-content {
+  padding: 12px 16px;
+  max-width: 100%;
+}
+
+.validation-warnings-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #856404;
+}
+
+.validation-warnings-icon {
+  font-size: 18px;
+}
+
+.validation-warnings-title {
+  flex: 1;
+}
+
+.validation-warnings-dismiss {
+  background: none;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: #856404;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.validation-warnings-dismiss:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.validation-warnings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.validation-warning-item {
+  font-size: 13px;
+  color: #856404;
+  padding: 6px 12px;
+  background-color: rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  border-left: 3px solid #ffc107;
+}
+
+.validation-warning-path {
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+.validation-warning-message {
+  color: #856404;
 }
 
 /* Grid cell numbers when showGrid is enabled */

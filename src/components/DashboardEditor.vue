@@ -100,7 +100,7 @@
           <div class="page-plugins">
             <div class="plugins-grid">
               <div
-                v-for="(plugin, index) in selectedPage.plugins"
+                v-for="(plugin, index) in (selectedPage.plugins || [])"
                 :key="index"
                 class="plugin-instance"
               >
@@ -199,7 +199,7 @@ const dashboardConfig = computed({
     ]
   },
   set: (value) => {
-    dashboardStore.setDashboard(value);
+    dashboardStore.setDashboard(value, false, false, []);
   }
 });
 
@@ -254,11 +254,14 @@ const addPluginToCurrentPage = (plugin: any) => {
     config: {}
   };
 
-  selectedPage.value.plugins.push(newPlugin);
+    if (!selectedPage.value.plugins) {
+      selectedPage.value.plugins = [];
+    }
+    selectedPage.value.plugins.push(newPlugin);
 };
 
 const removePluginFromCurrentPage = (pluginIndex: number) => {
-  if (selectedPage.value) {
+  if (selectedPage.value && selectedPage.value.plugins) {
     selectedPage.value.plugins.splice(pluginIndex, 1);
   }
 };

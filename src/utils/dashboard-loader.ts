@@ -16,6 +16,7 @@
 
 import type { DashboardConfig, ThemeConfig } from '@/types/dashboard';
 import { resolveThemeConfigInput, ThemeInput } from '@/utils/theme-loader';
+import { validateDashboard, formatValidationErrors } from './dashboard-validator';
 
 export interface SplitDashboardManifest {
   $schema?: string;
@@ -52,6 +53,18 @@ export async function loadSingleFileDashboard(url: string): Promise<DashboardCon
   if (resolvedTheme) {
     data.theme = resolvedTheme;
   }
+  
+  // Validate dashboard against JSON schema (development mode only)
+  const validationResult = await validateDashboard(data);
+  if (!validationResult.isValid) {
+    const errorMessage = formatValidationErrors(validationResult.errors);
+    console.warn('[DashboardLoader] ⚠️ Dashboard validation warnings:', errorMessage);
+    // Return warnings with dashboard - don't throw error
+  }
+  
+  // Attach validation warnings to dashboard for store
+  (data as any).__validationWarnings = validationResult.errors || [];
+  
   return data as DashboardConfig;
 }
 
@@ -286,8 +299,19 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       (dashboard as any).layout = loadedFiles[fileIndex++];
     } else if (key === 'errorHandling') {
       (dashboard as any).errorHandling = loadedFiles[fileIndex++];
+      }
     }
+
+  // Validate dashboard against JSON schema (development mode only)
+  const validationResult = await validateDashboard(dashboard);
+  if (!validationResult.isValid) {
+    const errorMessage = formatValidationErrors(validationResult.errors);
+    console.warn('[DashboardLoader] ⚠️ Dashboard validation warnings:', errorMessage);
+    // Return warnings with dashboard - don't throw error
   }
+  
+  // Attach validation warnings to dashboard for store
+  (dashboard as any).__validationWarnings = validationResult.errors || [];
 
   return dashboard;
 }
