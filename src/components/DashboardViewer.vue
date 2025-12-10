@@ -75,13 +75,13 @@
           <template v-if="usesSections(dashboard.header)">
             <!-- Left section -->
             <div 
-              v-if="dashboard.header.sections?.left"
+              v-if="shouldRenderLeftSection(dashboard.header)"
               class="header-section header-section-left"
-              :style="getHeaderSectionStyle(dashboard.header.sections.left)"
+              :style="getHeaderSectionStyle(dashboard.header.sections?.left, dashboard.header, 'left')"
             >
               <!-- Logo (if enabled and no logo in children) -->
               <div 
-                v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections.left.children?.some(c => c.id === 'header-logo')"
+                v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-logo')"
                 class="header-logo-item"
                 :style="getHeaderLogoGridStyle(dashboard.header)"
               >
@@ -92,7 +92,7 @@
                 />
               </div>
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections.left.children">
+              <template v-if="dashboard.header.sections?.left?.children">
                 <div
                   v-for="child in dashboard.header.sections.left.children"
                   :key="child.id"
@@ -113,15 +113,15 @@
               </template>
             </div>
             
-            <!-- Center section -->
+            <!-- Center section - renders when it has content -->
             <div 
-              v-if="dashboard.header.sections?.center"
+              v-if="shouldRenderCenterSection(dashboard.header)"
               class="header-section header-section-center"
-              :style="getHeaderSectionStyle(dashboard.header.sections.center)"
+              :style="getHeaderSectionStyle(getCenterSection(dashboard.header), dashboard.header, 'center')"
             >
               <!-- Title (if enabled and no title in children) -->
               <div
-                v-if="dashboard.header.showTitle !== false && !dashboard.header.sections.center.children?.some(c => c.id === 'header-title')"
+                v-if="dashboard.header.showTitle !== false && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -133,7 +133,7 @@
               </div>
               <!-- Description (if enabled and no description in children) -->
               <div
-                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description && !dashboard.header.sections.center.children?.some(c => c.id === 'header-description')"
+                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-description')"
                 class="header-description-item"
                 :style="getHeaderDescriptionGridStyle(dashboard.header)"
               >
@@ -144,9 +144,9 @@
                 </p>
               </div>
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections.center.children">
+              <template v-if="getCenterSection(dashboard.header).children">
                 <div
-                  v-for="child in dashboard.header.sections.center.children"
+                  v-for="child in getCenterSection(dashboard.header).children"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
@@ -167,20 +167,70 @@
             
             <!-- Right section -->
             <div 
-              v-if="dashboard.header.sections?.right"
+              v-if="shouldRenderRightSection(dashboard.header)"
               class="header-section header-section-right"
-              :style="getHeaderSectionStyle(dashboard.header.sections.right)"
+              :style="getHeaderSectionStyle(dashboard.header.sections?.right, dashboard.header, 'right')"
             >
               <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections.right.children">
+              <template v-if="dashboard.header.sections?.right?.children">
                 <div
                   v-for="child in dashboard.header.sections.right.children"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
+                  <!-- Special handling for navigation in header sections -->
+                  <div
+                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
+                    class="dashboard-navigation-layout"
+                    :style="getNavigationStyle(child.config || dashboard.navigation)"
+                  >
+                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
+                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
+                      <n-tabs 
+                        v-model:value="currentPageId"
+                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
+                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
+                        class="nav-tabs"
+                        :style="getTabStyle()"
+                      >
+                        <n-tab-pane 
+                          v-for="page in dashboard.pages" 
+                          :key="page.id"
+                          :name="page.id"
+                          :tab="page.title"
+                        />
+                      </n-tabs>
+                    </div>
+                    
+                    <!-- Render custom HTML content when navigation type is 'custom' -->
+                    <div 
+                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
+                      class="nav-custom"
+                      :key="`custom-nav-${currentPageId}`"
+                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
+                      @click="handleCustomNavClick"
+                    ></div>
+                    
+                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
+                    <template v-else>
+                      <!-- Render page navigation buttons -->
+                      <n-button 
+                        v-for="page in dashboard.pages" 
+                        :key="page.id"
+                        @click="switchPage(page.id)"
+                        :type="getButtonType(page.id)"
+                        :style="getButtonStyle(page.id)"
+                        class="nav-button"
+                      >
+                        {{ page.title }}
+                      </n-button>
+                    </template>
+                  </div>
+                  
+                  <!-- Render other plugins normally -->
                   <plugin-renderer
-                    v-if="child.pluginId"
+                    v-else-if="child.pluginId"
                     :plugin-id="child.pluginId"
                     :config="child.config"
                     :data-binding="child.dataBinding"
@@ -512,6 +562,10 @@ const getHeaderDescriptionGridStyle = headerComposable.getHeaderDescriptionGridS
 const getHeaderChildStyle = headerComposable.getHeaderChildStyle;
 const getHeaderSectionStyle = headerComposable.getHeaderSectionStyle;
 const usesSections = headerComposable.usesSections;
+const shouldRenderLeftSection = headerComposable.shouldRenderLeftSection;
+const shouldRenderCenterSection = headerComposable.shouldRenderCenterSection;
+const shouldRenderRightSection = headerComposable.shouldRenderRightSection;
+const getCenterSection = headerComposable.getCenterSection;
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
@@ -820,6 +874,7 @@ onUnmounted(() => {
   height: fit-content;
   min-height: 0;
   box-sizing: border-box;
+  white-space: nowrap; /* Prevent title from wrapping */
 }
 
 .header-title-item h2 {
@@ -827,6 +882,7 @@ onUnmounted(() => {
   padding: 0;
   line-height: 1.2;
   height: fit-content;
+  white-space: nowrap; /* Prevent title text from wrapping */
 }
 
 .header-content {

@@ -1,0 +1,241 @@
+{
+  "examples": {
+    "auto-detected": {
+      "description": "自动检测结构 - 最简单配置（无需定义 sections）",
+      "note": "系统自动使用 sections 结构，无需手动配置",
+      "config": {
+        "showTitle": true,
+        "showDescription": true,
+        "showLogo": true,
+        "logo": {
+          "src": "/logo.png",
+          "alt": "Logo",
+          "style": {
+            "height": "40px",
+            "maxHeight": "100%",
+            "objectFit": "contain"
+          }
+        },
+        "height": "80px",
+        "padding": "16px 20px",
+        "background": "#ffffff",
+        "borderBottom": "1px solid #e2e8f0"
+      }
+    },
+    "simple": {
+      "description": "简单结构 - 使用传统定位（titlePosition/descriptionPosition）",
+      "note": "使用传统结构，需要显式定义 titlePosition 和 descriptionPosition",
+      "config": {
+        "showTitle": true,
+        "showDescription": true,
+        "showLogo": true,
+        "logo": {
+          "src": "/logo.png",
+          "alt": "Logo",
+          "position": "left",
+          "style": {
+            "height": "40px",
+            "maxHeight": "100%",
+            "objectFit": "contain"
+          }
+        },
+        "titlePosition": {
+          "gridColumn": { "start": 1, "span": 8 },
+          "gridRow": { "start": 1, "span": 1 }
+        },
+        "descriptionPosition": {
+          "gridColumn": { "start": 1, "span": 8 },
+          "gridRow": { "start": 2, "span": 1 }
+        },
+        "titleAlignment": {
+          "horizontal": "left",
+          "vertical": "top"
+        },
+        "height": "80px",
+        "padding": "16px 20px",
+        "background": "#ffffff",
+        "borderBottom": "1px solid #e2e8f0"
+      }
+    },
+    "sections-basic": {
+      "description": "基础三部分结构 - 显式使用 sections（推荐用于自定义）",
+      "note": "显式定义 sections，适合需要自定义布局的场景",
+      "config": {
+        "showTitle": true,
+        "showDescription": true,
+        "showLogo": true,
+        "logo": {
+          "src": "/logo.png",
+          "alt": "Logo",
+          "style": {
+            "height": "40px",
+            "maxHeight": "100%",
+            "objectFit": "contain"
+          }
+        },
+        "position": {
+          "gridColumn": { "start": 1, "span": 12 },
+          "gridRow": { "start": 1, "span": 1 }
+        },
+        "height": "80px",
+        "zIndex": 20,
+        "padding": "16px 20px",
+        "background": {
+          "color": "#ffffff",
+          "opacity": 0.95
+        },
+        "borderBottom": "1px solid #e2e8f0",
+        "sections": {
+          "left": {
+            "layout": "flex",
+            "flexDirection": "row",
+            "justifyContent": "flex-start",
+            "alignItems": "center"
+          },
+          "center": {
+            "layout": "grid",
+            "gridColumns": 12,
+            "gridRows": 2,
+            "gap": "4px"
+          },
+          "right": {
+            "layout": "flex",
+            "flexDirection": "row",
+            "justifyContent": "flex-end",
+            "alignItems": "center"
+          }
+        }
+      }
+    },
+    "sections-advanced": {
+      "description": "高级三部分结构 - 包含多个插件和自定义样式",
+      "config": {
+        "showTitle": true,
+        "showDescription": true,
+        "showLogo": true,
+        "position": {
+          "gridColumn": { "start": 1, "span": 12 },
+          "gridRow": { "start": 1, "span": 1 }
+        },
+        "height": "100px",
+        "zIndex": 100,
+        "padding": "20px 24px",
+        "background": {
+          "gradient": {
+            "type": "linear",
+            "colors": ["#667eea", "#764ba2"],
+            "angle": 90
+          },
+          "opacity": 0.95,
+          "blur": 10
+        },
+        "backdropFilter": "blur(10px)",
+        "boxShadow": "0 4px 6px rgba(0,0,0,0.1)",
+        "borderBottom": "2px solid rgba(255,255,255,0.2)",
+        "titleStyle": {
+          "fontSize": "28px",
+          "fontWeight": 700,
+          "color": "#ffffff",
+          "textShadow": "0 2px 4px rgba(0,0,0,0.3)"
+        },
+        "descriptionStyle": {
+          "fontSize": "14px",
+          "color": "rgba(255,255,255,0.9)",
+          "opacity": 0.9
+        },
+        "sections": {
+          "left": {
+            "layout": "flex",
+            "alignItems": "center",
+            "children": [
+              {
+                "id": "header-logo",
+                "type": "static",
+                "pluginId": "logo"
+              }
+            ]
+          },
+          "center": {
+            "layout": "grid",
+            "gridColumns": 12,
+            "gridRows": 2,
+            "gap": "8px",
+            "padding": "0 20px"
+          },
+          "right": {
+            "layout": "flex",
+            "justifyContent": "flex-end",
+            "alignItems": "center",
+            "gap": "16px",
+            "children": [
+              {
+                "id": "header-user-menu",
+                "type": "control",
+                "pluginId": "user-menu"
+              },
+              {
+                "id": "header-notifications",
+                "type": "control",
+                "pluginId": "notifications"
+              },
+              {
+                "id": "header-navigation",
+                "type": "navigation",
+                "pluginId": "navigation",
+                "config": {
+                  "type": "tabs",
+                  "defaultPage": "overview"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "grid-layout": {
+      "description": "Grid 布局 - 使用 gridColumns 和 gridRows",
+      "config": {
+        "showTitle": true,
+        "showDescription": true,
+        "position": {
+          "gridColumn": { "start": 1, "span": 12 },
+          "gridRow": { "start": 1, "span": 1 }
+        },
+        "gridColumns": 12,
+        "gridRows": 2,
+        "gap": "8px",
+        "height": "100px",
+        "padding": "16px",
+        "background": "#f7fafc",
+        "titlePosition": {
+          "gridColumn": { "start": 1, "span": 12 },
+          "gridRow": { "start": 1, "span": 1 }
+        },
+        "descriptionPosition": {
+          "gridColumn": { "start": 1, "span": 12 },
+          "gridRow": { "start": 2, "span": 1 }
+        },
+        "children": [
+          {
+            "id": "header-logo",
+            "type": "static",
+            "pluginId": "logo",
+            "position": {
+              "gridColumn": { "start": 1, "span": 2 },
+              "gridRow": { "start": 1, "span": 2 }
+            }
+          },
+          {
+            "id": "header-navigation",
+            "type": "navigation",
+            "pluginId": "navigation",
+            "position": {
+              "gridColumn": { "start": 10, "span": 3 },
+              "gridRow": { "start": 1, "span": 2 }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
