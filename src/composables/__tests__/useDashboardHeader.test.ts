@@ -648,8 +648,9 @@ describe('useDashboardHeader', () => {
       expect(style.maxWidth).toBe('200px');
       expect(style.maxHeight).toBe('100%');
       expect(style.objectFit).toBe('contain');
-      expect(style.margin).toBe('10px');
-      expect(style.padding).toBe('5px');
+      // Margin and padding are applied to logo container, not logo image
+      expect(style.margin).toBeUndefined();
+      expect(style.padding).toBeUndefined();
       expect(style.opacity).toBe(0.9);
       expect(style.filter).toBe('brightness(1.2)');
       expect(style.transform).toBe('scale(1.1)');

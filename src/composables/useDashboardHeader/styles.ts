@@ -233,7 +233,7 @@ export function createStyleFunctions(
       // Since dashboard-grid-layout always uses grid, we can always use grid-column
       // Height is auto by default - header will size based on content, not fixed grid rows
       // Use align-self: start to prevent grid from stretching header, allowing padding to affect height
-      if (!position?.gridColumn && !position?.width) {
+      if (!position?.gridColumn && !position?.width && !merged.width) {
         baseStyle['grid-column'] = '1 / -1'; // Span from first column to last column
         // Don't set grid-row - let it use default row, but use align-self to prevent stretching
         baseStyle.width = 'auto'; // Default width is auto (no line break)
@@ -245,8 +245,8 @@ export function createStyleFunctions(
         baseStyle.alignSelf = 'start'; // Prevent grid from stretching header, allow content-based height
         baseStyle.minHeight = 'fit-content'; // Ensure minimum height includes padding
       } else {
-        // Ensure width is auto by default unless explicitly set in position
-        if (!merged.position?.width) {
+        // Ensure width is auto by default unless explicitly set in position or header.width
+        if (!merged.position?.width && !merged.width) {
           baseStyle.width = 'auto';
           baseStyle.whiteSpace = 'nowrap'; // Prevent line breaks
         }
@@ -350,6 +350,21 @@ export function createStyleFunctions(
       baseStyle.padding = typeof merged.padding === 'number' 
         ? `${merged.padding}px` 
         : merged.padding;
+    }
+    
+    // Apply width if specified (priority: header.width > position.width)
+    // This must be at the end to ensure it's not overridden by other code
+    // Force apply width to ensure it's always set if specified
+    // This is the final and definitive width setting
+    if (merged.width !== undefined && merged.width !== null) {
+      if (typeof merged.width === 'number') {
+        baseStyle.width = `${merged.width}px`;
+      } else if (typeof merged.width === 'string') {
+        const trimmed = merged.width.trim();
+        if (trimmed !== '') {
+          baseStyle.width = trimmed;
+        }
+      }
     }
     
     // Apply height if specified (priority: position.height > header.height)
@@ -469,6 +484,7 @@ export function createStyleFunctions(
     const style: any = {};
     
     // Apply logo style from merged config (already has priority applied)
+    // Note: margin and padding are applied to logo container, not the logo image itself
     if (merged.logo?.style) {
       const logoStyle = merged.logo.style;
       if (logoStyle.width !== undefined) style.width = typeof logoStyle.width === 'number' ? `${logoStyle.width}px` : logoStyle.width;
@@ -476,8 +492,7 @@ export function createStyleFunctions(
       if (logoStyle.maxWidth !== undefined) style.maxWidth = typeof logoStyle.maxWidth === 'number' ? `${logoStyle.maxWidth}px` : logoStyle.maxWidth;
       if (logoStyle.maxHeight !== undefined) style.maxHeight = typeof logoStyle.maxHeight === 'number' ? `${logoStyle.maxHeight}px` : logoStyle.maxHeight;
       if (logoStyle.objectFit) style.objectFit = logoStyle.objectFit;
-      if (logoStyle.margin) style.margin = logoStyle.margin;
-      if (logoStyle.padding) style.padding = logoStyle.padding;
+      // Margin and padding are NOT applied to logo image - they go to container (see getHeaderLogoGridStyle)
       if (logoStyle.opacity !== undefined) style.opacity = logoStyle.opacity;
       if (logoStyle.filter) style.filter = logoStyle.filter;
       if (logoStyle.transform) style.transform = logoStyle.transform;

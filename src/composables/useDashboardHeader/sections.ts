@@ -162,20 +162,48 @@ export function createSectionFunctions(
         // Left section: columns 1-3 (or use section.position if specified)
         if (section.position?.gridColumn) {
           const gc = section.position.gridColumn;
-          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
-          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
-          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          if (gc.start !== undefined && gc.span !== undefined) {
+            style['grid-column'] = `${gc.start} / span ${gc.span}`;
+          } else if (gc.start !== undefined && gc.end !== undefined) {
+            style['grid-column-start'] = gc.start;
+            style['grid-column-end'] = gc.end;
+          } else {
+            if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+            if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+            if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          }
         } else {
           style['grid-column'] = '1 / 4'; // Default: first 3 columns
+        }
+        // Apply gridRow if specified
+        if (section.position?.gridRow) {
+          const gr = section.position.gridRow;
+          if (gr.start !== undefined && gr.span !== undefined) {
+            style['grid-row'] = `${gr.start} / span ${gr.span}`;
+          } else if (gr.start !== undefined && gr.end !== undefined) {
+            style['grid-row-start'] = gr.start;
+            style['grid-row-end'] = gr.end;
+          } else {
+            if (gr.start !== undefined) style['grid-row-start'] = gr.start;
+            if (gr.end !== undefined) style['grid-row-end'] = gr.end;
+            if (gr.span !== undefined) style['grid-row'] = `span ${gr.span}`;
+          }
         }
       } else if (sectionType === 'center') {
         // Center section: dynamic width based on left and right sections
         if (section.position?.gridColumn) {
           // Use explicit position if specified
           const gc = section.position.gridColumn;
-          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
-          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
-          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          if (gc.start !== undefined && gc.span !== undefined) {
+            style['grid-column'] = `${gc.start} / span ${gc.span}`;
+          } else if (gc.start !== undefined && gc.end !== undefined) {
+            style['grid-column-start'] = gc.start;
+            style['grid-column-end'] = gc.end;
+          } else {
+            if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+            if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+            if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          }
         } else {
           // Dynamic width calculation based on left and right sections
           if (!hasLeft && !hasRight) {
@@ -192,17 +220,52 @@ export function createSectionFunctions(
             style['grid-column'] = `${leftEnd} / ${rightStart + 1}`;
           }
         }
+        // Apply gridRow if specified
+        if (section.position?.gridRow) {
+          const gr = section.position.gridRow;
+          if (gr.start !== undefined && gr.span !== undefined) {
+            style['grid-row'] = `${gr.start} / span ${gr.span}`;
+          } else if (gr.start !== undefined && gr.end !== undefined) {
+            style['grid-row-start'] = gr.start;
+            style['grid-row-end'] = gr.end;
+          } else {
+            if (gr.start !== undefined) style['grid-row-start'] = gr.start;
+            if (gr.end !== undefined) style['grid-row-end'] = gr.end;
+            if (gr.span !== undefined) style['grid-row'] = `span ${gr.span}`;
+          }
+        }
       } else if (sectionType === 'right') {
         // Right section: columns 10-12 (or use section.position if specified)
         if (section.position?.gridColumn) {
           const gc = section.position.gridColumn;
-          if (gc.start !== undefined) style['grid-column-start'] = gc.start;
-          if (gc.end !== undefined) style['grid-column-end'] = gc.end;
-          if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          if (gc.start !== undefined && gc.span !== undefined) {
+            style['grid-column'] = `${gc.start} / span ${gc.span}`;
+          } else if (gc.start !== undefined && gc.end !== undefined) {
+            style['grid-column-start'] = gc.start;
+            style['grid-column-end'] = gc.end;
+          } else {
+            if (gc.start !== undefined) style['grid-column-start'] = gc.start;
+            if (gc.end !== undefined) style['grid-column-end'] = gc.end;
+            if (gc.span !== undefined) style['grid-column'] = `span ${gc.span}`;
+          }
         } else {
           // Right section typically takes last 3 columns
           const defaultRightStart = gridColumns - 2;
           style['grid-column'] = `${defaultRightStart + 1} / -1`;
+        }
+        // Apply gridRow if specified
+        if (section.position?.gridRow) {
+          const gr = section.position.gridRow;
+          if (gr.start !== undefined && gr.span !== undefined) {
+            style['grid-row'] = `${gr.start} / span ${gr.span}`;
+          } else if (gr.start !== undefined && gr.end !== undefined) {
+            style['grid-row-start'] = gr.start;
+            style['grid-row-end'] = gr.end;
+          } else {
+            if (gr.start !== undefined) style['grid-row-start'] = gr.start;
+            if (gr.end !== undefined) style['grid-row-end'] = gr.end;
+            if (gr.span !== undefined) style['grid-row'] = `span ${gr.span}`;
+          }
         }
       }
     } else if (isSectionsStructure && sectionType) {
@@ -212,17 +275,42 @@ export function createSectionFunctions(
       // Center section: flex: 1 1 auto (takes remaining space)
       // Right section: flex-shrink: 0 (fixed width based on content)
       
-      if (sectionType === 'left') {
-        style.flexShrink = 0;
-        style.flexGrow = 0;
-        style.flexBasis = 'auto';
-      } else if (sectionType === 'center') {
-        style.flex = '1 1 auto';
-        style.minWidth = 0; // Allow shrinking below content size
-      } else if (sectionType === 'right') {
-        style.flexShrink = 0;
-        style.flexGrow = 0;
-        style.flexBasis = 'auto';
+      // Apply position if specified (overrides default flex behavior)
+      if (section.position) {
+        const posStyle = getUnifiedPositionStyle(section.position);
+        Object.assign(style, posStyle);
+        // If position specifies width/height, don't apply default flex properties
+        if (section.position.width !== undefined || section.position.height !== undefined) {
+          // Position-based sizing takes precedence
+        } else {
+          // Apply default flex properties only if position doesn't specify width/height
+          if (sectionType === 'left') {
+            style.flexShrink = 0;
+            style.flexGrow = 0;
+            style.flexBasis = 'auto';
+          } else if (sectionType === 'center') {
+            style.flex = '1 1 auto';
+            style.minWidth = 0; // Allow shrinking below content size
+          } else if (sectionType === 'right') {
+            style.flexShrink = 0;
+            style.flexGrow = 0;
+            style.flexBasis = 'auto';
+          }
+        }
+      } else {
+        // No position specified, use default flex properties
+        if (sectionType === 'left') {
+          style.flexShrink = 0;
+          style.flexGrow = 0;
+          style.flexBasis = 'auto';
+        } else if (sectionType === 'center') {
+          style.flex = '1 1 auto';
+          style.minWidth = 0; // Allow shrinking below content size
+        } else if (sectionType === 'right') {
+          style.flexShrink = 0;
+          style.flexGrow = 0;
+          style.flexBasis = 'auto';
+        }
       }
     }
     
@@ -252,10 +340,48 @@ export function createSectionFunctions(
     }
     
     // Apply section-specific styles
-    if (section.padding) {
-      style.padding = typeof section.padding === 'number' 
-        ? `${section.padding}px` 
-        : section.padding;
+    // Support width and height directly on section (convenience properties)
+    const normalize = (val: any) => typeof val === 'number' ? `${val}px` : val;
+    
+    if (section.width !== undefined) {
+      style.width = normalize(section.width);
+    }
+    if (section.height !== undefined) {
+      style.height = normalize(section.height);
+    }
+    
+    // Margin support (all sides or individual sides)
+    if (section.margin !== undefined) {
+      style.margin = normalize(section.margin);
+    }
+    if (section.marginLeft !== undefined) {
+      style.marginLeft = normalize(section.marginLeft);
+    }
+    if (section.marginRight !== undefined) {
+      style.marginRight = normalize(section.marginRight);
+    }
+    if (section.marginTop !== undefined) {
+      style.marginTop = normalize(section.marginTop);
+    }
+    if (section.marginBottom !== undefined) {
+      style.marginBottom = normalize(section.marginBottom);
+    }
+    
+    // Padding support (all sides or individual sides)
+    if (section.padding !== undefined) {
+      style.padding = normalize(section.padding);
+    }
+    if (section.paddingLeft !== undefined) {
+      style.paddingLeft = normalize(section.paddingLeft);
+    }
+    if (section.paddingRight !== undefined) {
+      style.paddingRight = normalize(section.paddingRight);
+    }
+    if (section.paddingTop !== undefined) {
+      style.paddingTop = normalize(section.paddingTop);
+    }
+    if (section.paddingBottom !== undefined) {
+      style.paddingBottom = normalize(section.paddingBottom);
     }
     
     if (section.background) {

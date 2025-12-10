@@ -303,7 +303,18 @@ export interface HeaderSection {
   
   // Section-specific styling
   style?: Record<string, any>;
+  width?: string | number;
+  height?: string | number;
+  margin?: string | number;
+  marginLeft?: string | number;
+  marginRight?: string | number;
+  marginTop?: string | number;
+  marginBottom?: string | number;
   padding?: string | number;
+  paddingLeft?: string | number;
+  paddingRight?: string | number;
+  paddingTop?: string | number;
+  paddingBottom?: string | number;
   background?: string | {
     color?: string;
     gradient?: {
@@ -410,6 +421,8 @@ export interface HeaderConfig {
     radius?: number;
   };
   padding?: string | number;
+  // Width of the header
+  width?: string | number;
   // Height of the header
   height?: string | number;
   // Grid configuration for children layout (legacy, used when sections is not defined)

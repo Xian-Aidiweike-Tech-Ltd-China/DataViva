@@ -267,30 +267,27 @@ export function createPositioningFunctions(
         style.width = 'auto';
       }
       
-      // 6. Padding-right: for spacing between logo and center section
-      // Default: 16px, can be overridden by sections.left.padding
-      const leftSectionPadding = merged.sections?.left?.padding;
-      if (leftSectionPadding) {
-        // Extract padding-right from padding string
-        if (typeof leftSectionPadding === 'string' && leftSectionPadding.includes(' ')) {
-          // Multiple values: "top right bottom left" or "vertical horizontal"
-          const parts = leftSectionPadding.trim().split(/\s+/);
-          if (parts.length === 2) {
-            // "vertical horizontal" -> use horizontal for right
-            style.paddingRight = parts[1];
-          } else if (parts.length === 4) {
-            // "top right bottom left" -> use right
-            style.paddingRight = parts[1];
-          } else {
-            // Fallback: use the value as-is
-            style.paddingRight = leftSectionPadding;
-          }
-        } else {
-          // Single value: use it for padding-right
-          style.paddingRight = typeof leftSectionPadding === 'number' ? `${leftSectionPadding}px` : leftSectionPadding;
-        }
-      } else {
-        // Default padding-right: 16px
+      // 6. Margin and padding from logo.style (for container)
+      // Support margin, marginLeft, marginRight, marginTop, marginBottom
+      // Support padding, paddingLeft, paddingRight, paddingTop, paddingBottom
+      // Values can be number (converted to px) or string
+      const normalize = (val: any) => typeof val === 'number' ? `${val}px` : val;
+      const logoStyle = merged.logo?.style;
+      if (logoStyle) {
+        if (logoStyle.margin !== undefined) style.margin = normalize(logoStyle.margin);
+        if (logoStyle.marginLeft !== undefined) style.marginLeft = normalize(logoStyle.marginLeft);
+        if (logoStyle.marginRight !== undefined) style.marginRight = normalize(logoStyle.marginRight);
+        if (logoStyle.marginTop !== undefined) style.marginTop = normalize(logoStyle.marginTop);
+        if (logoStyle.marginBottom !== undefined) style.marginBottom = normalize(logoStyle.marginBottom);
+        if (logoStyle.padding !== undefined) style.padding = normalize(logoStyle.padding);
+        if (logoStyle.paddingLeft !== undefined) style.paddingLeft = normalize(logoStyle.paddingLeft);
+        if (logoStyle.paddingRight !== undefined) style.paddingRight = normalize(logoStyle.paddingRight);
+        if (logoStyle.paddingTop !== undefined) style.paddingTop = normalize(logoStyle.paddingTop);
+        if (logoStyle.paddingBottom !== undefined) style.paddingBottom = normalize(logoStyle.paddingBottom);
+      }
+      
+      // Fallback: if no padding-right from logo.style, use default 16px
+      if (!style.paddingRight && !logoStyle?.padding) {
         style.paddingRight = '16px';
       }
       
