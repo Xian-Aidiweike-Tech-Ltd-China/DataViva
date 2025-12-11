@@ -524,12 +524,20 @@ export function createSectionFunctions(
    * Center section should render if:
    * 1. It has content (children, layout, styles, etc.)
    * 2. Title or description is enabled and should be displayed in center section
+   * 3. Logo is configured to be displayed in center section
    */
   const shouldRenderCenterSection = (headerConfig: HeaderConfig | undefined): boolean => {
     if (!headerConfig) return false;
     
     // Check if center section has explicit content
     const hasContent = hasSectionContent(headerConfig.sections?.center);
+    
+    // Check if logo should be displayed in center section
+    const logoSection = headerConfig.logoSection ?? 'left'; // Default: left
+    const shouldShowLogo = logoSection === 'center' && 
+                          headerConfig.showLogo !== false && 
+                          headerConfig.logo?.src && 
+                          !headerConfig.sections?.center?.children?.some(c => c.id === 'header-logo');
     
     // Check if title or description should be displayed in center section
     const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
@@ -549,7 +557,7 @@ export function createSectionFunctions(
     const shouldShowNativeTitle = shouldShowTitle && hasTitleMetadata && !hasTitleInChildren;
     const shouldShowNativeDescription = shouldShowDescription && hasDescriptionMetadata && !hasDescriptionInChildren;
     
-    return hasContent || shouldShowNativeTitle || shouldShowNativeDescription;
+    return hasContent || shouldShowLogo || shouldShowNativeTitle || shouldShowNativeDescription;
   };
 
   /**
@@ -563,7 +571,11 @@ export function createSectionFunctions(
     if (!headerConfig) return false;
     
     const hasContent = hasSectionContent(headerConfig.sections?.left);
-    const shouldShowLogo = headerConfig.showLogo !== false && 
+    
+    // Check if logo should be displayed in left section
+    const logoSection = headerConfig.logoSection ?? 'left'; // Default: left
+    const shouldShowLogo = logoSection === 'left' && 
+                          headerConfig.showLogo !== false && 
                           headerConfig.logo?.src && 
                           !headerConfig.sections?.left?.children?.some(c => c.id === 'header-logo');
     
@@ -589,6 +601,7 @@ export function createSectionFunctions(
    * 1. It has content (children, layout, styles, etc.)
    * 2. Header has children at top level (auto-migration)
    * 3. Title or description is configured to be displayed in right section
+   * 4. Logo is configured to be displayed in right section
    */
   const shouldRenderRightSection = (headerConfig: HeaderConfig | undefined): boolean => {
     if (!headerConfig) return false;
@@ -601,6 +614,13 @@ export function createSectionFunctions(
     if (usesSections(headerConfig) && headerConfig.children && headerConfig.children.length > 0) {
       return true;
     }
+    
+    // Check if logo should be displayed in right section
+    const logoSection = headerConfig.logoSection ?? 'left'; // Default: left
+    const shouldShowLogo = logoSection === 'right' && 
+                          headerConfig.showLogo !== false && 
+                          headerConfig.logo?.src && 
+                          !headerConfig.sections?.right?.children?.some(c => c.id === 'header-logo');
     
     // Check if title or description should be displayed in right section
     const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
@@ -615,7 +635,7 @@ export function createSectionFunctions(
                                          !!dashboard.value?.metadata?.description &&
                                          !headerConfig.sections?.right?.children?.some(c => c.id === 'header-description');
     
-    return hasContent || shouldShowTitleInRight || shouldShowDescriptionInRight;
+    return hasContent || shouldShowLogo || shouldShowTitleInRight || shouldShowDescriptionInRight;
   };
   
   /**

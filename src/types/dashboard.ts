@@ -433,6 +433,10 @@ export interface HeaderConfig {
   // Default: 'center' for both
   titleSection?: 'left' | 'center' | 'right';
   descriptionSection?: 'left' | 'center' | 'right';
+  // Section placement for logo (when using sections structure)
+  // Determines which section (left, center, right) should display logo
+  // Default: 'left'
+  logoSection?: 'left' | 'center' | 'right';
   titleAlignment?: {
     horizontal?: 'left' | 'center' | 'right';
     vertical?: 'top' | 'center' | 'bottom';

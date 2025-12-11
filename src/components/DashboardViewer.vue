@@ -124,9 +124,9 @@
                   {{ dashboard.metadata.description }}
                 </p>
               </div>
-              <!-- Logo (if enabled and no logo in children) -->
+              <!-- Logo (if configured to show in left section and no logo in children) -->
               <div 
-                v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-logo')"
+                v-if="(dashboard.header.logoSection ?? 'left') === 'left' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-logo')"
                 class="header-logo-item"
                 :style="getHeaderLogoGridStyle(dashboard.header)"
               >
@@ -265,6 +265,18 @@
                   {{ dashboard.metadata.description }}
                 </p>
               </div>
+              <!-- Logo (if configured to show in center section and no logo in children) -->
+              <div 
+                v-if="(dashboard.header.logoSection ?? 'left') === 'center' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-logo')"
+                class="header-logo-item"
+                :style="getHeaderLogoGridStyle(dashboard.header)"
+              >
+                <img 
+                  :src="dashboard.header.logo.src"
+                  :alt="dashboard.header.logo.alt || 'Logo'"
+                  :style="getLogoStyle(dashboard.header)"
+                />
+              </div>
               <!-- Render children plugins -->
               <template v-if="getCenterSection(dashboard.header).children">
                 <div
@@ -393,6 +405,18 @@
                 >
                   {{ dashboard.metadata.description }}
                 </p>
+              </div>
+              <!-- Logo (if configured to show in right section and no logo in children) -->
+              <div 
+                v-if="(dashboard.header.logoSection ?? 'left') === 'right' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-logo')"
+                class="header-logo-item"
+                :style="getHeaderLogoGridStyle(dashboard.header)"
+              >
+                <img 
+                  :src="dashboard.header.logo.src"
+                  :alt="dashboard.header.logo.alt || 'Logo'"
+                  :style="getLogoStyle(dashboard.header)"
+                />
               </div>
               <!-- Render children plugins -->
               <template v-if="getRightSection(dashboard.header).children">

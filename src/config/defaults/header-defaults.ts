@@ -75,6 +75,7 @@ export const headerDefaults: HeaderConfig = {
   descriptionPosition: undefined,
   titleSection: 'center', // Default: title in center section
   descriptionSection: 'center', // Default: description in center section
+  logoSection: 'left', // Default: logo in left section
   children: undefined,
 };
 
