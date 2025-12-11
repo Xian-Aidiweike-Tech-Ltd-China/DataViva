@@ -13,7 +13,7 @@
 import { ref, computed } from 'vue';
 import { useDashboardHeader } from '../useDashboardHeader';
 import type { DashboardConfig, HeaderConfig } from '@/types/dashboard';
-import { headerDefaults } from '@/config/defaults/header-defaults';
+import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 
 // Mock useDashboardStyles
 jest.mock('../useDashboardStyles', () => ({
@@ -266,7 +266,7 @@ describe('useDashboardHeader', () => {
     it('should return base style with defaults', () => {
       const style = headerComposable.getHeaderStyle(undefined);
       
-      expect(style['z-index']).toBe(headerDefaults.position?.zIndex ?? 20);
+      expect(style['z-index']).toBe(headerDefaults.position?.zIndex ?? headerInternalDefaults.zIndex);
       expect(style['pointer-events']).toBe('auto');
       expect(style.position).toBe('relative');
     });
@@ -619,7 +619,8 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getLogoStyle(undefined);
       
       // Should have default logo style properties from headerDefaults
-      expect(style.height).toBe(headerDefaults.logo?.style?.height);
+      expect(style.width).toBe(typeof headerDefaults.logo?.style?.width === 'number' ? `${headerDefaults.logo.style.width}px` : headerDefaults.logo?.style?.width);
+      expect(style.height).toBe(typeof headerDefaults.logo?.style?.height === 'number' ? `${headerDefaults.logo.style.height}px` : headerDefaults.logo?.style?.height);
       expect(style.maxHeight).toBe(headerDefaults.logo?.style?.maxHeight);
       expect(style.objectFit).toBe(headerDefaults.logo?.style?.objectFit);
     });
@@ -667,8 +668,8 @@ describe('useDashboardHeader', () => {
       });
       
       expect(style.width).toBe('150px');
-      // height from style defaults takes precedence, so it will be 'auto'
-      expect(style.height).toBe('auto');
+      // height from logo config should be used when style.height is not set
+      expect(style.height).toBe('75px');
     });
   });
 

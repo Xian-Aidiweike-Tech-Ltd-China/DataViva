@@ -1,5 +1,5 @@
 import type { HeaderConfig } from '@/types/dashboard';
-import { headerDefaults } from '@/config/defaults/header-defaults';
+import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
@@ -31,7 +31,7 @@ export function createStyleFunctions(
     
     // Use grid positioning instead of absolute
     const baseStyle: any = {
-      'z-index': position?.zIndex ?? headerDefaults.position?.zIndex ?? 20,
+      'z-index': position?.zIndex ?? headerDefaults.position?.zIndex ?? headerInternalDefaults.zIndex,
       'pointer-events': 'auto' as const,
       position: 'relative' as const, // Enable absolute positioning for children
       width: 'auto', // Default header width is auto (no line break)
@@ -75,8 +75,8 @@ export function createStyleFunctions(
     // Otherwise, use Flex layout (default for sections structure and simple cases)
     if (explicitlyUsesGrid || usesLegacyStructure || legacyNeedsGrid) {
       // Use CSS Grid for layout
-      const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? 12;
-      const gap = merged.gap ?? headerDefaults.gap ?? '8px';
+      const gridColumns = merged.gridColumns ?? headerDefaults.gridColumns ?? headerInternalDefaults.sectionGridColumns;
+      const gap = merged.gap ?? headerDefaults.gap ?? headerInternalDefaults.sectionGridGap;
       
       // Use gridRows if explicitly specified, otherwise calculate based on content
       let gridRows: number;
@@ -215,7 +215,7 @@ export function createStyleFunctions(
       }
     } else {
       // Fallback: use getUnifiedPositionStyle for legacy positioning
-      const unifiedStyle = getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? 20);
+      const unifiedStyle = getUnifiedPositionStyle(merged.position, merged.position?.zIndex ?? headerDefaults.position?.zIndex ?? headerInternalDefaults.zIndex);
       Object.assign(baseStyle, unifiedStyle);
       
       // Preserve height if it was set in grid layout branch or if header.height is specified
@@ -339,8 +339,20 @@ export function createStyleFunctions(
       baseStyle.borderRadius = merged.borderRadius;
     }
     
+    // Apply border (supports SVG via border.image)
     if (merged.border) {
-      baseStyle.border = `${merged.border.width || '1px'} solid ${merged.border.color || '#e2e8f0'}`;
+      // Support SVG border via border.image
+      if (merged.border.image) {
+        baseStyle.borderImage = merged.border.image;
+        if (merged.border.width) {
+          baseStyle.borderWidth = typeof merged.border.width === 'number' 
+            ? `${merged.border.width}px` 
+            : merged.border.width;
+        }
+      } else {
+        // Standard border
+        baseStyle.border = `${merged.border.width || '1px'} solid ${merged.border.color || '#e2e8f0'}`;
+      }
       if (merged.border.radius) {
         baseStyle.borderRadius = `${merged.border.radius}px`;
       }
@@ -479,6 +491,15 @@ export function createStyleFunctions(
    * @param headerConfig - Header configuration object from dashboard JSON schema
    * @returns CSS style object for logo
    */
+  /**
+   * Get logo style
+   * 
+   * Logo src supports SVG images (including data URIs like data:image/svg+xml;base64,...)
+   * Browsers natively support SVG in img tags
+   * 
+   * @param headerConfig - Header configuration object from dashboard JSON schema
+   * @returns CSS style object for logo
+   */
   const getLogoStyle = (headerConfig: HeaderConfig | undefined) => {
     const merged = getMergedConfig(headerConfig);
     const style: any = {};
@@ -508,6 +529,9 @@ export function createStyleFunctions(
     
     // Apply defaults from headerDefaults if nothing specified
     const defaultLogoStyle = headerDefaults.logo?.style;
+    if (!style.width && defaultLogoStyle?.width) {
+      style.width = typeof defaultLogoStyle.width === 'number' ? `${defaultLogoStyle.width}px` : defaultLogoStyle.width;
+    }
     if (!style.height && defaultLogoStyle?.height) {
       style.height = typeof defaultLogoStyle.height === 'number' ? `${defaultLogoStyle.height}px` : defaultLogoStyle.height;
     }

@@ -252,17 +252,28 @@ export function useDashboardNavigation(
       }
     }
     
-    // Apply border from merged config (already has priority applied)
+    // Apply border from merged config (supports SVG via border.image)
     if (merged.border) {
       if (typeof merged.border === 'string') {
         baseStyle.border = merged.border;
       } else {
-        if (merged.border.width !== undefined && merged.border.color !== undefined) {
-          baseStyle.border = `${merged.border.width} solid ${merged.border.color}`;
-        } else if (merged.border.width !== undefined) {
-          baseStyle.borderWidth = merged.border.width;
-        } else if (merged.border.color !== undefined) {
-          baseStyle.borderColor = merged.border.color;
+        // Support SVG border via border.image
+        if (merged.border.image) {
+          baseStyle.borderImage = merged.border.image;
+          if (merged.border.width !== undefined) {
+            baseStyle.borderWidth = typeof merged.border.width === 'number' 
+              ? `${merged.border.width}px` 
+              : merged.border.width;
+          }
+        } else {
+          // Standard border
+          if (merged.border.width !== undefined && merged.border.color !== undefined) {
+            baseStyle.border = `${merged.border.width} solid ${merged.border.color}`;
+          } else if (merged.border.width !== undefined) {
+            baseStyle.borderWidth = merged.border.width;
+          } else if (merged.border.color !== undefined) {
+            baseStyle.borderColor = merged.border.color;
+          }
         }
         if (merged.border.radius !== undefined) {
           baseStyle.borderRadius = typeof merged.border.radius === 'number' 

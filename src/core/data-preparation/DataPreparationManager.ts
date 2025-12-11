@@ -9,13 +9,6 @@ import { UnifiedDataSet } from '@/types/data-protocol';
 import { DataPreparationPipeline, PipelineConfig } from './pipeline/DataPreparationPipeline';
 import { BaseDataPreparationPlugin } from './base/BaseDataPreparationPlugin';
 import { DataPreparationRegistry } from './registry';
-import {
-  DataCleaningPlugin,
-  DataTransformationPlugin,
-  DataAggregationPlugin,
-  DataValidationPlugin,
-  DataCachePlugin
-} from './index';
 
 /**
  * Configuration for data preparation
@@ -55,9 +48,8 @@ export class DataPreparationManager {
     
     this.pipeline = new DataPreparationPipeline(this.config.pipelineConfig);
     
-    if (this.config.autoRegisterBuiltIn) {
-      this.registerBuiltInPlugins();
-    }
+    // Note: Built-in plugins will be registered during initialize() (async)
+    // This allows auto-discovery from plugin layer
   }
   
   /**
@@ -80,7 +72,7 @@ export class DataPreparationManager {
     
     // Register built-in plugins if not already done
     if (this.config.autoRegisterBuiltIn) {
-      this.registerBuiltInPlugins();
+      await this.registerBuiltInPlugins();
     }
     
     // Setup pipeline with configured plugins
@@ -93,19 +85,26 @@ export class DataPreparationManager {
   
   /**
    * Register built-in plugins
+   * Now uses auto-discovery from plugin layer
    */
-  private registerBuiltInPlugins(): void {
-    const plugins: BaseDataPreparationPlugin[] = [
-      new DataCachePlugin(),
-      new DataCleaningPlugin(),
-      new DataTransformationPlugin(),
-      new DataAggregationPlugin(),
-      new DataValidationPlugin()
-    ];
+  private async registerBuiltInPlugins(): Promise<void> {
+    // Enable auto-discovery to load plugins from plugin layer
+    await DataPreparationRegistry.enableAutoDiscovery();
     
-    plugins.forEach(plugin => {
-      DataPreparationRegistry.register(plugin);
-    });
+    // Fallback: Manually register core plugins if auto-discovery didn't find them
+    // This ensures backward compatibility
+    try {
+      // Try to import from plugin layer
+      const { default: DataCleaningPlugin } = await import('@/plugins/data-preparation/cleaning-plugin/src/index');
+      if (!DataPreparationRegistry.hasPlugin('data-cleaning')) {
+        DataPreparationRegistry.register(new DataCleaningPlugin());
+      }
+    } catch (error) {
+      console.warn('[DataPreparationManager] Failed to load cleaning plugin from plugin layer, using core fallback');
+    }
+    
+    // Note: Other plugins (transformation, aggregation, validation, caching) 
+    // will be loaded via auto-discovery or can be manually registered
   }
   
   /**

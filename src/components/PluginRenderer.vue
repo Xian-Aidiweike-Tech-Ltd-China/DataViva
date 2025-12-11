@@ -19,6 +19,7 @@ import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
 import { PluginLifecycleState } from '@/core/render-engine/types';
 import { transformDataForPlugin } from '@/plugins/presentation/helpers/PluginDataTransformer';
+import { pluginInteractionHandler } from '@/core/interaction';
 
 import type { DataSourceConfig } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
@@ -297,6 +298,14 @@ const initializePlugin = async (initialData?: any) => {
         allowPointerEvents: props.allowPointerEvents
       }
     );
+
+    // Register plugin interactions if configured
+    if (props.config?.interactions) {
+      pluginInteractionHandler.registerPluginInteractions(
+        enginePluginId.value,
+        props.config.interactions
+      );
+    }
 
     if (result.success) {
       pluginInstance = result.instance;
@@ -670,6 +679,10 @@ onMounted(async () => {
 let resizeTimeout: number | null = null;
 
 onUnmounted(() => {
+  // Unregister plugin interactions
+  if (props.config?.interactions) {
+    pluginInteractionHandler.unregisterPluginInteractions(enginePluginId.value);
+  }
 
   // Remove data update event listener
   const handlers = (window as any).__pluginDataHandlers;

@@ -17,6 +17,7 @@ import type {
   ChildPluginConfig
 } from './types';
 import { DEFAULT_VIEW_SWITCHER_CONFIG, validateViewSwitcherConfig } from './schemas';
+import { viewSwitcherInternalDefaults } from './config/defaults';
 import {
   getLayoutStyles,
   getAnimationStyles
@@ -308,8 +309,8 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       }
       } else {
         // Relative positioning (top, bottom, left, right) - use flex layout
-        // Get spacing value (default: 16px)
-        const spacing = buttonGroupConfig?.spacing ?? '16px';
+        // Get spacing value from config or defaults
+        const spacing = buttonGroupConfig?.spacing ?? viewSwitcherInternalDefaults.buttonGroupSpacing;
         const spacingValue = typeof spacing === 'number' ? `${spacing}px` : spacing;
         
         // Validate parentContainer before DOM operations

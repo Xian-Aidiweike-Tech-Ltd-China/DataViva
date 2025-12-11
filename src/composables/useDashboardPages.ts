@@ -228,12 +228,23 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
         : merged.margin;
     }
     
-    // Apply border
+    // Apply border (supports SVG via border.image)
     if (merged.border) {
-      const borderWidth = merged.border.width || '1px';
-      const borderColor = merged.border.color || '#e2e8f0';
-      const borderStyle = merged.border.style || 'solid';
-      style.border = `${borderWidth} ${borderStyle} ${borderColor}`;
+      // Support SVG border via border.image
+      if (merged.border.image) {
+        style.borderImage = merged.border.image;
+        if (merged.border.width) {
+          style.borderWidth = typeof merged.border.width === 'number' 
+            ? `${merged.border.width}px` 
+            : merged.border.width;
+        }
+      } else {
+        // Standard border
+        const borderWidth = merged.border.width || '1px';
+        const borderColor = merged.border.color || '#e2e8f0';
+        const borderStyle = merged.border.style || 'solid';
+        style.border = `${borderWidth} ${borderStyle} ${borderColor}`;
+      }
       if (merged.border.radius !== undefined) {
         style.borderRadius = typeof merged.border.radius === 'number' 
           ? `${merged.border.radius}px` 
@@ -384,8 +395,8 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Get grid configuration with priority: page layout > global layout > defaults
     // If page layout is not configured (undefined), use global layout; if global layout is not configured, use defaults
-    const gridColumns = pageLayoutAny?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : pageGridDefaults.gridColumns ?? 12);
-    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows ?? 24);
+    const gridColumns = pageLayoutAny?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : pageGridDefaults.gridColumns);
+    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : pageGridDefaults.gridRows);
     
     // Gap: page layout > global layout > defaults
     // Handle both number and string types, ensure proper formatting
@@ -394,17 +405,17 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       ? (typeof pageLayoutAny.gap === 'number' ? `${pageLayoutAny.gap}px` : pageLayoutAny.gap)
       : (gridConfig.gap !== undefined
           ? (typeof gridConfig.gap === 'number' ? `${gridConfig.gap}px` : gridConfig.gap)
-          : pageGridDefaults.gap ?? '8px');
+          : pageGridDefaults.gap);
     
     const padding = pageLayoutAny?.padding !== undefined 
       ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) 
       : (gridConfig.padding !== undefined
           ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
-          : pageGridDefaults.padding ?? '16px');
+          : pageGridDefaults.padding);
     const showGrid = pageLayoutAny?.showGrid !== undefined 
       ? pageLayoutAny.showGrid 
-      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid ?? false);
-    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor ?? 'rgba(100, 140, 255, 0.15)';
+      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid);
+    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor;
     
     const style: any = {
       display: 'grid',
@@ -413,8 +424,8 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       gridAutoRows: '1fr', // Ensure implicit rows also have equal height
       gap: gap,
       padding: padding,
-      width: pageGridDefaults.width ?? '100%',
-      height: '100%',
+      width: pageGridDefaults.width,
+      height: pageGridDefaults.height,
       boxSizing: pageGridDefaults.boxSizing ?? 'border-box',
       // Ensure all rows have equal height
       alignItems: 'stretch',

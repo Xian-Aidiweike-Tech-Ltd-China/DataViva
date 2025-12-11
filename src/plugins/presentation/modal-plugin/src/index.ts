@@ -1,5 +1,6 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
+import { modalDefaults, modalInternalDefaults } from './config/defaults';
 
 type CssLength = string | number;
 
@@ -134,17 +135,8 @@ export interface ModalConfig {
   children?: ChildPluginConfig[];
 }
 
-const DEFAULT_CONFIG: Required<Pick<ModalConfig,
-  'open' | 'showHeader' | 'showCloseButton' | 'mode' | 'backdrop' | 'closeOnEsc' | 'closable' | 'zIndex'>> & Partial<ModalConfig> = {
-  open: false,
-  showHeader: true,
-  showCloseButton: true,
-  mode: 'fixed',
-  backdrop: { show: true, color: 'rgba(0,0,0,0.5)', closeOnClick: true },
-  closeOnEsc: true,
-  closable: true,
-  zIndex: 2000
-};
+// Use defaults from config/defaults.ts
+const DEFAULT_CONFIG = modalDefaults;
 
 function toPx(val?: CssLength): string | undefined {
   if (val === undefined) return undefined;
@@ -226,7 +218,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
       // Use click instead of mousedown to avoid interference with close button
       this.overlayClickHandler = (e: MouseEvent) => {
         if (!this.config.closable) return;
-        if (!(this.config.backdrop?.closeOnClick ?? true)) return;
+        if (!(this.config.backdrop?.closeOnClick ?? modalInternalDefaults.backdropCloseOnClick)) return;
         
         // Get the actual target element
         const target = e.target as Node;
@@ -594,8 +586,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private applyOverlayStyle(): void {
     if (!this.overlayEl) return;
     const backdrop = this.config.backdrop ?? {};
-    const color = backdrop.color ?? 'rgba(0,0,0,0.5)';
-    this.overlayEl.style.zIndex = String(this.config.zIndex ?? 2000);
+    const color = backdrop.color ?? modalInternalDefaults.backdropColor;
+    this.overlayEl.style.zIndex = String(this.config.zIndex ?? modalInternalDefaults.zIndex);
     
     // Apply overlayStyle first if it exists
     if (this.config.overlayStyle) {

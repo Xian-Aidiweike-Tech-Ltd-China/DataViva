@@ -17,6 +17,10 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
    * 
    * Supports layered backgrounds: color (bottom), pattern, gradient, image (top)
    * 
+   * SVG Support:
+   * - background.image.url can be an SVG URL or data URI (data:image/svg+xml;base64,...)
+   * - SVG images are handled the same way as regular images
+   * 
    * @param background - Background configuration object
    * @returns CSS style object with background properties
    */

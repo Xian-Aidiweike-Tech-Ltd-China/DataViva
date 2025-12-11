@@ -20,11 +20,31 @@
 const pluginListModules = import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
   [
     './**/plugin-list.ts',
+    './data-preparation/**/plugin-list.ts', // Include data-preparation plugins
     '!./templates/**/plugin-list.ts', // Exclude templates
     '!./examples/**/plugin-list.ts',  // Exclude examples (unless you want to include them)
   ],
   { eager: true }
 );
+
+// Auto-register DataPreparation plugins discovered via glob
+// This happens at module load time in Vite environment
+if (typeof import.meta !== 'undefined' && import.meta.glob) {
+  const dataPrepModules = import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
+    [
+      './data-preparation/**/plugin-list.ts',
+      '!./data-preparation/**/node_modules/**',
+    ],
+    { eager: true }
+  );
+  
+  // Register DataPreparation plugins
+  import('@/core/data-preparation/registry').then(({ DataPreparationRegistry }) => {
+    DataPreparationRegistry.registerFromGlob(dataPrepModules);
+  }).catch(() => {
+    // Registry may not be available yet, that's okay
+  });
+}
 
 /**
  * All plugin lists - automatically discovered from plugin-list.ts files

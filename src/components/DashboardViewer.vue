@@ -100,6 +100,30 @@
               class="header-section header-section-left"
               :style="getHeaderSectionStyle(dashboard.header.sections?.left, dashboard.header, 'left')"
             >
+              <!-- Title (if configured to show in left section and no title in children) -->
+              <div
+                v-if="(dashboard.header.titleSection ?? 'center') === 'left' && dashboard.header.showTitle !== false && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-title')"
+                class="header-title-item"
+                :style="getHeaderTitleGridStyle(dashboard.header)"
+              >
+                <h2 
+                  :style="getTitleStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.title }}
+                </h2>
+              </div>
+              <!-- Description (if configured to show in left section and no description in children) -->
+              <div
+                v-if="(dashboard.header.descriptionSection ?? 'center') === 'left' && dashboard.header.showDescription !== false && dashboard.metadata.description && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-description')"
+                class="header-description-item"
+                :style="getHeaderDescriptionGridStyle(dashboard.header)"
+              >
+                <p 
+                  :style="getDescriptionStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.description }}
+                </p>
+              </div>
               <!-- Logo (if enabled and no logo in children) -->
               <div 
                 v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-logo')"
@@ -217,9 +241,9 @@
               class="header-section header-section-center"
               :style="getHeaderSectionStyle(getCenterSection(dashboard.header), dashboard.header, 'center')"
             >
-              <!-- Title (if enabled and no title in children) -->
+              <!-- Title (if configured to show in center section and no title in children) -->
               <div
-                v-if="dashboard.header.showTitle !== false && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
+                v-if="(dashboard.header.titleSection ?? 'center') === 'center' && dashboard.header.showTitle !== false && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -229,9 +253,9 @@
                   {{ dashboard.metadata.title }}
                 </h2>
               </div>
-              <!-- Description (if enabled and no description in children) -->
+              <!-- Description (if configured to show in center section and no description in children) -->
               <div
-                v-if="dashboard.header.showDescription !== false && dashboard.metadata.description && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-description')"
+                v-if="(dashboard.header.descriptionSection ?? 'center') === 'center' && dashboard.header.showDescription !== false && dashboard.metadata.description && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-description')"
                 class="header-description-item"
                 :style="getHeaderDescriptionGridStyle(dashboard.header)"
               >
@@ -346,6 +370,30 @@
               class="header-section header-section-right"
               :style="getHeaderSectionStyle(getRightSection(dashboard.header), dashboard.header, 'right')"
             >
+              <!-- Title (if configured to show in right section and no title in children) -->
+              <div
+                v-if="(dashboard.header.titleSection ?? 'center') === 'right' && dashboard.header.showTitle !== false && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-title')"
+                class="header-title-item"
+                :style="getHeaderTitleGridStyle(dashboard.header)"
+              >
+                <h2 
+                  :style="getTitleStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.title }}
+                </h2>
+              </div>
+              <!-- Description (if configured to show in right section and no description in children) -->
+              <div
+                v-if="(dashboard.header.descriptionSection ?? 'center') === 'right' && dashboard.header.showDescription !== false && dashboard.metadata.description && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-description')"
+                class="header-description-item"
+                :style="getHeaderDescriptionGridStyle(dashboard.header)"
+              >
+                <p 
+                  :style="getDescriptionStyle(dashboard.header)"
+                >
+                  {{ dashboard.metadata.description }}
+                </p>
+              </div>
               <!-- Render children plugins -->
               <template v-if="getRightSection(dashboard.header).children">
                 <div

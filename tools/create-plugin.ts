@@ -7,7 +7,7 @@
  * This script generates all necessary files following the plugin architecture:
  * - Uses metadata.ts as the single source of truth
  * - Generates plugin-list.ts that imports from metadata.ts
- * - Supports all plugin types: presentation, data-source, utility, theme, extension
+ * - Supports all plugin types: presentation, data-source, data-preparation, utility, theme, extension
  * - Follows the three-layer architecture (Core, Presentation, Data Source)
  * 
  * Usage:
@@ -25,7 +25,7 @@ import { execSync } from 'child_process';
  */
 interface PluginConfig {
   name: string;
-  type: 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
+  type: 'presentation' | 'data-source' | 'data-preparation' | 'utility' | 'theme' | 'extension';
   pluginType: 'chart' | 'map' | 'table' | 'kpi' | 'ai-insight' | 'vr-scene' | 'control' | 'navigation' | 'custom' | string;
   description: string;
   author: string;
@@ -59,6 +59,8 @@ class PluginCreator {
     let pluginTypeDir: string;
     if (config.type === 'data-source') {
       pluginTypeDir = 'data-source';
+    } else if (config.type === 'data-preparation') {
+      pluginTypeDir = 'data-preparation';
     } else if (config.type === 'utility') {
       pluginTypeDir = 'utility';
     } else if (config.type === 'theme') {
@@ -165,6 +167,8 @@ class PluginCreator {
     let templateName: string;
     if (this.config.type === 'data-source') {
       templateName = 'data-source-plugin-template';
+    } else if (this.config.type === 'data-preparation') {
+      templateName = 'data-preparation-plugin-template';
     } else if (this.config.type === 'utility') {
       templateName = 'utility-plugin-template';
     } else if (this.config.type === 'theme') {
@@ -738,7 +742,7 @@ Usage: npm run create-plugin [options]
 
 Options:
   --name <name>              Plugin name (required, lowercase with hyphens)
-  --type <type>              Plugin type: presentation, data-source, utility, theme, extension (default: presentation)
+  --type <type>              Plugin type: presentation, data-source, data-preparation, utility, theme, extension (default: presentation)
   --plugin-type <type>       Plugin subtype: chart, map, table, kpi, ai-insight, vr-scene, control, navigation, custom (default: chart)
   --description <desc>       Plugin description (default: "A plugin")
   --author <author>          Plugin author (default: "Your Name")
@@ -782,7 +786,7 @@ Examples:
         if (typeArg === 'visualization') {
           config.type = 'presentation';
         } else {
-          config.type = typeArg as 'presentation' | 'data-source' | 'utility' | 'theme' | 'extension';
+          config.type = typeArg as 'presentation' | 'data-source' | 'data-preparation' | 'utility' | 'theme' | 'extension';
         }
         break;
       case '--plugin-type':

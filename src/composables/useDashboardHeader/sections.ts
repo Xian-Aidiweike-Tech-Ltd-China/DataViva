@@ -1,5 +1,5 @@
 import type { HeaderConfig, HeaderSection } from '@/types/dashboard';
-import { headerDefaults } from '@/config/defaults/header-defaults';
+import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
@@ -57,7 +57,7 @@ export function createSectionFunctions(
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'flex-start',
-            gap: '4px'
+            gap: headerInternalDefaults.sectionGap
           };
         }
       } else {
@@ -83,7 +83,7 @@ export function createSectionFunctions(
     // If header uses grid layout (legacy structure only), sections need grid positioning
     // When using sections structure, header uses Flex layout, so sections use flex properties instead
     if (headerUsesGrid && sectionType) {
-      const gridColumns = merged!.gridColumns ?? headerDefaults.gridColumns ?? 12;
+      const gridColumns = merged!.gridColumns ?? headerDefaults.gridColumns ?? headerInternalDefaults.sectionGridColumns;
       
       // Check if left and right sections exist and have content
       const leftSection = headerConfig?.sections?.left;
@@ -317,9 +317,9 @@ export function createSectionFunctions(
     // Apply layout-specific styles for section's internal layout
     if (layout === 'grid') {
       style.display = 'grid';
-      const gridColumns = section.gridColumns ?? 12;
-      const gridRows = section.gridRows ?? 1;
-      const gap = section.gap ?? '8px';
+      const gridColumns = section.gridColumns ?? headerInternalDefaults.sectionGridColumns;
+      const gridRows = section.gridRows ?? headerInternalDefaults.sectionGridRows;
+      const gap = section.gap ?? headerInternalDefaults.sectionGridGap;
       style.gridTemplateColumns = `repeat(${gridColumns}, 1fr)`;
       style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
       style.gap = typeof gap === 'number' ? `${gap}px` : gap;
@@ -393,8 +393,20 @@ export function createSectionFunctions(
       }
     }
     
+    // Apply border (supports SVG via border.image)
     if (section.border) {
-      style.border = `${section.border.width || '1px'} solid ${section.border.color || '#e2e8f0'}`;
+      // Support SVG border via border.image
+      if (section.border.image) {
+        style.borderImage = section.border.image;
+        if (section.border.width) {
+          style.borderWidth = typeof section.border.width === 'number' 
+            ? `${section.border.width}px` 
+            : section.border.width;
+        }
+      } else {
+        // Standard border
+        style.border = `${section.border.width || '1px'} solid ${section.border.color || '#e2e8f0'}`;
+      }
       if (section.border.radius) {
         style.borderRadius = `${section.border.radius}px`;
       }
@@ -487,7 +499,7 @@ export function createSectionFunctions(
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'flex-start',
-        gap: headerConfig.gap ?? '4px'
+        gap: headerConfig.gap ?? headerDefaults.gap ?? headerInternalDefaults.sectionGap
       };
     }
     
@@ -499,7 +511,7 @@ export function createSectionFunctions(
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
-        gap: headerConfig.gap ?? '4px'
+        gap: headerConfig.gap ?? headerDefaults.gap ?? headerInternalDefaults.sectionGap
       };
     }
     
@@ -511,7 +523,7 @@ export function createSectionFunctions(
    * Check whether the center section should render.
    * Center section should render if:
    * 1. It has content (children, layout, styles, etc.)
-   * 2. Title or description is enabled and should be displayed
+   * 2. Title or description is enabled and should be displayed in center section
    */
   const shouldRenderCenterSection = (headerConfig: HeaderConfig | undefined): boolean => {
     if (!headerConfig) return false;
@@ -519,9 +531,12 @@ export function createSectionFunctions(
     // Check if center section has explicit content
     const hasContent = hasSectionContent(headerConfig.sections?.center);
     
-    // Check if title or description should be displayed
-    const shouldShowTitle = headerConfig.showTitle !== false;
-    const shouldShowDescription = headerConfig.showDescription !== false;
+    // Check if title or description should be displayed in center section
+    const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
+    const descriptionSection = headerConfig.descriptionSection ?? 'center'; // Default: center
+    
+    const shouldShowTitle = headerConfig.showTitle !== false && titleSection === 'center';
+    const shouldShowDescription = headerConfig.showDescription !== false && descriptionSection === 'center';
     
     // Check if title/description metadata actually exists
     const hasTitleMetadata = !!dashboard.value?.metadata?.title;
@@ -542,29 +557,65 @@ export function createSectionFunctions(
    * Left section should render if:
    * 1. It has content (children, layout, styles, etc.)
    * 2. Logo is enabled and should be displayed in left section
+   * 3. Title or description is configured to be displayed in left section
    */
   const shouldRenderLeftSection = (headerConfig: HeaderConfig | undefined): boolean => {
-    const hasContent = hasSectionContent(headerConfig?.sections?.left);
-    const shouldShowLogo = headerConfig?.showLogo !== false && 
-                          headerConfig?.logo?.src && 
-                          !headerConfig?.sections?.left?.children?.some(c => c.id === 'header-logo');
-    return hasContent || shouldShowLogo;
+    if (!headerConfig) return false;
+    
+    const hasContent = hasSectionContent(headerConfig.sections?.left);
+    const shouldShowLogo = headerConfig.showLogo !== false && 
+                          headerConfig.logo?.src && 
+                          !headerConfig.sections?.left?.children?.some(c => c.id === 'header-logo');
+    
+    // Check if title or description should be displayed in left section
+    const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
+    const descriptionSection = headerConfig.descriptionSection ?? 'center'; // Default: center
+    
+    const shouldShowTitleInLeft = titleSection === 'left' && 
+                                  headerConfig.showTitle !== false &&
+                                  !!dashboard.value?.metadata?.title &&
+                                  !headerConfig.sections?.left?.children?.some(c => c.id === 'header-title');
+    const shouldShowDescriptionInLeft = descriptionSection === 'left' && 
+                                        headerConfig.showDescription !== false &&
+                                        !!dashboard.value?.metadata?.description &&
+                                        !headerConfig.sections?.left?.children?.some(c => c.id === 'header-description');
+    
+    return hasContent || shouldShowLogo || shouldShowTitleInLeft || shouldShowDescriptionInLeft;
   };
 
   /**
    * Check whether the right section should render.
+   * Right section should render if:
+   * 1. It has content (children, layout, styles, etc.)
+   * 2. Header has children at top level (auto-migration)
+   * 3. Title or description is configured to be displayed in right section
    */
   const shouldRenderRightSection = (headerConfig: HeaderConfig | undefined): boolean => {
+    if (!headerConfig) return false;
+    
     // Check if right section has explicit content
-    const hasContent = hasSectionContent(headerConfig?.sections?.right);
+    const hasContent = hasSectionContent(headerConfig.sections?.right);
     
     // If using sections structure and header has children at top level,
     // they should be rendered in right section (auto-migration)
-    if (usesSections(headerConfig) && headerConfig?.children && headerConfig.children.length > 0) {
+    if (usesSections(headerConfig) && headerConfig.children && headerConfig.children.length > 0) {
       return true;
     }
     
-    return hasContent;
+    // Check if title or description should be displayed in right section
+    const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
+    const descriptionSection = headerConfig.descriptionSection ?? 'center'; // Default: center
+    
+    const shouldShowTitleInRight = titleSection === 'right' && 
+                                   headerConfig.showTitle !== false &&
+                                   !!dashboard.value?.metadata?.title &&
+                                   !headerConfig.sections?.right?.children?.some(c => c.id === 'header-title');
+    const shouldShowDescriptionInRight = descriptionSection === 'right' && 
+                                         headerConfig.showDescription !== false &&
+                                         !!dashboard.value?.metadata?.description &&
+                                         !headerConfig.sections?.right?.children?.some(c => c.id === 'header-description');
+    
+    return hasContent || shouldShowTitleInRight || shouldShowDescriptionInRight;
   };
   
   /**

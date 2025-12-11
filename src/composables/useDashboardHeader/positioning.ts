@@ -1,5 +1,5 @@
 import type { HeaderConfig } from '@/types/dashboard';
-import { headerDefaults } from '@/config/defaults/header-defaults';
+import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
@@ -258,13 +258,18 @@ export function createPositioningFunctions(
         style.height = '100%';
       }
       
-      // 5. Width: logo width (from logo.style.width or logo.width)
-      const logoWidth = merged.logo?.style?.width ?? merged.logo?.width;
+      // 5. Width: logo width (from logo.style.width or logo.width, or use default)
+      const logoWidth = merged.logo?.style?.width ?? merged.logo?.width ?? headerDefaults.logo?.style?.width ?? headerDefaults.logo?.width;
       if (logoWidth !== undefined && logoWidth !== null) {
         style.width = typeof logoWidth === 'number' ? `${logoWidth}px` : logoWidth;
       } else {
-        // If no explicit width, use auto (fit content)
+        // If no explicit width, use default from headerDefaults
+        const defaultWidth = headerDefaults.logo?.style?.width ?? headerDefaults.logo?.width;
+        if (defaultWidth !== undefined) {
+          style.width = typeof defaultWidth === 'number' ? `${defaultWidth}px` : defaultWidth;
+        } else {
         style.width = 'auto';
+        }
       }
       
       // 6. Margin and padding from logo.style (for container)
@@ -286,9 +291,9 @@ export function createPositioningFunctions(
         if (logoStyle.paddingBottom !== undefined) style.paddingBottom = normalize(logoStyle.paddingBottom);
       }
       
-      // Fallback: if no padding-right from logo.style, use default 16px
+      // Fallback: if no padding-right from logo.style, use default
       if (!style.paddingRight && !logoStyle?.padding) {
-        style.paddingRight = '16px';
+        style.paddingRight = headerInternalDefaults.logoPaddingRight;
       }
       
       return style;

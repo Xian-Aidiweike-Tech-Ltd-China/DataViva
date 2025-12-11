@@ -16,7 +16,16 @@ export interface DashboardContainerConfig {
   /** Inner shadow configuration */
   innerShadow?: InnerShadowConfig;
   
-  /** Background color or gradient */
+  /** 
+   * Background color, gradient, or SVG
+   * Supports:
+   * - String: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL
+   * - Object: Complex background with color, gradient, image (supports SVG URLs)
+   * Examples:
+   * - "#ffffff" (color)
+   * - "data:image/svg+xml;base64,PHN2Zy..." (SVG data URI)
+   * - { image: { url: "data:image/svg+xml;utf8,<svg>...</svg>" } } (SVG in object)
+   */
   background?: string | {
     color?: string;
     gradient?: {
@@ -26,6 +35,7 @@ export interface DashboardContainerConfig {
       position?: string;
     };
     image?: {
+      /** Image URL, supports regular images and SVG (including data URIs) */
       url: string;
       size?: string;
       position?: string;
@@ -41,12 +51,20 @@ export interface DashboardContainerConfig {
   /** Margin */
   margin?: string | number;
   
-  /** Border configuration */
+  /** 
+   * Border configuration
+   * Supports:
+   * - Standard border: width, color, style, radius
+   * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
+   */
   border?: {
     width?: string | number;
+    /** Border color (CSS color value) */
     color?: string;
     radius?: number;
     style?: string;
+    /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
+    image?: string;
   };
   
   /** Border radius */
@@ -194,6 +212,12 @@ export interface NavigationConfig {
     fontWeight?: string | number;
     borderRadius?: string;
   };
+  /** 
+   * Background color, gradient, or SVG
+   * Supports:
+   * - String: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL
+   * - Object: Complex background with color, gradient, image (supports SVG URLs)
+   */
   background?: string | {
     color?: string;
     gradient?: {
@@ -203,6 +227,7 @@ export interface NavigationConfig {
       position?: string;
     };
     image?: {
+      /** Image URL, supports regular images and SVG (including data URIs) */
       url: string;
       size?: string;
       position?: string;
@@ -216,10 +241,19 @@ export interface NavigationConfig {
     blur?: number;
     opacity?: number;
   };
+  /** 
+   * Border configuration
+   * Supports:
+   * - Standard border: width, color, radius
+   * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
+   */
   border?: {
     width?: string;
+    /** Border color (CSS color value) */
     color?: string;
     radius?: number;
+    /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
+    image?: string;
   };
   padding?: string | number;
   styles?: Record<string, any>; // Custom styles for navigation container
@@ -240,6 +274,12 @@ export interface PageConfig {
   roles?: string[];
   layout?: LayoutConfig;
   plugins?: PluginInstanceConfig[];
+  /** 
+   * Page background configuration
+   * Supports:
+   * - String: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL
+   * - BackgroundConfig: Complex background configuration (supports SVG in containerStyle.backgroundImage or image.url)
+   */
   background?: BackgroundConfig | string;
   header?: HeaderConfig;
   navigation?: PageNavigationConfig;
@@ -315,6 +355,12 @@ export interface HeaderSection {
   paddingRight?: string | number;
   paddingTop?: string | number;
   paddingBottom?: string | number;
+  /** 
+   * Background color, gradient, or SVG
+   * Supports:
+   * - String: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL
+   * - Object: Complex background with color, gradient, image (supports SVG URLs)
+   */
   background?: string | {
     color?: string;
     gradient?: {
@@ -324,6 +370,7 @@ export interface HeaderSection {
       position?: string;
     };
     image?: {
+      /** Image URL, supports regular images and SVG (including data URIs) */
       url: string;
       size?: string;
       position?: string;
@@ -332,10 +379,19 @@ export interface HeaderSection {
     blur?: number;
     opacity?: number;
   };
+  /** 
+   * Border configuration
+   * Supports:
+   * - Standard border: width, color, radius
+   * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
+   */
   border?: {
     width?: string | number;
+    /** Border color (CSS color value) */
     color?: string;
     radius?: number;
+    /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
+    image?: string;
   };
 }
 
@@ -344,6 +400,10 @@ export interface HeaderConfig {
   showDescription?: boolean;
   showLogo?: boolean;
   logo?: {
+    /** 
+     * Logo image source URL
+     * Supports regular images and SVG (including data URIs like data:image/svg+xml;base64,...)
+     */
     src: string;
     alt?: string;
     width?: string | number;
@@ -368,6 +428,11 @@ export interface HeaderConfig {
   // 'top-center', 'top-left', 'top-right', 'bottom-center', 'bottom-left', 'bottom-right'
   titlePosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
   descriptionPosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
+  // Section placement for title and description (when using sections structure)
+  // Determines which section (left, center, right) should display title/description
+  // Default: 'center' for both
+  titleSection?: 'left' | 'center' | 'right';
+  descriptionSection?: 'left' | 'center' | 'right';
   titleAlignment?: {
     horizontal?: 'left' | 'center' | 'right';
     vertical?: 'top' | 'center' | 'bottom';
@@ -415,10 +480,19 @@ export interface HeaderConfig {
     blur?: number;
     opacity?: number;
   };
+  /** 
+   * Border configuration
+   * Supports:
+   * - Standard border: width, color, radius
+   * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
+   */
   border?: {
     width?: string | number;
+    /** Border color (CSS color value) */
     color?: string;
     radius?: number;
+    /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
+    image?: string;
   };
   padding?: string | number;
   // Width of the header
@@ -440,7 +514,16 @@ export interface HeaderConfig {
   };
   // Additional styling properties
   backdropFilter?: string;
+  /** 
+   * Border bottom (CSS border-bottom value)
+   * Supports SVG borders via borderImage property
+   */
   borderBottom?: string;
+  /** 
+   * Border image (CSS border-image value)
+   * Supports SVG URLs and data URIs (data:image/svg+xml;base64,...)
+   * Example: url('data:image/svg+xml;base64,...') 1
+   */
   borderImage?: string;
   boxShadow?: string;
   borderRadius?: string;
@@ -452,10 +535,19 @@ export interface PageNavigationConfig {
     color?: string;
     blur?: number;
   };
+  /** 
+   * Border configuration
+   * Supports:
+   * - Standard border: width, color, radius
+   * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
+   */
   border?: {
     width?: string | number;
+    /** Border color (CSS color value) */
     color?: string;
     radius?: number;
+    /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
+    image?: string;
   };
   padding?: string | number;
 }
@@ -765,6 +857,11 @@ export interface DecorativePanel {
       angle?: number;
       position?: string;
     };
+    /** 
+     * Border (CSS border value)
+     * For SVG borders, use borderImage property or SVG data URI in border value
+     * Supports SVG data URIs: data:image/svg+xml;base64,...
+     */
     border?: string;
     borderRadius?: string;
     opacity?: number;
@@ -775,6 +872,10 @@ export interface DecorativePanel {
   };
   content?: {
     type: 'text' | 'icon' | 'image' | 'html';
+    /** 
+     * Content value
+     * For 'image' type: Image URL, supports regular images and SVG (including data URIs like data:image/svg+xml;base64,...)
+     */
     value?: string;
     html?: string;
   };
@@ -823,7 +924,10 @@ export interface BackgroundConfig {
     /** Background color (for non-plugin backgrounds) */
     backgroundColor?: string;
     
-    /** Background image (for non-plugin backgrounds) */
+    /** 
+   * Background image (for non-plugin backgrounds)
+   * Supports regular images and SVG (including data URIs like data:image/svg+xml;base64,...)
+   */
     backgroundImage?: string;
     
     /** Background size */

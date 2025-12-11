@@ -89,6 +89,10 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
    * 
    * Priority: Dashboard JSON schema > Built-in theme > Default values
    * 
+   * SVG Support:
+   * - containerStyle.backgroundImage supports SVG URLs and data URIs (data:image/svg+xml;base64,...)
+   * - String backgrounds support SVG data URIs directly
+   * 
    * @returns CSS style object for global background
    */
   const getGlobalBackgroundStyle = () => {
@@ -101,16 +105,17 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     }
     
     // Start with container style from merged config (already has priority applied)
-    const containerStyle = merged.containerStyle || globalBackgroundDefaults.containerStyle || {};
+    const defaultContainerStyle = globalBackgroundDefaults.containerStyle || {};
+    const containerStyle = merged.containerStyle || defaultContainerStyle;
     
     const style: any = {
-      position: containerStyle.position ?? 'absolute',
-      top: containerStyle.top ?? 0,
-      left: containerStyle.left ?? 0,
-      width: containerStyle.width ?? '100%',
-      height: containerStyle.height ?? '100%',
-      zIndex: containerStyle.zIndex ?? 1, // Lowest z-index for global background
-      pointerEvents: containerStyle.pointerEvents ?? 'auto',
+      position: containerStyle.position ?? defaultContainerStyle.position,
+      top: containerStyle.top ?? defaultContainerStyle.top,
+      left: containerStyle.left ?? defaultContainerStyle.left,
+      width: containerStyle.width ?? defaultContainerStyle.width,
+      height: containerStyle.height ?? defaultContainerStyle.height,
+      zIndex: containerStyle.zIndex ?? defaultContainerStyle.zIndex,
+      pointerEvents: containerStyle.pointerEvents ?? defaultContainerStyle.pointerEvents,
     };
     
     // Apply other container style properties
@@ -210,6 +215,11 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
    * 
    * Priority: Page background (dashboard JSON schema) > Built-in theme > Default values
    * 
+   * SVG Support:
+   * - String backgrounds support SVG data URIs directly (data:image/svg+xml;base64,...)
+   * - BackgroundConfig.containerStyle.backgroundImage supports SVG URLs and data URIs
+   * - BackgroundConfig with image.url supports SVG URLs and data URIs
+   * 
    * @param page - Page configuration object
    * @returns CSS style object for page background
    */
@@ -221,15 +231,16 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     // Support string background (simple color) - but still use merged config for other properties
     if (page?.background && typeof page.background === 'string') {
       // Use merged containerStyle but override backgroundColor with page config (highest priority)
-      const containerStyle = merged.containerStyle || pageBackgroundDefaults.containerStyle || {};
+      const defaultContainerStyle = pageBackgroundDefaults.containerStyle || {};
+      const containerStyle = merged.containerStyle || defaultContainerStyle;
       return {
-        position: containerStyle.position ?? 'absolute',
-        top: containerStyle.top ?? 0,
-        left: containerStyle.left ?? 0,
-        width: containerStyle.width ?? '100%',
-        height: containerStyle.height ?? '100%',
-        zIndex: containerStyle.zIndex ?? 2,
-        pointerEvents: containerStyle.pointerEvents ?? 'auto',
+        position: containerStyle.position ?? defaultContainerStyle.position,
+        top: containerStyle.top ?? defaultContainerStyle.top,
+        left: containerStyle.left ?? defaultContainerStyle.left,
+        width: containerStyle.width ?? defaultContainerStyle.width,
+        height: containerStyle.height ?? defaultContainerStyle.height,
+        zIndex: containerStyle.zIndex ?? defaultContainerStyle.zIndex,
+        pointerEvents: containerStyle.pointerEvents ?? defaultContainerStyle.pointerEvents,
         backgroundColor: page.background, // Page config has highest priority
       };
     }
@@ -240,16 +251,17 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     }
     
     // Start with container style from merged config (already has priority applied)
-    const containerStyle = merged.containerStyle || pageBackgroundDefaults.containerStyle || {};
+    const defaultContainerStyle = pageBackgroundDefaults.containerStyle || {};
+    const containerStyle = merged.containerStyle || defaultContainerStyle;
     
     const style: any = {
-      position: containerStyle.position ?? 'absolute',
-      top: containerStyle.top ?? 0,
-      left: containerStyle.left ?? 0,
-      width: containerStyle.width ?? '100%',
-      height: containerStyle.height ?? '100%',
-      zIndex: containerStyle.zIndex ?? 2, // Higher than global background (which is 1)
-      pointerEvents: containerStyle.pointerEvents ?? 'auto',
+      position: containerStyle.position ?? defaultContainerStyle.position,
+      top: containerStyle.top ?? defaultContainerStyle.top,
+      left: containerStyle.left ?? defaultContainerStyle.left,
+      width: containerStyle.width ?? defaultContainerStyle.width,
+      height: containerStyle.height ?? defaultContainerStyle.height,
+      zIndex: containerStyle.zIndex ?? defaultContainerStyle.zIndex,
+      pointerEvents: containerStyle.pointerEvents ?? defaultContainerStyle.pointerEvents,
     };
     
     // Apply other container style properties
@@ -421,6 +433,9 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
   /**
    * Get decorative panel content HTML
    * 
+   * Supports SVG images via content.value when type is 'image'
+   * SVG formats: data URIs (data:image/svg+xml;base64,...), URLs, or file paths
+   * 
    * @param panel - Decorative panel configuration
    * @returns HTML string for panel content
    */
@@ -433,6 +448,7 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
       case 'icon':
         return panel.content.value || '';
       case 'image':
+        // Supports SVG via src attribute (browsers natively support SVG in img tags)
         return `<img src="${panel.content.value || ''}" alt="Decorative" style="width: 100%; height: 100%; object-fit: cover;" />`;
       case 'html':
         return panel.content.html || '';

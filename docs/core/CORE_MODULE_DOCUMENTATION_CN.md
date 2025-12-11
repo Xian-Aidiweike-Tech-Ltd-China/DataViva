@@ -2,7 +2,13 @@
 
 ## 概述
 
-Core 模块是 DataViva 平台的核心服务层，提供了平台运行所需的基础设施和服务。它遵循**三层架构**设计原则，作为纯服务层，不包含任何 UI 渲染逻辑，为上层插件提供统一的服务接口。
+Core 模块是 DataViva 平台的核心服务层，提供了平台运行所需的基础设施和服务。它遵循**三层架构**设计原则，作为纯服务层，不包含任何 UI 渲染逻辑，也不包含插件实现，为上层插件提供统一的服务接口。
+
+### 架构分层
+
+- **Core层（服务层）**：提供管理器、管道、注册表、基类等纯服务
+- **插件层（实现层）**：包含所有插件实现（Presentation、Data Source、Data Preparation）
+- **清晰分离**：Core层稳定，插件层可独立演进，支持第三方扩展
 
 ## 架构设计原则
 
@@ -200,23 +206,34 @@ if (!validation.isValid) {
 
 **位置**: `src/core/data-preparation/`
 
-**职责**: 数据预处理管道管理
+**职责**: 数据预处理管道管理（纯服务层）
+
+**架构说明**:
+- **Core层**：提供服务和基类（Manager、Pipeline、Registry、Base类）
+- **插件层**：实现具体的数据准备插件（`src/plugins/data-preparation/`）
+- 遵循三层架构原则，插件实现与Core服务分离
 
 **主要类**:
-- `DataPreparationManager`: 数据准备管理器
-- `DataPreparationPipeline`: 数据准备管道
-- `BaseDataPreparationPlugin`: 数据准备插件基类
+- `DataPreparationManager`: 数据准备管理器（服务）
+- `DataPreparationPipeline`: 数据准备管道（服务）
+- `DataPreparationRegistry`: 数据准备插件注册表（服务）
+- `BaseDataPreparationPlugin`: 数据准备插件基类（供插件层使用）
 
-**内置插件**:
-- `DataCachePlugin`: 数据缓存
-- `DataCleaningPlugin`: 数据清洗
-- `DataTransformationPlugin`: 数据转换
-- `DataAggregationPlugin`: 数据聚合
-- `DataValidationPlugin`: 数据验证
+**插件位置**:
+所有数据准备插件位于插件层：`src/plugins/data-preparation/`
+
+**可用插件**（从插件层自动发现）:
+- `DataCleaningPlugin`: 数据清洗（位于 `src/plugins/data-preparation/cleaning-plugin/`）
+- `DataTransformationPlugin`: 数据转换（可迁移到插件层）
+- `DataAggregationPlugin`: 数据聚合（可迁移到插件层）
+- `DataValidationPlugin`: 数据验证（可迁移到插件层）
+- `DataCachePlugin`: 数据缓存（可迁移到插件层）
 
 **功能**:
 - 可配置的数据处理管道
 - 插件化的数据处理步骤
+- 自动发现和注册插件层的数据准备插件
+- 支持第三方开发者创建自定义数据准备插件
 - 数据缓存支持
 - 数据清洗和验证
 
@@ -224,15 +241,35 @@ if (!validation.isValid) {
 ```typescript
 import { dataPreparationManager } from '@/core/data-preparation';
 
-// 准备数据
-const preparedData = await dataPreparationManager.prepareData(unifiedData);
+// 准备数据（插件自动发现和注册）
+const preparedData = await dataPreparationManager.prepareData(unifiedData, {
+  plugins: ['data-cleaning'],
+  pluginConfigs: {
+    'data-cleaning': {
+      missingValueStrategy: 'fill',
+      fillValue: 0
+    }
+  }
+});
 
-// 添加自定义插件
-dataPreparationManager.addPlugin(new CustomDataPlugin(), { config: 'value' });
+// 添加自定义插件（从插件层）
+import MyCustomPlugin from '@/plugins/data-preparation/my-plugin/src/index';
+dataPreparationManager.addPlugin(new MyCustomPlugin(), { config: 'value' });
 
 // 获取管道信息
 const info = dataPreparationManager.getPipelineInfo();
+
+// 获取所有可用插件
+const availablePlugins = dataPreparationManager.getAvailablePlugins();
 ```
+
+**第三方开发**:
+第三方开发者可以创建自定义数据准备插件：
+1. 使用模板：`src/plugins/templates/data-preparation-plugin-template/`
+2. 或使用创建脚本：`npm run create-plugin --type data-preparation`
+3. 实现 `BaseDataPreparationPlugin`（从 `@/plugins/data-preparation/BaseDataPreparationPlugin` 导入）
+4. 通过 `plugin-list.ts` 自动注册
+5. 无需修改Core层代码
 
 ### 6. 数据适配器 (Data Adapters)
 
@@ -621,9 +658,12 @@ CorePlatform
 ├── DataTransformation (数据转换)
 │   ├── DataTransformer (数据转换器)
 │   └── TransformationRegistry (转换注册表)
-├── DataPreparation (数据准备)
-│   ├── DataPreparationManager (数据准备管理器)
-│   └── DataPreparationPipeline (数据准备管道)
+├── DataPreparation (数据准备 - 服务层)
+│   ├── DataPreparationManager (数据准备管理器 - 服务)
+│   ├── DataPreparationPipeline (数据准备管道 - 服务)
+│   ├── DataPreparationRegistry (插件注册表 - 服务)
+│   └── BaseDataPreparationPlugin (插件基类 - 供插件层使用)
+│   └── [插件实现位于插件层: src/plugins/data-preparation/]
 ├── DataAdapters (数据适配器)
 ├── RenderEngine (渲染引擎)
 ├── LayoutManager (布局管理器)
@@ -631,6 +671,29 @@ CorePlatform
 ├── DataSources (数据源管理)
 └── HotReload (热重载)
 ```
+
+## 架构分层说明
+
+### Core层（服务层）
+Core层提供**纯服务**，不包含具体实现：
+- ✅ 管理器（Manager）
+- ✅ 管道（Pipeline）
+- ✅ 注册表（Registry）
+- ✅ 基类（Base Classes）
+- ❌ 不包含插件实现
+
+### 插件层（实现层）
+插件层包含**具体实现**：
+- ✅ Presentation插件：`src/plugins/presentation/`
+- ✅ Data Source插件：`src/plugins/data-source/`
+- ✅ Data Preparation插件：`src/plugins/data-preparation/` ← 新增
+- ✅ 插件模板：`src/plugins/templates/`
+
+### 架构优势
+1. **清晰的职责分离**：Core提供服务，插件实现功能
+2. **第三方可扩展**：开发者可以创建插件，无需修改Core
+3. **架构一致性**：所有插件类型（Presentation、Data Source、Data Preparation）遵循相同架构
+4. **易于维护**：Core层稳定，插件层可独立演进
 
 ## 总结
 
@@ -641,8 +704,26 @@ Core 模块是 DataViva 平台的基础设施层，提供了：
 3. **可扩展性**: 插件化架构支持轻松扩展
 4. **高性能**: 优化的数据处理和渲染机制
 5. **可维护性**: 清晰的模块划分和职责分离
+6. **架构一致性**: 所有插件类型（Presentation、Data Source、Data Preparation）遵循相同的三层架构
 
-通过遵循这些设计原则和最佳实践，可以确保平台的可维护性、可扩展性，并遵循插件系统的最佳实践。
+### Core层职责
+
+Core层作为**纯服务层**，提供：
+- ✅ 管理器和服务类
+- ✅ 管道和注册表
+- ✅ 基类和接口定义
+- ✅ 统一的数据协议
+- ❌ **不包含**插件实现（插件实现位于插件层）
+
+### 插件层职责
+
+插件层作为**实现层**，包含：
+- ✅ Presentation插件实现
+- ✅ Data Source插件实现
+- ✅ Data Preparation插件实现
+- ✅ 第三方开发者创建的插件
+
+通过遵循这些设计原则和最佳实践，可以确保平台的可维护性、可扩展性，并遵循插件系统的最佳实践。Core层保持稳定，插件层可以独立演进，支持第三方开发者扩展功能。
 
 
 

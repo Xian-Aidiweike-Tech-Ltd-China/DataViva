@@ -55,12 +55,12 @@ export const headerDefaults: HeaderConfig = {
   logo: {
     src: '',
     alt: 'Logo',
-    width: undefined,
-    height: undefined,
+    width: 120, // Default logo width
+    height: 40, // Default logo height
     position: 'left',
     style: {
-      width: undefined,
-      height: 'auto',
+      width: 120, // Default logo width in style
+      height: 40, // Default logo height in style
       maxWidth: undefined,
       maxHeight: '100%',
       objectFit: 'contain',
@@ -73,6 +73,32 @@ export const headerDefaults: HeaderConfig = {
   },
   titlePosition: undefined,
   descriptionPosition: undefined,
+  titleSection: 'center', // Default: title in center section
+  descriptionSection: 'center', // Default: description in center section
   children: undefined,
 };
+
+/**
+ * Additional header default values used internally
+ * These are not part of HeaderConfig but are used as fallback values
+ */
+export const headerInternalDefaults = {
+  /** Default z-index for header container */
+  zIndex: 20,
+  
+  /** Default gap for header sections (left, center, right) */
+  sectionGap: '4px',
+  
+  /** Default grid columns for header sections when using grid layout */
+  sectionGridColumns: 12,
+  
+  /** Default grid rows for header sections when using grid layout */
+  sectionGridRows: 1,
+  
+  /** Default gap for header sections when using grid layout */
+  sectionGridGap: '8px',
+  
+  /** Default padding-right for logo container */
+  logoPaddingRight: '16px',
+} as const;
 
