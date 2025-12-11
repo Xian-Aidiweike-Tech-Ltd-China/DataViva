@@ -102,7 +102,7 @@
             >
               <!-- Title (if configured to show in left section and no title in children) -->
               <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'left' && dashboard.header.showTitle !== false && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-title')"
+                v-if="(dashboard.header.titleSection ?? 'center') === 'left' && dashboard.header.showTitle !== false && dashboard.metadata.title && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -243,7 +243,7 @@
             >
               <!-- Title (if configured to show in center section and no title in children) -->
               <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'center' && dashboard.header.showTitle !== false && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
+                v-if="(dashboard.header.titleSection ?? 'center') === 'center' && dashboard.header.showTitle !== false && dashboard.metadata.title && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -384,7 +384,7 @@
             >
               <!-- Title (if configured to show in right section and no title in children) -->
               <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'right' && dashboard.header.showTitle !== false && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-title')"
+                v-if="(dashboard.header.titleSection ?? 'center') === 'right' && dashboard.header.showTitle !== false && dashboard.metadata.title && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-title')"
                 class="header-title-item"
                 :style="getHeaderTitleGridStyle(dashboard.header)"
               >
@@ -508,7 +508,7 @@
             
             <!-- Title - independently positioned -->
             <div
-                v-if="dashboard.header.showTitle !== false" 
+                v-if="dashboard.header.showTitle !== false && dashboard.metadata.title" 
               class="header-title-item"
               :style="getHeaderTitleGridStyle(dashboard.header)"
             >
