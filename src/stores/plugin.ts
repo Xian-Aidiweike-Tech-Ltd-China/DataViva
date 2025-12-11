@@ -175,12 +175,9 @@ export const usePluginStore = defineStore('plugin', () => {
 
   // Initialize the store
   async function initialize() {
-    // Preload essential plugins
-    await Promise.all([
-      loadPlugin('echarts'),
-      loadPlugin('table'),
-      loadPlugin('panel')
-    ]);
+    // Preload only plugins that are actually available statically
+    const preloadIds = ['echarts', 'table', 'panel'].filter(id => pluginLoader.isStaticPlugin(id));
+    await Promise.all(preloadIds.map(loadPlugin));
   }
 
   // Initialize the store

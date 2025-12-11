@@ -4,6 +4,7 @@ import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInsta
 import { layoutManager, calculateGridBackgroundStyles } from '@/core/layout';
 import { calculateFlexLayoutStyles } from '@/core/layout/utils/layout-calculator';
 import { useDashboardStyles } from './useDashboardStyles';
+import { toPx } from './useDashboardHeader/helpers';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
 import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
 import { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from '@/config/defaults/plugin-defaults';
@@ -234,9 +235,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       if (merged.border.image) {
         style.borderImage = merged.border.image;
         if (merged.border.width) {
-          style.borderWidth = typeof merged.border.width === 'number' 
-            ? `${merged.border.width}px` 
-            : merged.border.width;
+          style.borderWidth = toPx(merged.border.width);
         }
       } else {
         // Standard border
@@ -275,16 +274,12 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       style.overflowY = merged.overflowY;
     }
     
-    // Apply dimensions
+    // Apply dimensions (supports calc() and other CSS functions)
     if (merged.width !== undefined) {
-      style.width = typeof merged.width === 'number' 
-        ? `${merged.width}px` 
-        : merged.width;
+      style.width = toPx(merged.width);
     }
     if (merged.height !== undefined) {
-      style.height = typeof merged.height === 'number' 
-        ? `${merged.height}px` 
-        : merged.height;
+      style.height = toPx(merged.height);
     }
     if (merged.minWidth !== undefined) {
       style.minWidth = typeof merged.minWidth === 'number' 

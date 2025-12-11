@@ -51,7 +51,9 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       } = createSectionFunctions(dashboard, getMergedConfig);
 
       expect(shouldRenderLeftSection(dashboard.value?.header)).toBe(true);
-      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(false); // No content in center
+      // Center section renders because it has section configuration (layout: 'flex', justifyContent: 'center')
+      // even though title/description are in left/right sections
+      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(true);
     });
 

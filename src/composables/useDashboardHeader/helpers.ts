@@ -3,10 +3,44 @@ import { headerDefaults } from '@/config/defaults/header-defaults';
 
 /**
  * Convert pixel value to CSS string (adds px for numbers)
+ * Supports calc() and other CSS functions - they are preserved as-is
+ * 
+ * @param value - CSS length value (number or string)
+ * @returns Normalized CSS value as string
+ * 
+ * @example
+ * toPx(100) // "100px"
+ * toPx("100px") // "100px"
+ * toPx("calc(100% - 20px)") // "calc(100% - 20px)" (preserved)
+ * toPx("var(--header-width)") // "var(--header-width)" (preserved)
  */
 export function toPx(value: string | number | undefined): string | undefined {
-  if (value === undefined) return undefined;
-  return typeof value === 'number' ? `${value}px` : value;
+  if (value === undefined || value === null) return undefined;
+  
+  if (typeof value === 'number') {
+    return `${value}px`;
+  }
+  
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    // If it's a CSS function (calc, var, etc.) or already has units, use as-is
+    if (trimmed.startsWith('calc(') || 
+        trimmed.startsWith('var(') || 
+        trimmed.startsWith('min(') ||
+        trimmed.startsWith('max(') ||
+        trimmed.startsWith('clamp(') ||
+        /^-?\d*\.?\d+(px|em|rem|%|vh|vw|vmin|vmax|ch|ex|cm|mm|in|pt|pc)$/i.test(trimmed)) {
+      return trimmed;
+    }
+    // If it's a plain number string, add px
+    if (/^-?\d*\.?\d+$/.test(trimmed)) {
+      return `${trimmed}px`;
+    }
+    // Otherwise, use as-is (could be 'auto', 'inherit', etc.)
+    return trimmed;
+  }
+  
+  return String(value);
 }
 
 /**

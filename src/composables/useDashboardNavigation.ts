@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { DashboardConfig, NavigationConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
+import { toPx } from './useDashboardHeader/helpers';
 import { navigationDefaults } from '@/config/defaults/navigation-defaults';
 import { eventBus } from '@/core/event-bus';
 
@@ -173,10 +174,10 @@ export function useDashboardNavigation(
         baseStyle.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
       }
       if (pos.width !== undefined) {
-        baseStyle.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
+        baseStyle.width = toPx(pos.width);
       }
       if (pos.height !== undefined) {
-        baseStyle.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+        baseStyle.height = toPx(pos.height);
       }
     }
     
@@ -261,16 +262,15 @@ export function useDashboardNavigation(
         if (merged.border.image) {
           baseStyle.borderImage = merged.border.image;
           if (merged.border.width !== undefined) {
-            baseStyle.borderWidth = typeof merged.border.width === 'number' 
-              ? `${merged.border.width}px` 
-              : merged.border.width;
+            baseStyle.borderWidth = toPx(merged.border.width);
           }
         } else {
           // Standard border
           if (merged.border.width !== undefined && merged.border.color !== undefined) {
-            baseStyle.border = `${merged.border.width} solid ${merged.border.color}`;
+            const borderWidth = toPx(merged.border.width) ?? merged.border.width;
+            baseStyle.border = `${borderWidth} solid ${merged.border.color}`;
           } else if (merged.border.width !== undefined) {
-            baseStyle.borderWidth = merged.border.width;
+            baseStyle.borderWidth = toPx(merged.border.width);
           } else if (merged.border.color !== undefined) {
             baseStyle.borderColor = merged.border.color;
           }

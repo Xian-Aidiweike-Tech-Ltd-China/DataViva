@@ -1,6 +1,7 @@
 import type { HeaderConfig, HeaderSection } from '@/types/dashboard';
 import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
+import { toPx } from './helpers';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
 
@@ -326,8 +327,19 @@ export function createSectionFunctions(
     } else if (layout === 'flex') {
       style.display = 'flex';
       style.flexDirection = section.flexDirection || 'row';
-      style.justifyContent = section.justifyContent || 'flex-start';
-      style.alignItems = section.alignItems || 'center';
+      const hasAlignmentProps = !!(headerConfig?.titleAlignment || (headerConfig as any)?.descriptionAlignment);
+      // If center section is auto-created and alignment props exist, leave alignment unset
+      // so titleAlignment/descriptionAlignment can drive it. Otherwise use defaults.
+      if (section.justifyContent !== undefined) {
+        style.justifyContent = section.justifyContent;
+      } else if (!(sectionType === 'center' && hasAlignmentProps)) {
+        style.justifyContent = 'flex-start';
+      }
+      if (section.alignItems !== undefined) {
+        style.alignItems = section.alignItems;
+      } else if (!(sectionType === 'center' && hasAlignmentProps)) {
+        style.alignItems = 'center';
+      }
       if (section.flexWrap) {
         style.flexWrap = section.flexWrap;
       }
@@ -339,15 +351,17 @@ export function createSectionFunctions(
       }
     }
     
-    // Apply section-specific styles
-    // Support width and height directly on section (convenience properties)
+    // Simple normalize helper: numbers -> px, otherwise passthrough (keeps multi-value strings)
     const normalize = (val: any) => typeof val === 'number' ? `${val}px` : val;
     
+    // Apply section-specific styles
+    // Support width and height directly on section (convenience properties)
+    // Use toPx helper to support calc() and other CSS functions
     if (section.width !== undefined) {
-      style.width = normalize(section.width);
+      style.width = toPx(section.width);
     }
     if (section.height !== undefined) {
-      style.height = normalize(section.height);
+      style.height = toPx(section.height);
     }
     
     // Margin support (all sides or individual sides)
@@ -399,9 +413,7 @@ export function createSectionFunctions(
       if (section.border.image) {
         style.borderImage = section.border.image;
         if (section.border.width) {
-          style.borderWidth = typeof section.border.width === 'number' 
-            ? `${section.border.width}px` 
-            : section.border.width;
+          style.borderWidth = toPx(section.border.width);
         }
       } else {
         // Standard border
@@ -488,17 +500,38 @@ export function createSectionFunctions(
       headerConfig.titlePosition !== undefined ||
       headerConfig.descriptionPosition !== undefined;
     
+    // When sections exist but center is missing, auto-create a reasonable center
+    // to host title/description/logo so they don't fall back to header root.
+    if (headerConfig.sections && !headerConfig.sections.center && hasSimpleContent && !hasExplicitPositioning) {
+      const hasAlignmentProps = !!(headerConfig.titleAlignment || (headerConfig as any).descriptionAlignment);
+      return {
+        layout: 'flex',
+        flexDirection: 'column',
+        // Only set justifyContent/alignItems when no explicit alignment props are provided;
+        // this lets titleAlignment/descriptionAlignment control alignment when center is auto-created.
+        ...(hasAlignmentProps ? {} : {
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+        }),
+        gap: headerConfig.gap ?? headerDefaults.gap ?? headerInternalDefaults.sectionGap
+      };
+    }
+    
     // Check if gridRows is explicitly set to 1 (single row layout)
     const isSingleRowLayout = headerConfig.gridRows === 1;
     
     // Auto-create default center section for simple scenarios
     if (hasSimpleContent && !hasExplicitPositioning && !headerConfig.sections) {
       // Default flex layout for center section (vertical stacking for title/description)
+      const hasAlignmentProps = !!(headerConfig.titleAlignment || (headerConfig as any).descriptionAlignment);
       return {
         layout: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
+        // Allow titleAlignment/descriptionAlignment to control alignment when center is auto-created
+        ...(hasAlignmentProps ? {} : {
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+        }),
         gap: headerConfig.gap ?? headerDefaults.gap ?? headerInternalDefaults.sectionGap
       };
     }

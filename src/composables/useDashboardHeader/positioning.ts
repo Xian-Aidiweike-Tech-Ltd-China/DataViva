@@ -1,6 +1,7 @@
 import type { HeaderConfig } from '@/types/dashboard';
 import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
+import { toPx } from './helpers';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
 
@@ -101,8 +102,8 @@ export function createPositioningFunctions(
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
         if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
-        if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
-        if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+        if (pos.width !== undefined) style.width = toPx(pos.width);
+        if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
         // Layout styles (only if specified) - these are extended properties
@@ -366,8 +367,8 @@ export function createPositioningFunctions(
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
         if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
-        if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
-        if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+        if (pos.width !== undefined) style.width = toPx(pos.width);
+        if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
         if (posAny.display !== undefined) style.display = posAny.display;
@@ -465,8 +466,8 @@ export function createPositioningFunctions(
         if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
         if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
         if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
-        if (pos.width !== undefined) style.width = typeof pos.width === 'number' ? `${pos.width}px` : pos.width;
-        if (pos.height !== undefined) style.height = typeof pos.height === 'number' ? `${pos.height}px` : pos.height;
+        if (pos.width !== undefined) style.width = toPx(pos.width);
+        if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
         
         if (posAny.display !== undefined) style.display = posAny.display;
@@ -630,14 +631,10 @@ export function createPositioningFunctions(
           : position.bottom;
       }
       if (position.width !== undefined) {
-        baseStyle.width = typeof position.width === 'number' 
-          ? `${position.width}px` 
-          : position.width;
+        baseStyle.width = toPx(position.width);
       }
       if (position.height !== undefined) {
-        baseStyle.height = typeof position.height === 'number' 
-          ? `${position.height}px` 
-          : position.height;
+        baseStyle.height = toPx(position.height);
       }
     }
     

@@ -1,6 +1,7 @@
 import type { HeaderConfig } from '@/types/dashboard';
 import { headerDefaults, headerInternalDefaults } from '@/config/defaults/header-defaults';
 import { useDashboardStyles } from '../useDashboardStyles';
+import { toPx } from './helpers';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig } from '@/types/dashboard';
 
@@ -134,17 +135,9 @@ export function createStyleFunctions(
       
       // Apply height if specified (for grid layout) - apply early to ensure it's set
       if (merged.position?.height !== undefined) {
-        if (typeof merged.position.height === 'number') {
-          baseStyle.height = `${merged.position.height}px`;
-        } else {
-          baseStyle.height = merged.position.height;
-        }
+        baseStyle.height = toPx(merged.position.height);
       } else if (merged.height !== undefined && merged.height !== null) {
-        if (typeof merged.height === 'number') {
-          baseStyle.height = `${merged.height}px`;
-        } else if (typeof merged.height === 'string' && merged.height.trim() !== '') {
-          baseStyle.height = merged.height;
-        }
+        baseStyle.height = toPx(merged.height);
       }
       
       // When height is explicitly set but no gridRow is specified, use alignSelf to prevent grid stretching
@@ -205,7 +198,7 @@ export function createStyleFunctions(
       const hasExplicitWidth = position.gridColumn?.end !== undefined || position.width !== undefined;
       if (hasExplicitWidth) {
         baseStyle.width = position.width !== undefined 
-          ? (typeof position.width === 'number' ? `${position.width}px` : position.width)
+          ? toPx(position.width) ?? '100%'
           : '100%';
         baseStyle.whiteSpace = 'normal'; // Allow wrapping when explicitly configured
       } else {
@@ -222,11 +215,7 @@ export function createStyleFunctions(
       // getUnifiedPositionStyle might have set height from position.height, but we want to preserve header.height if specified
       const heightToPreserve = merged.height ?? (merged.position?.height !== undefined ? undefined : baseStyle.height);
       if (heightToPreserve !== undefined) {
-        if (typeof heightToPreserve === 'number') {
-          baseStyle.height = `${heightToPreserve}px`;
-        } else if (typeof heightToPreserve === 'string' && heightToPreserve.trim() !== '') {
-          baseStyle.height = heightToPreserve;
-        }
+        baseStyle.height = toPx(heightToPreserve);
       }
       
       // Default: header spans all columns, height is auto (based on content), and has auto width
@@ -344,10 +333,9 @@ export function createStyleFunctions(
       // Support SVG border via border.image
       if (merged.border.image) {
         baseStyle.borderImage = merged.border.image;
+        baseStyle.borderStyle = 'solid';
         if (merged.border.width) {
-          baseStyle.borderWidth = typeof merged.border.width === 'number' 
-            ? `${merged.border.width}px` 
-            : merged.border.width;
+          baseStyle.borderWidth = toPx(merged.border.width);
         }
       } else {
         // Standard border
@@ -364,18 +352,41 @@ export function createStyleFunctions(
         : merged.padding;
     }
     
+    // Apply margin if specified
+    if (merged.margin !== undefined) {
+      baseStyle.margin = typeof merged.margin === 'number' 
+        ? `${merged.margin}px` 
+        : merged.margin;
+    }
+    if (merged.marginTop !== undefined) {
+      baseStyle.marginTop = typeof merged.marginTop === 'number' 
+        ? `${merged.marginTop}px` 
+        : merged.marginTop;
+    }
+    if (merged.marginLeft !== undefined) {
+      baseStyle.marginLeft = typeof merged.marginLeft === 'number' 
+        ? `${merged.marginLeft}px` 
+        : merged.marginLeft;
+    }
+    if (merged.marginRight !== undefined) {
+      baseStyle.marginRight = typeof merged.marginRight === 'number' 
+        ? `${merged.marginRight}px` 
+        : merged.marginRight;
+    }
+    if (merged.marginBottom !== undefined) {
+      baseStyle.marginBottom = typeof merged.marginBottom === 'number' 
+        ? `${merged.marginBottom}px` 
+        : merged.marginBottom;
+    }
+    
     // Apply width if specified (priority: header.width > position.width)
     // This must be at the end to ensure it's not overridden by other code
     // Force apply width to ensure it's always set if specified
     // This is the final and definitive width setting
     if (merged.width !== undefined && merged.width !== null) {
-      if (typeof merged.width === 'number') {
-        baseStyle.width = `${merged.width}px`;
-      } else if (typeof merged.width === 'string') {
-        const trimmed = merged.width.trim();
-        if (trimmed !== '') {
-          baseStyle.width = trimmed;
-        }
+      const widthValue = toPx(merged.width);
+      if (widthValue) {
+        baseStyle.width = widthValue;
       }
     }
     
@@ -385,13 +396,9 @@ export function createStyleFunctions(
     // This is the final and definitive height setting
     const heightValue = merged.position?.height ?? merged.height;
     if (heightValue !== undefined && heightValue !== null) {
-      if (typeof heightValue === 'number') {
-        baseStyle.height = `${heightValue}px`;
-      } else if (typeof heightValue === 'string') {
-        const trimmed = heightValue.trim();
-        if (trimmed !== '') {
-          baseStyle.height = trimmed;
-        }
+      const normalizedHeight = toPx(heightValue);
+      if (normalizedHeight) {
+        baseStyle.height = normalizedHeight;
       }
       
       // When height is explicitly set, remove min-height to prevent it from overriding the explicit height
@@ -453,6 +460,12 @@ export function createStyleFunctions(
       // Do not apply whiteSpace from titleStyle to ensure title never wraps
     }
     
+    // Apply titleAlignment.horizontal as textAlign if titleStyle.textAlign is not set
+    // This makes titleAlignment more useful by directly affecting text alignment
+    if (!merged.titleStyle?.textAlign && merged.titleAlignment?.horizontal) {
+      style.textAlign = merged.titleAlignment.horizontal;
+    }
+    
     // Ensure whiteSpace is always nowrap (title must not wrap)
     style.whiteSpace = 'nowrap';
     
@@ -482,6 +495,13 @@ export function createStyleFunctions(
       if (descStyle.opacity !== undefined) style.opacity = descStyle.opacity;
     }
     
+    // Apply descriptionAlignment.horizontal as textAlign if descriptionStyle.textAlign is not set
+    // This makes descriptionAlignment more useful by directly affecting text alignment
+    const mergedAny = merged as any;
+    if (!merged.descriptionStyle?.textAlign && mergedAny.descriptionAlignment?.horizontal) {
+      style.textAlign = mergedAny.descriptionAlignment.horizontal;
+    }
+    
     return style;
   };
 
@@ -508,10 +528,10 @@ export function createStyleFunctions(
     // Note: margin and padding are applied to logo container, not the logo image itself
     if (merged.logo?.style) {
       const logoStyle = merged.logo.style;
-      if (logoStyle.width !== undefined) style.width = typeof logoStyle.width === 'number' ? `${logoStyle.width}px` : logoStyle.width;
-      if (logoStyle.height !== undefined) style.height = typeof logoStyle.height === 'number' ? `${logoStyle.height}px` : logoStyle.height;
-      if (logoStyle.maxWidth !== undefined) style.maxWidth = typeof logoStyle.maxWidth === 'number' ? `${logoStyle.maxWidth}px` : logoStyle.maxWidth;
-      if (logoStyle.maxHeight !== undefined) style.maxHeight = typeof logoStyle.maxHeight === 'number' ? `${logoStyle.maxHeight}px` : logoStyle.maxHeight;
+      if (logoStyle.width !== undefined) style.width = toPx(logoStyle.width);
+      if (logoStyle.height !== undefined) style.height = toPx(logoStyle.height);
+      if (logoStyle.maxWidth !== undefined) style.maxWidth = toPx(logoStyle.maxWidth);
+      if (logoStyle.maxHeight !== undefined) style.maxHeight = toPx(logoStyle.maxHeight);
       if (logoStyle.objectFit) style.objectFit = logoStyle.objectFit;
       // Margin and padding are NOT applied to logo image - they go to container (see getHeaderLogoGridStyle)
       if (logoStyle.opacity !== undefined) style.opacity = logoStyle.opacity;
@@ -521,19 +541,19 @@ export function createStyleFunctions(
     
     // Apply default width/height from logo config if not in style
     if (!style.width && merged.logo?.width) {
-      style.width = typeof merged.logo.width === 'number' ? `${merged.logo.width}px` : merged.logo.width;
+      style.width = toPx(merged.logo.width);
     }
     if (!style.height && merged.logo?.height) {
-      style.height = typeof merged.logo.height === 'number' ? `${merged.logo.height}px` : merged.logo.height;
+      style.height = toPx(merged.logo.height);
     }
     
     // Apply defaults from headerDefaults if nothing specified
     const defaultLogoStyle = headerDefaults.logo?.style;
     if (!style.width && defaultLogoStyle?.width) {
-      style.width = typeof defaultLogoStyle.width === 'number' ? `${defaultLogoStyle.width}px` : defaultLogoStyle.width;
+      style.width = toPx(defaultLogoStyle.width);
     }
     if (!style.height && defaultLogoStyle?.height) {
-      style.height = typeof defaultLogoStyle.height === 'number' ? `${defaultLogoStyle.height}px` : defaultLogoStyle.height;
+      style.height = toPx(defaultLogoStyle.height);
     }
     if (!style.maxHeight && defaultLogoStyle?.maxHeight) {
       style.maxHeight = typeof defaultLogoStyle.maxHeight === 'number' ? `${defaultLogoStyle.maxHeight}px` : defaultLogoStyle.maxHeight;

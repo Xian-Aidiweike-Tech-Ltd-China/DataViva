@@ -499,6 +499,12 @@ export interface HeaderConfig {
     image?: string;
   };
   padding?: string | number;
+  /** Margin for header container */
+  margin?: string | number;
+  marginTop?: string | number;
+  marginLeft?: string | number;
+  marginRight?: string | number;
+  marginBottom?: string | number;
   // Width of the header
   width?: string | number;
   // Height of the header

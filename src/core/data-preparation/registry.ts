@@ -37,7 +37,7 @@ export class DataPreparationRegistry {
       for (const pluginInfo of knownPlugins) {
         try {
           if (!this.hasPlugin(pluginInfo.id)) {
-            const module = await import(pluginInfo.path);
+            const module = await import(/* @vite-ignore */ pluginInfo.path);
             const PluginClass = module.default;
             if (PluginClass) {
               const instance = new PluginClass();
