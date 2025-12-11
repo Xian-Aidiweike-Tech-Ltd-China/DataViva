@@ -13,7 +13,7 @@ import type { PluginInteractions, InteractionAction } from '@/types/dashboard';
 export class PluginInteractionHandler {
   private static instance: PluginInteractionHandler;
   private pluginInteractions: Map<string, PluginInteractions> = new Map();
-  private unsubscribeFunctions: Array<() => void> = [];
+  private eventCallbacks: Array<{ eventType: string; callback: (event: any) => void }> = [];
 
   private constructor() {
     this.setupEventListeners();
@@ -44,10 +44,11 @@ export class PluginInteractionHandler {
    * Setup event listeners for plugin interactions
    */
   private setupEventListeners(): void {
-    const unsubscribe = eventBus.onTyped('plugin:interaction', (event: PluginInteractionEvent) => {
+    const callback = (event: PluginInteractionEvent) => {
       this.handlePluginInteraction(event);
-    });
-    this.unsubscribeFunctions.push(unsubscribe);
+    };
+    eventBus.onTyped('plugin:interaction', callback);
+    this.eventCallbacks.push({ eventType: 'plugin:interaction', callback });
   }
 
   /**
@@ -147,11 +148,13 @@ export class PluginInteractionHandler {
     if (typeof targetPlugin.filter === 'function') {
       await targetPlugin.filter(filterParams);
     } else {
-      // Fallback: broadcast filter event
+      // Fallback: broadcast filter event as click interaction
       eventBus.emitTyped({
         type: 'plugin:interaction',
+        timestamp: Date.now(),
+        source: 'PluginInteractionHandler',
         pluginId: action.target,
-        interactionType: 'filter',
+        interactionType: 'click',
         data: filterParams
       });
     }
@@ -179,11 +182,13 @@ export class PluginInteractionHandler {
     if (typeof targetPlugin.highlight === 'function') {
       await targetPlugin.highlight(highlightParams);
     } else {
-      // Fallback: broadcast highlight event
+      // Fallback: broadcast highlight event as click interaction
       eventBus.emitTyped({
         type: 'plugin:interaction',
+        timestamp: Date.now(),
+        source: 'PluginInteractionHandler',
         pluginId: action.target,
-        interactionType: 'highlight',
+        interactionType: 'click',
         data: highlightParams
       });
     }
@@ -192,7 +197,7 @@ export class PluginInteractionHandler {
   /**
    * Execute navigate action
    */
-  private async executeNavigateAction(action: InteractionAction, event: PluginInteractionEvent): Promise<void> {
+  private async executeNavigateAction(action: InteractionAction, _event: PluginInteractionEvent): Promise<void> {
     const target = action.target || action.targetPage;
     if (!target) {
       console.warn('[PluginInteractionHandler] Navigate action missing target');
@@ -202,6 +207,8 @@ export class PluginInteractionHandler {
     // Emit navigation event
     eventBus.emitTyped({
       type: 'dashboard:page-changed',
+      timestamp: Date.now(),
+      source: 'PluginInteractionHandler',
       currentPageId: target,
       pageTitle: target
     });
@@ -268,7 +275,7 @@ export class PluginInteractionHandler {
   /**
    * Execute page change action
    */
-  private async executePageChangeAction(action: InteractionAction, event: PluginInteractionEvent): Promise<void> {
+  private async executePageChangeAction(action: InteractionAction, _event: PluginInteractionEvent): Promise<void> {
     const targetPage = action.targetPage || action.target;
     if (!targetPage) {
       console.warn('[PluginInteractionHandler] Page change action missing target page');
@@ -277,6 +284,8 @@ export class PluginInteractionHandler {
 
     eventBus.emitTyped({
       type: 'dashboard:page-changed',
+      timestamp: Date.now(),
+      source: 'PluginInteractionHandler',
       currentPageId: targetPage,
       pageTitle: targetPage
     });
@@ -291,11 +300,14 @@ export class PluginInteractionHandler {
       return;
     }
 
-    // Emit data refresh event for the target plugin
+    // Emit data request event for the target plugin to trigger data refresh
     eventBus.emitTyped({
-      type: 'data:refresh',
+      type: 'data:requested',
+      timestamp: Date.now(),
+      source: 'PluginInteractionHandler',
       pluginId: action.target,
-      data: event.data
+      dataSource: action.target,
+      parameters: event.data
     });
   }
 
@@ -334,8 +346,10 @@ export class PluginInteractionHandler {
    * Cleanup
    */
   destroy(): void {
-    this.unsubscribeFunctions.forEach(unsub => unsub());
-    this.unsubscribeFunctions = [];
+    this.eventCallbacks.forEach(({ eventType, callback }) => {
+      eventBus.offTyped(eventType as any, callback);
+    });
+    this.eventCallbacks = [];
     this.pluginInteractions.clear();
   }
 }
