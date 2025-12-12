@@ -11,8 +11,8 @@
  * - Edge cases
  */
 
-import { DataPatternDetector, DataPattern, PatternDetectionResult } from '../DataPatternDetector';
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { DataPatternDetector, DataPattern } from '../DataPatternDetector';
+import { UnifiedDataSet } from '@/types/data-protocol';
 
 describe('DataPatternDetector', () => {
   let mockUnifiedData: UnifiedDataSet;

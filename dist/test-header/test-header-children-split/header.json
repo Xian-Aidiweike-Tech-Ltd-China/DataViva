@@ -1,0 +1,133 @@
+{
+  "showTitle": false,
+  "showDescription": false,
+  "showLogo": false,
+  "position": {
+    "gridColumn": {
+      "start": 1,
+      "span": 12
+    },
+    "gridRow": {
+      "start": 1,
+      "span": 1
+    }
+  },
+  "height": "80px",
+  "padding": "16px 20px",
+  "background": "#f7fafc",
+  "borderBottom": "1px solid #e2e8f0",
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "alignItems": "center",
+      "children": [
+        {
+          "id": "header-navigation",
+          "type": "navigation",
+          "pluginId": "navigation",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "span": 12
+            },
+            "gridRow": {
+              "start": 1,
+              "span": 1
+            }
+          },
+          "config": {
+            "type": "tabs",
+            "defaultPage": "test-page",
+            "tabStyle": {
+              "type": "line",
+              "size": "small"
+            }
+          }
+        }
+      ]
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "4px",
+      "children": [
+        {
+          "id": "header-card",
+          "type": "visualization",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "span": 12
+            },
+            "gridRow": {
+              "start": 1,
+              "span": 2
+            }
+          },
+          "config": {
+            "title": "Custom Header Title",
+            "description": "Custom header description from plugin",
+            "style": {
+              "headerAlignment": "left",
+              "bodyAlignment": "left"
+            }
+          }
+        }
+      ]
+    },
+    "right": {
+      "layout": "flex",
+      "justifyContent": "flex-end",
+      "alignItems": "center",
+      "gap": "12px",
+      "children": [
+        {
+          "id": "header-cta-buttons",
+          "type": "control",
+          "pluginId": "button-group",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "span": 12
+            }
+          },
+          "config": {
+            "buttons": [
+              {
+                "id": "btn-save",
+                "label": "Save",
+                "action": "save"
+              },
+              {
+                "id": "btn-cancel",
+                "label": "Cancel",
+                "action": "cancel"
+              }
+            ]
+          }
+        },
+         {
+      "id": "header-navigation",
+      "type": "navigation",
+      "pluginId": "navigation",
+      "position": {
+        "gridColumn": {
+          "start": 10,
+          "span": 3
+        },
+        "gridRow": {
+          "start": 1,
+          "span": 1
+        }
+      },
+      "config": {
+        "type": "tabs",
+        "defaultPage": "test-page"
+      }
+    }
+      ]
+      }
+    }
+}

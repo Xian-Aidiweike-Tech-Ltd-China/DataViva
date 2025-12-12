@@ -1,68 +1,89 @@
 {
   "showTitle": true,
-  "showDescription": false,
+  "showDescription": true,
   "showLogo": true,
   "logo": {
     "src": "/logo.png",
     "alt": "DataViva Logo",
-    "position": {
-      "position": "absolute",
-      "left": "16px",
-      "top": "50%",
-      "height": "100%",
-      "width": "auto"
-    },
     "style": {
       "height": "40px",
       "maxHeight": "100%",
-      "objectFit": "contain",
-      "transform": "translateY(-50%)"
+      "objectFit": "contain"
     }
   },
   "position": {
     "gridColumn": {
       "start": 1,
-      "end": 13
+      "span": 12
     },
     "gridRow": {
       "start": 1,
-      "end": 2
-    },
-    "zIndex": 20
-  },
-  "gridColumns": 12,
-  "gridRows": 1,
-  "gap": "8px",
-  "titlePosition": "center",
-  "descriptionPosition": {
-    "gridColumn": {
-      "start": 1,
-      "end": 5
-    },
-    "gridRow": {
-      "start": 1,
-      "end": 2
+      "span": 1
     }
   },
+  "height": "80px",
+  "zIndex": 20,
+  "padding": "16px 20px",
+  "background": {
+    "color": "#ffffff",
+    "opacity": 0.95
+    },
+  "backdropFilter": "blur(10px)",
+  "borderBottom": "1px solid #e2e8f0",
+  "boxShadow": "0 2px 4px rgba(0,0,0,0.1)",
+  "titleStyle": {
+    "fontSize": "24px",
+    "fontWeight": 600,
+    "color": "#2d3748"
+  },
+  "descriptionStyle": {
+    "fontSize": "14px",
+    "color": "#4a5568",
+    "opacity": 0.9
+  },
+  "titleAlignment": {
+    "horizontal": "left",
+    "vertical": "top"
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center",
+      "padding": "0 16px 0 0"
+    },
+    "center": {
+      "layout": "grid",
+  "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "4px",
+      "padding": "0 20px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center",
+      "gap": "12px",
+      "padding": "0 0 0 16px",
   "children": [
     {
       "id": "header-navigation",
       "type": "navigation",
       "pluginId": "navigation",
       "position": {
-        "position": "absolute",
-        "right": "16px",
-        "top": "0",
-        "height": "100%",
-        "width": "auto"
+            "gridColumn": {
+              "start": 1,
+              "span": 12
+            }
       },
       "config": {
-        "type": "custom",
-        "defaultPage": "overview",
-        "styles": {
-          "height": "100%"
-        }
+            "type": "tabs",
+            "defaultPage": "overview"
       }
     }
   ]
+}
+  }
 }

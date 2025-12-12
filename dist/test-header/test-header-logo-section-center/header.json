@@ -1,0 +1,41 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "logoSection": "center",
+  "logo": {
+    "src": "/logo.png",
+    "alt": "Company Logo",
+    "width": 120,
+    "height": 40,
+    "style": {
+      "width": 120,
+      "height": 40,
+      "maxWidth": "200px",
+      "maxHeight": "100%",
+      "objectFit": "contain",
+      "opacity": 1
+    }
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center"
+    },
+    "center": {
+      "layout": "flex",
+      "flexDirection": "column",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "gap": "8px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

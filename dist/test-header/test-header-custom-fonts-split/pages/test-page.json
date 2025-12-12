@@ -1,0 +1,26 @@
+{
+  "id": "test-page",
+  "title": "Custom Fonts Test",
+  "background": "rgba(248, 250, 252, 0.6)",
+  "plugins": [
+    {
+      "id": "card-1",
+      "type": "control",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 2
+        }
+      },
+      "config": {
+        "title": "Test Card",
+        "value": "100"
+      }
+    }
+  ]
+}

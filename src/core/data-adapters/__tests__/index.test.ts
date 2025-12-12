@@ -521,7 +521,7 @@ describe('Data Adapters', () => {
   describe('DataAdapterRegistry', () => {
     beforeEach(() => {
       // Clear registry before each test
-      const adapters = DataAdapterRegistry.listAdapters();
+      // const _adapters = DataAdapterRegistry.listAdapters(); // Not used in this test
       // Note: We can't easily clear the static registry, so we'll work with existing adapters
     });
 

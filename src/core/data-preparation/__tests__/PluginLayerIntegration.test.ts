@@ -51,7 +51,7 @@ describe('DataPreparation Plugin Layer Integration', () => {
           category: 'other' as const
         };
 
-        async prepare(data: UnifiedDataSet, config?: DataPreparationConfig): Promise<DataPreparationResult> {
+        async prepare(data: UnifiedDataSet, _config?: DataPreparationConfig): Promise<DataPreparationResult> {
           return this.createSuccessResult(data);
         }
       }

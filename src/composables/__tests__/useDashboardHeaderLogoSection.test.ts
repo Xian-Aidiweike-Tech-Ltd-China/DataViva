@@ -15,8 +15,15 @@ describe('Header Logo Section Support', () => {
   describe('Left Section - Logo (Default)', () => {
     it('should render left section when logoSection is "left"', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
-          title: 'Test Dashboard'
+          title: 'Test Dashboard',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showLogo: true,
@@ -40,8 +47,15 @@ describe('Header Logo Section Support', () => {
 
     it('should render left section when logoSection is not specified (defaults to left)', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
-          title: 'Test Dashboard'
+          title: 'Test Dashboard',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showLogo: true,
@@ -66,8 +80,15 @@ describe('Header Logo Section Support', () => {
   describe('Center Section - Logo', () => {
     it('should render center section when logoSection is "center"', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
-          title: 'Test Dashboard'
+          title: 'Test Dashboard',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showLogo: true,
@@ -88,8 +109,15 @@ describe('Header Logo Section Support', () => {
   describe('Right Section - Logo', () => {
     it('should render right section when logoSection is "right"', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
-          title: 'Test Dashboard'
+          title: 'Test Dashboard',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showLogo: true,
@@ -115,9 +143,16 @@ describe('Header Logo Section Support', () => {
   describe('Logo with Title and Description', () => {
     it('should allow logo in left, title in center, description in right', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Test Dashboard',
-          description: 'Test Description'
+          description: 'Test Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showLogo: true,

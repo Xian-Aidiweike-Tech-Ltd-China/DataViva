@@ -1,5 +1,5 @@
 import type { ComputedRef } from 'vue';
-import type { DashboardConfig, HeaderConfig } from '@/types/dashboard';
+import type { DashboardConfig } from '@/types/dashboard';
 import { createGetMergedConfig } from './config';
 import { createStyleFunctions } from './styles';
 import { createPositioningFunctions } from './positioning';
@@ -21,7 +21,6 @@ export function useDashboardHeader(dashboard: ComputedRef<DashboardConfig | null
   // Create section functions first (needed for style functions)
   const {
     getHeaderSectionStyle,
-    hasSectionContent,
     getCenterSection,
     getRightSection,
     shouldRenderCenterSection,

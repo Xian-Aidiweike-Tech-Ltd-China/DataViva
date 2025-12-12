@@ -12,7 +12,7 @@
  * - Interceptors
  */
 
-import { RequestRouter, RoutingConfig, ServiceConfig, RouteMatch } from '../RequestRouter';
+import { RequestRouter, RoutingConfig, RouteMatch } from '../RequestRouter';
 import { Request, Response } from 'express';
 import axios from 'axios';
 

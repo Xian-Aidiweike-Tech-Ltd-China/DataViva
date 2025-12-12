@@ -1,0 +1,18 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "logo": {
+    "src": "/logo.png",
+    "alt": "Logo",
+    "style": {
+      "height": "40px",
+      "maxHeight": "100%",
+      "objectFit": "contain"
+    }
+  },
+  "height": 80,
+  "padding": "16px 20px",
+  "background": "#ffffff",
+  "borderBottom": "1px solid #e2e8f0"
+}

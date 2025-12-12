@@ -217,7 +217,7 @@ describe('TransformationRegistry', () => {
 
     it('should handle errors in transformation function gracefully', () => {
       const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
-      const transformFn: TransformationFunction = (value: any) => {
+      const transformFn: TransformationFunction = (_value: any) => {
         throw new Error('Transformation error');
       };
       const originalValue = { test: 'data' };

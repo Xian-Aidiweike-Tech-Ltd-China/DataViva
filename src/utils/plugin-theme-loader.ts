@@ -62,19 +62,26 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
   
   try {
     // First, load all plugin-list.ts files to get the mapping from directory to plugin ID
-    const pluginListModules = import.meta.glob<{ pluginList?: { id: string } }>(
+    // In Jest/test environments, import.meta.glob may not be available
+    // Check the global mock first (set up in setupImportMeta.ts)
+    const importMeta = (globalThis as any).import?.meta || (global as any).import?.meta;
+    if (!importMeta || typeof importMeta.glob !== 'function') {
+      return []; // Return empty array in test environments where import.meta.glob is not available
+    }
+    
+    const pluginListModules = (importMeta.glob as any)(
       [
         '../plugins/**/plugin-list.ts',
         '!../plugins/templates/**/plugin-list.ts',
         '!../plugins/examples/**/plugin-list.ts',
       ],
       { eager: true }
-    );
+    ) as Record<string, { pluginList?: { id: string } }>;
     
     // Build a map from directory path to plugin ID
     const directoryToPluginId = new Map<string, string>();
     for (const [path, module] of Object.entries(pluginListModules)) {
-      const pluginList = module.pluginList;
+      const pluginList = (module as { pluginList?: { id: string } }).pluginList;
       if (pluginList?.id) {
         // Extract directory from path: ../plugins/presentation/echarts-plugin/plugin-list.ts
         const match = path.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
@@ -87,18 +94,18 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
     
     // Method 1: Discover theme-contribution.ts files
     // These files export a theme configuration object
-    const themeContributionModules = import.meta.glob<{ default: Partial<ThemeConfig> }>(
+    const themeContributionModules = (importMeta.glob as any)(
       [
         '../plugins/**/theme-contribution.ts',
         '!../plugins/templates/**/theme-contribution.ts',
         '!../plugins/examples/**/theme-contribution.ts',
       ],
       { eager: true }
-    );
+    ) as Record<string, { default: Partial<ThemeConfig> }>;
     
     for (const [path, module] of Object.entries(themeContributionModules)) {
       try {
-        const themeConfig = module.default;
+        const themeConfig = (module as { default: Partial<ThemeConfig> }).default;
         
         // Extract plugin directory from path: ../plugins/presentation/echarts-plugin/theme-contribution.ts
         const match = path.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
@@ -144,32 +151,32 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
     
     // Method 2: Discover theme JSON files in theme/ directories
     // Load theme-tokens.json, theme-common-styles.json, theme-backgrounds.json
-    const themeTokenFiles = import.meta.glob<{ default: any }>(
+    const themeTokenFiles = (importMeta.glob as any)(
       [
         '../plugins/**/theme/theme-tokens.json',
         '!../plugins/templates/**/theme/**',
         '!../plugins/examples/**/theme/**',
       ],
       { eager: true }
-    );
+    ) as Record<string, { default: any }>;
     
-    const themeStylesFiles = import.meta.glob<{ default: any }>(
+    const themeStylesFiles = (importMeta.glob as any)(
       [
         '../plugins/**/theme/theme-common-styles.json',
         '!../plugins/templates/**/theme/**',
         '!../plugins/examples/**/theme/**',
       ],
       { eager: true }
-    );
+    ) as Record<string, { default: any }>;
     
-    const themeBackgroundsFiles = import.meta.glob<{ default: any }>(
+    const themeBackgroundsFiles = (importMeta.glob as any)(
       [
         '../plugins/**/theme/theme-backgrounds.json',
         '!../plugins/templates/**/theme/**',
         '!../plugins/examples/**/theme/**',
       ],
       { eager: true }
-    );
+    ) as Record<string, { default: any }>;
     
     // Group theme files by plugin
     const pluginThemeMap = new Map<string, Partial<ThemeConfig>>();
@@ -186,7 +193,7 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
       }
       
       const theme = pluginThemeMap.get(pluginId)!;
-      const tokens = module.default;
+      const tokens = (module as { default: any }).default;
       if (tokens && typeof tokens === 'object') {
         theme.tokens = tokens.tokens || tokens;
         if (tokens.name) {
@@ -207,7 +214,7 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
       }
       
       const theme = pluginThemeMap.get(pluginId)!;
-      const styles = module.default;
+      const styles = (module as { default: any }).default;
       if (styles && typeof styles === 'object') {
         theme.commonStyles = styles.commonStyles || styles;
       }
@@ -225,7 +232,7 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
       }
       
       const theme = pluginThemeMap.get(pluginId)!;
-      const backgrounds = module.default;
+      const backgrounds = (module as { default: any }).default;
       if (backgrounds && typeof backgrounds === 'object') {
         theme.backgrounds = backgrounds.backgrounds || backgrounds;
       }

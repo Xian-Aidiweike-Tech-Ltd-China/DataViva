@@ -12,9 +12,8 @@
  */
 
 import { RenderEngine } from '../RenderEngine';
-import { StandardRenderStrategy } from '../strategies/StandardRenderStrategy';
 import { PluginLifecycleState } from '../types';
-import type { RenderContext, RenderOptions, RenderEngineConfig, IRenderStrategy, ResizeEvent } from '../types';
+import type { RenderEngineConfig, RenderOptions, ResizeEvent, IRenderStrategy } from '../types';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 // Mock dependencies

@@ -8,7 +8,7 @@
  * 3. Default values (lowest priority, this file)
  */
 
-import type { ViewSwitcherPluginConfig, ViewSwitcherButtonGroupConfig } from '../types';
+import type { ViewSwitcherPluginConfig } from '../types';
 
 /**
  * Default View Switcher Plugin configuration

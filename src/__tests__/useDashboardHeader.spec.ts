@@ -8,6 +8,7 @@ describe('useDashboardHeader section rendering', () => {
     metadata: {
       title: 'Demo Dashboard',
       description: 'Demo description',
+      createdAt: '2024-01-01T00:00:00.000Z',
     },
     navigation: {
       type: 'tabs',
@@ -78,6 +79,7 @@ describe('useDashboardHeader section rendering', () => {
       ...baseDashboard,
       metadata: {
         title: 'Demo Dashboard',
+        createdAt: '2024-01-01T00:00:00.000Z',
         // No description
       },
       header: {
@@ -99,8 +101,9 @@ describe('useDashboardHeader section rendering', () => {
     const dashboard = computed<DashboardConfig | null>(() => ({
       ...baseDashboard,
       metadata: {
-        // No title
+        title: '', // Empty title
         description: 'Demo description',
+        createdAt: '2024-01-01T00:00:00.000Z',
       },
       header: {
         showTitle: true, // Enabled but should not render since no title metadata
@@ -247,7 +250,7 @@ describe('useDashboardHeader section rendering', () => {
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'flex-start',
-      gap: '4px'
+      gap: '8px' // Uses headerDefaults.gap (8px) before falling back to sectionGap (4px)
     });
   });
 

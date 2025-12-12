@@ -1,0 +1,94 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "logoSection": "left",
+  "logo": {
+    "src": "/logo.png",
+    "alt": "Company Logo",
+    "width": 120,
+    "height": 40,
+    "style": {
+      "width": 120,
+      "height": 40,
+      "maxWidth": "200px",
+      "maxHeight": "100%",
+      "objectFit": "contain",
+      "opacity": 1
+    }
+  },
+  "position": {
+    "gridColumn": {
+      "start": 1,
+      "span": 12
+    },
+    "gridRow": {
+      "start": 1,
+      "span": 1
+    }
+  },
+  "height": "100px",
+  "zIndex": 100,
+  "padding": "20px 24px",
+  "background": {
+    "gradient": {
+      "type": "linear",
+      "colors": ["#667eea", "#764ba2"],
+      "angle": 90
+    },
+    "opacity": 0.95,
+    "blur": 10
+  },
+  "backdropFilter": "blur(10px)",
+  "boxShadow": "0 4px 6px rgba(0,0,0,0.1)",
+  "borderBottom": "2px solid rgba(255,255,255,0.2)",
+  "titleStyle": {
+    "fontSize": "28px",
+    "fontWeight": 700,
+    "color": "#ffffff",
+    "textShadow": "0 2px 4px rgba(0,0,0,0.3)"
+  },
+  "descriptionStyle": {
+    "fontSize": "14px",
+    "color": "rgba(255,255,255,0.9)",
+    "opacity": 0.9
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "alignItems": "center",
+      "padding": "0 16px 0 0"
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "8px",
+      "padding": "0 20px"
+    },
+    "right": {
+      "layout": "flex",
+      "justifyContent": "flex-end",
+      "alignItems": "center",
+      "gap": "16px",
+      "padding": "0 0 0 16px",
+      "children": [
+        {
+          "id": "header-navigation",
+          "type": "navigation",
+          "pluginId": "navigation",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "span": 12
+            }
+          },
+          "config": {
+            "type": "tabs",
+            "defaultPage": "test-page"
+          }
+        }
+      ]
+    }
+  }
+}

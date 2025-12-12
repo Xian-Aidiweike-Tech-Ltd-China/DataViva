@@ -17,19 +17,22 @@
 // Auto-discover all plugin-list.ts files using Vite's glob import
 // This automatically finds all plugin-list.ts files in the plugins directory
 // Exclude templates and examples from production builds
-const pluginListModules = import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
-  [
-    './**/plugin-list.ts',
-    './data-preparation/**/plugin-list.ts', // Include data-preparation plugins
-    '!./templates/**/plugin-list.ts', // Exclude templates
-    '!./examples/**/plugin-list.ts',  // Exclude examples (unless you want to include them)
-  ],
-  { eager: true }
-);
+// In Jest/test environments, import.meta.glob may not be available, so we provide a fallback
+const pluginListModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
+  ? import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
+      [
+        './**/plugin-list.ts',
+        './data-preparation/**/plugin-list.ts', // Include data-preparation plugins
+        '!./templates/**/plugin-list.ts', // Exclude templates
+        '!./examples/**/plugin-list.ts',  // Exclude examples (unless you want to include them)
+      ],
+      { eager: true }
+    )
+  : {}; // Fallback to empty object in test environments
 
 // Auto-register DataPreparation plugins discovered via glob
 // This happens at module load time in Vite environment
-if (typeof import.meta !== 'undefined' && import.meta.glob) {
+if (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function') {
   const dataPrepModules = import.meta.glob<{ default: { pluginList: any; pluginClass: any } }>(
     [
       './data-preparation/**/plugin-list.ts',
@@ -63,10 +66,22 @@ export const pluginClasses = Object.values(pluginListModules).reduce((acc, modul
   
   if (pluginList?.id && pluginClass) {
     acc[pluginList.id] = pluginClass;
+  } else if (pluginList?.id && !pluginClass) {
+    // Log warning if pluginList exists but pluginClass is missing
+    console.warn(`[plugins/index] Plugin ${pluginList.id} has pluginList but no pluginClass`);
   }
   
   return acc;
 }, {} as Record<string, any>);
+
+// Debug: Log discovered plugins in development
+if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+  console.log('[plugins/index] Discovered plugins:', Object.keys(pluginClasses));
+  console.log('[plugins/index] Total plugin lists:', pluginLists.length);
+  if (Object.keys(pluginClasses).length === 0) {
+    console.warn('[plugins/index] ⚠️ No plugins discovered! pluginListModules keys:', Object.keys(pluginListModules));
+  }
+}
 
 export default { pluginLists, pluginClasses };
 

@@ -89,7 +89,7 @@
               </div>
               <div class="form-group">
                 <label>Layout Type:</label>
-                <select v-model="selectedPage.layout.type">
+                <select v-model="selectedPage.layout?.type">
                   <option value="grid">Grid</option>
                   <option value="flex">Flex</option>
                 </select>

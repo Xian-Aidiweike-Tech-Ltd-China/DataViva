@@ -27,14 +27,14 @@ describe('DataCleaningPlugin', () => {
         name: 'Test Data',
         type: 'tabular',
         data: [
-          { id: '1', value: { name: 'A', value: 10 } },
-          { id: '2', value: { name: null, value: 20 } }, // Has missing value (null name)
-          { id: '3', value: { name: 'C', value: null } }  // Has missing value (null value)
+          { id: '1', timestamp: Date.now(), value: { name: 'A', value: 10 } },
+          { id: '2', timestamp: Date.now() + 1000, value: { name: null, value: 20 } }, // Has missing value (null name)
+          { id: '3', timestamp: Date.now() + 2000, value: { name: 'C', value: null } }  // Has missing value (null value)
         ],
         schema: {
           fields: [
-            { name: 'name', type: 'string' },
-            { name: 'value', type: 'number' }
+            { name: 'name', type: 'string' as const, required: false },
+            { name: 'value', type: 'number' as const, required: false }
           ]
         },
         metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
@@ -62,13 +62,13 @@ describe('DataCleaningPlugin', () => {
         name: 'Test Data',
         type: 'tabular',
         data: [
-          { id: '1', value: { name: 'A', value: 10 } },
-          { id: '2', value: { name: null, value: 20 } }
+          { id: '1', timestamp: Date.now(), value: { name: 'A', value: 10 } },
+          { id: '2', timestamp: Date.now() + 1000, value: { name: null, value: 20 } }
         ],
         schema: {
           fields: [
-            { name: 'name', type: 'string' },
-            { name: 'value', type: 'number' }
+            { name: 'name', type: 'string' as const, required: false },
+            { name: 'value', type: 'number' as const, required: false }
           ]
         },
         metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
@@ -93,14 +93,14 @@ describe('DataCleaningPlugin', () => {
         name: 'Test Data',
         type: 'tabular',
         data: [
-          { id: '1', value: { name: 'A', value: 10 } },
-          { id: '2', value: { name: 'A', value: 10 } },
-          { id: '3', value: { name: 'B', value: 20 } }
+          { id: '1', timestamp: Date.now(), value: { name: 'A', value: 10 } },
+          { id: '2', timestamp: Date.now() + 1000, value: { name: 'A', value: 10 } },
+          { id: '3', timestamp: Date.now() + 2000, value: { name: 'B', value: 20 } }
         ],
         schema: {
           fields: [
-            { name: 'name', type: 'string' },
-            { name: 'value', type: 'number' }
+            { name: 'name', type: 'string' as const, required: false },
+            { name: 'value', type: 'number' as const, required: false }
           ]
         },
         metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }

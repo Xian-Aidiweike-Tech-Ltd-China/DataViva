@@ -1,0 +1,48 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "background": {
+    "color": "rgba(59, 130, 246, 0.1)",
+    "gradient": {
+      "type": "linear",
+      "colors": ["rgba(59, 130, 246, 0.2)", "rgba(147, 51, 234, 0.2)", "rgba(236, 72, 153, 0.2)"],
+      "angle": 135
+    },
+    "image": {
+      "url": "/header-bg.jpg",
+      "size": "cover",
+      "position": "center",
+      "repeat": "no-repeat"
+    },
+    "pattern": {
+      "type": "grid",
+      "color": "rgba(255, 255, 255, 0.1)",
+      "size": 20
+    },
+    "blur": 5,
+    "opacity": 0.9
+  },
+  "backdropFilter": "blur(10px) saturate(180%)",
+  "padding": "24px 32px",
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center"
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "4px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

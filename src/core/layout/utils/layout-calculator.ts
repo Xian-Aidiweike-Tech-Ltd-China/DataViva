@@ -186,12 +186,20 @@ export function calculateFlexLayoutStyles(
     styles.flexWrap = config.wrap;
   }
   
-  // Use margin + padding instead of gap for better browser compatibility
-  // Note: Container padding should be automatically calculated from gap
-  // If container already has padding, it should be preserved and gap padding added to it
-  // This function only calculates gap-based padding, existing padding should be merged separately
-  // Default padding is 0 - only apply padding when gap is explicitly configured
+  // Add gap property to styles if configured (for CSS gap support in modern browsers)
+  // Also use margin + padding as fallback for better browser compatibility
   if (config.gap !== undefined && config.gap !== null) {
+    // Set gap property for modern browsers that support CSS gap
+    const gapString = typeof config.gap === 'number' 
+      ? `${config.gap}px`
+      : String(config.gap);
+    styles.gap = gapString;
+    
+    // Use margin + padding instead of gap for better browser compatibility
+    // Note: Container padding should be automatically calculated from gap
+    // If container already has padding, it should be preserved and gap padding added to it
+    // This function only calculates gap-based padding, existing padding should be merged separately
+    // Default padding is 0 - only apply padding when gap is explicitly configured
     // Calculate gap value (convert to number if string)
     const gapValue = typeof config.gap === 'number' 
       ? config.gap 

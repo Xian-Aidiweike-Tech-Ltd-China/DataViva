@@ -42,3 +42,6 @@ if (typeof window !== 'undefined') {
     toJSON: jest.fn()
   }));
 }
+
+// Note: import.meta mock is in setupImportMeta.ts and runs via setupFiles
+// This ensures it's available before any modules are loaded

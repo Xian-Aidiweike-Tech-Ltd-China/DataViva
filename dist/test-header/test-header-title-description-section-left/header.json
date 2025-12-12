@@ -1,0 +1,51 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": false,
+  "titleSection": "left",
+  "descriptionSection": "left",
+  "titleAlignment": {
+    "horizontal": "left",
+    "vertical": "center"
+  },
+  "titleStyle": {
+    "fontSize": "28px",
+    "fontWeight": 700,
+    "color": "#1a202c",
+    "textAlign": "left",
+    "margin": "0",
+    "lineHeight": "1.2",
+    "fontFamily": "system-ui, -apple-system, sans-serif"
+  },
+  "descriptionStyle": {
+    "fontSize": "14px",
+    "fontWeight": 400,
+    "color": "#718096",
+    "textAlign": "left",
+    "margin": "4px 0 0 0",
+    "lineHeight": "1.5",
+    "fontFamily": "system-ui, -apple-system, sans-serif",
+    "opacity": 0.85
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "column",
+      "justifyContent": "flex-start",
+      "alignItems": "flex-start",
+      "gap": "4px"
+    },
+    "center": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "center",
+      "alignItems": "center"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

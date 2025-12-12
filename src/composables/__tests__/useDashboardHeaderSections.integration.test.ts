@@ -16,9 +16,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   describe('All Sections - Complete Coverage', () => {
     it('should render all three sections with title and description in different positions', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -59,9 +66,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should render center section when title and description are both in center', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -79,9 +93,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should render left and right sections when title and description are split', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -115,9 +136,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   describe('Default Behavior', () => {
     it('should default to center section when titleSection and descriptionSection are not specified', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -134,8 +162,15 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should only render center when only title is shown and defaults to center', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
-          title: 'Dashboard Title'
+          title: 'Dashboard Title',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -159,7 +194,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   describe('Edge Cases', () => {
     it('should handle missing metadata gracefully', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
-        metadata: {},
+        version: '0.1.0',
+        metadata: {
+          title: '',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
+        },
         header: {
           showTitle: true,
           showDescription: true,
@@ -183,9 +227,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should handle showTitle and showDescription being false', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: false,
@@ -209,9 +260,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should handle titleSection and descriptionSection with same value', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -237,9 +295,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   describe('Section Combinations', () => {
     it('should support title in left, description in center', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -266,9 +331,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should support title in center, description in right', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,
@@ -295,9 +367,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
 
     it('should support title in right, description in left', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
         metadata: {
           title: 'Dashboard Title',
-          description: 'Dashboard Description'
+          description: 'Dashboard Description',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
         },
         header: {
           showTitle: true,

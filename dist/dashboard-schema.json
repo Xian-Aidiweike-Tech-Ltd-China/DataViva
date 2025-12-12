@@ -320,9 +320,46 @@
             }
           },
           "additionalProperties": false
+        },
+        "flex": {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "type": "string",
+              "enum": ["row", "column"],
+              "default": "row",
+              "description": "Flex direction"
+            },
+            "gap": {
+              "type": ["number", "string"],
+              "description": "Gap between flex items (number in pixels or string with unit)",
+              "minimum": 0
+            },
+            "justifyContent": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+              "description": "Justify content alignment"
+            },
+            "alignItems": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
+              "description": "Align items alignment"
+            },
+            "wrap": {
+              "type": "string",
+              "enum": ["nowrap", "wrap", "wrap-reverse"],
+              "description": "Flex wrap behavior"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "description": "Dashboard header configuration (flexible structure)",
+      "additionalProperties": true
     },
     "pages": {
       "type": "array",
@@ -606,7 +643,7 @@
     },
     "PageConfig": {
       "type": "object",
-      "required": ["id", "title", "layout", "plugins"],
+      "required": ["id", "title"],
       "properties": {
         "id": {
           "type": "string",
@@ -677,11 +714,11 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "PluginInstanceConfig": {
       "type": "object",
-      "required": ["id", "type", "pluginId", "position"],
+      "required": ["id", "type", "pluginId"],
       "properties": {
         "id": {
           "type": "string",

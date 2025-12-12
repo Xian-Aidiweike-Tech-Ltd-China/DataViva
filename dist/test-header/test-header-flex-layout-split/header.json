@@ -1,0 +1,36 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": false,
+  "titleStyle": {
+    "fontSize": "28px",
+    "fontWeight": 600,
+    "color": "#1a202c"
+  },
+  "descriptionStyle": {
+    "fontSize": "14px",
+    "color": "#718096"
+  },
+  "padding": "20px 24px",
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center"
+    },
+    "center": {
+      "layout": "flex",
+      "flexDirection": "column",
+      "justifyContent": "flex-start",
+      "alignItems": "flex-start",
+      "gap": "8px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

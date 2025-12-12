@@ -4,6 +4,15 @@ module.exports = {
     '@babel/preset-typescript',
   ],
   plugins: [
-    // Add any necessary Babel plugins here
+    'babel-plugin-transform-import-meta',
+    'babel-plugin-transform-vite-meta-env'
   ],
+  env: {
+    test: {
+      plugins: [
+        'babel-plugin-transform-import-meta',
+        'babel-plugin-transform-vite-meta-env'
+      ]
+    }
+  }
 };

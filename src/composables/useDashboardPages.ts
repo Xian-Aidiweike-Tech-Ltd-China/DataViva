@@ -888,9 +888,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
    * @returns Whether to show grid lines
    */
   const getPageShowGrid = (page: PageConfig): boolean => {
-    const pageLayout = page?.layout || {};
+    const pageLayout = page?.layout;
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
-    return pageLayout.showGrid !== undefined 
+    return pageLayout?.showGrid !== undefined 
       ? pageLayout.showGrid 
       : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
   };
@@ -902,11 +902,11 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
    * @returns Array of grid cell positions
    */
   const getAllGridCells = (page: PageConfig) => {
-    const pageLayout = page?.layout || {};
+    const pageLayout = page?.layout;
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     
-    const gridColumns = pageLayout.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-    const gridRows = pageLayout.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
+    const gridColumns = pageLayout?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+    const gridRows = pageLayout?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
     
     const cells: Array<{ row: number; col: number }> = [];
     for (let row = 1; row <= gridRows; row++) {

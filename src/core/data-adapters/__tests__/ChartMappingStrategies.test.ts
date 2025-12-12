@@ -16,7 +16,7 @@
  */
 
 import { ChartMappingStrategies, MappingResult } from '../ChartMappingStrategies';
-import { DataPattern, DataPatternDetector, PatternDetectionResult } from '../DataPatternDetector';
+import { DataPattern, DataPatternDetector } from '../DataPatternDetector';
 import { UnifiedDataSet } from '@/types/data-protocol';
 
 // Mock DataPatternDetector

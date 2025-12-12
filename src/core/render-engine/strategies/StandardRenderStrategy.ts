@@ -114,17 +114,18 @@ export class StandardRenderStrategy implements IRenderStrategy {
       // Extract base plugin type for registry lookup (handles composite IDs)
       const basePluginType = this.extractBasePluginType(context.pluginId);
       
-      // Get plugin configuration from registry using base plugin type
+      // Check if plugin exists in registry (for metadata/validation)
+      // But don't fail if not found - pluginLoader will handle dynamic plugins
       const pluginConfig = pluginRegistry.getPlugin(basePluginType);
       
       if (!pluginConfig) {
-        console.error(`[StandardRenderStrategy] Plugin not found in registry: ${basePluginType} (from ${context.pluginId})`);
-        throw new Error(`Plugin not found in registry: ${basePluginType} (from ${context.pluginId})`);
+        // Plugin not in config registry, but might be loadable via pluginLoader
+        // (e.g., dynamic plugins or plugins not yet discovered)
+        console.warn(`[StandardRenderStrategy] Plugin not found in config registry: ${basePluginType} (from ${context.pluginId}), attempting to load via pluginLoader...`);
       }
 
-      
-
       // Load plugin class using base plugin type
+      // This will work for both static and dynamic plugins
       const PluginClass = await pluginLoader.loadPlugin(basePluginType);
       
       if (!PluginClass) {

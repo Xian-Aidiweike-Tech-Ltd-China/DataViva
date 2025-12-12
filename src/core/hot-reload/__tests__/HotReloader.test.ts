@@ -81,7 +81,7 @@ describe('HotReloader', () => {
       ]
     };
 
-    (usePluginStore as jest.Mock).mockReturnValue(mockPluginStore);
+    (usePluginStore as unknown as jest.Mock).mockReturnValue(mockPluginStore);
 
     config = {
       enabled: true,
@@ -462,8 +462,9 @@ describe('HotReloader', () => {
       expect(statsAfter.pendingReloads).toBe(0);
       
       // Clear mocks after disable to track only calls that happen after disable
-      const unloadCallCountBefore = mockPluginStore.unloadPlugin.mock.calls.length;
-      const loadCallCountBefore = mockPluginStore.loadPlugin.mock.calls.length;
+      // Note: These counts are not used in assertions but kept for potential future debugging
+      // const _unloadCallCountBefore = mockPluginStore.unloadPlugin.mock.calls.length;
+      // const _loadCallCountBefore = mockPluginStore.loadPlugin.mock.calls.length;
       
       // Wait for debounce timeout
       await new Promise(resolve => setTimeout(resolve, 1100));
@@ -472,8 +473,9 @@ describe('HotReloader', () => {
       // The disable() method clears timeouts, and reloadPlugin also checks enabled state
       // Even if setTimeout callback executes, reloadPlugin will return early due to enabled check
       // However, the timeout might have already been queued, so we check that no NEW calls were made
-      const unloadCallCountAfter = mockPluginStore.unloadPlugin.mock.calls.length;
-      const loadCallCountAfter = mockPluginStore.loadPlugin.mock.calls.length;
+      // Note: These counts are not used in assertions but kept for potential future debugging
+      // const _unloadCallCountAfter = mockPluginStore.unloadPlugin.mock.calls.length;
+      // const _loadCallCountAfter = mockPluginStore.loadPlugin.mock.calls.length;
       
       // If calls were made, they should have been from before disable (which is acceptable)
       // The key is that disable() cleared the queue, so no new reloads should be scheduled

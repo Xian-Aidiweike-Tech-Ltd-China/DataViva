@@ -747,7 +747,6 @@ import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
-import { calculateGridBackgroundStyles } from '@/core/layout';
 import type { DashboardConfig } from '@/types/dashboard';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
 import { useDashboardPages } from '@/composables/useDashboardPages';
@@ -773,7 +772,6 @@ function dismissWarnings() {
 // Use composable for dashboard container style and other utilities
 const dashboardPagesComposable = useDashboardPages(dashboard);
 const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDashboardContainerStyle;
-const getPageGridStyle = dashboardPagesComposable.getPageGridStyle;
 const getPageLayoutStyle = dashboardPagesComposable.getPageLayoutStyle;
 const getPluginStyle = dashboardPagesComposable.getPluginStyle; // Use composable's getPluginStyle for flex layout support
 const currentPage = dashboardPagesComposable.currentPage;
@@ -829,9 +827,6 @@ const getRightSection = headerComposable.getRightSection;
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
-const getPageShowGrid = dashboardPagesComposable.getPageShowGrid;
-const getAllGridCells = dashboardPagesComposable.getAllGridCells;
-const getCellPlaceholderStyle = dashboardPagesComposable.getCellPlaceholderStyle;
 
 // Style-related functions are now provided by useDashboardStyles composable
 // (generateMultiLayerBackground, generateInnerShadow, getUnifiedPositionStyle)

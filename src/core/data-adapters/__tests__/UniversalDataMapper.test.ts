@@ -10,8 +10,8 @@
  * - Edge cases
  */
 
-import { UniversalDataMapper, UniversalMappingOptions, UniversalMappingResult } from '../UniversalDataMapper';
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UniversalDataMapper, UniversalMappingOptions } from '../UniversalDataMapper';
+import { UnifiedDataSet } from '@/types/data-protocol';
 import { DataPattern, DataPatternDetector } from '../DataPatternDetector';
 
 // Mock DataPatternDetector

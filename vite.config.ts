@@ -143,18 +143,40 @@ const autoSymlinkPlugin = () => {
       }
     }
     
-    // Calculate relative path from public/ to target
-    // Use relative path to avoid issues with absolute paths
-    const relativePath = relative(join(projectRoot, 'public'), resolvedPath);
+    // Determine symlink type based on platform
+    // Windows: Use 'junction' for directories (works without admin privileges)
+    // Linux/Mac: Use 'dir' for proper symbolic links
+    const isWindows = process.platform === 'win32';
+    const symlinkType: 'dir' | 'junction' = isWindows ? 'junction' : 'dir';
+    
+    // For junctions on Windows, use absolute path for better compatibility
+    // For symlinks on Linux/Mac, use relative path to avoid issues with absolute paths
+    const linkTarget = isWindows ? resolvedPath : relative(join(projectRoot, 'public'), resolvedPath);
     
     try {
-      symlinkSync(relativePath, publicSymlinkPath, 'dir');
-      console.log(`✅ [auto-symlink] Auto-created symlink: public/${urlPathName} -> ${relativePath}`);
+      symlinkSync(linkTarget, publicSymlinkPath, symlinkType);
+      console.log(`✅ [auto-symlink] Auto-created ${isWindows ? 'junction' : 'symlink'}: public/${urlPathName} -> ${isWindows ? resolvedPath : linkTarget}`);
     } catch (error: any) {
       if (error.code === 'EEXIST') {
         console.warn(`⚠️  [auto-symlink] Symlink already exists: ${publicSymlinkPath}`);
+      } else if (error.code === 'EPERM' && isWindows) {
+        // Windows permission error - provide helpful guidance
+        console.warn(`⚠️  [auto-symlink] Failed to create junction on Windows: ${error.message}`);
+        console.warn(`   💡 Junction points should work without admin privileges. If this fails:`);
+        console.warn(`   1. Ensure the target and link are on the same drive (junctions only work on same drive)`);
+        console.warn(`   2. Enable Developer Mode for true symlinks: Settings > Update & Security > For developers > Developer mode`);
+        console.warn(`   3. Run as Administrator (if Developer Mode is not available)`);
+        console.warn(`   Note: The platform will continue to work without the symlink.`);
+      } else if (error.code === 'ENOENT' && isWindows) {
+        // Common issue: target and link must be on same drive for junctions
+        console.warn(`⚠️  [auto-symlink] Junction creation failed: ${error.message}`);
+        console.warn(`   💡 Junctions only work on the same drive. Ensure DASHBOARD_DATA_PATH is on the same drive as the project.`);
+        console.warn(`   Alternative: Enable Developer Mode for cross-drive symlinks.`);
       } else {
-        console.warn(`⚠️  [auto-symlink] Failed to create symlink: ${error.message}`);
+        console.warn(`⚠️  [auto-symlink] Failed to create ${isWindows ? 'junction' : 'symlink'}: ${error.message}`);
+        if (isWindows) {
+          console.warn(`   This might be a permission or drive limitation. Junctions only work on the same drive.`);
+        }
       }
     }
   };

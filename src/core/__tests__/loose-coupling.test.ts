@@ -14,10 +14,11 @@
 
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import { eventBus } from '../event-bus';
-import { PluginCommunicator, pluginCommunicator } from '../plugin-system/communication';
+import { pluginCommunicator } from '../plugin-system/communication';
 import { PluginUtils } from '../plugin-system/plugin-utils';
 import { BasePlugin } from '@/plugins/base/BasePlugin';
 import type { UnifiedDataSet } from '@/types/data-protocol';
+import type { DataUpdatedEvent } from '../event-bus/typed-events';
 
 describe('Loose Coupling Architecture', () => {
   // Store core listeners that should be preserved
@@ -72,10 +73,10 @@ describe('Loose Coupling Architecture', () => {
       const mockHandler2 = jest.fn();
 
       // Plugin 1 subscribes to an event
-      eventBus.on('test:event', mockHandler1);
+      eventBus.on('test:event', mockHandler1 as any);
       
       // Plugin 2 subscribes to the same event
-      eventBus.on('test:event', mockHandler2);
+      eventBus.on('test:event', mockHandler2 as any);
 
       // A third component emits the event
       await eventBus.emit('test:event', { data: 'test' });
@@ -89,7 +90,7 @@ describe('Loose Coupling Architecture', () => {
       const mockHandler = jest.fn();
 
       // Subscribe to typed event
-      eventBus.onTyped('data:updated', mockHandler);
+      eventBus.onTyped('data:updated', mockHandler as any);
 
       // Emit typed event
       await eventBus.emitTyped({
@@ -99,14 +100,16 @@ describe('Loose Coupling Architecture', () => {
         pluginId: 'test-plugin',
         data: {
           id: 'test-data',
-          data: [{ id: '1', value: 100 }],
+          name: 'Test Data',
+          type: 'tabular',
+          data: [{ id: '1', timestamp: Date.now(), value: 100 }],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
       expect(mockHandler).toHaveBeenCalled();
-      const event = mockHandler.mock.calls[0][0];
+      const event = mockHandler.mock.calls[0][0] as DataUpdatedEvent;
       expect(event.type).toBe('data:updated');
       expect(event.pluginId).toBe('test-plugin');
     });
@@ -119,9 +122,11 @@ describe('Loose Coupling Architecture', () => {
         pluginId: 'test-plugin',
         data: {
           id: 'test-data',
+          name: 'Test Data',
+          type: 'tabular',
           data: [],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
@@ -133,7 +138,7 @@ describe('Loose Coupling Architecture', () => {
     it('should support one-time event listeners', async () => {
       const mockHandler = jest.fn();
 
-      eventBus.once('test:once', mockHandler);
+      eventBus.once('test:once', mockHandler as any);
 
       // First emit should trigger
       await eventBus.emit('test:once', { data: 'first' });
@@ -147,8 +152,8 @@ describe('Loose Coupling Architecture', () => {
     it('should allow unsubscribing from events', async () => {
       const mockHandler = jest.fn();
 
-      eventBus.on('test:unsubscribe', mockHandler);
-      eventBus.off('test:unsubscribe', mockHandler);
+      eventBus.on('test:unsubscribe', mockHandler as any);
+      eventBus.off('test:unsubscribe', mockHandler as any);
 
       await eventBus.emit('test:unsubscribe', { data: 'test' });
 
@@ -165,7 +170,6 @@ describe('Loose Coupling Architecture', () => {
       // Simulate target plugin listening for requests
       // Set up handler before making request
       let requestReceived = false;
-      let responseSent = false;
       const requestHandler = (request: any) => {
         if (request.target === targetPluginId && request.method === method) {
           requestReceived = true;
@@ -176,16 +180,14 @@ describe('Loose Coupling Architecture', () => {
             true,
             responseData
           );
-          responseSent = true;
         }
       };
       eventBus.on('plugin:request', requestHandler);
 
       // Also listen for response to ensure it's sent
-      let responseReceived = false;
       const responseHandler = (response: any) => {
         if (response.correlationId && response.success) {
-          responseReceived = true;
+          // Response received successfully
         }
       };
       eventBus.on('plugin:response', responseHandler);
@@ -389,9 +391,11 @@ describe('Loose Coupling Architecture', () => {
         pluginId: 'test',
         data: {
           id: 'test',
+          name: 'Test Data',
+          type: 'tabular',
           data: [],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
@@ -401,6 +405,17 @@ describe('Loose Coupling Architecture', () => {
 
   describe('Base Plugin Communication Methods', () => {
     class TestPlugin extends BasePlugin {
+      readonly metadata = {
+        id: 'test-plugin',
+        name: 'Test Plugin',
+        version: '0.1.0',
+        type: 'control' as const,
+        description: 'Test plugin for loose coupling tests',
+        author: 'Test',
+        capabilities: ['test'],
+        category: 'presentation' as const
+      };
+      
       async initialize(): Promise<void> {}
       async render(): Promise<void> {}
       async update(): Promise<void> {}
@@ -422,7 +437,8 @@ describe('Loose Coupling Architecture', () => {
       };
       eventBus.on('plugin:request', requestHandler);
 
-      const requestPromise = plugin.requestFromPlugin(targetPluginId, method, [], { timeout: 10000 });
+      // requestFromPlugin is protected, access via (plugin as any)
+      const requestPromise = (plugin as any).requestFromPlugin(targetPluginId, method, [], { timeout: 10000 });
       
       // emitSync executes handlers synchronously, so they should execute immediately
       // Give a small delay for the response handler to process
@@ -442,7 +458,8 @@ describe('Loose Coupling Architecture', () => {
       const mockHandler = jest.fn();
       pluginCommunicator.subscribe('test:broadcast', mockHandler);
 
-      plugin.broadcastToPlugins('test:broadcast', { data: 'test' });
+      // broadcastToPlugins is protected, access via (plugin as any)
+      (plugin as any).broadcastToPlugins('test:broadcast', { data: 'test' });
 
       expect(mockHandler).toHaveBeenCalledWith(
         { data: 'test' },
@@ -453,7 +470,8 @@ describe('Loose Coupling Architecture', () => {
     it('should provide subscribeToBroadcasts method', () => {
       const plugin = new TestPlugin();
       const mockHandler = jest.fn();
-      const unsubscribe = plugin.subscribeToBroadcasts('test:subscribe', mockHandler);
+      // subscribeToBroadcasts is protected, access via (plugin as any)
+      const unsubscribe = (plugin as any).subscribeToBroadcasts('test:subscribe', mockHandler);
 
       pluginCommunicator.broadcast('test:subscribe', { data: 'test' });
       expect(mockHandler).toHaveBeenCalled();
@@ -471,9 +489,9 @@ describe('Loose Coupling Architecture', () => {
       const plugin3Handler = jest.fn();
 
       // Three independent plugins subscribe to different events
-      eventBus.on('plugin1:event', plugin1Handler);
-      eventBus.on('plugin2:event', plugin2Handler);
-      eventBus.on('plugin3:event', plugin3Handler);
+      eventBus.on('plugin1:event', plugin1Handler as any);
+      eventBus.on('plugin2:event', plugin2Handler as any);
+      eventBus.on('plugin3:event', plugin3Handler as any);
 
       // Each plugin emits its own event
       await eventBus.emit('plugin1:event', { from: 'plugin1' });
@@ -499,7 +517,7 @@ describe('Loose Coupling Architecture', () => {
       for (let i = 0; i < handlerCount; i++) {
         const handler = jest.fn();
         handlers.push(handler);
-        eventBus.on('shared:event', handler);
+        eventBus.on('shared:event', handler as any);
       }
 
       // Emit a single event
@@ -517,18 +535,18 @@ describe('Loose Coupling Architecture', () => {
       const handler2 = jest.fn();
 
       // Add first plugin
-      eventBus.on('dynamic:event', handler1);
+      eventBus.on('dynamic:event', handler1 as any);
       await eventBus.emit('dynamic:event', { data: 'first' });
       expect(handler1).toHaveBeenCalledTimes(1);
 
       // Add second plugin
-      eventBus.on('dynamic:event', handler2);
+      eventBus.on('dynamic:event', handler2 as any);
       await eventBus.emit('dynamic:event', { data: 'second' });
       expect(handler1).toHaveBeenCalledTimes(2);
       expect(handler2).toHaveBeenCalledTimes(1);
 
       // Remove first plugin
-      eventBus.off('dynamic:event', handler1);
+      eventBus.off('dynamic:event', handler1 as any);
       await eventBus.emit('dynamic:event', { data: 'third' });
       expect(handler1).toHaveBeenCalledTimes(2); // Still 2
       expect(handler2).toHaveBeenCalledTimes(2); // Now 2
@@ -542,8 +560,8 @@ describe('Loose Coupling Architecture', () => {
       });
       const normalHandler = jest.fn();
 
-      eventBus.on('test:error', errorHandler);
-      eventBus.on('test:error', normalHandler);
+      eventBus.on('test:error', errorHandler as any);
+      eventBus.on('test:error', normalHandler as any);
 
       // Should not throw, and other handlers should still execute
       await expect(eventBus.emit('test:error', { data: 'test' })).resolves.not.toThrow();
@@ -615,9 +633,11 @@ describe('Loose Coupling Architecture', () => {
         pluginId: 'test-plugin',
         data: {
           id: 'test',
+          name: 'Test Data',
+          type: 'tabular',
           data: [],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
@@ -639,9 +659,11 @@ describe('Loose Coupling Architecture', () => {
         pluginId: plugin1Id,
         data: {
           id: 'test1',
+          name: 'Test Data 1',
+          type: 'tabular',
           data: [],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
@@ -652,19 +674,21 @@ describe('Loose Coupling Architecture', () => {
         pluginId: plugin2Id,
         data: {
           id: 'test2',
+          name: 'Test Data 2',
+          type: 'tabular',
           data: [],
           schema: { fields: [] },
-          metadata: {}
+          metadata: { source: 'test', lastUpdated: Date.now(), version: '0.1.0' }
         } as UnifiedDataSet
       });
 
       const plugin1History = eventBus.getEventHistory({ source: plugin1Id });
       expect(plugin1History.length).toBe(1);
-      expect(plugin1History[0].pluginId).toBe(plugin1Id);
+      expect((plugin1History[0] as DataUpdatedEvent).pluginId).toBe(plugin1Id);
 
       const plugin2History = eventBus.getEventHistory({ source: plugin2Id });
       expect(plugin2History.length).toBe(1);
-      expect(plugin2History[0].pluginId).toBe(plugin2Id);
+      expect((plugin2History[0] as DataUpdatedEvent).pluginId).toBe(plugin2Id);
     });
   });
 });

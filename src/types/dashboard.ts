@@ -416,7 +416,15 @@ export interface HeaderConfig {
       maxHeight?: string | number;
       objectFit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
       margin?: string;
+      marginLeft?: string | number;
+      marginRight?: string | number;
+      marginTop?: string | number;
+      marginBottom?: string | number;
       padding?: string;
+      paddingLeft?: string | number;
+      paddingRight?: string | number;
+      paddingTop?: string | number;
+      paddingBottom?: string | number;
       opacity?: number;
       filter?: string;
       transform?: string;
@@ -537,6 +545,8 @@ export interface HeaderConfig {
   borderImage?: string;
   boxShadow?: string;
   borderRadius?: string;
+  // Z-index for layering
+  zIndex?: number;
 }
 
 export interface PageNavigationConfig {
@@ -567,6 +577,9 @@ export interface LayoutConfig {
   gridColumns?: number;
   gridRows?: number;
   gap?: number;
+  showGrid?: boolean;
+  gridColor?: string;
+  padding?: string | number;
   breakpoints?: Breakpoints;
   responsive?: ResponsiveConfig;
 }

@@ -1,0 +1,25 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center"
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "4px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+}
+}

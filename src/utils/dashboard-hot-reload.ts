@@ -7,7 +7,7 @@
 
 import type { DashboardConfig } from '@/types/dashboard';
 import { loadDashboard } from './dashboard-loader';
-import { validateDashboard, formatValidationErrors } from './dashboard-validator';
+import { formatValidationErrors } from './dashboard-validator';
 
 export interface DashboardHotReloadConfig {
   enabled: boolean;

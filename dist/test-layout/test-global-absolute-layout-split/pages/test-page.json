@@ -1,0 +1,70 @@
+{
+  "id": "test-page",
+  "title": "Global Absolute Layout Test",
+  "plugins": [
+    {
+      "id": "card-1",
+      "type": "control",
+      "pluginId": "card",
+      "position": {
+        "top": 70,
+        "left": 20,
+        "width": 300,
+        "height": 200,
+        "zIndex": 10
+      },
+      "config": {
+        "title": "Card 1",
+        "value": "100",
+        "layout": "vertical",
+        "cardStyle": {
+          "border": "2px solid #409EFF",
+          "borderRadius": "8px"
+        }
+      }
+    },
+    {
+      "id": "card-2",
+      "type": "control",
+      "pluginId": "card",
+      "position": {
+        "top": 460,
+        "left": 700,
+        "width": 300,
+        "height": 200,
+        "zIndex": 10
+      },
+      "config": {
+        "title": "Card 2",
+        "value": "200",
+        "layout": "vertical",
+        "cardStyle": {
+          "border": "2px solid #67C23A",
+          "borderRadius": "8px"
+        }
+      }
+    },
+    {
+      "id": "card-3",
+      "type": "control",
+      "pluginId": "card",
+      "position": {
+        "top": 20,
+        "right": 20,
+        "width": 400,
+        "height": 420,
+        "zIndex": 10
+      },
+      "config": {
+        "title": "Card 3",
+        "value": "300",
+        "layout": "vertical",
+        "cardStyle": {
+          "border": "2px solid #E6A23C",
+          "borderRadius": "8px"
+        }
+      }
+    }
+  ]
+}
+

@@ -778,7 +778,7 @@ describe('ChartConfigHelper', () => {
 
       expect(result[0].dataMapping).toBeDefined();
       // Check that colors are assigned
-      result[0].dataMapping?.forEach((mapping, index) => {
+      result[0].dataMapping?.forEach((mapping, _index) => {
         expect(mapping.transformation?.config.color).toBeDefined();
       });
     });

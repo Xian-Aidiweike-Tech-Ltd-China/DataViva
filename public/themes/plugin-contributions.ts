@@ -10,14 +10,13 @@ type PluginThemeModule = () => Promise<{ default?: Record<string, any> } | Recor
 
 // Discover all plugin theme contribution files (excluding templates/examples)
 // Support both JSON and TypeScript files for theme-specific contributions
-const discoveredThemeJsonModules = import.meta.glob('../plugins/**/themes/*.json') as Record<
-  string,
-  PluginThemeModule
->;
-const discoveredThemeTsModules = import.meta.glob('../plugins/**/themes/*.ts') as Record<
-  string,
-  PluginThemeModule
->;
+// In Jest/test environments, import.meta.glob may not be available, so we provide a fallback
+const discoveredThemeJsonModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
+  ? import.meta.glob('../plugins/**/themes/*.json') as Record<string, PluginThemeModule>
+  : {};
+const discoveredThemeTsModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
+  ? import.meta.glob('../plugins/**/themes/*.ts') as Record<string, PluginThemeModule>
+  : {};
 
 // Combine both JSON and TypeScript theme contribution files
 const pluginThemeModules = Object.entries({

@@ -15,7 +15,7 @@
  */
 
 import { RequestLogger, LoggingConfig, LogEntry } from '../RequestLogger';
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 
 describe('RequestLogger', () => {
   let requestLogger: RequestLogger;
@@ -49,7 +49,7 @@ describe('RequestLogger', () => {
 
   const createMockResponse = (): Response => {
     let statusCode = 200;
-    const originalEnd = jest.fn((chunk?: any, encoding?: any, cb?: () => void) => {
+    const originalEnd = jest.fn((_chunk?: any, _encoding?: any, cb?: () => void) => {
       if (cb) cb();
       return {} as Response;
     });
@@ -306,7 +306,7 @@ describe('RequestLogger', () => {
         get: jest.fn((header: string) => {
           if (header === 'User-Agent') return 'Mozilla/5.0';
           return undefined;
-        })
+        }) as any
       });
       const res = createMockResponse();
       const next = jest.fn();
@@ -347,7 +347,7 @@ describe('RequestLogger', () => {
     it('should call original res.end', () => {
       const req = createMockRequest();
       const res = createMockResponse();
-      const originalEnd = jest.fn((chunk?: any, encoding?: any, cb?: () => void) => {
+      const originalEnd = jest.fn((_chunk?: any, _encoding?: any, cb?: () => void) => {
         if (cb) cb();
         return {} as Response;
       });

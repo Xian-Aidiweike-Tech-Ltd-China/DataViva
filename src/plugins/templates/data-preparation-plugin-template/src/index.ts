@@ -79,7 +79,7 @@ export default class MyDataPreparationPlugin extends BaseDataPreparationPlugin {
       // ============================================
       
       // Example: Process each data point
-      processedData.data = processedData.data.map((point, index) => {
+      processedData.data = processedData.data.map((point, _index) => {
         // Your processing logic here
         // Example: Transform point.value
         const processedValue = this.processDataPoint(point.value, mergedConfig);
@@ -124,7 +124,7 @@ export default class MyDataPreparationPlugin extends BaseDataPreparationPlugin {
    * @param config - Plugin configuration
    * @returns Processed value
    */
-  private processDataPoint(value: any, config: MyDataPreparationConfig): any {
+  private processDataPoint(value: any, _config: MyDataPreparationConfig): any {
     // Implement your data processing logic here
     // This is just an example
     return value;

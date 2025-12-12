@@ -1,0 +1,42 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "position": {
+    "gridColumn": {
+      "start": 1,
+      "end": 13
+    },
+    "gridRow": {
+      "start": 1,
+      "end": 4
+    },
+    "zIndex": 30
+  },
+  "background": "red",
+  "border": {
+    "width": "2px",
+    "color": "#3b82f6",
+    "radius": 12
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center"
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "12px"
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

@@ -216,7 +216,13 @@ describe('CesiumDataSourcesUtils - CZML', () => {
 
       await CesiumDataSourcesUtils.loadCZML(config, mockViewer);
 
-      expect(Cesium.Clock).toHaveBeenCalled();
+      // The implementation updates viewer.clock properties, not creating a new Clock
+      // Verify that clock properties were set correctly
+      expect(mockViewer.clock.startTime).toBe(mockStart);
+      expect(mockViewer.clock.stopTime).toBe(mockStop);
+      expect(mockViewer.clock.currentTime).toBe(mockCurrent);
+      expect(mockViewer.clock.multiplier).toBe(1.5);
+      expect(mockViewer.clock.shouldAnimate).toBe(true);
     });
 
     it('should infer clock from entity availability', async () => {
@@ -263,7 +269,11 @@ describe('CesiumDataSourcesUtils - CZML', () => {
 
       await CesiumDataSourcesUtils.loadCZML(config, mockViewer);
 
-      expect(Cesium.Clock).toHaveBeenCalled();
+      // The implementation updates viewer.clock properties, not creating a new Clock
+      // Verify that clock properties were set correctly from entity availability
+      expect(mockViewer.clock.startTime).toBe(mockStart);
+      expect(mockViewer.clock.stopTime).toBe(mockStop);
+      expect(mockViewer.clock.currentTime).toBe(mockStart);
     });
   });
 

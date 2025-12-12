@@ -28,15 +28,12 @@ import { DataPreparationManager } from '../data-preparation/DataPreparationManag
 import { UniversalDataMapper } from '../data-adapters/UniversalDataMapper';
 import { DataAdapterRegistry } from '../data-adapters';
 import type { 
-  UnifiedDataSet, 
-  UnifiedDataPoint,
-  IDataSourcePlugin
+  UnifiedDataSet
 } from '@/types/data-protocol';
-import type { DataSourceConfig } from '@/types/dashboard';
 
 describe('Data Flow Architecture', () => {
   // Mock data source plugin
-  class MockDataSourcePlugin implements IDataSourcePlugin {
+  class MockDataSourcePlugin {
     readonly id = 'mock-data-source';
     readonly name = 'Mock Data Source';
     readonly version = '1.0.0';
@@ -62,15 +59,15 @@ describe('Data Flow Architecture', () => {
       this.rawData = rawData;
     }
     
-    async initialize(context: any, config: any): Promise<void> {
+    async initialize(_context: any, config: any): Promise<void> {
       this.config = config;
     }
     
-    async execute(data?: any): Promise<any> {
+    async execute(_data?: any): Promise<any> {
       return this.rawData;
     }
     
-    async fetchData(query?: any): Promise<any> {
+    async fetchData(_query?: any): Promise<any> {
       return this.rawData;
     }
     
@@ -82,15 +79,15 @@ describe('Data Flow Architecture', () => {
       return { fields: [] };
     }
     
-    transformData(data: any, transformations: any[]): any {
+    transformData(data: any, _transformations: any[]): any {
       return data;
     }
     
-    onDataUpdate(callback: (data: any) => void): void {
+    onDataUpdate(_callback: (data: any) => void): void {
       // Mock implementation
     }
     
-    offDataUpdate(callback: (data: any) => void): void {
+    offDataUpdate(_callback: (data: any) => void): void {
       // Mock implementation
     }
     
@@ -106,7 +103,7 @@ describe('Data Flow Architecture', () => {
       this.config = config;
     }
     
-    validateConfig(config: any): { isValid: boolean; errors?: string[]; warnings?: string[] } {
+    validateConfig(_config: any): { isValid: boolean; errors?: string[]; warnings?: string[] } {
       return { isValid: true };
     }
   }

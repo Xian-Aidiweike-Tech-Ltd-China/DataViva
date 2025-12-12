@@ -11,13 +11,12 @@
 
 import { DataTransformationPlugin, DataTransformationConfig } from '../transformation/DataTransformationPlugin';
 import { TransformationRegistry } from '@/core/data/transformation-registry';
-import { ExpressionEngine } from '@/core/data/expression-engine';
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 
 describe('DataTransformationPlugin', () => {
   let plugin: DataTransformationPlugin;
   
-  const createMockData = (dataPoints: Partial<UnifiedDataPoint>[]): UnifiedDataSet => ({
+  const createMockData = (dataPoints: Array<{ id?: string; timestamp?: number; value: any; metadata?: any }>): UnifiedDataSet => ({
     id: 'test-data',
     name: 'Test Dataset',
     type: 'tabular',
@@ -206,7 +205,7 @@ describe('DataTransformationPlugin', () => {
     });
 
     it('should handle transformation errors gracefully', async () => {
-      TransformationRegistry.register('test-error', (value: any) => {
+      TransformationRegistry.register('test-error', (_value: any) => {
         throw new Error('Transformation error');
       });
 
@@ -545,7 +544,7 @@ describe('DataTransformationPlugin', () => {
     });
 
     it('should aggregate warnings from multiple transformations', async () => {
-      TransformationRegistry.register('test-error', (value: any) => {
+      TransformationRegistry.register('test-error', (_value: any) => {
         throw new Error('Test error');
       });
 

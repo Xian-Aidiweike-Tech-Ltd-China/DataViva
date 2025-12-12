@@ -1,4 +1,3 @@
-import type { HeaderConfig } from '@/types/dashboard';
 
 /**
  * Determine whether center section should use grid and resolved layout

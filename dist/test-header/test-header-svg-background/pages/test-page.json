@@ -1,0 +1,17 @@
+{
+  "id": "test-page",
+  "title": "SVG Background Test",
+  "background": "rgba(248, 250, 252, 0.6)",
+  "plugins": [
+    {
+      "id": "card-1",
+      "type": "control",
+      "pluginId": "card",
+      "config": {
+        "title": "Test Card",
+        "value": "100",
+        "description": "This test case demonstrates SVG background in header"
+      }
+    }
+  ]
+}

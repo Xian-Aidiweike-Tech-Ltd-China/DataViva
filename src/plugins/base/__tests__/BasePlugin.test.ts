@@ -57,7 +57,7 @@ describe('BasePlugin', () => {
     });
 
     it('should have correct type', () => {
-      expect(plugin.type).toBe('presentation');
+      expect(plugin.type).toBe('visualization'); // TestPlugin uses 'visualization' type
     });
 
     it('should have correct category', () => {

@@ -12,7 +12,7 @@
  */
 
 import { DataStructureAnalyzer, DataStructureAnalysis } from '../DataStructureAnalyzer';
-import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
+import { UnifiedDataSet } from '@/types/data-protocol';
 
 describe('DataStructureAnalyzer', () => {
   let mockUnifiedData: UnifiedDataSet;
@@ -159,7 +159,9 @@ describe('DataStructureAnalyzer', () => {
         expect(valueField.statistics.min).toBeDefined();
         expect(valueField.statistics.max).toBeDefined();
         expect(valueField.statistics.average).toBeDefined();
-        expect(valueField.statistics.min).toBeLessThanOrEqual(valueField.statistics.max);
+        if (valueField.statistics.min !== undefined && valueField.statistics.max !== undefined) {
+          expect(valueField.statistics.min).toBeLessThanOrEqual(valueField.statistics.max);
+        }
       }
     });
   });

@@ -1,0 +1,10 @@
+{
+  "sections": {
+    "center": {
+      "layout": "grid",
+      "gridColumns": 10,
+      "gridRows": 2,
+      "gap": "4px"
+    }
+  }
+}

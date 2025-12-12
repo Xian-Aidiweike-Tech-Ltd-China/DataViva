@@ -311,7 +311,6 @@ export function createPositioningFunctions(
     
     if (!logoPosition && isGridLayout) {
       // Default: logo in column 1-2, row 1
-      const gridRows = merged.gridRows;
       style['grid-column'] = '1 / 3';
       style['grid-row'] = '1';
       style.display = 'flex';

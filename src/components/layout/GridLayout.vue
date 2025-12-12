@@ -77,6 +77,14 @@ onUnmounted(() => {
 const gridStyle = computed(() => {
   const { layout } = props.page;
   
+  if (!layout) {
+    return {
+      height: '100%',
+      width: '100%',
+      position: 'relative' as const,
+    };
+  }
+  
   // Use core layout service to calculate grid layout
   const layoutResult = layoutManager.calculateGridLayout({
     type: 'grid',
@@ -125,7 +133,7 @@ const getItemStyle = (plugin: PluginInstanceConfig) => {
     if (position.gridColumn || position.gridRow || 
         posAny.top !== undefined || posAny.left !== undefined) {
       const positionStyles = layoutManager.convertPosition(position, {
-        gridColumns: props.page.layout.gridColumns || 12
+        gridColumns: props.page.layout?.gridColumns || 12
       });
       Object.assign(baseStyle, positionStyles);
     } else if (position.x !== undefined || position.y !== undefined) {
@@ -137,7 +145,7 @@ const getItemStyle = (plugin: PluginInstanceConfig) => {
           w: position.w,
           h: position.h
         },
-        props.page.layout.gridColumns || 12
+        props.page.layout?.gridColumns || 12
       );
       Object.assign(baseStyle, itemStyles);
     }

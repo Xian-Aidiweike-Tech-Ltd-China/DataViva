@@ -49,6 +49,19 @@ jest.mock('../../event-bus', () => {
           }
         }
       }),
+      emitSync: jest.fn((event: string, data?: any) => {
+        const callbacks = listeners.get(event);
+        if (callbacks && callbacks.length > 0) {
+          // Call all callbacks synchronously
+          for (const callback of callbacks.slice()) {
+            try {
+              callback(data);
+            } catch (error) {
+              // Suppress error logging in tests
+            }
+          }
+        }
+      }),
       removeAllListeners: jest.fn(() => {
         listeners.clear();
       })
@@ -105,8 +118,8 @@ describe('PluginCommunicator', () => {
       // Set up response handler
       const requestPromise = communicator.request(targetPluginId, method, parameters);
 
-      // Simulate receiving a request event
-      const requestEvent = (mockEventBus.emit as jest.Mock).mock.calls.find(
+      // Simulate receiving a request event (uses emitSync, not emit)
+      const requestEvent = (mockEventBus.emitSync as jest.Mock).mock.calls.find(
         call => call[0] === 'plugin:request'
       )?.[1] as PluginRequest;
 
@@ -131,7 +144,7 @@ describe('PluginCommunicator', () => {
       };
 
       // Emit response event which will trigger the handler registered in constructor
-      await mockEventBus.emit('plugin:response', response);
+      mockEventBus.emitSync('plugin:response', response);
 
       const result = await requestPromise;
       expect(result).toEqual(expectedResult);
@@ -168,8 +181,8 @@ describe('PluginCommunicator', () => {
 
       const requestPromise = communicator.request(targetPluginId, method);
 
-      // Get the request
-      const requestEvent = (mockEventBus.emit as jest.Mock).mock.calls.find(
+      // Get the request (uses emitSync, not emit)
+      const requestEvent = (mockEventBus.emitSync as jest.Mock).mock.calls.find(
         call => call[0] === 'plugin:request'
       )?.[1] as PluginRequest;
 
@@ -186,7 +199,7 @@ describe('PluginCommunicator', () => {
       };
 
       // Emit error response through eventBus
-      await mockEventBus.emit('plugin:response', response);
+      mockEventBus.emitSync('plugin:response', response);
 
       await expect(requestPromise).rejects.toThrow(errorMessage);
     });
@@ -225,7 +238,7 @@ describe('PluginCommunicator', () => {
 
       communicator.respond(correlationId, true, result);
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const responseCall = emitCalls.find(call => call[0] === 'plugin:response');
       
       expect(responseCall).toBeDefined();
@@ -242,7 +255,7 @@ describe('PluginCommunicator', () => {
 
       communicator.respond(correlationId, false, undefined, errorMessage);
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const responseCall = emitCalls.find(call => call[0] === 'plugin:response');
       
       expect(responseCall).toBeDefined();
@@ -260,7 +273,7 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload);
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -277,7 +290,7 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload, { scope: 'page' });
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -294,7 +307,7 @@ describe('PluginCommunicator', () => {
         ttl: 30000
       });
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -309,7 +322,7 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload);
 
-      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -477,7 +490,7 @@ describe('PluginCommunicator', () => {
       };
 
       // Should not throw when handling response
-      await expect(mockEventBus.emit('plugin:response', response)).resolves.not.toThrow();
+      expect(() => mockEventBus.emitSync('plugin:response', response)).not.toThrow();
     });
 
     it('should ignore responses without correlation ID', async () => {
@@ -491,7 +504,7 @@ describe('PluginCommunicator', () => {
         // No correlationId
       };
 
-      await expect(mockEventBus.emit('plugin:response', response)).resolves.not.toThrow();
+      expect(() => mockEventBus.emitSync('plugin:response', response)).not.toThrow();
     });
   });
 
@@ -547,7 +560,7 @@ describe('PluginCommunicator', () => {
       );
 
       // Get all request events
-      const requestEvents = (mockEventBus.emit as jest.Mock).mock.calls
+      const requestEvents = (mockEventBus.emitSync as jest.Mock).mock.calls
         .filter(call => call[0] === 'plugin:request')
         .map(call => call[1] as PluginRequest);
 
@@ -570,7 +583,7 @@ describe('PluginCommunicator', () => {
           success: true,
           result: result // PluginResponse expects result field directly
         };
-        return mockEventBus.emit('plugin:response', response);
+        return mockEventBus.emitSync('plugin:response', response);
       });
 
       await Promise.all(responsePromises);
@@ -587,9 +600,13 @@ describe('PluginCommunicator', () => {
       // Clear any pending requests from previous tests (suppress rejections)
       const pendingCount = communicator.getPendingRequestsCount();
       if (pendingCount > 0) {
+        // Suppress unhandled rejections from clearPendingRequests
+        const originalConsoleError = console.error;
+        console.error = jest.fn();
         communicator.clearPendingRequests();
         // Give a moment for rejections to be handled
         await new Promise(resolve => setTimeout(resolve, 10));
+        console.error = originalConsoleError;
       }
       
       const targetPluginId = 'integration-plugin';
@@ -621,7 +638,7 @@ describe('PluginCommunicator', () => {
         result: expectedResult // PluginResponse expects result field directly
       };
 
-      await mockEventBus.emit('plugin:response', response);
+      mockEventBus.emitSync('plugin:response', response);
 
       const result = await requestPromise;
       expect(result).toEqual(expectedResult);

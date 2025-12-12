@@ -18,7 +18,7 @@
  * 10. Communication isolation and scoping
  */
 
-import { PluginCommunicator, pluginCommunicator, PluginRequest, PluginResponse, PluginBroadcast } from '../plugin-system/communication';
+import { PluginCommunicator, pluginCommunicator, PluginRequest, PluginResponse } from '../plugin-system/communication';
 import { eventBus } from '../event-bus';
 
 describe('Plugin Direct Communication', () => {
@@ -49,7 +49,7 @@ describe('Plugin Direct Communication', () => {
   
   describe('Direct Request/Response Between Plugins', () => {
     it('should allow plugin to directly request from another plugin', async () => {
-      const sourcePluginId = 'plugin-a';
+      // const _sourcePluginId = 'plugin-a'; // Not used in this test
       const targetPluginId = 'plugin-b';
       const method = 'getData';
       const testData = { value: 123 };
@@ -74,7 +74,7 @@ describe('Plugin Direct Communication', () => {
     }, 10000);
     
     it('should allow plugin to directly request with parameters', async () => {
-      const sourcePluginId = 'plugin-a';
+      // const _sourcePluginId = 'plugin-a'; // Not used in this test
       const targetPluginId = 'plugin-b';
       const method = 'processData';
       const parameters = ['param1', 123, { key: 'value' }];
@@ -156,7 +156,7 @@ describe('Plugin Direct Communication', () => {
   
   describe('Direct Broadcast/Subscribe Between Plugins', () => {
     it('should allow plugin to directly broadcast to other plugins', (done) => {
-      const publisherPluginId = 'plugin-publisher';
+      // const _publisherPluginId = 'plugin-publisher'; // Not used in this test
       const topic = 'data:available';
       const payload = { data: 'test' };
       
@@ -234,7 +234,7 @@ describe('Plugin Direct Communication', () => {
   
   describe('Communication Without Intermediaries', () => {
     it('should enable direct plugin-to-plugin communication', async () => {
-      const pluginA = 'plugin-a';
+      // const _pluginA = 'plugin-a'; // Not used in this test
       const pluginB = 'plugin-b';
       const method = 'directMethod';
       const testData = { direct: true };
@@ -274,7 +274,7 @@ describe('Plugin Direct Communication', () => {
     });
     
     it('should allow plugins to communicate without central coordinator', async () => {
-      const plugin1 = 'plugin-1';
+      // const _plugin1 = 'plugin-1'; // Not used in this test
       const plugin2 = 'plugin-2';
       const plugin3 = 'plugin-3';
       

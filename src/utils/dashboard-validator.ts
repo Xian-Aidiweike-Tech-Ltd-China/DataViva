@@ -5,7 +5,7 @@
  * Only runs in development mode to avoid adding AJV to production bundle.
  */
 
-import type { DashboardConfig } from '@/types/dashboard';
+// DashboardConfig type is used in function signatures but not directly imported
 
 export interface ValidationError {
   path: string;

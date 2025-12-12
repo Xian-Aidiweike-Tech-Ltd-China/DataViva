@@ -497,7 +497,7 @@ describe('RateLimiter', () => {
         get: jest.fn((header: string) => {
           if (header === 'User-Agent') return 'Mozilla/5.0';
           return undefined;
-        })
+        }) as any
       });
       
       await rateLimiter.checkLimit(req);

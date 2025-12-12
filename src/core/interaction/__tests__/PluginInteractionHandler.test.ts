@@ -5,7 +5,6 @@
  */
 
 import { PluginInteractionHandler } from '../PluginInteractionHandler';
-import { eventBus } from '../../event-bus';
 import { renderEngine } from '../../render-engine';
 import type { PluginInteractionEvent } from '../../event-bus/typed-events';
 import type { PluginInteractions } from '@/types/dashboard';
@@ -181,8 +180,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -234,8 +231,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -282,8 +277,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -327,7 +320,6 @@ describe('PluginInteractionHandler', () => {
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
       const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -382,8 +374,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -429,7 +419,6 @@ describe('PluginInteractionHandler', () => {
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
       const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -536,8 +525,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');
@@ -575,8 +562,6 @@ describe('PluginInteractionHandler', () => {
       // Get mocked functions and event handler
       const eventBusModule = require('../../event-bus');
       const mockOnTypedFn = eventBusModule.eventBus.onTyped as jest.Mock;
-      const mockEmitTypedFn = eventBusModule.eventBus.emitTyped as jest.Mock;
-      
       // Get event handler if not already set
       if (!eventHandler) {
         const call = mockOnTypedFn.mock.calls.find((call: any[]) => call[0] === 'plugin:interaction');

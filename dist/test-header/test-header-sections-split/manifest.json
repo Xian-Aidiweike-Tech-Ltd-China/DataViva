@@ -1,0 +1,14 @@
+{
+  "$schema": "/dashboard-schema.json",
+  "version": "2.0.0",
+  "mode": "split",
+  "files": {
+    "metadata": "metadata.json",
+    "navigation": "navigation.json",
+    "header": "header.json",
+    "pages": [
+      "pages/test-page.json",
+      "pages/test-page-2.json"
+    ]
+  }
+}

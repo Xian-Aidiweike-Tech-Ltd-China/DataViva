@@ -1,0 +1,41 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": true,
+  "logo": {
+    "src": "/logo.png",
+    "alt": "Logo",
+    "style": {
+      "height": "40px",
+      "maxHeight": "100%",
+      "objectFit": "contain"
+    }
+  },
+  "children": [
+    {
+      "id": "header-navigation",
+      "type": "navigation",
+      "pluginId": "navigation",
+      "position": {
+        "gridColumn": {
+          "start": 10,
+          "span": 3
+        },
+        "gridRow": {
+          "start": 1,
+          "span": 1
+        }
+      },
+      "config": {
+        "type": "tabs",
+        "defaultPage": "test-page"
+      }
+    }
+  ],
+  "gridColumns": 12,
+  "gridRows": 1,
+  "gap": "12px",
+  "padding": "16px 20px",
+  "background": "#ffffff",
+  "borderBottom": "1px solid #e2e8f0"
+}

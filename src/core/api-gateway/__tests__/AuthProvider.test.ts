@@ -12,7 +12,7 @@
  * - Session management
  */
 
-import { AuthProvider, AuthConfig, User, AuthResult } from '../AuthProvider';
+import { AuthProvider, AuthConfig, User } from '../AuthProvider';
 import { Request } from 'express';
 
 // Mock jsonwebtoken - use actual implementation but ensure it's available
@@ -102,7 +102,7 @@ describe('AuthProvider', () => {
         headers: {
           authorization: `Bearer ${token}`
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -115,7 +115,7 @@ describe('AuthProvider', () => {
     it('should fail authentication without Bearer token', async () => {
       const mockRequest = {
         headers: {}
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -128,7 +128,7 @@ describe('AuthProvider', () => {
         headers: {
           authorization: 'Bearer invalid-token'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -147,7 +147,7 @@ describe('AuthProvider', () => {
         headers: {
           authorization: 'Bearer some-token'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await provider.authenticate(mockRequest);
       
@@ -239,7 +239,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-api-key': 'demo-api-key'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -253,7 +253,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-api-key': 'admin-api-key'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -268,7 +268,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-api-key': 'invalid-api-key'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -278,7 +278,7 @@ describe('AuthProvider', () => {
     it('should fail authentication without API key', async () => {
       const mockRequest = {
         headers: {}
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -302,7 +302,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-session-id': sessionId
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -316,7 +316,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-session-id': 'invalid-session-id'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -326,7 +326,7 @@ describe('AuthProvider', () => {
     it('should fail authentication without session ID', async () => {
       const mockRequest = {
         headers: {}
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -359,7 +359,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-session-id': sessionId
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await provider.authenticate(mockRequest);
       
@@ -557,7 +557,7 @@ describe('AuthProvider', () => {
         headers: {
           'x-session-id': sessionId
         }
-      } as Request;
+        } as unknown as Request;
 
       const resultBefore = await authProvider.authenticate(mockRequest);
       expect(resultBefore.success).toBe(true);
@@ -612,7 +612,7 @@ describe('AuthProvider', () => {
           'x-api-key': 'demo-api-key',
           'x-session-id': sessionId
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -626,7 +626,7 @@ describe('AuthProvider', () => {
           authorization: 'Bearer invalid-token',
           'x-api-key': 'demo-api-key'
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -651,7 +651,7 @@ describe('AuthProvider', () => {
           'x-api-key': 'invalid-key',
           'x-session-id': sessionId
         }
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -665,7 +665,7 @@ describe('AuthProvider', () => {
       // Create a provider that might throw errors
       const mockRequest = {
         headers: {}
-      } as Request;
+        } as unknown as Request;
 
       const result = await authProvider.authenticate(mockRequest);
       
@@ -738,13 +738,13 @@ describe('AuthProvider', () => {
         headers: {
           'x-session-id': sessionId1
         }
-      } as Request;
+        } as unknown as Request;
 
       const mockRequest2 = {
         headers: {
           'x-session-id': sessionId2
         }
-      } as Request;
+        } as unknown as Request;
 
       const [result1, result2] = await Promise.all([
         authProvider.authenticate(mockRequest1),

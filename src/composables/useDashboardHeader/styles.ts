@@ -523,10 +523,17 @@ export function createStyleFunctions(
   const getLogoStyle = (headerConfig: HeaderConfig | undefined) => {
     const merged = getMergedConfig(headerConfig);
     const style: any = {};
-    
+
+    // Check if the original config had an explicit style object (even if empty)
+    // This helps distinguish between "no style provided" vs "empty style provided"
+    const originalStyle = headerConfig?.logo?.style;
+    const isExplicitEmptyStyle = originalStyle !== undefined && Object.keys(originalStyle).length === 0;
+
     // Apply logo style from merged config (already has priority applied)
     // Note: margin and padding are applied to logo container, not the logo image itself
-    if (merged.logo?.style) {
+    if (merged.logo?.style && !isExplicitEmptyStyle) {
+      // Only apply style if it wasn't explicitly set to empty object
+      // Empty style object means "don't use style properties, use logo config instead"
       const logoStyle = merged.logo.style;
       if (logoStyle.width !== undefined) style.width = toPx(logoStyle.width);
       if (logoStyle.height !== undefined) style.height = toPx(logoStyle.height);
@@ -538,12 +545,13 @@ export function createStyleFunctions(
       if (logoStyle.filter) style.filter = logoStyle.filter;
       if (logoStyle.transform) style.transform = logoStyle.transform;
     }
-    
+
     // Apply default width/height from logo config if not in style
-    if (!style.width && merged.logo?.width) {
+    // Check if style.width/height are undefined (not just if style object exists)
+    if (style.width === undefined && merged.logo?.width) {
       style.width = toPx(merged.logo.width);
     }
-    if (!style.height && merged.logo?.height) {
+    if (style.height === undefined && merged.logo?.height) {
       style.height = toPx(merged.logo.height);
     }
     

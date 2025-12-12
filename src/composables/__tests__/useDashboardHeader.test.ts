@@ -63,14 +63,20 @@ describe('useDashboardHeader', () => {
 
   beforeEach(() => {
     dashboard = ref<DashboardConfig | null>({
+      version: '0.1.0',
       metadata: {
         title: 'Test Dashboard',
         description: 'Test Description',
         createdAt: '2024-01-01T00:00:00.000Z'
       },
+      navigation: {
+        type: 'tabs',
+        position: 'top',
+        defaultPage: 'page-1',
+      },
       pages: []
     });
-    headerComposable = useDashboardHeader(computed(() => dashboard.value));
+    headerComposable = useDashboardHeader(computed<DashboardConfig | null>(() => dashboard.value ?? null));
   });
 
   describe('getMergedConfig', () => {
@@ -106,6 +112,7 @@ describe('useDashboardHeader', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             header: {
               background: 'rgba(255, 0, 0, 0.5)',
@@ -131,6 +138,7 @@ describe('useDashboardHeader', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             header: {
               background: 'rgba(255, 0, 0, 0.5)',
@@ -156,6 +164,7 @@ describe('useDashboardHeader', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             header: {
               titleStyle: {
@@ -188,6 +197,7 @@ describe('useDashboardHeader', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             header: {
               showTitle: false,
@@ -234,6 +244,7 @@ describe('useDashboardHeader', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             header: {
               showTitle: false,
@@ -317,7 +328,9 @@ describe('useDashboardHeader', () => {
         children: [
           {
             id: 'child-1',
-            pluginId: 'button-group'
+            pluginId: 'button-group',
+            type: 'control',
+            position: { x: 0, y: 0, w: 1, h: 1 }
           }
         ]
       });
@@ -793,6 +806,7 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getHeaderChildStyle({
         id: 'child-1',
         pluginId: 'button-group',
+        type: 'control',
         position: {
           zIndex: 10
         }
@@ -805,6 +819,7 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getHeaderChildStyle({
         id: 'child-1',
         pluginId: 'button-group',
+        type: 'control',
         position: {
           gridColumn: {
             start: 9,
@@ -827,6 +842,7 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getHeaderChildStyle({
         id: 'child-1',
         pluginId: 'button-group',
+        type: 'control',
         position: {
           top: 10,
           right: 20,
@@ -846,6 +862,7 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getHeaderChildStyle({
         id: 'child-1',
         pluginId: 'button-group',
+        type: 'control',
         position: {
           x: 0,
           y: 0,
@@ -864,6 +881,8 @@ describe('useDashboardHeader', () => {
       const style = headerComposable.getHeaderChildStyle({
         id: 'child-1',
         pluginId: 'button-group',
+        type: 'control',
+        position: { x: 0, y: 0, w: 1, h: 1 },
         styles: {
           backgroundColor: 'red',
           borderRadius: '8px'

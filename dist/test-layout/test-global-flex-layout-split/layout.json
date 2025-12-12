@@ -1,0 +1,10 @@
+{
+  "type": "flex",
+  "flex": {
+    "direction": "column",
+    "gap": 12,
+    "justifyContent": "flex-start",
+    "alignItems": "stretch"
+  }
+}
+

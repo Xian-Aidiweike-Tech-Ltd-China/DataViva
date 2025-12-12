@@ -179,6 +179,24 @@ describe('PluginLoader', () => {
       expect(loader.isStaticPlugin('test-plugin')).toBe(true);
       expect(loader.isStaticPlugin('another-plugin')).toBe(true);
     });
+
+    it('should reset fallback plugin loading state', () => {
+      // Load a plugin to trigger fallback loading attempt (if needed)
+      // This sets fallbackPluginsLoaded to true
+      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      
+      // Clear cache - this should reset fallbackPluginsLoaded
+      loader.clearCache();
+      
+      // After clearCache(), fallback loading should be allowed again
+      // We can't directly test the flag, but we can verify that clearCache()
+      // completes without errors and doesn't leave the loader in an inconsistent state
+      expect(() => loader.clearCache()).not.toThrow();
+      
+      consoleSpy.mockRestore();
+      consoleWarnSpy.mockRestore();
+    });
   });
 
   describe('error handling', () => {

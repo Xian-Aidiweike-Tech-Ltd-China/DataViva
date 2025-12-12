@@ -378,7 +378,7 @@ describe('DataValidationPlugin', () => {
     it('should remove invalid records when removeInvalid is true', async () => {
       const data = createMockData([
         { value: { value: 10 } },
-        { value: { value: null }, metadata: { quality: 'error' } } // Invalid
+        { value: { value: null }, metadata: { source: 'test', quality: 'error' } } // Invalid
       ]);
 
       const config: DataValidationConfig = {
@@ -402,7 +402,7 @@ describe('DataValidationPlugin', () => {
     it('should mark invalid records when markInvalid is true', async () => {
       const data = createMockData([
         { value: { value: 10 } },
-        { value: { value: null }, metadata: { quality: 'error' } } // Invalid
+        { value: { value: null }, metadata: { source: 'test', quality: 'error' } } // Invalid
       ]);
 
       const config: DataValidationConfig = {
@@ -424,7 +424,7 @@ describe('DataValidationPlugin', () => {
     it('should not remove or mark when both are false', async () => {
       const data = createMockData([
         { value: { value: 10 } },
-        { value: { value: null }, metadata: { quality: 'error' } }
+        { value: { value: null }, metadata: { source: 'test', quality: 'error' } }
       ]);
 
       const config: DataValidationConfig = {
@@ -634,7 +634,7 @@ describe('DataValidationPlugin', () => {
     it('should track records processed and modified', async () => {
       const data = createMockData([
         { value: { value: 10 } },
-        { value: { value: null }, metadata: { quality: 'error' } }
+        { value: { value: null }, metadata: { source: 'test', quality: 'error' } }
       ]);
 
       const result = await plugin.prepare(data, {

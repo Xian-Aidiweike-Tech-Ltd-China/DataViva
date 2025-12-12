@@ -2,11 +2,12 @@ import type { PluginType } from './dashboard';
 
 // Clear category definitions
 // Note: 'presentation' covers visual, audial, haptic, and other presentation modalities
-export type PluginCategory = 
-  | 'data-source' 
-  | 'presentation' 
-  | 'utility' 
-  | 'theme' 
+export type PluginCategory =
+  | 'data-source'
+  | 'data-preparation'
+  | 'presentation'
+  | 'utility'
+  | 'theme'
   | 'extension';
 
 export interface PluginManifest {
