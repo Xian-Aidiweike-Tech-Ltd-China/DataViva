@@ -136,7 +136,25 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
       style.backgroundColor = containerStyle.backgroundColor;
     }
     if (containerStyle.backgroundImage) {
-      style.backgroundImage = containerStyle.backgroundImage;
+      // Ensure backgroundImage is properly formatted for CSS
+      // If it's a data URI or URL that doesn't already have url() wrapper, add it
+      let bgImage = containerStyle.backgroundImage;
+      const isSvg = bgImage.includes('svg') || bgImage.includes('.svg');
+      // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
+      if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
+        // For data URIs and URLs, wrap in url() with proper escaping
+        if (bgImage.startsWith('data:') || bgImage.startsWith('http://') || bgImage.startsWith('https://') || bgImage.startsWith('/')) {
+          // Use double quotes to avoid issues with single quotes in data URIs
+          bgImage = `url("${bgImage}")`;
+        }
+      }
+      style.backgroundImage = bgImage;
+      
+      // For SVG backgrounds, default to 100% 100% if no size is specified
+      // This ensures SVG scales to fill the container properly
+      if (isSvg && !containerStyle.backgroundSize) {
+        style.backgroundSize = '100% 100%';
+      }
     }
     if (containerStyle.backgroundSize) {
       style.backgroundSize = containerStyle.backgroundSize;
@@ -282,7 +300,25 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
       style.backgroundColor = containerStyle.backgroundColor;
     }
     if (containerStyle.backgroundImage) {
-      style.backgroundImage = containerStyle.backgroundImage;
+      // Ensure backgroundImage is properly formatted for CSS
+      // If it's a data URI or URL that doesn't already have url() wrapper, add it
+      let bgImage = containerStyle.backgroundImage;
+      const isSvg = bgImage.includes('svg') || bgImage.includes('.svg');
+      // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
+      if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
+        // For data URIs and URLs, wrap in url() with proper escaping
+        if (bgImage.startsWith('data:') || bgImage.startsWith('http://') || bgImage.startsWith('https://') || bgImage.startsWith('/')) {
+          // Use double quotes to avoid issues with single quotes in data URIs
+          bgImage = `url("${bgImage}")`;
+        }
+      }
+      style.backgroundImage = bgImage;
+      
+      // For SVG backgrounds, default to 100% 100% if no size is specified
+      // This ensures SVG scales to fill the container properly
+      if (isSvg && !containerStyle.backgroundSize) {
+        style.backgroundSize = '100% 100%';
+      }
     }
     if (containerStyle.backgroundSize) {
       style.backgroundSize = containerStyle.backgroundSize;

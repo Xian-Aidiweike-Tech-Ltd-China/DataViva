@@ -8,7 +8,7 @@
     "version": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "Dashboard version using semantic versioning",
+      "description": "Dashboard version using semantic versioning (major.minor.patch format). This version number is used for tracking dashboard schema changes and compatibility. Examples: '1.0.0', '2.1.3'",
       "examples": ["1.0.0", "2.1.3"]
     },
     "metadata": {
@@ -19,37 +19,38 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Dashboard title"
+          "description": "Dashboard title displayed in the header and navigation. Must be between 1 and 100 characters. This is the primary identifier shown to users."
         },
         "description": {
           "type": "string",
           "maxLength": 500,
-          "description": "Dashboard description"
+          "description": "Optional detailed description of the dashboard's purpose and content. Maximum 500 characters. Useful for documentation and tooltips."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Creation timestamp in ISO 8601 format"
+          "description": "ISO 8601 formatted timestamp indicating when the dashboard was created. Format: YYYY-MM-DDTHH:mm:ss.sssZ. Used for version tracking and audit purposes."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Last update timestamp in ISO 8601 format"
+          "description": "ISO 8601 formatted timestamp indicating when the dashboard was last modified. Format: YYYY-MM-DDTHH:mm:ss.sssZ. Automatically updated on changes."
         },
         "author": {
           "type": "string",
           "maxLength": 100,
-          "description": "Dashboard author"
+          "description": "Name or identifier of the person or system that created this dashboard. Maximum 100 characters. Used for attribution and tracking."
         },
         "tags": {
           "type": "array",
           "items": {
             "type": "string",
-            "maxLength": 50
+            "maxLength": 50,
+            "description": "Individual tag string for categorizing the dashboard"
           },
           "uniqueItems": true,
           "maxItems": 10,
-          "description": "Dashboard tags for categorization"
+          "description": "Array of tags for categorizing and filtering dashboards. Maximum 10 unique tags, each with a maximum length of 50 characters. Useful for organization and search."
         }
       },
       "additionalProperties": false
@@ -61,139 +62,167 @@
         "type": {
           "type": "string",
           "enum": ["tabs", "sidebar", "breadcrumb", "dropdown", "none", "buttons"],
-          "description": "Navigation type"
+          "description": "Navigation UI type: 'tabs' displays pages as horizontal tabs, 'sidebar' shows vertical sidebar navigation, 'breadcrumb' displays hierarchical breadcrumb trail, 'dropdown' uses a dropdown menu, 'none' hides navigation, 'buttons' displays as clickable buttons."
         },
         "position": {
           "oneOf": [
             {
               "type": "string",
-              "enum": ["top", "left", "right", "bottom"]
+              "enum": ["top", "left", "right", "bottom"],
+              "description": "Simple position string: 'top' places navigation at the top, 'left' on the left side, 'right' on the right side, 'bottom' at the bottom."
             },
             {
-              "$ref": "#/definitions/UnifiedPosition"
+              "$ref": "#/definitions/UnifiedPosition",
+              "description": "Advanced position object for precise placement using grid or absolute positioning."
             }
           ],
-          "description": "Navigation position"
+          "description": "Navigation position on the page. Can be a simple string ('top', 'left', 'right', 'bottom') or a UnifiedPosition object for advanced positioning."
         },
         "defaultPage": {
           "type": "string",
           "minLength": 1,
-          "description": "Default page ID"
+          "description": "ID of the page to display when the dashboard first loads. Must match a page ID defined in the 'pages' array. This is the initial active page."
         },
         "persistState": {
           "type": "boolean",
           "default": false,
-          "description": "Whether to persist navigation state"
+          "description": "Whether to save and restore the current navigation state (active page) in browser storage. When true, the last viewed page will be remembered across sessions."
         },
         "animation": {
           "type": "object",
+          "description": "Animation configuration for page transitions when navigating between pages",
           "properties": {
             "type": {
               "type": "string",
               "enum": ["slide", "fade", "zoom", "none"],
-              "default": "slide"
+              "default": "slide",
+              "description": "Animation type: 'slide' creates a sliding transition, 'fade' uses fade in/out effect, 'zoom' applies zoom in/out effect, 'none' disables animations."
             },
             "duration": {
               "type": "number",
               "minimum": 0,
               "maximum": 5000,
-              "default": 300
+              "default": 300,
+              "description": "Animation duration in milliseconds. Range: 0-5000ms. Higher values create slower, more noticeable transitions."
             }
           },
           "additionalProperties": false
         },
         "alignment": {
           "type": "object",
+          "description": "Alignment configuration for navigation items. Controls how navigation buttons/tabs are positioned and spaced.",
           "properties": {
             "horizontal": {
               "type": "string",
-              "enum": ["left", "center", "right", "space-between", "space-around", "space-evenly"]
+              "enum": ["left", "center", "right", "space-between", "space-around", "space-evenly"],
+              "description": "Horizontal alignment of navigation items. 'left' aligns items to the left, 'center' centers them, 'right' aligns to the right. 'space-between' distributes items with space between, 'space-around' adds space around each item, 'space-evenly' distributes items with equal space around them."
             },
             "vertical": {
               "type": "string",
-              "enum": ["top", "center", "bottom", "stretch"]
+              "enum": ["top", "center", "bottom", "stretch"],
+              "description": "Vertical alignment of navigation items. 'top' aligns to the top, 'center' centers vertically, 'bottom' aligns to the bottom, 'stretch' makes items fill the available vertical space."
             },
             "gap": {
               "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em|%)$"
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em|%)$",
+              "description": "Gap between navigation items. Can be specified in pixels (px), rem, em, or percentage (%). Examples: '8px', '0.5rem', '2%'."
             },
             "wrap": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether navigation items should wrap to the next line when there's not enough horizontal space. When true, items will wrap; when false, they will overflow or shrink."
             }
           },
           "additionalProperties": false
         },
         "customButtons": {
           "type": "array",
+          "description": "Array of custom navigation buttons to add to the navigation bar. These buttons can perform custom actions like navigation, external links, or trigger custom handlers.",
           "items": {
             "$ref": "#/definitions/CustomNavigationButton"
           }
         },
         "buttonStyle": {
           "type": "object",
+          "description": "Styling configuration for navigation buttons. Controls the visual appearance of navigation buttons including size, colors, borders, and typography.",
           "properties": {
             "size": {
               "type": "string",
-              "enum": ["tiny", "small", "medium", "large"]
+              "enum": ["tiny", "small", "medium", "large"],
+              "description": "Button size preset. 'tiny' is the smallest, 'small' is compact, 'medium' is standard, 'large' is prominent."
             },
             "type": {
               "type": "string",
-              "enum": ["primary", "default", "tertiary", "info", "success", "warning", "error"]
+              "enum": ["primary", "default", "tertiary", "info", "success", "warning", "error"],
+              "description": "Button type/theme. 'primary' is the main action style, 'default' is standard, 'tertiary' is subtle, 'info'/'success'/'warning'/'error' are semantic color variants."
             },
             "variant": {
               "type": "string",
-              "enum": ["default", "dashed", "text"]
+              "enum": ["default", "dashed", "text"],
+              "description": "Button variant style. 'default' is solid filled, 'dashed' has a dashed border, 'text' is text-only with no background."
             },
             "shape": {
               "type": "string",
-              "enum": ["round", "square", "circle"]
+              "enum": ["round", "square", "circle"],
+              "description": "Button corner shape. 'round' has rounded corners, 'square' has sharp corners, 'circle' creates a circular button."
             },
             "color": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
+              "description": "Background color for inactive buttons. Hex color format (e.g., '#1890ff' or '#fff')."
             },
             "activeColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
+              "description": "Background color for active/selected buttons. Hex color format (e.g., '#1890ff' or '#fff')."
             },
             "textColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
+              "description": "Text color for inactive buttons. Hex color format (e.g., '#000000' or '#fff')."
             },
             "activeTextColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
+              "description": "Text color for active/selected buttons. Hex color format (e.g., '#ffffff' or '#000')."
             },
             "borderColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
+              "description": "Border color for inactive buttons. Supports hex colors, rgb(), or rgba() formats."
             },
             "activeBorderColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
+              "description": "Border color for active/selected buttons. Supports hex colors, rgb(), or rgba() formats."
             },
             "padding": {
-              "type": "string"
+              "type": "string",
+              "description": "Internal padding of buttons. CSS padding value (e.g., '8px 16px', '0.5rem 1rem')."
             },
             "fontSize": {
               "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Font size for button text. Supports px, rem, or em units (e.g., '14px', '0.875rem', '1em')."
             },
             "fontWeight": {
               "oneOf": [
                 { "type": "string" },
                 { "type": "number" }
-              ]
+              ],
+              "description": "Font weight for button text. Can be a string ('normal', 'bold', 'lighter', 'bolder') or a number (100-900)."
             },
             "borderRadius": {
               "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Border radius for button corners. Supports px, rem, or em units (e.g., '4px', '0.25rem')."
             },
             "boxShadow": {
-              "type": "string"
+              "type": "string",
+              "description": "Box shadow for inactive buttons. CSS box-shadow value (e.g., '0 2px 4px rgba(0,0,0,0.1)')."
             },
             "activeBoxShadow": {
-              "type": "string"
+              "type": "string",
+              "description": "Box shadow for active/selected buttons. CSS box-shadow value (e.g., '0 4px 8px rgba(0,0,0,0.2)')."
             }
           },
           "additionalProperties": false
@@ -202,78 +231,204 @@
           "$ref": "#/definitions/BackgroundConfig"
         },
         "border": {
-          "$ref": "#/definitions/BorderConfig"
+          "$ref": "#/definitions/BorderConfig",
+          "description": "Border configuration for the navigation bar. Controls border width, color, and corner radius."
         },
         "padding": {
-          "type": "string"
+          "type": "string",
+          "description": "Internal padding of the navigation bar. CSS padding value (e.g., '16px', '1rem 2rem')."
         }
       },
       "additionalProperties": false
     },
     "header": {
       "type": "object",
+      "description": "Dashboard header configuration. Controls the display and styling of the dashboard title and description at the top of the dashboard.",
       "properties": {
         "showTitle": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "description": "Whether to display the dashboard title in the header. When true, the title from metadata.title is shown."
         },
         "showDescription": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Whether to display the dashboard description in the header. When true, the description from metadata.description is shown below the title."
         },
         "position": {
-          "$ref": "#/definitions/UnifiedPosition"
+          "$ref": "#/definitions/UnifiedPosition",
+          "description": "Position configuration for the header. Can use grid positioning or absolute positioning to place the header precisely on the page."
         },
         "titleAlignment": {
           "type": "object",
+          "description": "Text alignment configuration for the header title and description.",
           "properties": {
             "horizontal": {
               "type": "string",
-              "enum": ["left", "center", "right"]
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal text alignment. 'left' aligns text to the left, 'center' centers it, 'right' aligns to the right."
             },
             "vertical": {
               "type": "string",
-              "enum": ["top", "center", "bottom"]
+              "enum": ["top", "center", "bottom"],
+              "description": "Vertical text alignment within the header. 'top' aligns to the top, 'center' centers vertically, 'bottom' aligns to the bottom."
             }
           },
           "additionalProperties": false
         },
         "titleStyle": {
-          "$ref": "#/definitions/TextStyle"
+          "$ref": "#/definitions/TextStyle",
+          "description": "Text styling for the header title. Controls font size, weight, color, alignment, and other typography properties."
         },
         "descriptionStyle": {
-          "$ref": "#/definitions/TextStyle"
+          "$ref": "#/definitions/TextStyle",
+          "description": "Text styling for the header description. Controls font size, weight, color, alignment, and other typography properties."
         },
         "background": {
-          "$ref": "#/definitions/BackgroundConfig"
+          "$ref": "#/definitions/BackgroundConfig",
+          "description": "Background configuration for the header. Supports solid colors, gradients, images, and patterns."
         },
         "border": {
-          "$ref": "#/definitions/BorderConfig"
+          "$ref": "#/definitions/BorderConfig",
+          "description": "Border configuration for the header. Controls border width, color, and corner radius."
         },
         "padding": {
-          "type": "string"
+          "type": "string",
+          "description": "Internal padding of the header. CSS padding value (e.g., '20px', '1.25rem 2rem')."
         }
       },
       "additionalProperties": false
     },
     "globalBackground": {
       "type": "object",
+      "description": "Global background configuration for the entire dashboard. Can be a simple solid color, gradient, image, pattern, or a plugin-based background (like a map).",
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["map", "image", "gradient", "solid", "pattern"]
+          "enum": ["map", "image", "gradient", "solid", "pattern"],
+          "description": "Background type. 'map' uses a map plugin (requires pluginId), 'image' uses an image file, 'gradient' creates a gradient, 'solid' uses a single color, 'pattern' applies a repeating pattern."
         },
         "pluginId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Plugin ID for plugin-based backgrounds (e.g., map backgrounds). Required when type is 'map'. Must match a registered background plugin."
         },
         "version": {
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Plugin version for plugin-based backgrounds. Semantic version format (e.g., '1.0.0'). Used to ensure compatibility."
         },
         "config": {
           "type": "object",
-          "description": "Plugin-specific configuration"
+          "description": "Plugin-specific configuration for plugin-based backgrounds. Contains settings specific to the background plugin being used (e.g., map center, zoom level for map backgrounds)."
+        },
+        "containerStyle": {
+          "type": "object",
+          "description": "Container style configuration for the background layer. Controls CSS positioning, sizing, layering, and visual properties of the background container.",
+          "properties": {
+            "position": {
+              "type": "string",
+              "enum": ["absolute", "fixed", "relative", "static"],
+              "description": "CSS position property. 'absolute' positions relative to nearest positioned ancestor, 'fixed' relative to viewport, 'relative' to normal flow, 'static' is default flow."
+            },
+            "top": { 
+              "type": ["string", "number"],
+              "description": "Top offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+            },
+            "left": { 
+              "type": ["string", "number"],
+              "description": "Left offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+            },
+            "right": { 
+              "type": ["string", "number"],
+              "description": "Right offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+            },
+            "bottom": { 
+              "type": ["string", "number"],
+              "description": "Bottom offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+            },
+            "width": { 
+              "type": ["string", "number"],
+              "description": "Width of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '1000px')."
+            },
+            "height": { 
+              "type": ["string", "number"],
+              "description": "Height of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '800px')."
+            },
+            "zIndex": { 
+              "type": "integer",
+              "description": "Z-index for layering. Higher values appear above lower values. Backgrounds typically use negative or low values to stay behind content."
+            },
+            "pointerEvents": {
+              "type": "string",
+              "enum": ["auto", "none"],
+              "description": "Whether the background can receive pointer events. 'auto' allows interactions, 'none' makes it non-interactive (clicks pass through)."
+            },
+            "opacity": { 
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Opacity of the background. Range 0-1, where 0 is fully transparent and 1 is fully opaque."
+            },
+            "backgroundColor": { 
+              "type": "string",
+              "description": "CSS background color. Supports hex, rgb, rgba, or named colors (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent')."
+            },
+            "backgroundImage": { 
+              "type": "string",
+              "description": "CSS background image URL or gradient. Can be a URL (e.g., 'url(image.jpg)') or CSS gradient (e.g., 'linear-gradient(...)')."
+            },
+            "backgroundSize": { 
+              "type": "string",
+              "description": "CSS background-size property. Controls how background image is sized (e.g., 'cover', 'contain', '100% 100%', 'auto')."
+            },
+            "backgroundPosition": { 
+              "type": "string",
+              "description": "CSS background-position property. Controls background image position (e.g., 'center', 'top left', '50% 50%')."
+            },
+            "backgroundRepeat": { 
+              "type": "string",
+              "description": "CSS background-repeat property. Controls if/how background repeats (e.g., 'no-repeat', 'repeat', 'repeat-x', 'repeat-y')."
+            },
+            "backgroundAttachment": {
+              "type": "string",
+              "enum": ["scroll", "fixed", "local"],
+              "description": "CSS background-attachment property. 'scroll' scrolls with content, 'fixed' stays fixed to viewport, 'local' scrolls with element content."
+            },
+            "overflow": {
+              "type": "string",
+              "enum": ["visible", "hidden", "scroll", "auto"],
+              "description": "CSS overflow property. 'visible' shows overflow, 'hidden' clips it, 'scroll' adds scrollbars, 'auto' adds scrollbars when needed."
+            }
+          },
+          "additionalProperties": true
+        },
+        "decorativePanels": {
+          "type": "array",
+          "description": "Array of decorative panels to overlay on the background. These are visual elements like frames, borders, or decorative graphics that enhance the background appearance.",
+          "items": {
+            "type": "object",
+            "description": "Decorative panel configuration. Each panel can have its own position, styles, and content.",
+            "properties": {
+              "id": { 
+                "type": "string",
+                "description": "Unique identifier for the decorative panel. Used for referencing and styling."
+              },
+              "position": { 
+                "type": "object",
+                "description": "Position configuration for the panel. Can use grid or absolute positioning."
+              },
+              "styles": { 
+                "type": "object",
+                "description": "CSS styles for the panel. Can include background, border, shadow, transform, and other visual properties."
+              },
+              "content": { 
+                "type": "object",
+                "description": "Content configuration for the panel. Can contain text, icons, images, or HTML content."
+              }
+            },
+            "additionalProperties": true
+          }
         }
       },
       "additionalProperties": false
@@ -281,74 +436,83 @@
     "layout": {
       "type": "object",
       "required": ["type"],
+      "description": "Global layout configuration for the dashboard. Defines how pages and plugins are arranged and positioned.",
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["grid", "flex", "freeform", "responsive", "css-grid"]
+          "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout."
         },
         "grid": {
           "type": "object",
+          "description": "Grid layout configuration. Defines a column-based grid system for arranging plugins.",
           "properties": {
             "columns": {
               "type": "integer",
               "minimum": 1,
               "maximum": 24,
-              "default": 12
+              "default": 12,
+              "description": "Number of columns in the grid. Range: 1-24. Default is 12 columns. Plugins can span multiple columns."
             },
             "rows": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 50
+              "maximum": 50,
+              "description": "Number of rows in the grid. Range: 1-50. Defines the vertical grid structure."
             },
             "gap": {
               "type": "string",
               "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
-              "default": "8px"
+              "default": "8px",
+              "description": "Gap between grid cells. Supports px, rem, or em units (e.g., '8px', '0.5rem'). Default is '8px'."
             },
             "padding": {
               "type": "string",
               "default": "16px",
-              "description": "Padding around the grid layout"
+              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '16px'."
             },
             "showGrid": {
               "type": "boolean",
-              "default": false
+              "default": false,
+              "description": "Whether to display grid lines for debugging/design purposes. When true, grid boundaries are visible."
             },
             "gridColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
+              "description": "Color of the grid lines when showGrid is true. Supports hex colors, rgb(), or rgba() formats (e.g., '#cccccc', 'rgba(0,0,0,0.1)')."
             }
           },
           "additionalProperties": false
         },
         "flex": {
           "type": "object",
+          "description": "Flexbox layout configuration. Uses CSS flexbox for flexible, responsive layouts.",
           "properties": {
             "direction": {
               "type": "string",
               "enum": ["row", "column"],
               "default": "row",
-              "description": "Flex direction"
+              "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges them vertically."
             },
             "gap": {
               "type": ["number", "string"],
-              "description": "Gap between flex items (number in pixels or string with unit)",
+              "description": "Gap between flex items. Can be a number (interpreted as pixels) or a string with unit (e.g., 8, '8px', '0.5rem').",
               "minimum": 0
             },
             "justifyContent": {
               "type": "string",
               "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
-              "description": "Justify content alignment"
+              "description": "Main axis alignment. 'flex-start' aligns to start, 'center' centers items, 'flex-end' aligns to end, 'space-between' distributes with space between, 'space-around' adds space around each, 'space-evenly' distributes evenly."
             },
             "alignItems": {
               "type": "string",
               "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
-              "description": "Align items alignment"
+              "description": "Cross axis alignment. 'flex-start' aligns to start, 'center' centers, 'flex-end' aligns to end, 'stretch' fills container, 'baseline' aligns to text baseline."
             },
             "wrap": {
               "type": "string",
               "enum": ["nowrap", "wrap", "wrap-reverse"],
-              "description": "Flex wrap behavior"
+              "description": "Flex wrap behavior. 'nowrap' keeps items on one line, 'wrap' wraps to next line, 'wrap-reverse' wraps in reverse order."
             }
           },
           "additionalProperties": false
