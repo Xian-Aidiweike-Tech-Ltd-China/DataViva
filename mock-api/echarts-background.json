@@ -1,0 +1,23 @@
+{
+  "id": "echarts-background-source",
+  "data": [
+    { "x": 10, "y": 20 }, { "x": 30, "y": 40 }, { "x": 50, "y": 60 }, { "x": 70, "y": 80 },
+    { "x": 20, "y": 30 }, { "x": 40, "y": 50 }, { "x": 60, "y": 70 }, { "x": 80, "y": 90 },
+    { "x": 15, "y": 25 }, { "x": 35, "y": 45 }, { "x": 55, "y": 65 }, { "x": 75, "y": 85 },
+    { "x": 25, "y": 35 }, { "x": 45, "y": 55 }, { "x": 65, "y": 75 }, { "x": 85, "y": 95 },
+    { "x": 12, "y": 22 }, { "x": 32, "y": 42 }, { "x": 52, "y": 62 }, { "x": 72, "y": 82 },
+    { "x": 18, "y": 28 }, { "x": 38, "y": 48 }, { "x": 58, "y": 68 }, { "x": 78, "y": 88 },
+    { "x": 22, "y": 32 }
+  ],
+  "schema": {
+    "fields": [
+      { "name": "x", "type": "number", "description": "X coordinate" },
+      { "name": "y", "type": "number", "description": "Y coordinate" }
+    ]
+  },
+  "metadata": {
+    "count": 25,
+    "source": "mock-api/echarts-background.json",
+    "version": "1.0.0"
+  }
+}

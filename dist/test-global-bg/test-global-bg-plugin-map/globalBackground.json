@@ -1,0 +1,45 @@
+{
+  "type": "map",
+  "pluginId": "gis",
+  "version": "1.0.0",
+  "config": {
+    "title": "Global Factory Map Background",
+    "showHeader": false,
+    "initialView": {
+      "longitude": 108.765245,
+      "latitude": 34.44044,
+      "height": 4000,
+      "heading": 0,
+      "pitch": -45,
+      "roll": 0,
+      "range": 0
+    },
+    "showCoordinateAxes": false,
+    "showInitialViewMarker": false,
+    "showLookAtMarker": false,
+    "terrain": {
+      "provider": "ellipsoid"
+    },
+    "coordinateSystem": "GCJ02",
+    "controls": {
+      "geocoder": false,
+      "homeButton": false,
+      "sceneModePicker": false,
+      "baseLayerPicker": false,
+      "navigationHelpButton": false,
+      "animation": false,
+      "timeline": false,
+      "fullscreenButton": false,
+      "vrButton": false
+    }
+  },
+  "containerStyle": {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "width": "100%",
+    "height": "100%",
+    "zIndex": 1,
+    "pointerEvents": "auto"
+  }
+}

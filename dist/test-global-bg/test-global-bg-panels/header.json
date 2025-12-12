@@ -1,0 +1,15 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": false,
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gridRows": 1
+  },
+  "styles": {
+    "backgroundColor": "rgba(255, 255, 255, 0.1)",
+    "backdropFilter": "blur(10px)",
+    "borderBottom": "1px solid rgba(255, 255, 255, 0.2)"
+  }
+}

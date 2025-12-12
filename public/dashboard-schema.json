@@ -237,6 +237,11 @@
         "padding": {
           "type": "string",
           "description": "Internal padding of the navigation bar. CSS padding value (e.g., '16px', '1rem 2rem')."
+        },
+        "styles": {
+          "type": "object",
+          "description": "Custom CSS styles for the navigation container. Allows arbitrary CSS properties for advanced styling.",
+          "additionalProperties": true
         }
       },
       "additionalProperties": false

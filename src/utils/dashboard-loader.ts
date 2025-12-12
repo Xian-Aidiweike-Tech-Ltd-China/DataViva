@@ -264,6 +264,11 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       dashboard.metadata = loadedFiles[fileIndex++];
     } else if (key === 'dataSources') {
       dashboard.dataSources = loadedFiles[fileIndex++];
+      console.log('[DashboardLoader] Loaded dataSources:', {
+        hasDataSources: !!dashboard.dataSources,
+        keys: dashboard.dataSources ? Object.keys(dashboard.dataSources) : [],
+        count: dashboard.dataSources ? Object.keys(dashboard.dataSources).length : 0
+      });
     } else if (key === 'theme') {
       dashboard.theme = loadedFiles[fileIndex++];
     } else if (key === 'navigation') {

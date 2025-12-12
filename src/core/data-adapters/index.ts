@@ -398,7 +398,7 @@ export class EChartsAdapter extends BaseDataAdapter {
         series: [{
           type: 'scatter',
           data: coordinateData,
-          ...options?.series?.[0]
+          ...(options?.series?.[0] || {})
         }]
       };
     }
@@ -406,8 +406,24 @@ export class EChartsAdapter extends BaseDataAdapter {
     // Handle regular field-based data
     const fields = this.detectChartFields(data, options);
     
+    console.log('[EChartsAdapter] Scatter chart field detection:', {
+      dataLength: data.length,
+      firstPoint: data[0]?.value,
+      detectedFields: fields,
+      options: {
+        xField: options?.xField,
+        yField: options?.yField,
+        chartType: options?.chartType
+      }
+    });
+    
     if (!fields.xField || !fields.yField) {
-      console.warn('[EChartsAdapter] Could not detect x/y fields for scatter chart');
+      console.warn('[EChartsAdapter] Could not detect x/y fields for scatter chart', {
+        dataLength: data.length,
+        firstPoint: data[0]?.value,
+        options: options,
+        detectedFields: fields
+      });
       return this.getEmptyChartOptions('scatter');
     }
 
@@ -415,6 +431,18 @@ export class EChartsAdapter extends BaseDataAdapter {
       (point.value as any)[fields.xField!],
       (point.value as any)[fields.yField!]
     ]);
+
+    console.log('[EChartsAdapter] Scatter chart data generated:', {
+      dataPoints: scatterData.length,
+      sampleData: scatterData.slice(0, 3),
+      xField: fields.xField,
+      yField: fields.yField,
+      fullData: scatterData
+    });
+
+    // Extract series config from options but preserve data
+    const seriesConfig = options?.series?.[0] || {};
+    const { data: _, ...seriesConfigWithoutData } = seriesConfig;
 
     return {
       xAxis: {
@@ -428,7 +456,7 @@ export class EChartsAdapter extends BaseDataAdapter {
       series: [{
         type: 'scatter',
         data: scatterData,
-        ...options?.series?.[0]
+        ...seriesConfigWithoutData // Merge config properties but preserve our data
       }]
     };
   }

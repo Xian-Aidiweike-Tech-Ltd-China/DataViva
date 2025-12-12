@@ -338,7 +338,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
           
           
           // Process data and merge into chart options BEFORE setting option
-          const chartType = mergedConfig?.chartType || 'bar';
+          // Extract chartType from dataFormat.chartType if available, otherwise use config.chartType or default
+          const chartType = mergedConfig?.dataFormat?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
           const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
           
           if (adapter) {
@@ -359,6 +360,44 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
             chartOptions = { ...chartOptions, ...dataOptions };
+            
+            // CRITICAL: Merge series data properly - preserve data from adapter while keeping config series properties
+            if (mergedConfig?.series && Array.isArray(mergedConfig.series) && chartOptions.series && Array.isArray(chartOptions.series)) {
+              // Find the scatter series from adapter (data source) - adapter typically returns one series
+              const adaptedScatterSeries = chartOptions.series.find((s: any) => s.type === 'scatter' || s.type === chartType);
+              
+              // If we have multiple series in config, merge adapter data into the matching scatter series
+              if (adaptedScatterSeries && adaptedScatterSeries.data) {
+                chartOptions.series = mergedConfig.series.map((configSeries: any, index: number) => {
+                  // If this is a scatter series and we have adapted data, merge it
+                  if (configSeries.type === 'scatter' || (index === 0 && chartType === 'scatter')) {
+                    return {
+                      ...adaptedScatterSeries,
+                      ...configSeries, // Merge config properties (type, style, etc.)
+                      // CRITICAL: Always use data from adapter for scatter series
+                      data: adaptedScatterSeries.data
+                    };
+                  }
+                  // For other series (like lines), use config as-is
+                  return configSeries;
+                });
+              } else {
+                // Fallback: merge series by index if no adapted scatter found
+                chartOptions.series = chartOptions.series.map((adaptedSeries: any, index: number) => {
+                  const configSeries = mergedConfig.series[index];
+                  if (configSeries) {
+                    const adaptedData = adaptedSeries?.data;
+                    return {
+                      ...adaptedSeries,
+                      ...configSeries,
+                      // Preserve data from adapter if it exists, otherwise use config data
+                      data: adaptedData !== undefined && adaptedData !== null ? adaptedData : (configSeries.data !== undefined ? configSeries.data : adaptedSeries?.data)
+                    };
+                  }
+                  return adaptedSeries;
+                });
+              }
+            }
             
             // Preserve title configuration from config if available (especially for empty titles)
             if (mergedConfig?.title !== undefined) {

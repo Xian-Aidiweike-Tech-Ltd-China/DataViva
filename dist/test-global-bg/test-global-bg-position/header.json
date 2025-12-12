@@ -1,0 +1,10 @@
+{
+  "showTitle": true,
+  "showDescription": true,
+  "showLogo": false,
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gridRows": 1
+  }
+}

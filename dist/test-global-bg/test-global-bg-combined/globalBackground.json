@@ -1,0 +1,40 @@
+{
+  "type": "solid",
+  "containerStyle": {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "width": "100%",
+    "height": "100%",
+    "zIndex": 1,
+    "backgroundColor": "#1a1a2e",
+    "backgroundImage": "linear-gradient(135deg, rgba(102, 126, 234, 0.8) 0%, rgba(118, 75, 162, 0.8) 100%)",
+    "backgroundSize": "cover",
+    "backgroundPosition": "center",
+    "backgroundRepeat": "no-repeat",
+    "opacity": 0.9
+  },
+  "decorativePanels": [
+    {
+      "id": "panel-corner",
+      "position": {
+        "type": "absolute",
+        "top": "10px",
+        "right": "10px",
+        "width": "150px",
+        "height": "80px"
+      },
+      "styles": {
+        "backgroundColor": "rgba(255, 255, 255, 0.15)",
+        "backdropFilter": "blur(15px)",
+        "borderRadius": "15px",
+        "border": "2px solid rgba(255, 255, 255, 0.3)",
+        "boxShadow": "0 8px 16px rgba(0, 0, 0, 0.2)"
+      },
+      "content": {
+        "type": "text",
+        "value": "Info Panel"
+      }
+    }
+  ]
+}

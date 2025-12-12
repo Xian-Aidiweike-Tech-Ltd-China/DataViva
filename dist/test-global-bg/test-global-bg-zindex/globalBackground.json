@@ -1,0 +1,14 @@
+{
+  "type": "solid",
+  "containerStyle": {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "width": "100%",
+    "height": "100%",
+    "zIndex": 0,
+    "backgroundColor": "#0b1f3a",
+    "backgroundImage": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    "opacity": 0.8
+  }
+}

@@ -56,6 +56,8 @@ const serveJsonFile = (filename) => {
 app.get('/api/runway-usage', serveJsonFile('runway-usage.json'));
 app.get('/api/runway-status', serveJsonFile('runway-status.json'));
 app.get('/api/maintenance-data', serveJsonFile('maintenance-data.json'));
+// Global background ECharts demo data (scatter + lines)
+app.get('/api/echarts-background', serveJsonFile('echarts-background.json'));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -69,6 +71,7 @@ app.listen(PORT, () => {
   console.log(`  GET /api/runway-usage`);
   console.log(`  GET /api/runway-status`);
   console.log(`  GET /api/maintenance-data`);
+console.log(`  GET /api/echarts-background`);
   console.log(`  GET /health`);
 });
 

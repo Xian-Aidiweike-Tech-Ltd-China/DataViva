@@ -13,7 +13,7 @@
 
 import { ref, computed } from 'vue';
 import { useDashboardBackground } from '../useDashboardBackground';
-import type { DashboardConfig, BackgroundConfig, PageConfig } from '@/types/dashboard';
+import type { DashboardConfig, PageConfig } from '@/types/dashboard';
 import { globalBackgroundDefaults } from '@/config/defaults/global-background-defaults';
 import { pageBackgroundDefaults } from '@/config/defaults/page-background-defaults';
 
@@ -138,6 +138,7 @@ describe('useDashboardBackground', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             globalBackground: {
               type: 'solid',
@@ -299,6 +300,7 @@ describe('useDashboardBackground', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             pageBackground: {
               type: 'solid',
@@ -384,12 +386,13 @@ describe('useDashboardBackground', () => {
     });
 
     it('should generate style for grid positioned panel', () => {
-      dashboard.value = {
-        ...dashboard.value!,
-        layout: {
-          type: 'grid',
-          gridColumns: 12,
-          gridRows: 24
+      // Layout is accessed from dashboard.value, but it's not a direct property of DashboardConfig
+      // The code uses (dashboard.value as any)?.layout?.grid, so we use type assertion here
+      (dashboard.value as any).layout = {
+        type: 'grid',
+        grid: {
+          columns: 12,
+          rows: 24
         }
       };
 
@@ -641,6 +644,7 @@ describe('useDashboardBackground', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             globalBackground: {
               type: 'solid',
@@ -674,6 +678,7 @@ describe('useDashboardBackground', () => {
       dashboard.value = {
         ...dashboard.value!,
         theme: {
+          name: 'test-theme',
           commonStyles: {
             globalBackground: {
               type: 'solid',

@@ -75,8 +75,14 @@ const resolveDataSourceConfig = async (): Promise<void> => {
   
   // Regular data source handling
   const config = props.config.dataSource || null;
-  if (config && typeof config === 'object') {
-    dataSourceConfig.value = config as DataSourceConfig;
+  if (config) {
+    if (typeof config === 'string') {
+      // Resolve string reference to full configuration
+      const resolvedConfig = await resolveDataSourceReference(config);
+      dataSourceConfig.value = resolvedConfig;
+    } else if (typeof config === 'object') {
+      dataSourceConfig.value = config as DataSourceConfig;
+    }
   }
 };
 
@@ -86,25 +92,38 @@ const resolveDataSourceReference = async (dataSourceRef: string | any): Promise<
     return dataSourceRef; // Return as-is if not a string reference
   }
   
+  console.log(`[PluginRenderer] Resolving data source reference: "${dataSourceRef}"`);
+  
   // Try to get dashboard data sources from the global store
   try {
     const { useDashboardStore } = await import('@/stores/dashboard');
     const dashboardStore = useDashboardStore();
     const dashboard = dashboardStore.currentDashboard;
     
+    console.log(`[PluginRenderer] Dashboard store accessed, dashboard exists:`, !!dashboard);
+    
     if (dashboard && (dashboard as any).dataSources) {
       const dataSources = (dashboard as any).dataSources;
+      console.log(`[PluginRenderer] Dashboard dataSources found, keys:`, Object.keys(dataSources || {}));
       
       if (dataSources[dataSourceRef]) {
+        console.log(`[PluginRenderer] ✅ Data source "${dataSourceRef}" resolved:`, dataSources[dataSourceRef]);
         return dataSources[dataSourceRef];
+      } else {
+        console.warn(`[PluginRenderer] ⚠️ Data source "${dataSourceRef}" not found in dataSources. Available keys:`, Object.keys(dataSources || {}));
       }
+    } else {
+      console.warn(`[PluginRenderer] ⚠️ Dashboard or dataSources not available:`, {
+        hasDashboard: !!dashboard,
+        hasDataSources: !!(dashboard && (dashboard as any).dataSources)
+      });
     }
   } catch (error) {
-    console.warn(`[PluginRenderer] Could not access dashboard store:`, error);
+    console.error(`[PluginRenderer] ❌ Error accessing dashboard store:`, error);
   }
   
   // Fallback: return null if not found
-  console.warn(`[PluginRenderer] Data source ${dataSourceRef} not found in dataSources section`);
+  console.warn(`[PluginRenderer] ❌ Data source "${dataSourceRef}" not found in dataSources section`);
   return null;
 };
 
@@ -527,7 +546,14 @@ const processPendingDataUpdates = async (): Promise<void> => {
 
 onMounted(async () => {
   // Resolve data source configuration
+  console.log(`[PluginRenderer] [${props.pluginId}] onMounted, resolving data source config...`);
   await resolveDataSourceConfig();
+  console.log(`[PluginRenderer] [${props.pluginId}] Data source config resolved:`, {
+    hasConfig: !!dataSourceConfig.value,
+    configId: dataSourceConfig.value?.id,
+    configType: dataSourceConfig.value?.type,
+    configEndpoint: dataSourceConfig.value?.endpoint
+  });
   
   // Track if initial data was successfully fetched and store it
   let initialDataFetched = false;
@@ -542,7 +568,19 @@ onMounted(async () => {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
       
+      console.log(`[PluginRenderer] [${props.pluginId}] Fetching data from source:`, {
+        id: dataSourceConfig.value.id,
+        type: dataSourceConfig.value.type,
+        endpoint: dataSourceConfig.value.endpoint
+      });
+      
       const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      
+      console.log(`[PluginRenderer] [${props.pluginId}] Data fetched:`, {
+        hasData: !!unifiedData,
+        dataId: unifiedData?.id,
+        dataCount: unifiedData?.data?.length
+      });
       
       
       // Validate data was fetched successfully
@@ -569,6 +607,7 @@ onMounted(async () => {
       
     } catch (err) {
       console.error(`[PluginRenderer] ❌ Failed to initialize data source for ${props.pluginId}:`, err);
+      console.error(`[PluginRenderer] Data source config was:`, dataSourceConfig.value);
       console.error(`[PluginRenderer] Error details:`, {
         message: err instanceof Error ? err.message : 'Unknown error',
         stack: err instanceof Error ? err.stack : undefined,

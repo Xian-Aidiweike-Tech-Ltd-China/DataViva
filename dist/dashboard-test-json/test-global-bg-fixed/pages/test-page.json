@@ -1,0 +1,87 @@
+{
+  "id": "test-page",
+  "title": "Fixed Background Page",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gridRows": 8,
+    "gap": 16
+  },
+  "plugins": [
+    {
+      "id": "card-1",
+      "type": "static",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 4
+        }
+      },
+      "config": {
+        "title": "Card 1",
+        "description": "Scroll to see fixed background effect",
+        "background": {
+          "type": "solid",
+          "config": {
+            "color": "rgba(255, 255, 255, 0.9)"
+          }
+        }
+      }
+    },
+    {
+      "id": "card-2",
+      "type": "static",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 7,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 4
+        }
+      },
+      "config": {
+        "title": "Card 2",
+        "description": "Fixed background test",
+        "background": {
+          "type": "solid",
+          "config": {
+            "color": "rgba(255, 255, 255, 0.8)"
+          }
+        }
+      }
+    },
+    {
+      "id": "card-3",
+      "type": "static",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 5,
+          "end": 8
+        }
+      },
+      "config": {
+        "title": "Card 3",
+        "description": "More content to enable scrolling and test fixed background",
+        "background": {
+          "type": "solid",
+          "config": {
+            "color": "rgba(255, 255, 255, 0.9)"
+          }
+        }
+      }
+    }
+  ]
+}

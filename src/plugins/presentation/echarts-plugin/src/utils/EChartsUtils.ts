@@ -291,10 +291,14 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         chartOptions.series = chartOptions.series.map((adaptedSeries: any, index: number) => {
           const configSeries = config.series[index];
           if (configSeries && configSeries.type) {
+            // Preserve data from adapter if it exists (data source provided data)
+            const adaptedData = adaptedSeries.data;
             return {
               ...adaptedSeries,
               type: configSeries.type, // Preserve type from config
-              ...configSeries // Merge other config properties
+              ...configSeries, // Merge other config properties
+              // CRITICAL: Preserve data from adapter if it exists, otherwise use config data
+              data: adaptedData !== undefined ? adaptedData : (configSeries.data !== undefined ? configSeries.data : adaptedSeries.data)
             };
           }
           return adaptedSeries;
