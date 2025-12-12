@@ -11,6 +11,45 @@ import { pluginClasses, pluginLists } from '@/plugins/index';
 // Static plugin mapping is now auto-discovered from plugin lists
 const staticPluginImports = pluginClasses;
 
+// Debug: Log discovered plugins (only in development)
+// Use try-catch to handle environments where import.meta is not available (e.g., Jest)
+try {
+  if (typeof (globalThis as any).import?.meta !== 'undefined' && (globalThis as any).import.meta.env?.DEV) {
+    console.log('[PluginLoader] Discovered static plugins:', Object.keys(staticPluginImports));
+    console.log('[PluginLoader] Total plugin lists:', pluginLists.length);
+  }
+} catch (e) {
+  // Ignore errors in test environments
+}
+
+// Fallback: Direct imports for core plugins if auto-discovery fails
+// This ensures critical plugins are always available
+let fallbackPluginsLoaded = false;
+const loadFallbackPlugins = async () => {
+  if (fallbackPluginsLoaded) return;
+  
+  try {
+    // Try to load card plugin directly if not in static imports
+    if (!('card' in staticPluginImports)) {
+      try {
+        const cardModule = await import('@/plugins/presentation/card-plugin/src/index');
+        if (cardModule.default) {
+          staticPluginImports['card'] = cardModule.default;
+          console.log('[PluginLoader] ✅ Loaded card plugin via fallback');
+        } else {
+          console.warn('[PluginLoader] ⚠️ Card plugin module loaded but default export is undefined');
+        }
+      } catch (err) {
+        console.warn('[PluginLoader] ⚠️ Failed to load card plugin via fallback:', err);
+      }
+    }
+  } catch (err) {
+    console.warn('[PluginLoader] Error loading fallback plugins:', err);
+  }
+  
+  fallbackPluginsLoaded = true;
+};
+
 // Dynamic plugin loader for extensibility
 const dynamicPluginCache = new Map<string, any>();
 
@@ -30,10 +69,17 @@ class PluginLoaderImpl implements PluginLoader {
    * @returns Promise resolving to the plugin class
    */
   async loadPlugin(pluginId: string): Promise<any> {
+    // Load fallback plugins if needed (for core plugins that might not be discovered)
+    await loadFallbackPlugins();
+    
     // First try static imports (for core plugins)
     if (this.isStaticPlugin(pluginId)) {
       const pluginClass = staticPluginImports[pluginId as keyof typeof staticPluginImports];
-      return pluginClass;
+      if (pluginClass) {
+        return pluginClass;
+      }
+      // If pluginClass is undefined, log a warning but continue to dynamic loading
+      console.warn(`[PluginLoader] Plugin ${pluginId} found in static imports but pluginClass is undefined`);
     }
 
     // Then try dynamic imports (for extensible plugins)
@@ -80,17 +126,29 @@ class PluginLoaderImpl implements PluginLoader {
         `@/plugins/${pluginId}`,
       ];
 
+      const errors: string[] = [];
       for (const path of possiblePaths) {
         try {
-          const PluginClass = (await import(/* @vite-ignore */ path)).default;
-          dynamicPluginCache.set(pluginId, PluginClass);
-          return PluginClass;
+          const module = await import(/* @vite-ignore */ path);
+          const PluginClass = module.default;
+          if (PluginClass) {
+            dynamicPluginCache.set(pluginId, PluginClass);
+            return PluginClass;
+          }
+          errors.push(`${path}: module.default is undefined`);
         } catch (err) {
+          const errorMsg = err instanceof Error ? err.message : String(err);
+          errors.push(`${path}: ${errorMsg}`);
           // Continue to next path
           continue;
         }
       }
 
+      // Log all attempted paths for debugging
+      console.error(`[PluginLoader] Failed to load plugin ${pluginId}. Attempted paths:`, possiblePaths);
+      console.error(`[PluginLoader] Errors:`, errors);
+      console.error(`[PluginLoader] Available static plugins:`, Object.keys(staticPluginImports));
+      
       throw new Error(`Plugin not found: ${pluginId}`);
     } catch (error) {
       console.error(`Failed to load dynamic plugin ${pluginId}:`, error);

@@ -20,10 +20,8 @@
 
 import { eventBus } from '../event-bus';
 import type { 
-  PluginEvent, 
   DataUpdatedEvent, 
-  PluginLoadedEvent,
-  PluginInteractionEvent
+  PluginLoadedEvent
 } from '../event-bus/typed-events';
 
 describe('Event Bus Communication', () => {
@@ -318,7 +316,8 @@ describe('Event Bus Communication', () => {
       
       // Verify filter
       expect(filtered).toHaveLength(1);
-      expect(filtered[0].pluginId).toBe('plugin1');
+      // Use PluginLoadedEvent which has pluginId property
+      expect((filtered[0] as PluginLoadedEvent).pluginId).toBe('plugin1');
     });
     
     it('should filter event history by correlationId', async () => {
@@ -386,7 +385,7 @@ describe('Event Bus Communication', () => {
       
       // Verify filter
       expect(filtered).toHaveLength(1);
-      expect(filtered[0].pluginId).toBe('plugin2');
+      expect((filtered[0] as PluginLoadedEvent).pluginId).toBe('plugin2');
     });
     
     it('should clear event history', async () => {
@@ -435,7 +434,8 @@ describe('Event Bus Communication', () => {
       // Add different types of listeners
       eventBus.on('test:event', legacyListener);
       eventBus.once('test:event', onceListener);
-      eventBus.onTyped('test:event', typedListener);
+      // Register typed listener on the same event to test counting all types
+      eventBus.onTyped('test:event' as any, typedListener as any);
       
       // Verify count includes all types
       expect(eventBus.listenerCount('test:event')).toBe(3);
@@ -477,8 +477,9 @@ describe('Event Bus Communication', () => {
       // Register both legacy and typed events
       eventBus.on('legacy:event', listener);
       eventBus.onTyped('plugin:loaded', listener);
+      // Register both legacy and typed listeners for 'both:event' to test 'both' type
       eventBus.on('both:event', listener);
-      eventBus.onTyped('both:event', listener);
+      eventBus.onTyped('both:event' as any, listener as any);
       
       // Get all registered events
       const all = eventBus.getAllRegisteredEvents();

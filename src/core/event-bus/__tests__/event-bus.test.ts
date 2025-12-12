@@ -11,7 +11,7 @@
  */
 
 import { eventBus } from '../index';
-import type { PluginEvent, DataUpdatedEvent, PluginLoadedEvent } from '../typed-events';
+import type { DataUpdatedEvent, PluginLoadedEvent } from '../typed-events';
 
 describe('Event Bus', () => {
   beforeEach(() => {
@@ -189,15 +189,14 @@ describe('Event Bus', () => {
           data: {
             id: 'test-data',
             name: 'Test Data',
-            source: 'test',
-            version: '0.1.0',
-            timestamp: Date.now(),
+            type: 'tabular',
+            data: [],
+            schema: { fields: [] },
             metadata: {
-              totalRecords: 0,
-              fields: [],
-              dataQuality: 'excellent'
-            },
-            data: []
+              source: 'test',
+              lastUpdated: Date.now(),
+              version: '0.1.0'
+            }
           }
         };
         
@@ -239,15 +238,14 @@ describe('Event Bus', () => {
           data: {
             id: 'test-data',
             name: 'Test Data',
-            source: 'test',
-            version: '0.1.0',
-            timestamp: Date.now(),
+            type: 'tabular',
+            data: [],
+            schema: { fields: [] },
             metadata: {
-              totalRecords: 0,
-              fields: [],
-              dataQuality: 'excellent'
-            },
-            data: []
+              source: 'test',
+              lastUpdated: Date.now(),
+              version: '0.1.0'
+            }
           }
         };
         
@@ -437,7 +435,7 @@ describe('Event Bus', () => {
       
       const filtered = eventBus.getEventHistory({ pluginId: 'plugin1' });
       expect(filtered).toHaveLength(1);
-      expect(filtered[0].pluginId).toBe('plugin1');
+      expect((filtered[0] as PluginLoadedEvent).pluginId).toBe('plugin1');
     });
 
     it('should filter history by correlationId', async () => {
@@ -497,7 +495,7 @@ describe('Event Bus', () => {
         }
       });
       expect(filtered).toHaveLength(1);
-      expect(filtered[0].pluginId).toBe('plugin2');
+      expect((filtered[0] as PluginLoadedEvent).pluginId).toBe('plugin2');
     });
 
     it('should clear history', async () => {
@@ -606,7 +604,8 @@ describe('Event Bus', () => {
         
         eventBus.on('test:event', legacyListener);
         eventBus.once('test:event', onceListener);
-        eventBus.onTyped('test:event', typedListener);
+        // Register typed listener on the same event to test counting all types
+        eventBus.onTyped('test:event' as any, typedListener as any);
         
         expect(eventBus.listenerCount('test:event')).toBe(3);
       });
@@ -685,7 +684,8 @@ describe('Event Bus', () => {
         const listener = jest.fn();
         
         eventBus.on('test:event', listener);
-        eventBus.onTyped('test:event', listener);
+        // Register typed listener on the same event to test 'both' type
+        eventBus.onTyped('test:event' as any, listener as any);
         
         const all = eventBus.getAllRegisteredEvents();
         const testEvent = all.details.find(e => e.name === 'test:event');
@@ -698,16 +698,17 @@ describe('Event Bus', () => {
       it('should categorize events correctly', () => {
         const listener = jest.fn();
         
-        eventBus.on('legacy:only', listener);
-        eventBus.onTyped('typed:only', listener);
-        eventBus.on('both:event', listener);
-        eventBus.onTyped('both:event', listener);
+        eventBus.on('test:event', listener); // Legacy only
+        // Use valid typed events instead of custom ones
+        eventBus.onTyped('data:updated', listener as any); // Typed only
+        eventBus.on('plugin:loaded', listener); // Both legacy and typed
+        eventBus.onTyped('plugin:loaded', listener as any);
         
         const all = eventBus.getAllRegisteredEvents();
         
-        const legacyOnly = all.details.find(e => e.name === 'legacy:only');
-        const typedOnly = all.details.find(e => e.name === 'typed:only');
-        const both = all.details.find(e => e.name === 'both:event');
+        const legacyOnly = all.details.find(e => e.name === 'test:event');
+        const typedOnly = all.details.find(e => e.name === 'data:updated');
+        const both = all.details.find(e => e.name === 'plugin:loaded');
         
         expect(legacyOnly?.type).toBe('legacy');
         expect(typedOnly?.type).toBe('typed');

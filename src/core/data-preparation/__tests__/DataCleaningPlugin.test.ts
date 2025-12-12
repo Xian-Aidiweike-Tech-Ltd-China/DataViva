@@ -14,20 +14,24 @@ import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
 describe('DataCleaningPlugin', () => {
   let plugin: DataCleaningPlugin;
   
-  const createMockData = (dataPoints: Partial<UnifiedDataPoint>[]): UnifiedDataSet => ({
+  const createMockData = (dataPoints: Array<Partial<UnifiedDataPoint> & { value?: any }>): UnifiedDataSet => ({
     id: 'test-data',
     name: 'Test Dataset',
     type: 'tabular',
     data: dataPoints.map((point, idx) => ({
       id: point.id || String(idx + 1),
       timestamp: point.timestamp || Date.now() + idx * 1000,
-      value: point.value !== undefined ? point.value : { value: idx + 1 },
+      // Preserve null/undefined values when explicitly provided (for testing missing value handling)
+      // Only use default when value is completely omitted (undefined)
+      value: 'value' in point
+        ? point.value 
+        : { value: idx + 1 },
       metadata: point.metadata
     })),
     schema: {
       fields: [
-        { name: 'value', type: 'number', required: true },
-        { name: 'name', type: 'string', required: false }
+        { name: 'value', type: 'number' as const, required: true },
+        { name: 'name', type: 'string' as const, required: false }
       ]
     },
     metadata: {
@@ -65,7 +69,7 @@ describe('DataCleaningPlugin', () => {
       // hasMissingValue checks point.value directly, so null/undefined/empty/NaN at top level
       const data = createMockData([
         { value: { value: 10 } },
-        { value: null }, // Missing value - will be detected
+        { value: null } as any, // Missing value - will be detected
         { value: { value: 20 } },
         { value: undefined }, // Missing value - will be detected
         { value: { value: 30 } }
@@ -101,7 +105,7 @@ describe('DataCleaningPlugin', () => {
       const fillValue = { value: 0 };
       const data = createMockData([
         { value: { value: 10 } },
-        { value: null },
+        { value: null } as any,
         { value: { value: 20 } }
       ]);
 
@@ -122,7 +126,7 @@ describe('DataCleaningPlugin', () => {
       const fillValue = { value: 15 };
       const data = createMockData([
         { value: { value: 10 } },
-        { value: null }, // Missing value
+        { value: null } as any, // Missing value
         { value: { value: 20 } }
       ]);
 
@@ -146,7 +150,7 @@ describe('DataCleaningPlugin', () => {
     it('should not modify data when missing value strategy is not set', async () => {
       const data = createMockData([
         { value: { value: 10 } },
-        { value: null },
+        { value: null } as any,
         { value: { value: 20 } }
       ]);
 
@@ -209,7 +213,7 @@ describe('DataCleaningPlugin', () => {
       ]);
       // Ensure schema has numeric field
       data.schema.fields = [
-        { name: 'value', type: 'number', required: true }
+        { name: 'value', type: 'number' as const, required: true }
       ];
 
       const config: DataCleaningConfig = {
@@ -260,7 +264,7 @@ describe('DataCleaningPlugin', () => {
       ]);
       // Ensure schema has numeric field
       data.schema.fields = [
-        { name: 'value', type: 'number', required: true }
+        { name: 'value', type: 'number' as const, required: true }
       ];
 
       const config: DataCleaningConfig = {
@@ -293,7 +297,7 @@ describe('DataCleaningPlugin', () => {
       ]);
       // Set schema to have only string fields
       data.schema.fields = [
-        { name: 'name', type: 'string', required: true }
+        { name: 'name', type: 'string' as const, required: true }
       ];
 
       const config: DataCleaningConfig = {
@@ -321,7 +325,7 @@ describe('DataCleaningPlugin', () => {
 
       // Update schema to have numeric field
       data.schema.fields = [
-        { name: 'value', type: 'number', required: true }
+        { name: 'value', type: 'number' as const, required: true }
       ];
 
       const config: DataCleaningConfig = {
@@ -490,7 +494,7 @@ describe('DataCleaningPlugin', () => {
       ]);
       // Set schema to have only string fields
       data.schema.fields = [
-        { name: 'name', type: 'string', required: true }
+        { name: 'name', type: 'string' as const, required: true }
       ];
 
       const config: DataCleaningConfig = {
@@ -537,7 +541,7 @@ describe('DataCleaningPlugin', () => {
       const data = createMockData([
         { id: '1', value: { value: 10 } },
         { id: '1', value: { value: 10 } }, // Duplicate
-        { value: null }, // Missing
+        { value: null } as any, // Missing
         { value: { value: 100 } } // Outlier
       ]);
 
@@ -632,7 +636,7 @@ describe('DataCleaningPlugin', () => {
       ]);
       // Ensure schema has numeric field
       data.schema.fields = [
-        { name: 'value', type: 'number', required: true }
+        { name: 'value', type: 'number' as const, required: true }
       ];
 
       // Create invalid config that might cause errors
