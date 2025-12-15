@@ -1177,7 +1177,7 @@ onUnmounted(() => {
 /* Configurable navigation layout */
 .dashboard-navigation-layout {
   display: flex;
-  overflow-x: auto;
+  overflow-x: visible;
 }
 
 .dashboard-navigation-layout * {

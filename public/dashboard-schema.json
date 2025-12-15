@@ -83,6 +83,14 @@
           "minLength": 0,
           "description": "Optional ID of the page to display on load. When omitted or empty, the first page in 'pages' will be used."
         },
+        "width": {
+          "type": ["string", "number"],
+          "description": "Optional width of the navigation container (e.g., 'fit-content', '100%', 320)."
+        },
+        "height": {
+          "type": ["string", "number"],
+          "description": "Optional height of the navigation container (e.g., 'auto', '64px')."
+        },
         "persistState": {
           "type": "boolean",
           "default": false,

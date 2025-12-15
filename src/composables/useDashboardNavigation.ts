@@ -102,6 +102,14 @@ export function useDashboardNavigation(
     const merged = getMergedConfig(navigationConfig);
     
     const baseStyle: any = {};
+
+    // Explicit width/height on navigation root (preferred over position width/height)
+    if (merged.width !== undefined) {
+      baseStyle.width = toPx(merged.width);
+    }
+    if (merged.height !== undefined) {
+      baseStyle.height = toPx(merged.height);
+    }
     
     // Z-index (only if specified)
     if (merged.position && typeof merged.position === 'object' && 'zIndex' in merged.position) {
@@ -174,10 +182,16 @@ export function useDashboardNavigation(
         baseStyle.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
       }
       if (pos.width !== undefined) {
-        baseStyle.width = toPx(pos.width);
+        // Only set from position if root width not provided
+        if (baseStyle.width === undefined) {
+          baseStyle.width = toPx(pos.width);
+        }
       }
       if (pos.height !== undefined) {
-        baseStyle.height = toPx(pos.height);
+        // Only set from position if root height not provided
+        if (baseStyle.height === undefined) {
+          baseStyle.height = toPx(pos.height);
+        }
       }
     }
     

@@ -166,6 +166,10 @@ export interface NavigationConfig {
    * Optional default page id. When omitted or empty, the first page is used.
    */
   defaultPage?: string;
+  /** Optional width of navigation container */
+  width?: string | number;
+  /** Optional height of navigation container */
+  height?: string | number;
   persistState?: boolean;
   animation?: NavigationAnimation;
   alignment?: {
