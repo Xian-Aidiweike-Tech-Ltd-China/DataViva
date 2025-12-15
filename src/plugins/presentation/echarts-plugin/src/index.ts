@@ -14,7 +14,7 @@ import {
   getDefaultTheme,
   getSupportedRenderers
 } from './utils';
-import { DataAdapterRegistry } from '@/core/data-adapters';
+import { EChartsAdapterRegistry } from './adapters';
 import type { EChartsPluginConfig } from './types';
 
 /**
@@ -340,7 +340,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
           // Process data and merge into chart options BEFORE setting option
           // Extract chartType from dataFormat.chartType if available, otherwise use config.chartType or default
           const chartType = mergedConfig?.dataFormat?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
-          const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+          const adapter = EChartsAdapterRegistry.getAdapterForFormat(chartType);
           
           if (adapter) {
             const adapterOptions = {
@@ -570,7 +570,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // If data was UnifiedDataSet but adapter wasn't used, use updateChartData as fallback
       if (initialData && isUnifiedDataSet) {
         const chartType = mergedConfig?.chartType || 'bar';
-        const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+        const adapter = EChartsAdapterRegistry.getAdapterForFormat(chartType);
         if (!adapter) {
           updateChartData(this.chart, initialData, mergedConfig);
         }

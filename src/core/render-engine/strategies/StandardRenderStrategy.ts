@@ -11,7 +11,7 @@ import type {
   RenderContext,
   RenderResult,
   ResizeEvent,
-  IRenderStrategy,
+  RenderStrategy,
   RenderEngineConfig
 } from '../types';
 import type { UnifiedDataSet } from '@/types/data-protocol';
@@ -21,7 +21,7 @@ import type { UnifiedDataSet } from '@/types/data-protocol';
  * 
  * Provides the default rendering implementation for plugins
  */
-export class StandardRenderStrategy implements IRenderStrategy {
+export class StandardRenderStrategy implements RenderStrategy {
   // @ts-ignore - Config stored for future use
   private config: RenderEngineConfig;
 

@@ -128,7 +128,7 @@ export interface ResizeEvent {
 /**
  * Render strategy interface
  */
-export interface IRenderStrategy {
+export interface RenderStrategy {
   /**
    * Render a plugin
    */
@@ -149,6 +149,10 @@ export interface IRenderStrategy {
    */
   destroy(context: RenderContext): Promise<void>;
 }
+
+// Legacy type alias for backward compatibility (deprecated)
+/** @deprecated Use RenderStrategy instead */
+export type IRenderStrategy = RenderStrategy;
 
 /**
  * Render engine configuration

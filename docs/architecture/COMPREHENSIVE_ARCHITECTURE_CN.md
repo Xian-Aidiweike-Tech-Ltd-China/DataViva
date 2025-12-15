@@ -4,7 +4,7 @@
 
 1.  [平台概述](#平台概述)
 2.  [架构原则](#架构原则)
-3.  [三层架构](#三层架构)
+3.  [四层架构](#四层架构)
 4.  [核心组件](#核心组件)
 5.  [插件系统](#插件系统)
 6.  [数据流架构](#数据流架构)
@@ -76,9 +76,9 @@
 - **整个数据管道的类型安全**
 
 - - -
-## 三层架构
+## 四层架构
 
-平台遵循严格的三层架构：
+平台遵循严格的四层架构：
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -87,19 +87,37 @@
 │  和其他数据呈现方法                                     │
 └──────────────────────┬──────────────────────────────────┘
                        │
+                       │ [数据流：准备好的 UnifiedDataSet]
+                       │ [事件流：interaction:*, plugin:*]
+                       │ [服务调用：RenderEngine.render/update]
+                       ▼
+┌─────────────────────────────────────────────────────────┐
+│           数据准备层（插件）                             │
+│  清洗 | 转换 | 聚合 | 验证 | 缓存                        │
+└──────────────────────┬──────────────────────────────────┘
+                       │
+                       │ [数据流：UnifiedDataSet]
+                       │ [管道流：顺序处理]
+                       │ [服务调用：DataPreparationManager.prepareData]
                        ▼
 ┌─────────────────────────────────────────────────────────┐
 │                  核心层（内核）                          │
 │  插件系统 | 事件总线 | 数据转换                          │
 │  渲染引擎 | API 网关 | 通信系统                          │
+│  数据准备服务（管理器、管道）                            │
 └──────────────────────┬──────────────────────────────────┘
                        │
+                       │ [数据流：UnifiedDataSet]
+                       │ [事件流：data:updated, plugin:*]
+                       │ [服务调用：DataSourceManager.fetchData]
                        ▼
 ┌─────────────────────────────────────────────────────────┐
 │              数据源层（插件）                            │
 │  HTTP API | 静态数据 | 数据库 | 文件                     │
 └─────────────────────────────────────────────────────────┘
 ```
+
+> **📖 详细的流程关系**（数据流、事件流、控制流、管道流、通信流、生命周期流、错误流和缓存流），请参阅 [四层架构完整流程关系图](./FOUR_LAYER_ARCHITECTURE_WITH_FLOWS_CN.md)。
 ### 第1层：核心层（内核）
 
 **位置**：`src/core/`
@@ -128,17 +146,22 @@
 - 模式检测
 - 图表特定映射
 - 数据结构分析
-5.  **渲染引擎** (`render-engine/`)
+5.  **数据准备服务** (`data-preparation/`)
+- DataPreparationManager - 高级数据准备编排
+- DataPreparationPipeline - 管道执行引擎
+- DataPreparationRegistry - 插件注册和发现
+- BaseDataPreparationPlugin - 准备插件基类
+6.  **渲染引擎** (`render-engine/`)
 - 生命周期管理
 - 性能优化
 - 错误处理和重试
 - 状态跟踪
-6.  **API 网关** (`api-gateway/`)
+7.  **API 网关** (`api-gateway/`)
 - 请求路由
 - 身份验证
 - 速率限制
 - 响应缓存
-7.  **核心平台** (`platform/`)
+8.  **核心平台** (`platform/`)
 - 系统初始化
 - 服务编排
 - 健康监控
@@ -150,7 +173,41 @@
 - ✅ **仅提供服务** \- 不直接操作 UI
 - ✅ **插件无关** \- 核心不关心特定插件
 
-### 第2层：表示层（呈现插件）
+### 第2层：数据准备层（数据准备插件）
+
+**位置**：`src/plugins/data-preparation/`
+
+**目的**：在数据到达呈现插件之前进行预处理、清洗、转换、聚合、验证和缓存。
+
+**组件**：
+
+1. **数据清洗插件** - 处理缺失值、异常值、重复值、归一化
+2. **数据转换插件** - 类型转换、单位转换、格式转换、表达式计算
+3. **数据聚合插件** - 时间序列聚合、分组聚合、窗口函数
+4. **数据验证插件** - 模式验证、业务规则验证、数据质量指标
+5. **数据缓存插件** - 智能缓存策略
+
+**职责**：
+- 清洗和预处理数据
+- 转换数据格式和类型
+- 聚合数据（时间序列、分组、窗口函数）
+- 根据模式和业务规则验证数据
+- 缓存数据以优化性能
+- 确保呈现前的数据质量
+
+**通信**：
+- 通过核心从数据源层接收 UnifiedDataSet
+- 通过管道处理数据
+- 通过核心向表示层返回准备好的 UnifiedDataSet
+- 可以按数据源或全局配置
+
+**核心服务**（在 `src/core/data-preparation/`）：
+- `DataPreparationManager` - 编排数据准备工作流
+- `DataPreparationPipeline` - 按顺序执行准备插件
+- `DataPreparationRegistry` - 管理准备插件的注册和发现
+- `BaseDataPreparationPlugin` - 所有准备插件的基类
+
+### 第3层：表示层（呈现插件）
 
 **位置**：`src/plugins/presentation/`（原为 `src/plugins/visualization/`）
 
@@ -180,12 +237,12 @@
 
 **通信**：
 
-- 通过核心从数据源插件消费数据
+- 通过核心从数据准备层消费准备好的数据
 - 通过事件总线发出交互事件
 - 通过插件通信与其他插件通信
 - 可以与其他呈现插件协调以实现多模态体验
 
-### 第3层：数据源层
+### 第4层：数据源层
 
 **位置**：`src/plugins/data-source/`
 
@@ -206,7 +263,7 @@
 
 **通信**：
 
-- 通过核心向呈现插件提供数据
+- 通过核心向数据准备层提供原始数据
 - 数据更改时发出 `data:updated` 事件
 - 可轮询以获取实时更新
 
@@ -368,13 +425,26 @@ interface UnifiedDataSet {
   schema?: any;
 }
 ```
-### 4\. 数据适配器 (`src/core/data-adapters/`)
+### 4\. 数据适配器
 
-智能数据映射用于呈现（视觉、音频、交互式）。
+**核心层** (`src/core/data-adapters/`):
+- `IDataAdapter` - 数据适配器接口
+- `BaseDataAdapter` - 基础适配器类（提供通用工具方法）
+
+**插件特定适配器** (例如 `src/plugins/presentation/echarts-plugin/src/adapters/`):
+- `EChartsAdapter` - ECharts 数据适配器
+- `UniversalDataMapper` - 通用数据映射器
+- `DataPatternDetector` - 数据模式检测器
+- `ChartMappingStrategies` - 图表映射策略
+- `EChartsAdapterRegistry` - ECharts 适配器注册表
+
+> **注意**: ECharts 特定的数据适配器已从核心层移动到 ECharts 插件内部，以实现更好的插件封装和架构合规性。每个插件应该实现自己的适配器来处理特定可视化库的数据格式转换。
 
 #### 通用数据映射器 (`UniversalDataMapper.ts`)
 
-**目的**：将 UnifiedDataSet 映射到呈现特定格式（视觉、音频、交互式）。
+**位置**: `src/plugins/presentation/echarts-plugin/src/adapters/UniversalDataMapper.ts`
+
+**目的**：将 UnifiedDataSet 映射到 ECharts 特定格式。
 
 **功能**：
 
@@ -386,6 +456,8 @@ interface UnifiedDataSet {
 **用法**：
 
 ```typescript
+import { UniversalDataMapper } from '@/plugins/presentation/echarts-plugin/src/adapters';
+
 const result = UniversalDataMapper.mapData(unifiedData, {
   chartType: 'bar',
   dataFormat: {
@@ -393,7 +465,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     yField: 'value'
   }
 });
-```ts
+```
 
 #### 模式检测
 
@@ -626,11 +698,16 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
 4.  **数据适配器**映射到呈现特定格式：
 
 ```typescript
+// ECharts 插件使用自己的适配器
+import { UniversalDataMapper } from '@/plugins/presentation/echarts-plugin/src/adapters';
+
 const presentationData = UniversalDataMapper.mapData(unifiedData, {
-  presentationType: 'bar', // 或 'audio', '3d-model', 'gis' 等
+  chartType: 'bar', // ECharts 图表类型
   dataFormat: { xField: 'category', yField: 'value' }
 });
 ```
+
+> **注意**: 每个可视化插件（如 ECharts、3D Model、GIS 等）应该实现自己的数据适配器来处理特定格式的转换。
 5.  **呈现插件**呈现数据：
 
 ```typescript
@@ -941,7 +1018,7 @@ yarn test:coverage
 - - -
 ## 结论
 
-该平台为构建数据呈现应用程序提供了**强大、可扩展和高性能**的基础。三层架构确保了关注点的清晰分离，而插件系统使无需修改核心代码即可实现无限扩展。
+该平台为构建数据呈现应用程序提供了**强大、可扩展和高性能**的基础。四层架构（表示层 → 数据准备层 → 核心层 → 数据源层）确保了关注点的清晰分离，而插件系统使无需修改核心代码即可实现无限扩展。
 
 该平台超越了传统的数据可视化，支持多样化的呈现模式，包括：
 
@@ -958,5 +1035,6 @@ yarn test:coverage
 - [插件开发手册](./PLUGIN_DEVELOPMENT_MANUAL_CN.md)
 - [平台架构](./PLATFORM_ARCHITECTURE.md)
 - [数据流架构](./DATA_FLOW_ARCHITECTURE.md)
+- [四层架构完整流程关系](./FOUR_LAYER_ARCHITECTURE_WITH_FLOWS_CN.md) - **包含数据流、事件流、控制流、服务调用、插件注册和生命周期管理的完整流程关系**
 - [API 网关文档](./API_GATEWAY.md)
 - [仪表板架构](./../public/dashboard-schema.json)

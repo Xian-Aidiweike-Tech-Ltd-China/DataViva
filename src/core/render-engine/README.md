@@ -32,7 +32,7 @@ The Render Engine is a centralized rendering system that manages the complete li
 
 ```
 RenderEngine
-├── IRenderStrategy (interface)
+├── RenderStrategy (interface)
 │   ├── render()
 │   ├── update()
 │   ├── resize()
@@ -136,9 +136,9 @@ const engine = new RenderEngine({
 ### Custom Render Strategy
 
 ```typescript
-import { RenderEngine, IRenderStrategy } from '@/core/render-engine';
+import { RenderEngine, RenderStrategy } from '@/core/render-engine';
 
-class CustomRenderStrategy implements IRenderStrategy {
+class CustomRenderStrategy implements RenderStrategy {
   async render(context: RenderContext): Promise<RenderResult> {
     // Custom rendering logic
     return { success: true, instance: customInstance };

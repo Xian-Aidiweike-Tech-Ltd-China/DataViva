@@ -46,10 +46,11 @@ describe('High Cohesion Architecture', () => {
       const dataAdaptersContent = fs.readFileSync(dataAdaptersIndex, 'utf-8');
       
       // Should export adapter-related types and classes
-      expect(dataAdaptersContent).toContain('IDataAdapter');
+      expect(dataAdaptersContent).toContain('DataAdapter');
       expect(dataAdaptersContent).toContain('BaseDataAdapter');
-      expect(dataAdaptersContent).toContain('UniversalDataAdapter');
-      expect(dataAdaptersContent).toContain('EChartsAdapter');
+      // NOTE: UniversalDataAdapter and EChartsAdapter moved to echarts plugin
+      // expect(dataAdaptersContent).toContain('UniversalDataAdapter');
+      // expect(dataAdaptersContent).toContain('EChartsAdapter');
       
       // Should not export unrelated functionality
       expect(dataAdaptersContent).not.toContain('ApiGateway');
@@ -260,20 +261,29 @@ describe('High Cohesion Architecture', () => {
   
   describe('Focused Implementations', () => {
     it('should have focused class implementations', () => {
+      // NOTE: UniversalDataMapper has been moved to echarts plugin
       // Test data adapters - should focus on data conversion
-      const universalDataMapperPath = path.join(coreDir, 'data-adapters', 'UniversalDataMapper.ts');
-      if (fs.existsSync(universalDataMapperPath)) {
-        const content = fs.readFileSync(universalDataMapperPath, 'utf-8');
-        
-        // Should focus on data mapping
-        expect(content).toContain('map');
-        expect(content).toContain('data');
-        expect(content).toContain('UnifiedDataSet');
-        
-        // Should not contain unrelated concerns
-        expect(content).not.toContain('render');
-        expect(content).not.toContain('plugin');
-        expect(content).not.toContain('api');
+      // const universalDataMapperPath = path.join(coreDir, 'data-adapters', 'UniversalDataMapper.ts');
+      // if (fs.existsSync(universalDataMapperPath)) {
+      //   const content = fs.readFileSync(universalDataMapperPath, 'utf-8');
+      //   
+      //   // Should focus on data mapping
+      //   expect(content).toContain('map');
+      //   expect(content).toContain('data');
+      //   expect(content).toContain('UnifiedDataSet');
+      //   
+      //   // Should not contain unrelated concerns
+      //   expect(content).not.toContain('render');
+      //   expect(content).not.toContain('plugin');
+      //   expect(content).not.toContain('api');
+      // }
+      
+      // Test BaseDataAdapter interface instead
+      const baseAdapterPath = path.join(coreDir, 'data-adapters', 'index.ts');
+      if (fs.existsSync(baseAdapterPath)) {
+        const content = fs.readFileSync(baseAdapterPath, 'utf-8');
+        expect(content).toContain('BaseDataAdapter');
+        expect(content).toContain('DataAdapter');
       }
       
       // Test API gateway - should focus on API management
@@ -293,8 +303,10 @@ describe('High Cohesion Architecture', () => {
     });
     
     it('should have single responsibility per class', () => {
+      // NOTE: ECharts-specific adapters have been moved to echarts plugin
       const modules = [
-        { dir: 'data-adapters', classes: ['UniversalDataMapper', 'DataPatternDetector', 'ChartConfigHelper'] },
+        // { dir: 'data-adapters', classes: ['UniversalDataMapper', 'DataPatternDetector', 'ChartConfigHelper'] }, // Moved to echarts plugin
+        { dir: 'data-adapters', classes: ['BaseDataAdapter'] }, // Only generic interface remains
         { dir: 'api-gateway', classes: ['ApiGateway', 'AuthProvider', 'RateLimiter', 'RequestRouter', 'ApiMonitor', 'RequestLogger'] },
         { dir: 'event-bus', classes: ['EventBus'] },
         { dir: 'plugin-system', classes: ['PluginRegistry', 'PluginLoader', 'PluginCommunicator'] }
@@ -427,8 +439,10 @@ describe('High Cohesion Architecture', () => {
     it('should have focused method counts per class', () => {
       const maxMethodsPerClass = 30; // reasonable limit for focused classes
       
+      // NOTE: UniversalDataMapper has been moved to echarts plugin
       const testFiles = [
-        { dir: 'data-adapters', file: 'UniversalDataMapper.ts' },
+        // { dir: 'data-adapters', file: 'UniversalDataMapper.ts' }, // Moved to echarts plugin
+        { dir: 'data-adapters', file: 'index.ts' }, // Test generic adapter interface
         { dir: 'api-gateway', file: 'ApiGateway.ts' },
         { dir: 'event-bus', file: 'index.ts' },
         { dir: 'plugin-system', file: 'communication.ts' }
@@ -475,14 +489,18 @@ describe('High Cohesion Architecture', () => {
             if (actualMethods.length > maxMethodsPerClass) {
               console.warn(`Class ${className} in ${filePath} has ${actualMethods.length} methods`);
               // For complex utility classes, we allow more methods if they're all related
+              // NOTE: UniversalDataMapper has been moved to echarts plugin
               // UniversalDataMapper is a complex utility with many mapping strategies
-              if (file.includes('UniversalDataMapper')) {
-                // This is acceptable - it's a complex mapper with many strategies
-                expect(actualMethods.length).toBeLessThan(100); // Reasonable limit for complex utilities
-              } else {
-                // For other classes, allow up to 2x the limit
-                expect(actualMethods.length).toBeLessThan(maxMethodsPerClass * 2);
-              }
+              // if (file.includes('UniversalDataMapper')) {
+              //   // This is acceptable - it's a complex mapper with many strategies
+              //   expect(actualMethods.length).toBeLessThan(100); // Reasonable limit for complex utilities
+              // } else {
+              //   // For other classes, allow up to 2x the limit
+              //   expect(actualMethods.length).toBeLessThan(maxMethodsPerClass * 2);
+              // }
+              
+              // For all classes, allow up to 2x the limit
+              expect(actualMethods.length).toBeLessThan(maxMethodsPerClass * 2);
             } else {
               // Normal case - should be within limit
               expect(actualMethods.length).toBeLessThanOrEqual(maxMethodsPerClass);

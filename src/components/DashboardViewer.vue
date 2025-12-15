@@ -630,7 +630,7 @@
         
         <!-- Global navigation - visible on all pages -->
         <div 
-          v-if="dashboard?.navigation?.position && typeof dashboard.navigation.position === 'object'"
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none'"
           class="dashboard-navigation-layout"
           :style="getNavigationStyle(dashboard.navigation)"
         >
@@ -713,6 +713,11 @@
           :class="{ 'page-visible': page.id === currentPageId, 'page-hidden': page.id !== currentPageId }"
           :style="getPageContainerStyle(page)"
         >
+          <!-- Page title for quick identification -->
+          <div v-if="page.title" class="page-title">
+            {{ page.title }}
+          </div>
+
           <!-- Page plugins in their own layout (grid, flex, or freeform) -->
           <div 
             class="page-grid" 
@@ -1342,8 +1347,12 @@ onUnmounted(() => {
 }
 
 .page-title {
-  margin: 0;
+  margin: 0 0 8px 0;
   padding: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f1f1f;
+  text-align: center;
 }
 
 /* Navigation button icon styles */

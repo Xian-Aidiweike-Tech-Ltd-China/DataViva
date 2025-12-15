@@ -21,15 +21,35 @@ This document describes the data flow architecture in the DataViva platform, inc
   - `DataTransformer` - Converts data to `UnifiedDataSet` format
 - **Output**: `UnifiedDataSet` format
 
-### 3. Data Adapter Layer
-- **Purpose**: Convert unified data to visualization-specific formats
+### 3. Data Preparation Layer
+- **Purpose**: Preprocess, clean, transform, aggregate, validate, and cache data
 - **Components**:
-  - `DataAdapterRegistry` - Registry of data adapters
-  - `EChartsAdapter` - Converts to ECharts format
-  - Other visualization-specific adapters
+  - `DataPreparationManager` - Orchestrates data preparation workflows
+  - `DataPreparationPipeline` - Executes preparation plugins in sequence
+  - `DataPreparationRegistry` - Manages preparation plugin registration
+  - **Plugins**:
+    - `DataCleaningPlugin` - Handles missing values, outliers, duplicates, normalization
+    - `DataTransformationPlugin` - Type/unit/format conversions, expressions
+    - `DataAggregationPlugin` - Time series aggregation, group by, window functions
+    - `DataValidationPlugin` - Schema validation, business rules, quality metrics
+    - `DataCachePlugin` - Intelligent caching strategies
+- **Input**: `UnifiedDataSet` format
+- **Output**: Prepared `UnifiedDataSet` format
+
+### 4. Data Adapter Layer
+- **Purpose**: Convert unified data to visualization-specific formats
+- **Core Components** (Generic):
+  - `IDataAdapter` - Data adapter interface
+  - `BaseDataAdapter` - Base adapter class with common utilities
+- **Plugin-Specific Components**:
+  - `EChartsAdapterRegistry` - ECharts plugin's adapter registry (in `echarts-plugin/src/adapters/`)
+  - `EChartsAdapter` - Converts to ECharts format (in `echarts-plugin/src/adapters/`)
+  - Other visualization-specific adapters (each plugin implements its own)
 - **Output**: Visualization-specific data format
 
-### 4. Visualization Layer
+> **Note**: ECharts-specific adapters have been moved from the core to the ECharts plugin for better plugin encapsulation. Each plugin should implement its own adapters based on the core interfaces.
+
+### 5. Visualization Layer
 - **Purpose**: Render data as charts, tables, maps, etc.
 - **Components**:
   - `EChartsPlugin` - Renders ECharts visualizations
@@ -111,7 +131,14 @@ interface UnifiedDataPoint {
 const unifiedData = await dataSourceManager.fetchData(config);
 ```
 
-### 2. Event Emission
+### 2. Data Preparation
+```typescript
+// DataPreparationManager prepares data
+const { dataPreparationManager } = await import('@/core/data-preparation/DataPreparationManager');
+const preparedData = await dataPreparationManager.prepareData(unifiedData);
+```
+
+### 3. Event Emission
 ```typescript
 // DataSourceManager emits data:updated event
 eventBus.emitTyped({
@@ -122,7 +149,7 @@ eventBus.emitTyped({
 });
 ```
 
-### 3. Event Reception
+### 4. Event Reception
 ```typescript
 // PluginRenderer receives event
 eventBus.onTyped('data:updated', (event) => {
@@ -132,14 +159,15 @@ eventBus.onTyped('data:updated', (event) => {
 });
 ```
 
-### 4. Data Transformation
+### 5. Data Transformation
 ```typescript
-// ECharts plugin uses data adapter
-const adapter = DataAdapterRegistry.getAdapterForFormat('bar');
+// ECharts plugin uses its own adapter registry
+import { EChartsAdapterRegistry } from '@/plugins/presentation/echarts-plugin/src/adapters';
+const adapter = EChartsAdapterRegistry.getAdapterForFormat('bar');
 const chartOptions = adapter.adapt(unifiedData, 'bar', config.dataFormat);
 ```
 
-### 5. Chart Rendering
+### 6. Chart Rendering
 ```typescript
 // ECharts renders the chart
 chart.setOption(chartOptions);

@@ -11,7 +11,7 @@ import type {
   RenderResult,
   ResizeEvent,
   RenderEngineConfig,
-  IRenderStrategy
+  RenderStrategy
 } from './types';
 import { PluginLifecycleState } from './types';
 import { StandardRenderStrategy } from './strategies/StandardRenderStrategy';
@@ -29,7 +29,7 @@ import type { UnifiedDataSet } from '@/types/data-protocol';
 export class RenderEngine {
   private config: RenderEngineConfig;
   private pluginContexts: Map<string, RenderContext> = new Map();
-  private renderStrategies: Map<string, IRenderStrategy> = new Map();
+  private renderStrategies: Map<string, RenderStrategy> = new Map();
   private resizeTimeouts: Map<string, number> = new Map();
 
   constructor(config: RenderEngineConfig = {}) {
@@ -51,14 +51,14 @@ export class RenderEngine {
   /**
    * Register a render strategy
    */
-  registerStrategy(name: string, strategy: IRenderStrategy): void {
+  registerStrategy(name: string, strategy: RenderStrategy): void {
     this.renderStrategies.set(name, strategy);
   }
 
   /**
    * Get render strategy for a plugin
    */
-  private getRenderStrategy(_pluginId: string): IRenderStrategy {
+  private getRenderStrategy(_pluginId: string): RenderStrategy {
     // Use standard strategy for now
     const strategy = this.renderStrategies.get('standard');
     if (!strategy) {

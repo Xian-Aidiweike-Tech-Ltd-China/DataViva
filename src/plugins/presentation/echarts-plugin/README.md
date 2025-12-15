@@ -229,22 +229,50 @@ chart.on('datazoom', (params) => {
 
 ## Chart Types Supported
 
-- **Line Charts**: Basic, smooth, step, area
-- **Bar Charts**: Horizontal, vertical, stack, waterfall
-- **Pie Charts**: Donut, rose, multi-pie
-- **Scatter Charts**: Bubble, multi-series
-- **Radar Charts**: Multi-dimension radar
-- **Gauge Charts**: Speedometer, thermometer
-- **Heatmap**: 2D heatmap, calendar heatmap
-- **Tree Charts**: Tree, treemap
-- **Graph**: Network graph
-- **Boxplot**: Statistical boxplot
-- **Candlestick**: OHLC charts
-- **Parallel**: Parallel coordinates
-- **Sankey**: Flow diagrams
-- **Funnel**: Funnel charts
-- **Lines**: Line charts with coordinate system
-- **3D Charts**: 3D scatter, 3D surface
+The ECharts plugin supports **all 21 chart types** from Apache ECharts:
+
+### Basic Charts (6 types)
+- **line**: Line charts (basic, smooth, step, area)
+- **bar**: Bar charts (horizontal, vertical, stack, waterfall)
+- **pie**: Pie charts (donut, rose, multi-pie)
+- **scatter**: Scatter plots (bubble, multi-series)
+- **area**: Area charts (stacked area, stream)
+- **funnel**: Funnel charts
+
+### Special Charts (6 types)
+- **radar**: Radar charts (multi-dimension radar)
+- **gauge**: Gauge charts (speedometer, thermometer, progress)
+- **heatmap**: Heatmaps (2D heatmap, calendar heatmap)
+- **candlestick**: K-line/Candlestick charts (OHLC financial charts)
+- **boxplot**: Boxplot charts (statistical distribution)
+- **effectScatter**: Effect scatter charts (animated scatter plots)
+
+### Relationship Charts (3 types)
+- **graph**: Graph/Network charts (node-link diagrams)
+- **sankey**: Sankey diagrams (flow diagrams)
+- **lines**: Lines charts (path/route visualization)
+
+### Tree Charts (2 types)
+- **treemap**: Treemap charts (hierarchical data visualization)
+- **sunburst**: Sunburst charts (multi-level pie charts)
+
+### Geographic Charts (1 type)
+- **map**: Map charts (geographic data visualization)
+
+### Advanced Charts (3 types)
+- **parallel**: Parallel coordinates (multi-variable analysis)
+- **pictorialBar**: Pictorial bar charts (icon-based bar charts)
+- **themeRiver**: Theme river charts (theme evolution over time)
+
+### Custom (1 type)
+- **custom**: Custom series (fully customizable chart types)
+
+All chart types support automatic data mapping from `UnifiedDataSet` format and can be configured via JSON schema.
+
+## Documentation
+
+- **[Chart Data Formats](./CHART_DATA_FORMATS.md)**: Comprehensive data format examples for all 21 chart types
+- **[Configuration Priority](./CONFIGURATION_PRIORITY.md)**: Detailed explanation of configuration priority and merging
 
 ## Plugin Registration
 

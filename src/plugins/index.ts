@@ -70,11 +70,13 @@ if (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function'
     { eager: true }
   );
   
-  // Register DataPreparation plugins
+  // Register DataPreparation plugins asynchronously
+  // This ensures plugins are registered before enableAutoDiscovery is called
   import('@/core/data-preparation/registry').then(({ DataPreparationRegistry }) => {
     DataPreparationRegistry.registerFromGlob(dataPrepModules);
-  }).catch(() => {
+  }).catch((error) => {
     // Registry may not be available yet, that's okay
+    console.debug('[plugins/index] Could not register data preparation plugins:', error);
   });
 }
 

@@ -1,4 +1,5 @@
-import type { PluginMetadata, IVisualizationPlugin } from '@/types/plugin';
+import type { PluginMetadata } from '@/types/plugin';
+import type { VisualizationPlugin } from '@/core/plugin-system/interfaces';
 
 // Cesium assets URL (this should be configured based on your build setup)
 // In a real app, you might want to configure this in your build system
@@ -79,7 +80,7 @@ export const metadata: PluginMetadata = {
 };
 
 // Plugin implementation
-class CesiumVizPlugin implements IVisualizationPlugin {
+class CesiumVizPlugin implements VisualizationPlugin {
   id = metadata.id;
   name = metadata.name;
   version = metadata.version;

@@ -36,13 +36,13 @@ jest.mock('../data-preparation/DataPreparationManager', () => ({
 import { DataSourceManager } from '../DataSourceManager';
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { DataTransformer } from '@/core/data/transformer';
-import type { IDataSourcePlugin } from '@/core/plugin-system/interfaces';
+import type { DataSourcePlugin } from '@/core/plugin-system/interfaces';
 import type { DataSourceConfig } from '@/types/dashboard';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 describe('DataSourceManager', () => {
   let manager: DataSourceManager;
-  let mockPluginInstance: jest.Mocked<IDataSourcePlugin>;
+  let mockPluginInstance: jest.Mocked<DataSourcePlugin>;
   let mockPluginClass: jest.Mock;
 
   beforeEach(() => {

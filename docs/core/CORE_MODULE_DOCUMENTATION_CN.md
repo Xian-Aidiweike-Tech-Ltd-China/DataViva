@@ -2,7 +2,7 @@
 
 ## 概述
 
-Core 模块是 DataViva 平台的核心服务层，提供了平台运行所需的基础设施和服务。它遵循**三层架构**设计原则，作为纯服务层，不包含任何 UI 渲染逻辑，也不包含插件实现，为上层插件提供统一的服务接口。
+Core 模块是 DataViva 平台的核心服务层，提供了平台运行所需的基础设施和服务。它遵循**四层架构**设计原则，作为纯服务层，不包含任何 UI 渲染逻辑，也不包含插件实现，为上层插件提供统一的服务接口。
 
 ### 架构分层
 
@@ -211,7 +211,7 @@ if (!validation.isValid) {
 **架构说明**:
 - **Core层**：提供服务和基类（Manager、Pipeline、Registry、Base类）
 - **插件层**：实现具体的数据准备插件（`src/plugins/data-preparation/`）
-- 遵循三层架构原则，插件实现与Core服务分离
+- 遵循四层架构原则，插件实现与Core服务分离
 
 **主要类**:
 - `DataPreparationManager`: 数据准备管理器（服务）
@@ -275,32 +275,35 @@ const availablePlugins = dataPreparationManager.getAvailablePlugins();
 
 **位置**: `src/core/data-adapters/`
 
-**职责**: 将统一数据格式转换为可视化库特定格式
+**职责**: 提供通用的数据适配器接口和基础类，供插件实现自己的适配器
 
-**主要类**:
-- `UniversalDataAdapter`: 通用数据适配器
-- `EChartsAdapter`: ECharts 数据适配器
-- `UniversalDataMapper`: 通用数据映射器
-- `ChartMappingStrategies`: 图表映射策略
+**主要接口和类**:
+- `IDataAdapter`: 数据适配器接口
+- `BaseDataAdapter`: 基础数据适配器抽象类（提供通用工具方法）
 
 **功能**:
-- 自动检测数据模式
-- 智能字段映射
-- 支持多种图表类型（柱状图、折线图、饼图、散点图等）
-- 数据验证和模式匹配
+- 定义通用的数据适配器接口
+- 提供基础工具方法（字段提取、数据转换等）
+- 支持插件实现自己的数据适配器
+
+> **注意**: ECharts 特定的数据适配器（`EChartsAdapter`、`UniversalDataMapper`、`DataPatternDetector`、`ChartMappingStrategies`）已移动到 `src/plugins/presentation/echarts-plugin/src/adapters/`，以实现更好的插件封装和架构合规性。每个插件应该实现自己的数据适配器来处理特定可视化库的数据格式转换。
 
 **使用示例**:
 ```typescript
-import { DataAdapterRegistry } from '@/core/data-adapters';
+import { IDataAdapter, BaseDataAdapter } from '@/core/data-adapters';
+import { UnifiedDataSet } from '@/types/data-protocol';
 
-// 获取适配器
-const adapter = DataAdapterRegistry.getAdapterForFormat('bar');
+// 插件实现自己的适配器
+class MyPluginAdapter extends BaseDataAdapter {
+  canHandle(targetFormat: string): boolean {
+    return ['my-chart-type'].includes(targetFormat);
+  }
 
-// 转换数据
-const chartData = adapter.adapt(unifiedData, 'bar', {
-  xField: 'category',
-  yField: 'value'
-});
+  adapt(unifiedData: UnifiedDataSet, targetFormat: string, options?: any): any {
+    // 实现插件特定的数据转换逻辑
+    return transformedData;
+  }
+}
 ```
 
 ### 7. 渲染引擎 (Render Engine)
@@ -704,7 +707,7 @@ Core 模块是 DataViva 平台的基础设施层，提供了：
 3. **可扩展性**: 插件化架构支持轻松扩展
 4. **高性能**: 优化的数据处理和渲染机制
 5. **可维护性**: 清晰的模块划分和职责分离
-6. **架构一致性**: 所有插件类型（Presentation、Data Source、Data Preparation）遵循相同的三层架构
+6. **架构一致性**: 所有插件类型（Presentation、Data Source、Data Preparation）遵循相同的四层架构
 
 ### Core层职责
 

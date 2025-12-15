@@ -67,7 +67,7 @@ ECharts.setOption()
 ## 转换过程
 
 ### 步骤 1: 获取数据适配器
-- 从 `DataAdapterRegistry` 获取适配器
+- 从 `EChartsAdapterRegistry`（插件内部）获取适配器
 - 使用图表类型（bar, line, pie 等）选择适配器
 - 默认：标准图表类型使用 `EChartsAdapter`
 
@@ -162,10 +162,13 @@ ECharts.setOption()
 | 组件 | 位置 | 职责 |
 |------|------|------|
 | **EChartsPlugin** | `src/plugins/presentation/echarts-plugin/src/index.ts` | 主插件，接收数据，渲染图表 |
-| **EChartsAdapter** | `src/core/data-adapters/index.ts` | 将 UnifiedDataSet 转换为 ECharts 配置 |
-| **DataPatternDetector** | `src/core/data-adapters/DataPatternDetector.ts` | 检测数据模式 |
-| **ChartMappingStrategies** | `src/core/data-adapters/ChartMappingStrategies.ts` | 应用映射策略 |
-| **DataAdapterRegistry** | `src/core/data-adapters/index.ts` | 管理数据适配器 |
+| **EChartsAdapter** | `src/plugins/presentation/echarts-plugin/src/adapters/EChartsAdapter.ts` | 将 UnifiedDataSet 转换为 ECharts 配置 |
+| **DataPatternDetector** | `src/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector.ts` | 检测数据模式 |
+| **ChartMappingStrategies** | `src/plugins/presentation/echarts-plugin/src/adapters/ChartMappingStrategies.ts` | 应用映射策略 |
+| **UniversalDataMapper** | `src/plugins/presentation/echarts-plugin/src/adapters/UniversalDataMapper.ts` | 通用数据映射引擎 |
+| **EChartsAdapterRegistry** | `src/plugins/presentation/echarts-plugin/src/adapters/index.ts` | 管理 ECharts 特定的数据适配器 |
+
+> **注意**: ECharts 特定的数据适配器已从核心层移动到 ECharts 插件内部，以实现更好的插件封装和架构合规性。核心层现在仅提供通用接口（`IDataAdapter`、`BaseDataAdapter`），可供任何插件使用。
 
 ## 常见数据模式
 

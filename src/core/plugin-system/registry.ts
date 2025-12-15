@@ -1,14 +1,14 @@
-import type { IPlugin, ValidationResult } from './interfaces';
+import type { Plugin, ValidationResult } from './interfaces';
 import type { PluginManifest, PluginCategory } from '@/types/plugin-manifest';
 
 export class PluginRegistry {
-  private plugins: Map<string, IPlugin> = new Map();
+  private plugins: Map<string, Plugin> = new Map();
   private manifests: Map<string, PluginManifest> = new Map();
   private contexts: Map<string, any> = new Map();
   private dependencies: Map<string, string[]> = new Map();
   
   // Register a new plugin
-  async register(manifest: PluginManifest, factory: () => Promise<IPlugin>): Promise<boolean> {
+  async register(manifest: PluginManifest, factory: () => Promise<Plugin>): Promise<boolean> {
     try {
       // Validate manifest
       const validation = this.validateManifest(manifest);
@@ -68,7 +68,7 @@ export class PluginRegistry {
   }
   
   // Get plugin by ID
-  getPlugin<T extends IPlugin>(pluginId: string): T | undefined {
+  getPlugin<T extends Plugin>(pluginId: string): T | undefined {
     return this.plugins.get(pluginId) as T;
   }
   
@@ -78,7 +78,7 @@ export class PluginRegistry {
   }
   
   // Get all plugins of a specific type
-  getPluginsByType(type: string): IPlugin[] {
+  getPluginsByType(type: string): Plugin[] {
     return Array.from(this.plugins.values()).filter(plugin => 
       this.manifests.get(plugin.id)?.type === type
     );
@@ -178,8 +178,8 @@ export class PluginRegistry {
   }
 
   // NEW: Get plugins by category
-  getPluginsByCategory(category: PluginCategory): IPlugin[] {
-    const result: IPlugin[] = [];
+  getPluginsByCategory(category: PluginCategory): Plugin[] {
+    const result: Plugin[] = [];
     for (const [id, plugin] of this.plugins.entries()) {
       const manifest = this.manifests.get(id);
       if (manifest?.category === category) {
@@ -190,7 +190,7 @@ export class PluginRegistry {
   }
   
   // NEW: Get plugins by category and type
-  getPluginsByCategoryAndType(category: PluginCategory, type: string): IPlugin[] {
+  getPluginsByCategoryAndType(category: PluginCategory, type: string): Plugin[] {
     return this.getPluginsByCategory(category).filter(plugin => {
       const manifest = this.getManifest(plugin.id);
       return manifest?.type === type;

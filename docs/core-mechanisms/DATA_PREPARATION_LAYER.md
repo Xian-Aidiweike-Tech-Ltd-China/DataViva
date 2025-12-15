@@ -58,6 +58,8 @@ class MyPreparationPlugin extends BaseDataPreparationPlugin {
 
 ### 2. Built-in Plugins
 
+**NOTE**: All data preparation plugins have been moved from the Core layer to the Plugin layer (`src/plugins/data-preparation/`) for better plugin encapsulation and architecture compliance. They are automatically discovered and registered by the `DataPreparationRegistry`.
+
 #### DataCleaningPlugin
 
 Handles data cleaning operations:
@@ -67,7 +69,8 @@ Handles data cleaning operations:
 - Data normalization (min-max, z-score, decimal-scaling)
 
 ```typescript
-import { DataCleaningPlugin } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataCleaningPlugin from '@/plugins/data-preparation/cleaning-plugin/src/index';
 
 const cleaningPlugin = new DataCleaningPlugin();
 const result = await cleaningPlugin.prepare(data, {
@@ -90,7 +93,8 @@ Handles data transformation:
 - Expression evaluation (JSONata)
 
 ```typescript
-import { DataTransformationPlugin } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataTransformationPlugin from '@/plugins/data-preparation/transformation-plugin/src/index';
 
 const transformationPlugin = new DataTransformationPlugin();
 const result = await transformationPlugin.prepare(data, {
@@ -118,7 +122,8 @@ Handles data aggregation:
 - Window functions (rolling mean, sum, min, max, std)
 
 ```typescript
-import { DataAggregationPlugin } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataAggregationPlugin from '@/plugins/data-preparation/aggregation-plugin/src/index';
 
 const aggregationPlugin = new DataAggregationPlugin();
 const result = await aggregationPlugin.prepare(data, {
@@ -150,7 +155,8 @@ Handles data validation:
 - Data quality assessment
 
 ```typescript
-import { DataValidationPlugin } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataValidationPlugin from '@/plugins/data-preparation/validation-plugin/src/index';
 
 const validationPlugin = new DataValidationPlugin();
 const result = await validationPlugin.prepare(data, {
@@ -182,7 +188,8 @@ Handles intelligent data caching:
 - Cache invalidation strategies
 
 ```typescript
-import { DataCachePlugin } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataCachePlugin from '@/plugins/data-preparation/caching-plugin/src/index';
 
 const cachePlugin = new DataCachePlugin();
 const result = await cachePlugin.prepare(data, {
@@ -198,12 +205,11 @@ const result = await cachePlugin.prepare(data, {
 The pipeline orchestrates multiple preparation plugins in sequence.
 
 ```typescript
-import {
-  DataPreparationPipeline,
-  DataCleaningPlugin,
-  DataTransformationPlugin,
-  DataAggregationPlugin
-} from '@/core/data-preparation';
+import { DataPreparationPipeline } from '@/core/data-preparation';
+// NOTE: Plugins have been moved to the plugin layer
+import DataCleaningPlugin from '@/plugins/data-preparation/cleaning-plugin/src/index';
+import DataTransformationPlugin from '@/plugins/data-preparation/transformation-plugin/src/index';
+import DataAggregationPlugin from '@/plugins/data-preparation/aggregation-plugin/src/index';
 
 const pipeline = new DataPreparationPipeline({
   stopOnError: false,

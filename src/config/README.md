@@ -147,7 +147,7 @@ pluginRegistry.removePlugin('plugin-id');
 
 ### Data Source Plugins
 - Data loading and processing
-- Must extend `BasePlugin` and implement `IDataSourcePlugin`
+- Must extend `BasePlugin` and implement `DataSourcePlugin`
 - Capabilities: `fetch`, `poll`, `transform`, `cache`
 - Location: `src/plugins/data-source/`
 

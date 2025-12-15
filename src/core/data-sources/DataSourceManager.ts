@@ -8,7 +8,7 @@
 import { pluginLoader } from '@/core/plugin-system/plugin-loader';
 import { DataTransformer } from '@/core/data/transformer';
 import type { DataSourceConfig } from '@/types/dashboard';
-import type { IDataSourcePlugin } from '@/core/plugin-system/interfaces';
+import type { DataSourcePlugin } from '@/core/plugin-system/interfaces';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 /**
@@ -34,8 +34,8 @@ export interface DataSourceTypeMapping {
  */
 export class DataSourceManager {
   private static instance: DataSourceManager;
-  private dataSourceInstances: Map<string, IDataSourcePlugin> = new Map();
-  private instanceCreationPromises: Map<string, Promise<IDataSourcePlugin>> = new Map();
+  private dataSourceInstances: Map<string, DataSourcePlugin> = new Map();
+  private instanceCreationPromises: Map<string, Promise<DataSourcePlugin>> = new Map();
   private fetchDataPromises: Map<string, Promise<UnifiedDataSet>> = new Map();
   private typeMappings: DataSourceTypeMapping = {
     'http': 'http-api',
@@ -128,7 +128,7 @@ export class DataSourceManager {
    * @returns Promise resolving to the data source plugin instance
    * @throws Error if no plugin is registered for the data source type
    */
-  async getDataSourceInstance(config: DataSourceConfig, forceNew: boolean = false): Promise<IDataSourcePlugin> {
+  async getDataSourceInstance(config: DataSourceConfig, forceNew: boolean = false): Promise<DataSourcePlugin> {
     const instanceKey = `${config.type}-${config.id}`;
     
     // If forceNew is true (e.g., during hot reload), clean up old instance first

@@ -310,10 +310,10 @@ Handles all external API interactions.
 ---
 
 
-## Three-Layer System
+## Four-Layer System
 
 
-The platform follows a **micro-kernel, plugin-first architecture** with three distinct layers:
+The platform follows a **micro-kernel, plugin-first architecture** with four distinct layers:
 
 
 ### 1. Core Layer (Kernel)
@@ -326,6 +326,7 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - Plugin System (registration, loading, communication)
 - Event Bus (global event management)
 - Data Transformation (unified data protocol)
+- Data Preparation Services (Manager, Pipeline, Registry)
 - Render Engine (lifecycle management)
 - API Gateway (external communication)
 - Hot Reload System (development)
@@ -345,7 +346,43 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 ---
 
 
-### 2. Presentation Layer
+### 2. Data Preparation Layer
+
+
+**Location**: `src/plugins/data-preparation/`
+
+
+**Components**:
+- **Data Cleaning Plugin** - Handles missing values, outliers, duplicates, normalization
+- **Data Transformation Plugin** - Type conversions, unit conversions, format conversions, expressions
+- **Data Aggregation Plugin** - Time series aggregation, group by, window functions
+- **Data Validation Plugin** - Schema validation, business rules, data quality metrics
+- **Data Cache Plugin** - Intelligent caching strategies
+
+
+**Responsibilities**:
+- Clean and preprocess data
+- Transform data formats and types
+- Aggregate data (time series, grouping, window functions)
+- Validate data against schemas and business rules
+- Cache data for performance optimization
+- Ensure data quality before presentation
+
+
+**Communication**: Receives UnifiedDataSet from data source layer via core, processes through pipeline, returns prepared data to presentation layer via core
+
+
+**Core Services** (in `src/core/data-preparation/`):
+- `DataPreparationManager` - Orchestrates data preparation workflows
+- `DataPreparationPipeline` - Executes preparation plugins in sequence
+- `DataPreparationRegistry` - Manages preparation plugin registration and discovery
+- `BaseDataPreparationPlugin` - Base class for all preparation plugins
+
+
+---
+
+
+### 3. Presentation Layer
 
 
 **Location**: `src/plugins/presentation/` (formerly `src/plugins/visualization/`)
@@ -370,13 +407,13 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - Support multi-modal data presentation
 
 
-**Communication**: Uses event bus and plugin communication for data exchange
+**Communication**: Consumes prepared data from data preparation layer via core, uses event bus and plugin communication for data exchange
 
 
 ---
 
 
-### 3. Data Source Layer
+### 4. Data Source Layer
 
 
 **Location**: `src/plugins/data-source/`
@@ -394,7 +431,7 @@ The platform follows a **micro-kernel, plugin-first architecture** with three di
 - Manage data updates and polling
 
 
-**Communication**: Provides data to presentation plugins via the core
+**Communication**: Provides raw data to data preparation layer via the core
 
 
 ---
@@ -451,6 +488,7 @@ setTheme(theme: string | object): void
 ### Plugin Types
 
 - **Presentation Plugins**: Charts, GIS, 3D models, audio, tables, maps, panels, controls
+- **Data Preparation Plugins**: Cleaning, transformation, aggregation, validation, caching
 - **Data Source Plugins**: HTTP APIs, databases, static data
 - **Utility Plugins**: Helper functions and utilities
 
@@ -463,11 +501,12 @@ setTheme(theme: string | object): void
 1.  Dashboard JSON Configuration ↓
 2.  Data Source Plugin (e.g., HttpApiPlugin) ↓ (Raw Data)
 3.  Data Transformer → UnifiedDataSet ↓ (Unified Format)
-4.  Data Adapter → Presentation-Specific Format ↓ (Transformed Data)
-5.  Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin) ↓
+4.  Data Preparation Layer (Cleaning, Transformation, Aggregation, Validation, Caching) ↓ (Prepared Data)
+5.  Data Adapter → Presentation-Specific Format ↓ (Transformed Data)
+6.  Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin) ↓
     (Presented Data - Visual, Audio, Interactive, etc.)
-6.  User Interaction ↓ (Events)
-7.  Event Bus → Other Plugins
+7.  User Interaction ↓ (Events)
+8.  Event Bus → Other Plugins
 
 ```
 

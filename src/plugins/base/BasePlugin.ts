@@ -38,7 +38,7 @@ export abstract class BasePlugin {
   /** Current configuration stored by the plugin */
   protected currentConfig?: any;
 
-  // Implement IPlugin interface properties
+  // Implement Plugin interface properties
   get id(): string {
     return this.metadata.id;
   }
@@ -375,7 +375,7 @@ export abstract class BasePlugin {
     return typeof config === 'object' && config !== null;
   }
 
-  // Implement missing interface methods for IPlugin
+  // Implement missing interface methods for Plugin
   async execute(data?: any): Promise<any> {
     // Default implementation - can be overridden by specific plugins
     return data;
@@ -386,7 +386,7 @@ export abstract class BasePlugin {
     await this.destroy();
   }
 
-  // Data source specific methods (for IDataSourcePlugin)
+  // Data source specific methods (for DataSourcePlugin)
   onDataUpdate(callback: (data: any) => void): void {
     // Default implementation - can be overridden by data source plugins
     if (!this.dataUpdateCallbacks) {

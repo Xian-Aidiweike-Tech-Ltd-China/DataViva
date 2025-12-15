@@ -67,7 +67,7 @@ The plugin checks if incoming data matches the UnifiedDataSet structure:
 ## Transformation Process
 
 ### Step 1: Get Data Adapter
-- Retrieves appropriate adapter from `DataAdapterRegistry`
+- Retrieves appropriate adapter from `EChartsAdapterRegistry` (within the plugin)
 - Uses chart type (bar, line, pie, etc.) to select adapter
 - Default: `EChartsAdapter` for standard chart types
 
@@ -162,10 +162,13 @@ When data updates (polling, events):
 | Component | Location | Responsibility |
 |-----------|----------|----------------|
 | **EChartsPlugin** | `src/plugins/presentation/echarts-plugin/src/index.ts` | Main plugin, receives data, renders chart |
-| **EChartsAdapter** | `src/core/data-adapters/index.ts` | Transforms UnifiedDataSet to ECharts options |
-| **DataPatternDetector** | `src/core/data-adapters/DataPatternDetector.ts` | Detects data patterns |
-| **ChartMappingStrategies** | `src/core/data-adapters/ChartMappingStrategies.ts` | Applies mapping strategies |
-| **DataAdapterRegistry** | `src/core/data-adapters/index.ts` | Manages data adapters |
+| **EChartsAdapter** | `src/plugins/presentation/echarts-plugin/src/adapters/EChartsAdapter.ts` | Transforms UnifiedDataSet to ECharts options |
+| **DataPatternDetector** | `src/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector.ts` | Detects data patterns |
+| **ChartMappingStrategies** | `src/plugins/presentation/echarts-plugin/src/adapters/ChartMappingStrategies.ts` | Applies mapping strategies |
+| **UniversalDataMapper** | `src/plugins/presentation/echarts-plugin/src/adapters/UniversalDataMapper.ts` | Universal data mapping engine |
+| **EChartsAdapterRegistry** | `src/plugins/presentation/echarts-plugin/src/adapters/index.ts` | Manages ECharts-specific data adapters |
+
+> **Note**: ECharts-specific data adapters have been moved from the core layer to the ECharts plugin for better plugin encapsulation and architecture compliance. The core layer now only provides generic interfaces (`IDataAdapter`, `BaseDataAdapter`) that can be used by any plugin.
 
 ## Common Data Patterns
 

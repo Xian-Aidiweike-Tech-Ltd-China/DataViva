@@ -59,6 +59,9 @@ export const navigationDefaults: Partial<NavigationConfig> = {
   background: 'transparent',
   border: undefined,
   padding: undefined,
-  styles: undefined,
+  // Ensure navigation height defaults to auto (not 100%)
+  styles: {
+    height: 'auto'
+  },
 };
 

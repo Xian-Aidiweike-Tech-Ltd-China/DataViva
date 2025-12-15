@@ -1,62 +1,32 @@
 /**
  * Unit tests for Data Adapters
  * 
+ * NOTE: ECharts-specific adapters have been moved to the echarts plugin.
+ * This test file should be moved to the plugin or updated to test only
+ * generic adapter interfaces.
+ * 
  * Tests data adapter operations including:
  * - BaseDataAdapter utility methods
- * - UniversalDataAdapter functionality
- * - EChartsAdapter for different chart types
- * - DataAdapterRegistry registration and retrieval
+ * - UniversalDataAdapter functionality (moved to plugin)
+ * - EChartsAdapter for different chart types (moved to plugin)
+ * - DataAdapterRegistry registration and retrieval (moved to plugin)
  * - Data validation
  * - Edge cases
  */
 
 import {
-  BaseDataAdapter,
-  UniversalDataAdapter,
-  EChartsAdapter,
-  DataAdapterRegistry,
-  IDataAdapter
-} from '../index';
+  BaseDataAdapter} from '../index';
+// NOTE: ECharts-specific adapters moved to echarts plugin
+// import {
+//   UniversalDataAdapter,
+//   EChartsAdapter,
+//   DataAdapterRegistry,
+// } from '../index';
 import { UnifiedDataSet, UnifiedDataPoint } from '@/types/data-protocol';
 
 describe('Data Adapters', () => {
-  let mockUnifiedData: UnifiedDataSet;
 
   beforeEach(() => {
-    mockUnifiedData = {
-      id: 'test-data',
-      name: 'Test Data',
-      type: 'tabular',
-      data: [
-        {
-          id: '1',
-          timestamp: Date.now(),
-          value: { name: 'A', value: 10, category: 'Cat1' }
-        },
-        {
-          id: '2',
-          timestamp: Date.now(),
-          value: { name: 'B', value: 20, category: 'Cat2' }
-        },
-        {
-          id: '3',
-          timestamp: Date.now(),
-          value: { name: 'C', value: 30, category: 'Cat1' }
-        }
-      ],
-      schema: {
-        fields: [
-          { name: 'name', type: 'string', required: true },
-          { name: 'value', type: 'number', required: true },
-          { name: 'category', type: 'string', required: false }
-        ]
-      },
-      metadata: {
-        source: 'test',
-        lastUpdated: Date.now(),
-        version: '1.0.0'
-      }
-    };
   });
 
   describe('BaseDataAdapter', () => {
@@ -165,40 +135,44 @@ describe('Data Adapters', () => {
     });
   });
 
-  describe('UniversalDataAdapter', () => {
-    let adapter: UniversalDataAdapter;
+  // NOTE: UniversalDataAdapter has been moved to echarts plugin
+  // describe('UniversalDataAdapter', () => {
+  //   let adapter: UniversalDataAdapter;
+  //
+  //   beforeEach(() => {
+  //     adapter = new UniversalDataAdapter();
+  //   });
+  //
+  //   it('should handle any target format', () => {
+  //     expect(adapter.canHandle('bar')).toBe(true);
+  //     expect(adapter.canHandle('line')).toBe(true);
+  //     expect(adapter.canHandle('pie')).toBe(true);
+  //     expect(adapter.canHandle('custom-format')).toBe(true);
+  //   });
+  //
+  //   it('should adapt data using UniversalDataMapper', () => {
+  //     const result = adapter.adapt(mockUnifiedData, 'bar', {
+  //       dataFormat: { xField: 'name', yField: 'value' }
+  //     });
+  //
+  //     expect(result).toBeDefined();
+  //     expect(result.series).toBeDefined();
+  //   });
+  //
+  //   it('should handle empty data', () => {
+  //     const emptyData: UnifiedDataSet = {
+  //       ...mockUnifiedData,
+  //       data: []
+  //     };
+  //
+  //     const result = adapter.adapt(emptyData, 'bar');
+  //     expect(result).toBeDefined();
+  //   });
+  // });
 
-    beforeEach(() => {
-      adapter = new UniversalDataAdapter();
-    });
-
-    it('should handle any target format', () => {
-      expect(adapter.canHandle('bar')).toBe(true);
-      expect(adapter.canHandle('line')).toBe(true);
-      expect(adapter.canHandle('pie')).toBe(true);
-      expect(adapter.canHandle('custom-format')).toBe(true);
-    });
-
-    it('should adapt data using UniversalDataMapper', () => {
-      const result = adapter.adapt(mockUnifiedData, 'bar', {
-        dataFormat: { xField: 'name', yField: 'value' }
-      });
-
-      expect(result).toBeDefined();
-      expect(result.series).toBeDefined();
-    });
-
-    it('should handle empty data', () => {
-      const emptyData: UnifiedDataSet = {
-        ...mockUnifiedData,
-        data: []
-      };
-
-      const result = adapter.adapt(emptyData, 'bar');
-      expect(result).toBeDefined();
-    });
-  });
-
+  // NOTE: EChartsAdapter, DataAdapterRegistry, and related tests have been moved to echarts plugin
+  // All tests for these classes have been commented out
+  /*
   describe('EChartsAdapter', () => {
     let adapter: EChartsAdapter;
 
@@ -526,7 +500,7 @@ describe('Data Adapters', () => {
     });
 
     it('should register adapters', () => {
-      const testAdapter: IDataAdapter = {
+      const testAdapter: DataAdapter = {
         canHandle: () => true,
         adapt: () => ({})
       };
@@ -745,5 +719,6 @@ describe('Data Adapters', () => {
       expect(result).toBeDefined();
     });
   });
+  */
 });
 

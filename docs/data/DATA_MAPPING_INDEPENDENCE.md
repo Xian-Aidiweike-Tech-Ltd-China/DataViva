@@ -182,7 +182,7 @@ async render(container: HTMLElement, data: any, config?: any): Promise<void> {
 
 ### Custom Field Mapping
 
-You can specify exactly how fields should be mapped:
+You can specify exactly how fields should be mapped. Field paths support both **dot notation** and **array indices**:
 
 ```json
 {
@@ -191,9 +191,10 @@ You can specify exactly how fields should be mapped:
   "config": {
     "chartType": "bar",
     "dataFormat": {
-      "xField": "date",      // Map 'date' field to x-axis
-      "yField": "sales",      // Map 'sales' field to y-axis
-      "nameField": "product"  // Map 'product' field to series name
+      "xField": "date",                    // Simple field: "date"
+      "yField": "sales",                    // Simple field: "sales"
+      "nameField": "product",               // Simple field: "product"
+      "valueField": "materials[0].data"     // Array index: "materials[0].data"
     },
     "dataMapping": [
       {
@@ -205,13 +206,31 @@ You can specify exactly how fields should be mapped:
         }
       },
       {
-        "sourceField": "revenue",
+        "sourceField": "materials[0].data",  // Array index support
         "targetField": "y"
+      },
+      {
+        "sourceField": "user.profile.items[1].name",  // Mixed dot and bracket notation
+        "targetField": "seriesName"
       }
     ]
   }
 }
 ```ts
+
+#### Field Path Syntax
+
+Field paths support multiple syntaxes:
+
+1. **Dot Notation**: `"temperature.value"` - Access nested object properties
+2. **Array Indices**: `"materials[0].data"` - Access array elements by index
+3. **Mixed Syntax**: `"user.profile.items[1].name"` - Combine both
+
+**Examples:**
+- `"temperature.value"` → Accesses `data.temperature.value`
+- `"materials[0].data"` → Accesses `data.materials[0].data`
+- `"materials[0].data[2]"` → Accesses `data.materials[0].data[2]`
+- `"user.profile.items[1].name"` → Accesses `data.user.profile.items[1].name`
 
 ### Pattern Detection
 
@@ -382,8 +401,19 @@ The system automatically detects data patterns and selects the best mapping stra
     "url": "https://api.example.com/data",
     "method": "GET",
     "dataMapping": {
-      "xField": "timestamp",  // Optional: hint for mapping
-      "yField": "value"        // Optional: hint for mapping
+      "xField": "timestamp",              // Simple field mapping
+      "yField": "value",                  // Simple field mapping
+      "coordinateFields": ["x", "y"],     // Array of field paths
+      "customMappings": [                 // Advanced custom mappings
+        {
+          "sourceField": "materials[0].data",
+          "targetField": "primaryData",
+          "transformation": {
+            "type": "scale",
+            "config": { "factor": 1.5 }
+          }
+        }
+      ]
     }
   }
 }

@@ -129,7 +129,8 @@ describe('useDashboardBackground', () => {
 
       const style = backgroundComposable.getGlobalBackgroundStyle();
       
-      expect(style.backgroundImage).toBe(svgDataUri);
+      // Implementation wraps data URIs in url() for proper CSS format
+      expect(style.backgroundImage).toBe(`url("${svgDataUri}")`);
       expect(style.backgroundSize).toBe('cover');
       expect(style.backgroundRepeat).toBe('no-repeat');
     });
@@ -351,7 +352,8 @@ describe('useDashboardBackground', () => {
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
       
-      expect(style.backgroundImage).toBe(svgDataUri);
+      // Implementation wraps data URIs in url() for proper CSS format
+      expect(style.backgroundImage).toBe(`url("${svgDataUri}")`);
       expect(style.backgroundSize).toBe('contain');
     });
   });

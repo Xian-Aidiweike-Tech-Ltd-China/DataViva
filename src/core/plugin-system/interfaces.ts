@@ -36,7 +36,7 @@ export interface ValidationResult {
   warnings?: string[];
 }
 
-export interface IPlugin {
+export interface Plugin {
   // Core properties
   readonly id: string;
   readonly name: string;
@@ -57,7 +57,7 @@ export interface IPlugin {
 }
 
 // Data Source plugins specifically handle data retrieval
-export interface IDataSourcePlugin extends IPlugin {
+export interface DataSourcePlugin extends Plugin {
   readonly category: 'data-source'; // Fixed category
   
   fetchData(query?: any): Promise<UnifiedDataResponse>;
@@ -70,7 +70,7 @@ export interface IDataSourcePlugin extends IPlugin {
 }
 
 // Presentation plugins handle data presentation (visual, audial, haptic, etc.)
-export interface IVisualizationPlugin extends IPlugin {
+export interface VisualizationPlugin extends Plugin {
   readonly category: 'presentation'; // Fixed category - supports visual, audial, haptic, and other modalities
   
   render(container: HTMLElement, data: any, config?: any): Promise<void>;
@@ -84,6 +84,16 @@ export interface IVisualizationPlugin extends IPlugin {
 }
 
 // Utility plugins provide additional functionality
-export interface IUtilityPlugin extends IPlugin {
+export interface UtilityPlugin extends Plugin {
   readonly category: 'utility'; // Fixed category
 }
+
+// Legacy type aliases for backward compatibility (deprecated)
+/** @deprecated Use Plugin instead */
+export type IPlugin = Plugin;
+/** @deprecated Use DataSourcePlugin instead */
+export type IDataSourcePlugin = DataSourcePlugin;
+/** @deprecated Use VisualizationPlugin instead */
+export type IVisualizationPlugin = VisualizationPlugin;
+/** @deprecated Use UtilityPlugin instead */
+export type IUtilityPlugin = UtilityPlugin;

@@ -6,7 +6,7 @@
  */
 
 import type * as echarts from 'echarts';
-import { DataAdapterRegistry } from '@/core/data-adapters';
+import { EChartsAdapterRegistry } from '../adapters';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 /**
@@ -223,7 +223,7 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
     const chartType = config?.series?.[0]?.type || config?.chartType || existingSeries[0]?.type || 'bar';
     
     // Use data adapter to convert UnifiedDataSet to ECharts format
-    const adapter = DataAdapterRegistry.getAdapterForFormat(chartType);
+    const adapter = EChartsAdapterRegistry.getAdapterForFormat(chartType);
     
     if (adapter) {
       // Pass data format hints from config to adapter

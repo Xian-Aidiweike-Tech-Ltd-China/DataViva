@@ -3,6 +3,8 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import './assets/styles/main.scss';
 import { corePlatform } from '@/core/platform/CorePlatform';
+// Import plugins index to ensure data preparation plugins are registered
+import '@/plugins/index';
 
 const app = createApp(App);
 

@@ -592,11 +592,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       style.transition = 'opacity 0.3s ease-in-out, visibility 0.3s ease-in-out';
     }
     
-    // Apply visibility from merged config
-    if (merged.hidden !== undefined) {
-      style.visibility = merged.hidden ? 'hidden' : 'visible';
-      style.opacity = merged.hidden ? 0 : 1;
-    }
+    // Apply visibility:
+    // - Hide when page.hidden is true
+    // - Hide when not the current page (to respect page-hidden class)
+    const hiddenByConfig = merged.hidden === true;
+    const hiddenByCurrentPage = currentPageId.value && page.id !== currentPageId.value;
+    const shouldHide = hiddenByConfig || hiddenByCurrentPage;
+
+    style.visibility = shouldHide ? 'hidden' : 'visible';
+    style.opacity = shouldHide ? 0 : 1;
     
     // Apply custom styles from merged config (highest priority)
     if (merged.styles) {

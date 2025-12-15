@@ -23,9 +23,9 @@ interface ValidationResult {
   errors: string[];
   warnings: string[];
   interfaceCompliance: {
-    IPlugin: boolean;
-    IVisualizationPlugin?: boolean;
-    IDataSourcePlugin?: boolean;
+    Plugin: boolean;
+    VisualizationPlugin?: boolean;
+    DataSourcePlugin?: boolean;
   };
 }
 
@@ -103,7 +103,7 @@ class PluginValidator {
       errors: [],
       warnings: [],
       interfaceCompliance: {
-        IPlugin: false
+        Plugin: false
       }
     };
 
@@ -402,14 +402,14 @@ class PluginValidator {
   }
 
   private validateInterfaceCompliance(pluginInfo: PluginInfo, result: ValidationResult): void {
-    // Check IPlugin interface compliance
-    const iPluginMethods = ['initialize', 'execute', 'terminate', 'getConfig', 'setConfig', 'validateConfig'];
-    const hasIPluginMethods = this.checkMethodExistence(pluginInfo.sourceFile, iPluginMethods);
+    // Check Plugin interface compliance
+    const pluginMethods = ['initialize', 'execute', 'terminate', 'getConfig', 'setConfig', 'validateConfig'];
+    const hasPluginMethods = this.checkMethodExistence(pluginInfo.sourceFile, pluginMethods);
     
-    if (hasIPluginMethods) {
-      result.interfaceCompliance.IPlugin = true;
+    if (hasPluginMethods) {
+      result.interfaceCompliance.Plugin = true;
     } else {
-      result.errors.push('Missing required IPlugin interface methods');
+      result.errors.push('Missing required Plugin interface methods');
       result.isValid = false;
     }
 
@@ -423,9 +423,9 @@ class PluginValidator {
       const hasVizMethods = this.checkMethodExistence(pluginInfo.sourceFile, vizMethods);
       
       if (hasVizMethods) {
-        result.interfaceCompliance.IVisualizationPlugin = true;
+        result.interfaceCompliance.VisualizationPlugin = true;
       } else {
-        result.errors.push('Missing required IVisualizationPlugin interface methods');
+        result.errors.push('Missing required VisualizationPlugin interface methods');
         result.isValid = false;
       }
     }
@@ -436,9 +436,9 @@ class PluginValidator {
       const hasDataSourceMethods = this.checkMethodExistence(pluginInfo.sourceFile, dataSourceMethods);
       
       if (hasDataSourceMethods) {
-        result.interfaceCompliance.IDataSourcePlugin = true;
+        result.interfaceCompliance.DataSourcePlugin = true;
       } else {
-        result.errors.push('Missing required IDataSourcePlugin interface methods');
+        result.errors.push('Missing required DataSourcePlugin interface methods');
         result.isValid = false;
       }
     }
@@ -546,12 +546,12 @@ class PluginValidator {
       }
 
       console.log('  Interface Compliance:');
-      console.log(`    - IPlugin: ${result.interfaceCompliance.IPlugin ? '✅' : '❌'}`);
-      if (result.interfaceCompliance.IVisualizationPlugin !== undefined) {
-        console.log(`    - IVisualizationPlugin: ${result.interfaceCompliance.IVisualizationPlugin ? '✅' : '❌'}`);
+      console.log(`    - Plugin: ${result.interfaceCompliance.Plugin ? '✅' : '❌'}`);
+      if (result.interfaceCompliance.VisualizationPlugin !== undefined) {
+        console.log(`    - VisualizationPlugin: ${result.interfaceCompliance.VisualizationPlugin ? '✅' : '❌'}`);
       }
-      if (result.interfaceCompliance.IDataSourcePlugin !== undefined) {
-        console.log(`    - IDataSourcePlugin: ${result.interfaceCompliance.IDataSourcePlugin ? '✅' : '❌'}`);
+      if (result.interfaceCompliance.DataSourcePlugin !== undefined) {
+        console.log(`    - DataSourcePlugin: ${result.interfaceCompliance.DataSourcePlugin ? '✅' : '❌'}`);
       }
       
       console.log('');

@@ -1,12 +1,11 @@
 /**
  * Data Preparation Layer
  * 
- * This module provides data preparation capabilities including:
- * - Data cleaning (missing values, outliers, duplicates)
- * - Data transformation (type conversion, formatting, calculations)
- * - Data aggregation (grouping, time series aggregation, window functions)
- * - Data validation (schema validation, business rules)
- * - Data caching (intelligent caching strategies)
+ * This module provides data preparation capabilities.
+ * 
+ * NOTE: Plugin implementations have been moved to the plugin layer
+ * (src/plugins/data-preparation/) for better plugin encapsulation.
+ * This file now only contains core services and base classes.
  */
 
 // Base classes
@@ -20,23 +19,16 @@ export type { PipelineConfig, PipelineResult } from './pipeline/DataPreparationP
 // Registry
 export { DataPreparationRegistry } from './registry';
 
-// Plugins
-export { DataCleaningPlugin } from './cleaning/DataCleaningPlugin';
-export type { DataCleaningConfig } from './cleaning/DataCleaningPlugin';
-
-export { DataTransformationPlugin } from './transformation/DataTransformationPlugin';
-export type { DataTransformationConfig } from './transformation/DataTransformationPlugin';
-
-export { DataAggregationPlugin } from './aggregation/DataAggregationPlugin';
-export type { DataAggregationConfig } from './aggregation/DataAggregationPlugin';
-
-export { DataValidationPlugin } from './validation/DataValidationPlugin';
-export type { DataValidationConfig } from './validation/DataValidationPlugin';
-
-export { DataCachePlugin } from './caching/DataCachePlugin';
-export type { DataCacheConfig } from './caching/DataCachePlugin';
-
 // Manager
 export { DataPreparationManager, dataPreparationManager } from './DataPreparationManager';
 export type { DataPreparationManagerConfig } from './DataPreparationManager';
+
+// NOTE: Plugin implementations (DataCleaningPlugin, DataTransformationPlugin, etc.)
+// have been moved to src/plugins/data-preparation/ for better plugin encapsulation.
+// Import them from the plugin layer if needed:
+// import DataCleaningPlugin from '@/plugins/data-preparation/cleaning-plugin/src/index';
+// import DataTransformationPlugin from '@/plugins/data-preparation/transformation-plugin/src/index';
+// import DataAggregationPlugin from '@/plugins/data-preparation/aggregation-plugin/src/index';
+// import DataValidationPlugin from '@/plugins/data-preparation/validation-plugin/src/index';
+// import DataCachePlugin from '@/plugins/data-preparation/caching-plugin/src/index';
 

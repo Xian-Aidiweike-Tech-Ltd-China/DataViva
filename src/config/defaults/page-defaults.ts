@@ -49,7 +49,11 @@ export const pageDefaults: Partial<PageConfig> = {
   interactions: undefined,
   
   // Page styles defaults
-  styles: undefined,
+  styles: {
+    // Center align text by default for page-level content and page title
+    textAlign: 'center',
+    titleAlign: 'center'
+  },
 };
 
 /**
@@ -57,7 +61,7 @@ export const pageDefaults: Partial<PageConfig> = {
  */
 export const pageContainerDefaults = {
   innerShadow: undefined as InnerShadowConfig | undefined,
-  visibility: 'visible' as 'visible' | 'hidden',
+  visibility: 'hidden' as 'visible' | 'hidden',
   transition: undefined as PageTransition | undefined,
   opacity: 1,
   pointerEvents: 'none' as 'auto' | 'none',

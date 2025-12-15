@@ -11,13 +11,13 @@
  */
 
 import { PluginRegistry } from '../registry';
-import type { IPlugin, ValidationResult } from '../interfaces';
+import type { Plugin, ValidationResult } from '../interfaces';
 import type { PluginManifest, PluginCategory } from '@/types/plugin-manifest';
 import type { PluginContext } from '@/types/plugin-context';
 import type { PluginType } from '@/types/dashboard';
 
 // Mock plugin implementation
-class MockPlugin implements IPlugin {
+class MockPlugin implements Plugin {
   readonly id: string;
   readonly name: string;
   readonly version: string;

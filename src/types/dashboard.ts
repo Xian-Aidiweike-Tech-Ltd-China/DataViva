@@ -113,7 +113,8 @@ export interface DashboardContainerConfig {
 export interface DashboardConfig {
   version: string;
   metadata: DashboardMetadata;
-  navigation: NavigationConfig;
+  /** Navigation is optional; when omitted the first page is used by default */
+  navigation?: NavigationConfig;
   pages: PageConfig[];
   sharedDataSources?: DataSourceConfig[];
   dataSources?: Record<string, DataSourceConfig>; // Enhanced data sources section
@@ -161,7 +162,10 @@ export interface CustomNavigationButton {
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
   position: 'top' | 'left' | 'right' | 'bottom' | UnifiedPosition;
-  defaultPage: string;
+  /**
+   * Optional default page id. When omitted or empty, the first page is used.
+   */
+  defaultPage?: string;
   persistState?: boolean;
   animation?: NavigationAnimation;
   alignment?: {
@@ -761,11 +765,23 @@ export interface DataSourceConfig {
   // Enhanced schema support
   dataSchema?: any;
   dataMapping?: {
+    // Simple field mappings (backward compatible)
     xField?: string;
     yField?: string;
     nameField?: string;
     valueField?: string;
     timestampField?: string;
+    coordinateFields?: string[];
+    // Advanced custom mappings with transformations
+    customMappings?: Array<{
+      sourceField: string; // Supports dot notation and array indices (e.g., "materials[0].data")
+      targetField: string; // Supports dot notation and array indices
+      transformation?: {
+        type: 'direct' | 'scale' | 'format' | 'filter' | 'aggregate' | 'custom';
+        id?: string; // For 'custom' type: transformation ID (e.g., 'expression' for JSONata)
+        config?: any; // Transformation-specific configuration
+      };
+    }>;
   };
   validation?: {
     minDataPoints?: number;

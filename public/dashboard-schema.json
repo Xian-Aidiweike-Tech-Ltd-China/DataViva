@@ -3,7 +3,7 @@
   "title": "Dashboard Configuration Schema",
   "description": "Comprehensive schema for dashboard configuration files",
   "type": "object",
-  "required": ["version", "metadata", "navigation", "pages"],
+  "required": ["version", "metadata", "pages"],
   "properties": {
     "version": {
       "type": "string",
@@ -57,7 +57,7 @@
     },
     "navigation": {
       "type": "object",
-      "required": ["type", "position", "defaultPage"],
+      "required": ["type", "position"],
       "properties": {
         "type": {
           "type": "string",
@@ -80,8 +80,8 @@
         },
         "defaultPage": {
           "type": "string",
-          "minLength": 1,
-          "description": "ID of the page to display when the dashboard first loads. Must match a page ID defined in the 'pages' array. This is the initial active page."
+          "minLength": 0,
+          "description": "Optional ID of the page to display on load. When omitted or empty, the first page in 'pages' will be used."
         },
         "persistState": {
           "type": "boolean",
@@ -706,8 +706,8 @@
               "description": "Data schema definition (supports both simplified and legacy formats)"
             },
             "dataMapping": {
-              "type": "object",
-              "description": "Data mapping configuration"
+              "$ref": "#/definitions/DataSourceMapping",
+              "description": "Data mapping configuration for field mapping and transformations"
             },
             "validation": {
               "type": "object",
@@ -1481,6 +1481,89 @@
         }
       },
       "required": ["type"]
+    },
+    "DataSourceMapping": {
+      "type": "object",
+      "description": "Data mapping configuration for field mapping and transformations. Supports both simple field mappings and advanced custom mappings with transformations.",
+      "properties": {
+        "xField": {
+          "type": "string",
+          "description": "Field path for x-axis data (supports dot notation and array indices, e.g., 'time', 'materials[0].timestamp')"
+        },
+        "yField": {
+          "type": "string",
+          "description": "Field path for y-axis data (supports dot notation and array indices, e.g., 'value', 'materials[0].data')"
+        },
+        "nameField": {
+          "type": "string",
+          "description": "Field path for name/label data (supports dot notation and array indices)"
+        },
+        "valueField": {
+          "type": "string",
+          "description": "Field path for value data (supports dot notation and array indices)"
+        },
+        "timestampField": {
+          "type": "string",
+          "description": "Field path for timestamp data (supports dot notation and array indices)"
+        },
+        "coordinateFields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of field paths for coordinate data (supports dot notation and array indices)"
+        },
+        "customMappings": {
+          "type": "array",
+          "description": "Advanced custom field mappings with transformations",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceCustomMapping": {
+      "type": "object",
+      "description": "Custom field mapping with optional transformation",
+      "required": ["sourceField", "targetField"],
+      "properties": {
+        "sourceField": {
+          "type": "string",
+          "description": "Source field path (supports dot notation and array indices, e.g., 'materials[0].data', 'user.profile.name')"
+        },
+        "targetField": {
+          "type": "string",
+          "description": "Target field path (supports dot notation and array indices)"
+        },
+        "transformation": {
+          "$ref": "#/definitions/DataSourceTransformation",
+          "description": "Optional transformation to apply to the source field value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceTransformation": {
+      "type": "object",
+      "description": "Transformation configuration for data mapping",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["direct", "scale", "format", "filter", "aggregate", "custom"],
+          "description": "Transformation type: direct (no transformation), scale (numeric scaling), format (formatting), filter (filtering), aggregate (aggregation), custom (custom transformation)"
+        },
+        "id": {
+          "type": "string",
+          "description": "For 'custom' type: ID of the registered transformation. Special ID 'expression' for JSONata expression evaluation."
+        },
+        "config": {
+          "type": "object",
+          "description": "Transformation-specific configuration",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -182,6 +182,176 @@ export const ECHARTS_PLUGIN_SCHEMA = {
 };
 
 /**
+ * Chart-specific validation rules
+ */
+const CHART_VALIDATION_RULES: Record<string, {
+  requiredOptions?: string[];
+  requiredSeriesProps?: string[];
+  dataValidator?: (data: any, series: any) => { isValid: boolean; error?: string };
+}> = {
+  radar: {
+    requiredOptions: ['radar'],
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Radar chart data must be an array' };
+      }
+      if (data.length > 0 && !Array.isArray(data[0].value)) {
+        return { isValid: false, error: 'Radar chart data items must have value arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  graph: {
+    requiredSeriesProps: ['nodes', 'links'],
+    dataValidator: (data: any, series: any) => {
+      if (!series.nodes || !Array.isArray(series.nodes)) {
+        return { isValid: false, error: 'Graph chart requires nodes array' };
+      }
+      if (!series.links || !Array.isArray(series.links)) {
+        return { isValid: false, error: 'Graph chart requires links array' };
+      }
+      return { isValid: true };
+    }
+  },
+  sankey: {
+    requiredSeriesProps: ['nodes', 'links'],
+    dataValidator: (data: any, series: any) => {
+      if (!series.nodes || !Array.isArray(series.nodes)) {
+        return { isValid: false, error: 'Sankey chart requires nodes array' };
+      }
+      if (!series.links || !Array.isArray(series.links)) {
+        return { isValid: false, error: 'Sankey chart requires links array' };
+      }
+      return { isValid: true };
+    }
+  },
+  parallel: {
+    requiredOptions: ['parallelAxis'],
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Parallel chart data must be an array' };
+      }
+      if (data.length > 0 && !Array.isArray(data[0])) {
+        return { isValid: false, error: 'Parallel chart data items must be arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  map: {
+    requiredOptions: ['geo'],
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Map chart data must be an array' };
+      }
+      if (data.length > 0 && (!data[0].name || typeof data[0].value !== 'number')) {
+        return { isValid: false, error: 'Map chart data items must have name and value properties' };
+      }
+      return { isValid: true };
+    }
+  },
+  themeRiver: {
+    requiredOptions: ['singleAxis'],
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Theme river chart data must be an array' };
+      }
+      if (data.length > 0 && (!Array.isArray(data[0]) || data[0].length !== 3)) {
+        return { isValid: false, error: 'Theme river chart data items must be [date, value, name] arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  candlestick: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Candlestick chart data must be an array' };
+      }
+      if (data.length > 0 && (!Array.isArray(data[0]) || data[0].length !== 4)) {
+        return { isValid: false, error: 'Candlestick chart data items must be [open, close, low, high] arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  boxplot: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Boxplot chart data must be an array' };
+      }
+      if (data.length > 0 && (!Array.isArray(data[0]) || data[0].length !== 5)) {
+        return { isValid: false, error: 'Boxplot chart data items must be [min, Q1, median, Q3, max] arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  heatmap: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Heatmap chart data must be an array' };
+      }
+      if (data.length > 0 && (!Array.isArray(data[0]) || data[0].length !== 3)) {
+        return { isValid: false, error: 'Heatmap chart data items must be [x, y, value] arrays' };
+      }
+      return { isValid: true };
+    }
+  },
+  treemap: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Treemap chart data must be an array' };
+      }
+      if (data.length > 0 && (!data[0].name || typeof data[0].value !== 'number')) {
+        return { isValid: false, error: 'Treemap chart data items must have name and value properties' };
+      }
+      return { isValid: true };
+    }
+  },
+  sunburst: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Sunburst chart data must be an array' };
+      }
+      if (data.length > 0 && (!data[0].name || typeof data[0].value !== 'number')) {
+        return { isValid: false, error: 'Sunburst chart data items must have name and value properties' };
+      }
+      return { isValid: true };
+    }
+  },
+  gauge: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Gauge chart data must be an array' };
+      }
+      if (data.length > 0 && typeof data[0].value !== 'number') {
+        return { isValid: false, error: 'Gauge chart data items must have numeric value property' };
+      }
+      return { isValid: true };
+    }
+  },
+  pie: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Pie chart data must be an array' };
+      }
+      if (data.length > 0 && (!data[0].name || typeof data[0].value !== 'number')) {
+        return { isValid: false, error: 'Pie chart data items must have name and value properties' };
+      }
+      return { isValid: true };
+    }
+  },
+  funnel: {
+    dataValidator: (data: any) => {
+      if (!Array.isArray(data)) {
+        return { isValid: false, error: 'Funnel chart data must be an array' };
+      }
+      if (data.length > 0 && (!data[0].name || typeof data[0].value !== 'number')) {
+        return { isValid: false, error: 'Funnel chart data items must have name and value properties' };
+      }
+      return { isValid: true };
+    }
+  }
+};
+
+/**
  * Validate ECharts plugin configuration
  */
 export function validateEChartsConfig(config: any): { isValid: boolean; errors?: string[]; warnings?: string[] } {
@@ -231,9 +401,43 @@ export function validateEChartsConfig(config: any): { isValid: boolean; errors?:
       config.options.series.forEach((series: any, index: number) => {
         if (!series.type) {
           errors.push(`Series ${index}: type is required`);
-        }
-        if (!series.data) {
-          warnings.push(`Series ${index}: data is recommended`);
+        } else {
+          // Chart-specific validation
+          const chartType = series.type;
+          const rules = CHART_VALIDATION_RULES[chartType];
+          
+          if (rules) {
+            // Check required options
+            if (rules.requiredOptions) {
+              rules.requiredOptions.forEach((option: string) => {
+                if (!config.options[option]) {
+                  errors.push(`Series ${index} (${chartType}): ${option} configuration is required in options`);
+                }
+              });
+            }
+            
+            // Check required series properties
+            if (rules.requiredSeriesProps) {
+              rules.requiredSeriesProps.forEach((prop: string) => {
+                if (!series[prop]) {
+                  errors.push(`Series ${index} (${chartType}): ${prop} property is required`);
+                }
+              });
+            }
+            
+            // Validate data format
+            if (rules.dataValidator && series.data !== undefined) {
+              const validation = rules.dataValidator(series.data, series);
+              if (!validation.isValid) {
+                errors.push(`Series ${index} (${chartType}): ${validation.error}`);
+              }
+            }
+          }
+          
+          // General data validation
+          if (!series.data && chartType !== 'graph' && chartType !== 'sankey') {
+            warnings.push(`Series ${index} (${chartType}): data is recommended`);
+          }
         }
       });
     }

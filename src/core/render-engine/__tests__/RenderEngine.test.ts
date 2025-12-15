@@ -13,7 +13,7 @@
 
 import { RenderEngine } from '../RenderEngine';
 import { PluginLifecycleState } from '../types';
-import type { RenderEngineConfig, RenderOptions, ResizeEvent, IRenderStrategy } from '../types';
+import type { RenderEngineConfig, RenderOptions, ResizeEvent, RenderStrategy } from '../types';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 // Mock dependencies
@@ -155,7 +155,7 @@ describe('RenderEngine', () => {
 
   describe('Strategy Registration', () => {
     it('should register custom strategy', () => {
-      const mockStrategy: IRenderStrategy = {
+      const mockStrategy: RenderStrategy = {
         render: jest.fn().mockResolvedValue({ success: true, instance: {} }),
         update: jest.fn().mockResolvedValue(undefined),
         resize: jest.fn().mockResolvedValue(undefined),

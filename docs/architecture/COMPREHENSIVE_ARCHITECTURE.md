@@ -25,7 +25,7 @@ This is a **micro-kernel, plugin-first data presentation platform (DataViva)** d
 
 - **Micro-Kernel Architecture**: Minimal core with all functionality provided through plugins
 - **Plugin-First Design**: Everything is a plugin - presentation, data sources, utilities
-- **Three-Layer Separation**: Clear separation between Core, Presentation, and Data Source layers
+- **Four-Layer Separation**: Clear separation between Core, Presentation, Data Preparation, and Data Source layers
 - **Event-Driven Communication**: Plugins communicate via events, not direct dependencies
 - **Unified Data Protocol**: All data flows through a standardized format
 - **Type-Safe**: Full TypeScript support throughout
@@ -77,9 +77,9 @@ The platform follows four core architectural principles:
 
 ---
 
-## Three-Layer Architecture
+## Four-Layer Architecture
 
-The platform follows a strict three-layer architecture:
+The platform follows a strict four-layer architecture:
 
 ```ts
 ┌─────────────────────────────────────────────────────────┐
@@ -88,19 +88,38 @@ The platform follows a strict three-layer architecture:
 │  Tables, Maps, and other data presentation methods     │
 └──────────────────────┬──────────────────────────────────┘
                         │
+                        │ [Data Flow: Prepared UnifiedDataSet]
+                        │ [Event Flow: interaction:*, plugin:*]
+                        │ [Service Call: RenderEngine.render/update]
+                        ▼
+┌─────────────────────────────────────────────────────────┐
+│         Data Preparation Layer (Plugins)                │
+│  Cleaning | Transformation | Aggregation |             │
+│  Validation | Caching                                   │
+└──────────────────────┬──────────────────────────────────┘
+                        │
+                        │ [Data Flow: UnifiedDataSet]
+                        │ [Pipeline Flow: Sequential Processing]
+                        │ [Service Call: DataPreparationManager.prepareData]
                         ▼
 ┌─────────────────────────────────────────────────────────┐
 │                  Core Layer (Kernel)                    │
 │  Plugin System | Event Bus | Data Transformation        │
 │  Render Engine | API Gateway | Communication            │
+│  Data Preparation Services (Manager, Pipeline)          │
 └──────────────────────┬──────────────────────────────────┘
                         │
+                        │ [Data Flow: UnifiedDataSet]
+                        │ [Event Flow: data:updated, plugin:*]
+                        │ [Service Call: DataSourceManager.fetchData]
                         ▼
 ┌─────────────────────────────────────────────────────────┐
 │              Data Source Layer (Plugins)                │
 │  HTTP API | Static Data | Databases | Files             │
 └─────────────────────────────────────────────────────────┘
 ```
+
+> **📖 For detailed flow relationships** (data flow, event flow, control flow, pipeline flow, communication flow, lifecycle flow, error flow, and cache flow), see [Four-Layer Architecture with Complete Flows](./FOUR_LAYER_ARCHITECTURE_WITH_FLOWS.md).
 
 ### Layer 1: Core Layer (Kernel)
 
@@ -134,19 +153,25 @@ The platform follows a strict three-layer architecture:
    - Chart-specific mapping
    - Data structure analysis
 
-5. **Render Engine** (`render-engine/`)
+5. **Data Preparation Services** (`data-preparation/`)
+   - DataPreparationManager - High-level data preparation orchestration
+   - DataPreparationPipeline - Pipeline execution engine
+   - DataPreparationRegistry - Plugin registry and discovery
+   - BaseDataPreparationPlugin - Base class for preparation plugins
+
+6. **Render Engine** (`render-engine/`)
    - Lifecycle management
    - Performance optimization
    - Error handling and retry
    - State tracking
 
-6. **API Gateway** (`api-gateway/`)
+7. **API Gateway** (`api-gateway/`)
    - Request routing
    - Authentication
    - Rate limiting
    - Response caching
 
-7. **Core Platform** (`platform/`)
+8. **Core Platform** (`platform/`)
    - System initialization
    - Service orchestration
    - Health monitoring
@@ -157,7 +182,41 @@ The platform follows a strict three-layer architecture:
 - ✅ **Only provides services** - No direct UI manipulation
 - ✅ **Plugin-agnostic** - Core doesn't know about specific plugins
 
-### Layer 2: Presentation Layer (Presentation Plugins)
+### Layer 2: Data Preparation Layer (Data Preparation Plugins)
+
+**Location**: `src/plugins/data-preparation/`
+
+**Purpose**: Preprocess, clean, transform, aggregate, validate, and cache data before it reaches presentation plugins.
+
+**Components**:
+
+1. **Data Cleaning Plugin** - Handles missing values, outliers, duplicates, normalization
+2. **Data Transformation Plugin** - Type conversions, unit conversions, format conversions, expressions
+3. **Data Aggregation Plugin** - Time series aggregation, group by, window functions
+4. **Data Validation Plugin** - Schema validation, business rules, data quality metrics
+5. **Data Cache Plugin** - Intelligent caching strategies
+
+**Responsibilities**:
+- Clean and preprocess data
+- Transform data formats and types
+- Aggregate data (time series, grouping, window functions)
+- Validate data against schemas and business rules
+- Cache data for performance optimization
+- Ensure data quality before presentation
+
+**Communication**:
+- Receives UnifiedDataSet from data source layer via core
+- Processes data through pipeline
+- Returns prepared UnifiedDataSet to presentation layer via core
+- Can be configured per data source or globally
+
+**Core Services** (in `src/core/data-preparation/`):
+- `DataPreparationManager` - Orchestrates data preparation workflows
+- `DataPreparationPipeline` - Executes preparation plugins in sequence
+- `DataPreparationRegistry` - Manages preparation plugin registration and discovery
+- `BaseDataPreparationPlugin` - Base class for all preparation plugins
+
+### Layer 3: Presentation Layer (Presentation Plugins)
 
 **Location**: `src/plugins/presentation/` (formerly `src/plugins/visualization/`)
 
@@ -185,12 +244,12 @@ The platform follows a strict three-layer architecture:
 - Support multi-modal data presentation (not limited to visual)
 
 **Communication**:
-- Consumes data from data source plugins via core
+- Consumes prepared data from data preparation layer via core
 - Emits interaction events via event bus
 - Communicates with other plugins via plugin communication
 - Can coordinate with other presentation plugins for multi-modal experiences
 
-### Layer 3: Data Source Layer
+### Layer 4: Data Source Layer
 
 **Location**: `src/plugins/data-source/`
 
@@ -209,7 +268,7 @@ The platform follows a strict three-layer architecture:
 - Emit data update events
 
 **Communication**:
-- Provides data to presentation plugins via core
+- Provides raw data to data preparation layer via core
 - Emits `data:updated` events when data changes
 - Can be polled for real-time updates
 
@@ -368,13 +427,26 @@ interface UnifiedDataSet {
 }
 ```ts
 
-### 4. Data Adapters (`src/core/data-adapters/`)
+### 4. Data Adapters
 
-Intelligent data mapping for presentation (visual, audio, interactive).
+**Core Layer** (`src/core/data-adapters/`):
+- `IDataAdapter` - Data adapter interface
+- `BaseDataAdapter` - Base adapter class with common utilities
+
+**Plugin-Specific Adapters** (e.g., `src/plugins/presentation/echarts-plugin/src/adapters/`):
+- `EChartsAdapter` - ECharts data adapter
+- `UniversalDataMapper` - Universal data mapper
+- `DataPatternDetector` - Data pattern detector
+- `ChartMappingStrategies` - Chart mapping strategies
+- `EChartsAdapterRegistry` - ECharts adapter registry
+
+> **Note**: ECharts-specific data adapters have been moved from the core layer to the ECharts plugin for better plugin encapsulation and architecture compliance. Each plugin should implement its own adapters to handle format conversion for specific visualization libraries.
 
 #### Universal Data Mapper (`UniversalDataMapper.ts`)
 
-**Purpose**: Maps UnifiedDataSet to presentation-specific formats (visual, audio, interactive).
+**Location**: `src/plugins/presentation/echarts-plugin/src/adapters/UniversalDataMapper.ts`
+
+**Purpose**: Maps UnifiedDataSet to ECharts-specific formats.
 
 **Features**:
 - Automatic pattern detection
@@ -384,6 +456,8 @@ Intelligent data mapping for presentation (visual, audio, interactive).
 
 **Usage**:
 ```typescript
+import { UniversalDataMapper } from '@/plugins/presentation/echarts-plugin/src/adapters';
+
 const result = UniversalDataMapper.mapData(unifiedData, {
   chartType: 'bar',
   dataFormat: {
@@ -391,7 +465,7 @@ const result = UniversalDataMapper.mapData(unifiedData, {
     yField: 'value'
   }
 });
-```ts
+```
 
 #### Pattern Detection
 
@@ -578,13 +652,15 @@ export const pluginClasses = {
    ↓ (Raw Data)
 3. Data Transformer → UnifiedDataSet
    ↓ (Unified Format)
-4. Data Adapter → Chart-Specific Format
+4. Data Preparation Layer (Cleaning, Transformation, Aggregation, Validation, Caching)
+   ↓ (Prepared Data)
+5. Data Adapter → Chart-Specific Format
    ↓ (Transformed Data)
-5. Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin)
+6. Presentation Plugin (e.g., EChartsPlugin, AudioPlugin, Model3DPlugin)
    ↓ (Rendered UI)
-6. User Interaction
+7. User Interaction
    ↓ (Events)
-7. Event Bus → Other Plugins
+8. Event Bus → Other Plugins
 ```
 
 ### Data Flow Example
@@ -622,11 +698,16 @@ const unifiedData = await DataTransformer.toUnifiedFormat(
 
 4. **Data Adapter** maps to presentation-specific format:
 ```typescript
+// ECharts plugin uses its own adapter
+import { UniversalDataMapper } from '@/plugins/presentation/echarts-plugin/src/adapters';
+
 const presentationData = UniversalDataMapper.mapData(unifiedData, {
-  presentationType: 'bar', // or 'audio', '3d-model', 'gis', etc.
+  chartType: 'bar', // ECharts chart type
   dataFormat: { xField: 'category', yField: 'value' }
 });
-```ts
+```
+
+> **Note**: Each visualization plugin (e.g., ECharts, 3D Model, GIS) should implement its own data adapters to handle format conversion for specific visualization libraries.ts
 
 5. **Presentation Plugin** presents the data:
 ```typescript
@@ -935,7 +1016,7 @@ yarn test:coverage
 
 ## Conclusion
 
-This platform provides a **robust, extensible, and performant** foundation for building data presentation applications. The three-layer architecture ensures clear separation of concerns, while the plugin system enables unlimited extensibility without modifying core code.
+This platform provides a **robust, extensible, and performant** foundation for building data presentation applications. The four-layer architecture (Presentation → Data Preparation → Core → Data Source) ensures clear separation of concerns, while the plugin system enables unlimited extensibility without modifying core code.
 
 The platform goes beyond traditional data visualization to support diverse presentation modalities including:
 - **Visual presentations**: Charts, tables, GIS, 3D models
@@ -952,6 +1033,7 @@ Third-party developers can easily create custom presentation plugins using provi
 - [Plugin Development Manual](./PLUGIN_DEVELOPMENT_MANUAL.md)
 - [Platform Architecture](./PLATFORM_ARCHITECTURE.md)
 - [Data Flow Architecture](./DATA_FLOW_ARCHITECTURE.md)
+- [Four-Layer Architecture with Complete Flows](./FOUR_LAYER_ARCHITECTURE_WITH_FLOWS.md) - **Complete flow relationships including data flow, event flow, control flow, service calls, plugin registration, and lifecycle management**
 - [API Gateway Documentation](./API_GATEWAY.md)
 - [Dashboard Schema](./../public/dashboard-schema.json)
 

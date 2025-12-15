@@ -3,5 +3,5 @@
  */
 
 export { StandardRenderStrategy } from './StandardRenderStrategy';
-export type { IRenderStrategy } from '../types';
+export type { RenderStrategy, IRenderStrategy } from '../types';
 

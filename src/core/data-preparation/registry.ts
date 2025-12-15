@@ -18,8 +18,8 @@ export class DataPreparationRegistry {
    * Enable automatic discovery from plugin layer
    * This will automatically load plugins from src/plugins/data-preparation/
    * 
-   * Note: In Vite environment, uses import.meta.glob for auto-discovery.
-   * In test/Node environments, manually imports known plugins.
+   * Note: Plugins are registered via registerFromGlob() called from src/plugins/index.ts
+   * This method ensures plugins are available even if glob registration hasn't happened yet.
    */
   static async enableAutoDiscovery(): Promise<void> {
     if (this.autoDiscoveryEnabled) {
@@ -27,35 +27,72 @@ export class DataPreparationRegistry {
     }
     
     try {
-      // Try to manually import known plugins first (works in all environments)
+      // Try to manually import known plugins using static imports (works in all environments)
       // This ensures plugins are available even if Vite glob is not available
-      const knownPlugins = [
-        { id: 'data-cleaning', path: '@/plugins/data-preparation/cleaning-plugin/src/index' }
-        // Add other plugins here as they are migrated
-      ];
-      
-      for (const pluginInfo of knownPlugins) {
-        try {
-          if (!this.hasPlugin(pluginInfo.id)) {
-            const module = await import(/* @vite-ignore */ pluginInfo.path);
-            const PluginClass = module.default;
-            if (PluginClass) {
-              const instance = new PluginClass();
-              this.register(instance);
-              console.log(`[DataPreparationRegistry] Registered plugin: ${pluginInfo.id}`);
-            }
+      // Using static imports instead of dynamic imports to avoid path alias resolution issues
+      try {
+        if (!this.hasPlugin('data-cleaning')) {
+          const { default: DataCleaningPlugin } = await import('../../plugins/data-preparation/cleaning-plugin/src/index');
+          if (DataCleaningPlugin) {
+            const instance = new DataCleaningPlugin();
+            this.register(instance);
+            console.log(`[DataPreparationRegistry] Registered plugin: data-cleaning`);
           }
-        } catch (error) {
-          // Plugin may not exist yet, that's okay
-          console.debug(`[DataPreparationRegistry] Could not load plugin ${pluginInfo.id}:`, error);
         }
+      } catch (error) {
+        console.debug(`[DataPreparationRegistry] Could not load plugin data-cleaning:`, error);
       }
       
-      // In Vite environment, also try to use import.meta.glob for dynamic discovery
-      // This is done via a separate function that's only called in Vite context
-      if (typeof window !== 'undefined' || process.env.NODE_ENV === 'development') {
-        // Try to use Vite's glob if available (runtime check)
-        this.tryViteGlobDiscovery();
+      try {
+        if (!this.hasPlugin('data-transformation')) {
+          const { default: DataTransformationPlugin } = await import('../../plugins/data-preparation/transformation-plugin/src/index');
+          if (DataTransformationPlugin) {
+            const instance = new DataTransformationPlugin();
+            this.register(instance);
+            console.log(`[DataPreparationRegistry] Registered plugin: data-transformation`);
+          }
+        }
+      } catch (error) {
+        console.debug(`[DataPreparationRegistry] Could not load plugin data-transformation:`, error);
+      }
+      
+      try {
+        if (!this.hasPlugin('data-aggregation')) {
+          const { default: DataAggregationPlugin } = await import('../../plugins/data-preparation/aggregation-plugin/src/index');
+          if (DataAggregationPlugin) {
+            const instance = new DataAggregationPlugin();
+            this.register(instance);
+            console.log(`[DataPreparationRegistry] Registered plugin: data-aggregation`);
+          }
+        }
+      } catch (error) {
+        console.debug(`[DataPreparationRegistry] Could not load plugin data-aggregation:`, error);
+      }
+      
+      try {
+        if (!this.hasPlugin('data-validation')) {
+          const { default: DataValidationPlugin } = await import('../../plugins/data-preparation/validation-plugin/src/index');
+          if (DataValidationPlugin) {
+            const instance = new DataValidationPlugin();
+            this.register(instance);
+            console.log(`[DataPreparationRegistry] Registered plugin: data-validation`);
+          }
+        }
+      } catch (error) {
+        console.debug(`[DataPreparationRegistry] Could not load plugin data-validation:`, error);
+      }
+      
+      try {
+        if (!this.hasPlugin('data-cache')) {
+          const { default: DataCachePlugin } = await import('../../plugins/data-preparation/caching-plugin/src/index');
+          if (DataCachePlugin) {
+            const instance = new DataCachePlugin();
+            this.register(instance);
+            console.log(`[DataPreparationRegistry] Registered plugin: data-cache`);
+          }
+        }
+      } catch (error) {
+        console.debug(`[DataPreparationRegistry] Could not load plugin data-cache:`, error);
       }
       
       this.autoDiscoveryEnabled = true;

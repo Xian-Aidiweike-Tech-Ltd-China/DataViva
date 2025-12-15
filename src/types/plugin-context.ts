@@ -1,6 +1,6 @@
 import { EventBus } from '@/core/event-bus';
 import type { UnifiedDataResponse } from '@/types/dashboard';
-import type { ValidationResult, IPlugin, PluginManifest } from '@/core/plugin-system/interfaces';
+import type { ValidationResult, Plugin, PluginManifest } from '@/core/plugin-system/interfaces';
 
 // Missing type definitions - these would be defined in your application
 interface DataManager {
@@ -66,7 +66,7 @@ export interface PluginContext {
 
   // Plugin registry
   plugins: {
-    get: (pluginId: string) => Promise<IPlugin | null>;
+    get: (pluginId: string) => Promise<Plugin | null>;
     list: (type?: string) => Promise<PluginManifest[]>;
   };
 }

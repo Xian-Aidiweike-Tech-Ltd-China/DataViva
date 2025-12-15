@@ -36,7 +36,7 @@ export interface PluginAPI {
 }
 
 /**
- * @deprecated Use IPlugin from '@/core/plugin-system/interfaces' instead
+ * @deprecated Use Plugin from '@/core/plugin-system/interfaces' instead
  * This is the old plugin interface maintained for backward compatibility.
  */
 export interface IPlugin {
@@ -53,7 +53,7 @@ export interface IPlugin {
 }
 
 /**
- * @deprecated Use IDataSourcePlugin from '@/core/plugin-system/interfaces' instead
+ * @deprecated Use DataSourcePlugin from '@/core/plugin-system/interfaces' instead
  * This is the old data source interface maintained for backward compatibility.
  */
 export interface IDataSourcePlugin extends IPlugin {
@@ -63,7 +63,7 @@ export interface IDataSourcePlugin extends IPlugin {
 }
 
 /**
- * @deprecated Use IVisualizationPlugin from '@/core/plugin-system/interfaces' instead
+ * @deprecated Use VisualizationPlugin from '@/core/plugin-system/interfaces' instead
  * This is the old visualization interface maintained for backward compatibility.
  */
 export interface IVisualizationPlugin extends IPlugin {
