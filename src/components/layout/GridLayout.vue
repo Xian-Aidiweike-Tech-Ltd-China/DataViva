@@ -109,11 +109,16 @@ const getItemStyle = (plugin: PluginInstanceConfig) => {
   // Modals are teleported to #modal-root, so they should never take grid space
   const isModal = plugin.pluginId === 'modal';
   
+  // Get zIndex with priority: root level > styles > position > default
+  const getZIndex = () => {
+    return (plugin as any)?.zIndex ?? (plugin as any)?.styles?.zIndex ?? (position as any)?.zIndex ?? 10;
+  };
+  
   const baseStyle: any = {
     minWidth: 0, // Prevents content from overflowing
     minHeight: isModal ? 0 : '100px', // No minimum height for modals (teleported)
     position: 'relative' as const, // Enable z-index stacking
-    zIndex: (position as any)?.zIndex || 10, // Ensure items appear above background
+    zIndex: getZIndex(), // Ensure items appear above background
     pointerEvents: 'auto' as const, // Ensure panels are interactive
   };
   

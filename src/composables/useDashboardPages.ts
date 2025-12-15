@@ -650,7 +650,8 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
    */
   const getPluginStyle = (plugin: PluginInstanceConfig | any) => {
     // Get theme plugin styles if available
-    const pluginType = plugin?.type || plugin?.pluginId || 'visualization';
+    // Use pluginId for theme styling (type is deprecated)
+    const pluginType = plugin?.pluginId || 'visualization';
     const themePluginStyles = dashboard.value?.theme?.commonStyles?.[pluginType];
     
     // Get merged plugin configuration with priority applied
@@ -696,23 +697,52 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // Modals are teleported to #modal-root, so they should never take grid space
     const isModal = merged.pluginId === 'modal' || plugin?.pluginId === 'modal';
     
+    // Get width, height, zIndex with priority: root level > styles > position > defaults
+    const getWidth = () => {
+      return merged.width ?? merged.styles?.width ?? (position as any)?.width ?? undefined;
+    };
+    const getHeight = () => {
+      return merged.height ?? merged.styles?.height ?? (position as any)?.height ?? undefined;
+    };
+    const getZIndex = () => {
+      return merged.zIndex ?? merged.styles?.zIndex ?? (position as any)?.zIndex ?? pluginPositionDefaults.zIndex ?? pluginContainerDefaults.zIndex;
+    };
+    
     const baseStyle: any = {
       minWidth: pluginContainerDefaults.minWidth,
       minHeight: isModal ? 0 : pluginContainerDefaults.minHeight,
       position: pluginContainerDefaults.position,
-      'z-index': (position as any)?.zIndex ?? pluginPositionDefaults.zIndex ?? pluginContainerDefaults.zIndex,
+      'z-index': getZIndex(),
       'pointer-events': pluginContainerDefaults.pointerEvents,
     };
+    
+    // Get width and height values (priority: root > styles > position)
+    const width = getWidth();
+    const height = getHeight();
     
     // For grid layout, ensure grid items don't affect row height
     // Grid items should fill their grid cell but not expand beyond it
     if (layoutType === 'grid') {
-      baseStyle.height = '100%'; // Fill grid cell height
+      // Only set height: 100% if not explicitly configured (priority: root > styles > position)
+      if (height === undefined) {
+        baseStyle.height = '100%'; // Fill grid cell height
+      } else {
+        // Use explicit height if configured
+        baseStyle.height = typeof height === 'number' ? `${height}px` : height;
+      }
       baseStyle.maxHeight = '100%'; // Don't exceed grid cell height
       baseStyle.overflow = 'hidden'; // Prevent content from expanding grid cell
       baseStyle.minHeight = '0'; // Critical: allow grid item to shrink to fit grid cell
       baseStyle.alignSelf = 'stretch'; // Ensure grid item stretches to fill grid cell
       // Don't set flex properties for grid items - they should use height: 100%
+    } else {
+      // For non-grid layouts, apply width and height if specified (priority: root > styles > position)
+      if (width !== undefined) {
+        baseStyle.width = typeof width === 'number' ? `${width}px` : width;
+      }
+      if (height !== undefined) {
+        baseStyle.height = typeof height === 'number' ? `${height}px` : height;
+      }
     }
     
     // Hide modal plugins from grid layout (they're teleported to modal-root)
@@ -758,12 +788,19 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       
       // For flex layout, plugins should use flex properties
       // Ensure position is relative (not absolute) for flex layout
-      // Use flex: 1 1 0% to fill available space in flex container
-      baseStyle.flex = '1 1 0%'; // Fill available space in column direction
+      // Only use flex: 1 1 0% if width/height are not explicitly configured
+      // If width/height are configured, use them instead of flex
+      if (width === undefined && height === undefined) {
+        baseStyle.flex = '1 1 0%'; // Fill available space when no explicit size
+      } else {
+        // If width or height is configured, don't use flex (it would override the size)
+        // The width/height will be applied in the else block above
+        baseStyle.flexShrink = 0; // Prevent shrinking when size is explicitly set
+        baseStyle.flexGrow = 0; // Prevent growing when size is explicitly set
+      }
       baseStyle.minHeight = '0'; // Allow shrinking below content size
       baseStyle.minWidth = '0';
       baseStyle.position = 'relative'; // Override any absolute positioning for flex layout
-      // Remove height: 100% - flex handles the height in column direction
       
       // CRITICAL: For flex layout, completely ignore position object (top/left/etc.) as it's not applicable
       // Flex items should not use absolute positioning
@@ -781,6 +818,19 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
           const positionStyles = layoutManager.convertPosition(position, {
             gridColumns
           });
+          
+          // Don't override width/height/zIndex if they're already set from root level or styles
+          // Priority: root level > styles > position
+          if (width !== undefined) {
+            delete positionStyles.width;
+          }
+          if (height !== undefined) {
+            delete positionStyles.height;
+          }
+          if (merged.zIndex !== undefined || merged.styles?.zIndex !== undefined) {
+            delete positionStyles.zIndex;
+          }
+          
           Object.assign(baseStyle, positionStyles);
         } else if (position.x !== undefined || position.y !== undefined) {
           // Handle legacy x,y,w,h positioning
@@ -793,6 +843,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
             },
             gridColumns
           );
+          
+          // Don't override width/height if they're already set from root level or styles
+          if (width !== undefined) {
+            delete itemStyles.width;
+          }
+          if (height !== undefined) {
+            delete itemStyles.height;
+          }
+          
           Object.assign(baseStyle, itemStyles);
         }
       }
@@ -817,6 +876,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Apply custom styles from merged config (highest priority)
     // BUT: For flex layout, exclude position-related styles that might set position to absolute
+    // AND: Don't override width/height/zIndex if they're already set from root level (priority: root > styles)
     if (merged.styles) {
       const stylesToApply = { ...merged.styles };
       if (layoutType === 'flex') {
@@ -827,11 +887,23 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
         delete stylesToApply.right;
         delete stylesToApply.bottom;
       }
+      // Don't override width/height/zIndex if they're already set from root level
+      // Priority: root level > styles > position
+      if (merged.width !== undefined) {
+        delete stylesToApply.width;
+      }
+      if (merged.height !== undefined) {
+        delete stylesToApply.height;
+      }
+      if (merged.zIndex !== undefined) {
+        delete stylesToApply.zIndex;
+      }
       Object.assign(baseStyle, stylesToApply);
     }
     
     // Also apply styles from original plugin config if not already merged
     // BUT: For flex layout, exclude position-related styles
+    // AND: Don't override width/height/zIndex if they're already set from root level (priority: root > styles)
     if (plugin?.styles && !merged.styles) {
       const stylesToApply = { ...plugin.styles };
       if (layoutType === 'flex') {
@@ -841,6 +913,17 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
         delete stylesToApply.left;
         delete stylesToApply.right;
         delete stylesToApply.bottom;
+      }
+      // Don't override width/height/zIndex if they're already set from root level
+      // Priority: root level > styles > position
+      if (merged.width !== undefined) {
+        delete stylesToApply.width;
+      }
+      if (merged.height !== undefined) {
+        delete stylesToApply.height;
+      }
+      if (merged.zIndex !== undefined) {
+        delete stylesToApply.zIndex;
       }
       Object.assign(baseStyle, stylesToApply);
     }

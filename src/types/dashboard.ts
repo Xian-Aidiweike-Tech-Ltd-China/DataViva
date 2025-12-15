@@ -294,6 +294,8 @@ export interface PageConfig {
   dataSources?: DataSourceConfig[];
   interactions?: InteractionRule[];
   styles?: StyleConfig;
+  /** Optional page title position (grid/absolute) */
+  titlePosition?: UnifiedPosition;
   transition?: PageTransition;
   cache?: PageCacheConfig;
   innerShadow?: InnerShadowConfig;
@@ -317,11 +319,15 @@ export interface UnifiedPosition {
   top?: string | number;
   left?: string | number;
   right?: string | number;
+  bottom?: string | number;
   width?: string | number;
   height?: string | number;
   
   // Z-index for layering
   zIndex?: number;
+  
+  // CSS transform
+  transform?: string;
 }
 
 /**
@@ -590,6 +596,11 @@ export interface LayoutConfig {
   padding?: string | number;
   breakpoints?: Breakpoints;
   responsive?: ResponsiveConfig;
+  // Flex layout properties
+  direction?: 'row' | 'column';
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
+  wrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
 }
 
 export interface Breakpoints {
@@ -618,10 +629,30 @@ export interface PluginEventHandlers {
 
 export interface PluginInstanceConfig {
   id: string;
-  type: PluginType;
+  /**
+   * Optional plugin type for theme styling.
+   * If not specified, pluginId will be used instead.
+   * @deprecated This field is deprecated. Use pluginId for theme styling instead.
+   */
+  type?: PluginType;
   pluginId: string;
   version?: string;
   position: PluginPosition;
+  /**
+   * Plugin width. Can be configured here, in styles, or in position.
+   * Priority: root level > styles > position
+   */
+  width?: string | number;
+  /**
+   * Plugin height. Can be configured here, in styles, or in position.
+   * Priority: root level > styles > position
+   */
+  height?: string | number;
+  /**
+   * Plugin z-index for layering. Can be configured here, in styles, or in position.
+   * Priority: root level > styles > position
+   */
+  zIndex?: number;
   dataBinding?: DataBindingConfig;
   dataSource?: DataSourceConfig;
   config?: Record<string, any>;
@@ -866,31 +897,9 @@ export interface PageTransition {
   duration: number;
 }
 
-export interface DecorativePanelPosition {
-  type: 'grid' | 'absolute';
-  // Grid positioning
-  gridColumn?: {
-    start?: number;
-    end?: number;
-    span?: number;
-  };
-  gridRow?: {
-    start?: number;
-    end?: number;
-    span?: number;
-  };
-  // Absolute positioning
-  top?: string;
-  left?: string;
-  right?: string;
-  bottom?: string;
-  width?: string;
-  height?: string;
-}
-
 export interface DecorativePanel {
   id: string;
-  position: DecorativePanelPosition;
+  position: UnifiedPosition;
   styles?: {
     backgroundColor?: string;
     backgroundImage?: string;

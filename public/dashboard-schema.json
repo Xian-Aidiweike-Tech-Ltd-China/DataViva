@@ -831,6 +831,10 @@
           "type": "string",
           "minLength": 1
         },
+        "titlePosition": {
+          "$ref": "#/definitions/UnifiedPosition",
+          "description": "Optional positioning for page title (supports grid or absolute positioning)."
+        },
         "description": {
           "type": "string"
         },
@@ -880,6 +884,26 @@
             },
             "padding": {
               "type": "string"
+            },
+            "direction": {
+              "type": "string",
+              "enum": ["row", "column"],
+              "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges items vertically."
+            },
+            "justifyContent": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+              "description": "Main axis alignment. Controls how flex items are distributed along the main axis."
+            },
+            "alignItems": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
+              "description": "Cross axis alignment. Controls how flex items are aligned along the cross axis."
+            },
+            "wrap": {
+              "type": "string",
+              "enum": ["nowrap", "wrap", "wrap-reverse"],
+              "description": "Flex wrap behavior. 'nowrap' keeps items on one line, 'wrap' wraps to next line, 'wrap-reverse' wraps in reverse order."
             }
           },
           "additionalProperties": false
@@ -895,7 +919,7 @@
     },
     "PluginInstanceConfig": {
       "type": "object",
-      "required": ["id", "type", "pluginId"],
+      "required": ["id", "pluginId"],
       "properties": {
         "id": {
           "type": "string",
@@ -904,7 +928,8 @@
         },
         "type": {
           "type": "string",
-          "enum": ["chart", "map", "table", "kpi", "ai-insight", "vr-scene", "control", "navigation", "static", "visualization"]
+          "enum": ["chart", "map", "table", "kpi", "ai-insight", "vr-scene", "control", "navigation", "static", "visualization"],
+          "description": "Optional plugin type. If not specified, pluginId will be used for theme styling. This field is deprecated and may be removed in future versions."
         },
         "pluginId": {
           "type": "string",
@@ -919,6 +944,18 @@
         "position": {
           "$ref": "#/definitions/UnifiedPosition"
         },
+        "width": {
+          "type": ["string", "number"],
+          "description": "Plugin width. Can be configured here, in styles, or in position. This takes precedence over position.width."
+        },
+        "height": {
+          "type": ["string", "number"],
+          "description": "Plugin height. Can be configured here, in styles, or in position. This takes precedence over position.height."
+        },
+        "zIndex": {
+          "type": "integer",
+          "description": "Plugin z-index for layering. Can be configured here, in styles, or in position. This takes precedence over position.zIndex."
+        },
         "config": {
           "type": "object",
           "description": "Plugin-specific configuration. Accepts any properties - all plugin configuration options can be set here. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
@@ -931,17 +968,25 @@
         },
         "styles": {
           "type": "object",
-          "description": "Plugin-specific styles",
+          "description": "Plugin-specific styles. Supports width, height, zIndex and any CSS properties.",
           "properties": {
             "position": {
               "type": "string",
               "default": "relative",
               "description": "CSS position property"
             },
+            "width": {
+              "type": ["string", "number"],
+              "description": "Plugin width (CSS value). Can be configured here, at root level, or in position."
+            },
+            "height": {
+              "type": ["string", "number"],
+              "description": "Plugin height (CSS value). Can be configured here, at root level, or in position."
+            },
             "zIndex": {
               "type": "integer",
               "default": 10,
-              "description": "Z-index for layering"
+              "description": "Z-index for layering. Can be configured here, at root level, or in position."
             }
           },
           "additionalProperties": true
@@ -1091,7 +1136,7 @@
           "type": "string"
         },
         "position": {
-          "$ref": "#/definitions/DecorativePanelPosition"
+          "$ref": "#/definitions/UnifiedPosition"
         },
         "styles": {
           "type": "object",

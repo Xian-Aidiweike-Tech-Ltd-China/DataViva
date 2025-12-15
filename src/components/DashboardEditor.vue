@@ -105,7 +105,7 @@
                 class="plugin-instance"
               >
                 <div class="plugin-header">
-                  <span class="plugin-title">{{ plugin.type }}</span>
+                  <span class="plugin-title">{{ plugin.pluginId || plugin.type || 'plugin' }}</span>
                   <button
                     class="btn-remove"
                     @click="removePluginFromCurrentPage(index)"
@@ -241,8 +241,8 @@ const addPluginToCurrentPage = (plugin: any) => {
   if (!selectedPage.value) return;
 
   const newPlugin = {
-    id: `${plugin.type}-${Date.now()}`,
-    type: plugin.type as PluginType,
+    id: `${plugin.id}-${Date.now()}`,
+    type: undefined as PluginType | undefined, // Deprecated: type is optional, use pluginId instead
     pluginId: plugin.id,
     title: plugin.name,
     position: {

@@ -145,81 +145,21 @@
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
-                  <div
-                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
-                    class="dashboard-navigation-layout"
-                    :style="getNavigationStyle(child.config || dashboard.navigation)"
-                  >
-                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
-                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
-                      <n-tabs 
-                        v-model:value="currentPageId"
-                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
-                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
-                        class="nav-tabs"
-                        :style="getTabStyle()"
-                      >
-                        <n-tab-pane 
-                          v-for="page in dashboard.pages" 
-                          :key="page.id"
-                          :name="page.id"
-                          :tab="page.title"
-                        />
-                      </n-tabs>
-                    </div>
-                    
-                    <!-- Render custom HTML content when navigation type is 'custom' -->
-                    <div 
-                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
-                      class="nav-custom"
-                      :key="`custom-nav-${currentPageId}`"
-                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
-                      @click="handleCustomNavClick"
-                    ></div>
-                    
-                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
-                    <template v-else>
-                      <!-- Render page navigation buttons -->
-                      <n-button 
-                        v-for="page in dashboard.pages" 
-                        :key="page.id"
-                        @click="switchPage(page.id)"
-                        :type="getButtonType(page.id)"
-                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
-                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
-                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
-                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
-                        :style="getButtonStyle(page.id)"
-                        class="nav-button"
-                      >
-                        <template v-if="page.icon">
-                          <span class="nav-button-icon">{{ page.icon }}</span>
-                        </template>
-                        {{ page.title }}
-                      </n-button>
-                      
-                      <!-- Render custom navigation buttons -->
-                      <n-button 
-                        v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
-                        :key="btn.id"
-                        @click="handleCustomButton(btn)"
-                        :disabled="btn.disabled"
-                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
-                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
-                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
-                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
-                        :style="getCustomButtonStyle(btn)"
-                        class="nav-button"
-                      >
-                        <template v-if="btn.icon">
-                          <span class="nav-button-icon">{{ btn.icon }}</span>
-                        </template>
-                        {{ btn.label }}
-                      </n-button>
-                    </template>
-                  </div>
+                  <DashboardNavigation
+                    v-if="child.pluginId === 'navigation'"
+                    :navigation="(child.config as any) || dashboard.navigation"
+                    :pages="visiblePages"
+                    :current-page-id="currentPageId"
+                    :switch-page="switchPage"
+                    :get-navigation-style="getNavigationStyle"
+                    :get-tab-style="getTabStyle"
+                    :get-button-type="getButtonType"
+                    :get-button-style="getButtonStyle"
+                    :get-custom-button-style="getCustomButtonStyle"
+                    :get-custom-navigation-content="getCustomNavigationContent"
+                    :handle-custom-nav-click="handleCustomNavClick"
+                    :handle-custom-button="handleCustomButton"
+                  />
                   
                   <plugin-renderer
                     v-else-if="child.pluginId"
@@ -286,81 +226,21 @@
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
-                  <div
-                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
-                    class="dashboard-navigation-layout"
-                    :style="getNavigationStyle(child.config || dashboard.navigation)"
-                  >
-                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
-                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
-                      <n-tabs 
-                        v-model:value="currentPageId"
-                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
-                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
-                        class="nav-tabs"
-                        :style="getTabStyle()"
-                      >
-                        <n-tab-pane 
-                          v-for="page in dashboard.pages" 
-                          :key="page.id"
-                          :name="page.id"
-                          :tab="page.title"
-                        />
-                      </n-tabs>
-                    </div>
-                    
-                    <!-- Render custom HTML content when navigation type is 'custom' -->
-                    <div 
-                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
-                      class="nav-custom"
-                      :key="`custom-nav-${currentPageId}`"
-                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
-                      @click="handleCustomNavClick"
-                    ></div>
-                    
-                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
-                    <template v-else>
-                      <!-- Render page navigation buttons -->
-                      <n-button 
-                        v-for="page in dashboard.pages" 
-                        :key="page.id"
-                        @click="switchPage(page.id)"
-                        :type="getButtonType(page.id)"
-                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
-                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
-                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
-                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
-                        :style="getButtonStyle(page.id)"
-                        class="nav-button"
-                      >
-                        <template v-if="page.icon">
-                          <span class="nav-button-icon">{{ page.icon }}</span>
-                        </template>
-                        {{ page.title }}
-                      </n-button>
-                      
-                      <!-- Render custom navigation buttons -->
-                      <n-button 
-                        v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
-                        :key="btn.id"
-                        @click="handleCustomButton(btn)"
-                        :disabled="btn.disabled"
-                        :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                        :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
-                        :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
-                        :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
-                        :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
-                        :style="getCustomButtonStyle(btn)"
-                        class="nav-button"
-                      >
-                        <template v-if="btn.icon">
-                          <span class="nav-button-icon">{{ btn.icon }}</span>
-                        </template>
-                        {{ btn.label }}
-                      </n-button>
-                    </template>
-                  </div>
+                  <DashboardNavigation
+                    v-if="child.pluginId === 'navigation'"
+                    :navigation="(child.config as any) || dashboard.navigation"
+                    :pages="visiblePages"
+                    :current-page-id="currentPageId"
+                    :switch-page="switchPage"
+                    :get-navigation-style="getNavigationStyle"
+                    :get-tab-style="getTabStyle"
+                    :get-button-type="getButtonType"
+                    :get-button-style="getButtonStyle"
+                    :get-custom-button-style="getCustomButtonStyle"
+                    :get-custom-navigation-content="getCustomNavigationContent"
+                    :handle-custom-nav-click="handleCustomNavClick"
+                    :handle-custom-button="handleCustomButton"
+                  />
                   
                   <plugin-renderer
                     v-else-if="child.pluginId"
@@ -427,53 +307,21 @@
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
-                  <div
-                    v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
-                    class="dashboard-navigation-layout"
-                    :style="getNavigationStyle(child.config || dashboard.navigation)"
-                  >
-                    <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
-                    <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
-                      <n-tabs 
-                        v-model:value="currentPageId"
-                        :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
-                        :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
-                        class="nav-tabs"
-                        :style="getTabStyle()"
-                      >
-                        <n-tab-pane 
-                          v-for="page in dashboard.pages" 
-                          :key="page.id"
-                          :name="page.id"
-                          :tab="page.title"
-                        />
-                      </n-tabs>
-                    </div>
-                    
-                    <!-- Render custom HTML content when navigation type is 'custom' -->
-                    <div 
-                      v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
-                      class="nav-custom"
-                      :key="`custom-nav-${currentPageId}`"
-                      v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
-                      @click="handleCustomNavClick"
-                    ></div>
-                    
-                    <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
-                    <template v-else>
-                      <!-- Render page navigation buttons -->
-                      <n-button 
-                        v-for="page in dashboard.pages" 
-                        :key="page.id"
-                        @click="switchPage(page.id)"
-                        :type="getButtonType(page.id)"
-                        :style="getButtonStyle(page.id)"
-                        class="nav-button"
-                      >
-                        {{ page.title }}
-                      </n-button>
-                    </template>
-                  </div>
+                  <DashboardNavigation
+                    v-if="child.pluginId === 'navigation'"
+                :navigation="(child.config as any) || dashboard.navigation"
+                    :pages="visiblePages"
+                    :current-page-id="currentPageId"
+                    :switch-page="switchPage"
+                    :get-navigation-style="getNavigationStyle"
+                    :get-tab-style="getTabStyle"
+                    :get-button-type="getButtonType"
+                    :get-button-style="getButtonStyle"
+                    :get-custom-button-style="getCustomButtonStyle"
+                    :get-custom-navigation-content="getCustomNavigationContent"
+                    :handle-custom-nav-click="handleCustomNavClick"
+                    :handle-custom-button="handleCustomButton"
+                  />
                   
                   <!-- Render other plugins normally -->
                   <plugin-renderer
@@ -541,77 +389,21 @@
                 :style="getHeaderChildStyle(child)"
               >
               <!-- Special handling for navigation in header -->
-              <div
-                v-if="child.pluginId === 'navigation' || child.type === 'navigation'"
-                class="dashboard-navigation-layout"
-                :style="getNavigationStyle(child.config || dashboard.navigation)"
-              >
-                <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
-                <div v-if="(child.config?.type || dashboard.navigation?.type) === 'tabs' || (child.config?.type || dashboard.navigation?.type) === 'tab'" style="width: 100%;">
-                  <n-tabs 
-                    v-model:value="currentPageId"
-                    :type="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.type || 'line'"
-                    :size="(child.config?.tabStyle || dashboard.navigation?.tabStyle)?.size || 'medium'"
-                    class="nav-tabs"
-                    :style="getTabStyle()"
-                  >
-                    <n-tab-pane 
-                      v-for="page in dashboard.pages" 
-                      :key="page.id"
-                      :name="page.id"
-                      :tab="page.title"
-                    />
-                  </n-tabs>
-                </div>
-                
-                <!-- Render custom HTML content when navigation type is 'custom' -->
-                <div 
-                  v-else-if="(child.config?.type || dashboard.navigation?.type) === 'custom'"
-                  class="nav-custom"
-                  :key="`custom-nav-${currentPageId}`"
-                  v-html="getCustomNavigationContent(child.config || dashboard.navigation)"
-                  @click="handleCustomNavClick"
-                ></div>
-                
-                <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
-                <template v-else>
-                  <!-- Render page navigation buttons -->
-                  <n-button 
-                    v-for="page in dashboard.pages" 
-                    :key="page.id"
-                    @click="switchPage(page.id)"
-                    :type="getButtonType(page.id)"
-                    :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                    :round="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'round'"
-                    :circle="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.shape === 'circle'"
-                    :dashed="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'dashed'"
-                    :text="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.variant === 'text'"
-                    :style="getButtonStyle(page.id, child.config)"
-                    class="nav-button"
-                  >
-                    <template v-if="page.icon">
-                      <span class="nav-button-icon">{{ page.icon }}</span>
-                    </template>
-                    {{ page.title }}
-                  </n-button>
-                  
-                  <!-- Render custom navigation buttons -->
-                  <n-button 
-                    v-for="btn in (child.config?.customButtons || dashboard.navigation?.customButtons)" 
-                    :key="btn.id"
-                    @click="handleCustomButton(btn)"
-                    :type="btn.type || 'default'"
-                    :size="(child.config?.buttonStyle || dashboard.navigation?.buttonStyle)?.size || 'small'"
-                    :style="btn.style"
-                    class="nav-button"
-                  >
-                    <template v-if="btn.icon">
-                      <span class="nav-button-icon">{{ btn.icon }}</span>
-                    </template>
-                    {{ btn.label }}
-                  </n-button>
-                </template>
-              </div>
+              <DashboardNavigation
+                v-if="child.pluginId === 'navigation'"
+                :navigation="(child.config as any) || dashboard.navigation"
+                :pages="visiblePages"
+                :current-page-id="currentPageId"
+                :switch-page="switchPage"
+                :get-navigation-style="getNavigationStyle"
+                :get-tab-style="getTabStyle"
+                :get-button-type="getButtonType"
+                :get-button-style="getButtonStyle"
+                :get-custom-button-style="getCustomButtonStyle"
+                :get-custom-navigation-content="getCustomNavigationContent"
+                :handle-custom-nav-click="handleCustomNavClick"
+                :handle-custom-button="handleCustomButton"
+              />
               <!-- Regular plugin renderer for other plugins -->
               <plugin-renderer
                 v-else-if="child.pluginId"
@@ -629,119 +421,36 @@
         </div>
         
         <!-- Global navigation - visible on all pages -->
-        <div 
+        <DashboardNavigation
           v-if="dashboard?.navigation && dashboard.navigation.type !== 'none'"
-          class="dashboard-navigation-layout"
-          :style="getNavigationStyle(dashboard.navigation)"
-        >
-          <!-- Use Naive UI tabs when navigation type is 'tabs' or 'tab' -->
-          <div v-if="dashboard.navigation.type === 'tabs' || dashboard.navigation.type === 'tab'" style="width: 100%;">
-            <n-tabs 
-              v-model:value="currentPageId"
-              :type="dashboard.navigation.tabStyle?.type || 'line'"
-              :size="dashboard.navigation.tabStyle?.size || 'medium'"
-              class="nav-tabs"
-              :style="getTabStyle()"
-            >
-              <n-tab-pane 
-                v-for="page in dashboard.pages" 
-                :key="page.id"
-                :name="page.id"
-                :tab="page.title"
-              />
-            </n-tabs>
-          </div>
-          
-          <!-- Render custom HTML content when navigation type is 'custom' -->
-          <div 
-            v-else-if="dashboard.navigation.type === 'custom'"
-            class="nav-custom"
-            :key="`custom-nav-${currentPageId}`"
-            v-html="getCustomNavigationContent(dashboard.navigation)"
-            @click="handleCustomNavClick"
-          ></div>
-          
-          <!-- Use Naive UI buttons when navigation type is 'buttons' or 'button' -->
-          <template v-else>
-            <!-- Render page navigation buttons -->
-            <n-button 
-              v-for="page in dashboard.pages" 
-              :key="page.id"
-              @click="switchPage(page.id)"
-              :type="getButtonType(page.id)"
-              :size="dashboard.navigation.buttonStyle?.size || 'small'"
-              :round="dashboard.navigation.buttonStyle?.shape === 'round'"
-              :circle="dashboard.navigation.buttonStyle?.shape === 'circle'"
-              :dashed="dashboard.navigation.buttonStyle?.variant === 'dashed'"
-              :text="dashboard.navigation.buttonStyle?.variant === 'text'"
-              :style="getButtonStyle(page.id)"
-              class="nav-button"
-            >
-              <template v-if="page.icon">
-                <span class="nav-button-icon">{{ page.icon }}</span>
-              </template>
-              {{ page.title }}
-            </n-button>
-            
-            <!-- Render custom navigation buttons -->
-            <n-button 
-              v-for="btn in dashboard.navigation.customButtons" 
-              :key="btn.id"
-              @click="handleCustomButton(btn)"
-              :disabled="btn.disabled"
-              :size="dashboard.navigation.buttonStyle?.size || 'small'"
-              :round="dashboard.navigation.buttonStyle?.shape === 'round'"
-              :circle="dashboard.navigation.buttonStyle?.shape === 'circle'"
-              :dashed="dashboard.navigation.buttonStyle?.variant === 'dashed'"
-              :text="dashboard.navigation.buttonStyle?.variant === 'text'"
-              :style="getCustomButtonStyle(btn)"
-              class="nav-button"
-            >
-              <template v-if="btn.icon">
-                <span class="nav-button-icon">{{ btn.icon }}</span>
-              </template>
-              {{ btn.label }}
-            </n-button>
-          </template>
-        </div>
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
         
         <!-- Render all pages with their own grid layouts -->
-        <div
-          v-for="page in dashboard.pages"
+        <DashboardPageContainer
+          v-for="page in visiblePages"
           :key="`page-${page.id}`"
-          class="page-container"
-          :class="{ 'page-visible': page.id === currentPageId, 'page-hidden': page.id !== currentPageId }"
-          :style="getPageContainerStyle(page)"
-        >
-          <!-- Page title for quick identification -->
-          <div v-if="page.title" class="page-title">
-            {{ page.title }}
-          </div>
-
-          <!-- Page plugins in their own layout (grid, flex, or freeform) -->
-          <div 
-            class="page-grid" 
-            :style="getPageLayoutStyle(page)"
-            :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
-          >
-            <!-- Plugin items -->
-            <div
-              v-for="plugin in (page.plugins || [])"
-              :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
-              class="grid-item"
-              :style="getPluginStyle(plugin)"
-            >
-              <plugin-renderer
-                :plugin-id="plugin.pluginId"
-                :config="{ ...plugin.config, id: plugin.id, dataSource: resolveDataSource(plugin.dataSource) }"
-                :theme="dashboard?.theme"
-                :allow-pointer-events="page.id === currentPageId"
-                :key="`${plugin.pluginId}-${plugin.id}`"
-                @plugin-event="handlePluginEvent"
-              />
-            </div>
-          </div>
-        </div>
+          :page="page"
+          :is-active="page.id === currentPageId"
+          :dashboard-update-key="dashboardUpdateKey"
+          :theme="dashboard?.theme"
+          :get-page-container-style="getPageContainerStyle"
+          :get-page-layout-style="getPageLayoutStyle"
+          :get-plugin-style="getPluginStyle"
+          :resolve-data-source="resolveDataSource"
+          @plugin-event="handlePluginEvent"
+        />
       </div>
     </div>
   </div>
@@ -753,11 +462,12 @@ import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import { eventBus } from '@/core/event-bus';
 import type { DashboardConfig } from '@/types/dashboard';
-import { NButton, NTabs, NTabPane } from 'naive-ui';
 import { useDashboardPages } from '@/composables/useDashboardPages';
 import { useDashboardBackground } from '@/composables/useDashboardBackground';
 import { useDashboardNavigation } from '@/composables/useDashboardNavigation';
 import { useDashboardHeader } from '@/composables/useDashboardHeader';
+import DashboardNavigation from '@/components/DashboardNavigation.vue';
+import DashboardPageContainer from '@/components/DashboardPageContainer.vue';
 
 const dashboardStore = useDashboardStore();
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
@@ -780,6 +490,7 @@ const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDas
 const getPageLayoutStyle = dashboardPagesComposable.getPageLayoutStyle;
 const getPluginStyle = dashboardPagesComposable.getPluginStyle; // Use composable's getPluginStyle for flex layout support
 const currentPage = dashboardPagesComposable.currentPage;
+const visiblePages = computed(() => dashboard.value?.pages.filter(p => !p.hidden) || []);
 const resolveDataSource = dashboardPagesComposable.resolveDataSource;
 const switchPage = dashboardPagesComposable.switchPage;
 const dashboardUpdateKey = dashboardPagesComposable.dashboardUpdateKey;

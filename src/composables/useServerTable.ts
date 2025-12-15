@@ -293,7 +293,7 @@ export function useServerTable(options: ServerTableOptions) {
 // Helper function to create a server table from a plugin instance
 export function createServerTableFromPlugin(plugin: PluginInstanceConfig) {
   return useServerTable({
-    pluginId: plugin.type,
+    pluginId: plugin.pluginId, // Use pluginId instead of deprecated type field
     endpoint: plugin.config?.endpoint,
     ...plugin.config,
     sortField: plugin.config?.sortField,

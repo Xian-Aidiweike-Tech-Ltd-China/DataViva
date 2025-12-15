@@ -12,7 +12,7 @@ import type { PluginInstanceConfig } from '@/types/dashboard';
 export const pluginDefaults: Partial<PluginInstanceConfig> = {
   // Plugin identification
   id: '', // Required, no default
-  type: 'visualization', // Default type
+  type: undefined, // Deprecated: Use pluginId for theme styling instead
   pluginId: '', // Required, no default
   version: undefined,
   
