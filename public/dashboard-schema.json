@@ -236,7 +236,16 @@
           "additionalProperties": false
         },
         "background": {
-          "$ref": "#/definitions/BackgroundConfig"
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
         },
         "border": {
           "$ref": "#/definitions/BorderConfig",
@@ -298,8 +307,16 @@
           "description": "Text styling for the header description. Controls font size, weight, color, alignment, and other typography properties."
         },
         "background": {
-          "$ref": "#/definitions/BackgroundConfig",
-          "description": "Background configuration for the header. Supports solid colors, gradients, images, and patterns."
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Background configuration for the header. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
         },
         "border": {
           "$ref": "#/definitions/BorderConfig",
@@ -313,138 +330,147 @@
       "additionalProperties": false
     },
     "globalBackground": {
-      "type": "object",
-      "description": "Global background configuration for the entire dashboard. Can be a simple solid color, gradient, image, pattern, or a plugin-based background (like a map).",
-      "properties": {
-        "type": {
+      "oneOf": [
+        {
           "type": "string",
-          "enum": ["map", "image", "gradient", "solid", "pattern"],
-          "description": "Background type. 'map' uses a map plugin (requires pluginId), 'image' uses an image file, 'gradient' creates a gradient, 'solid' uses a single color, 'pattern' applies a repeating pattern."
+          "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
         },
-        "pluginId": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Plugin ID for plugin-based backgrounds (e.g., map backgrounds). Required when type is 'map'. Must match a registered background plugin."
-        },
-        "version": {
-          "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$",
-          "description": "Plugin version for plugin-based backgrounds. Semantic version format (e.g., '1.0.0'). Used to ensure compatibility."
-        },
-        "config": {
+        {
           "type": "object",
-          "description": "Plugin-specific configuration for plugin-based backgrounds. Contains settings specific to the background plugin being used (e.g., map center, zoom level for map backgrounds)."
-        },
-        "containerStyle": {
-          "type": "object",
-          "description": "Container style configuration for the background layer. Controls CSS positioning, sizing, layering, and visual properties of the background container.",
+          "description": "Global background configuration for the entire dashboard. Can be a simple solid color, gradient, image, pattern, or a plugin-based background (like a map).",
           "properties": {
-            "position": {
+            "type": {
               "type": "string",
-              "enum": ["absolute", "fixed", "relative", "static"],
-              "description": "CSS position property. 'absolute' positions relative to nearest positioned ancestor, 'fixed' relative to viewport, 'relative' to normal flow, 'static' is default flow."
+              "enum": ["map", "image", "gradient", "solid", "pattern"],
+              "description": "Background type. 'map' uses a map plugin (requires pluginId), 'image' uses an image file, 'gradient' creates a gradient, 'solid' uses a single color, 'pattern' applies a repeating pattern."
             },
-            "top": { 
-              "type": ["string", "number"],
-              "description": "Top offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
-            },
-            "left": { 
-              "type": ["string", "number"],
-              "description": "Left offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
-            },
-            "right": { 
-              "type": ["string", "number"],
-              "description": "Right offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
-            },
-            "bottom": { 
-              "type": ["string", "number"],
-              "description": "Bottom offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
-            },
-            "width": { 
-              "type": ["string", "number"],
-              "description": "Width of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '1000px')."
-            },
-            "height": { 
-              "type": ["string", "number"],
-              "description": "Height of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '800px')."
-            },
-            "zIndex": { 
-              "type": "integer",
-              "description": "Z-index for layering. Higher values appear above lower values. Backgrounds typically use negative or low values to stay behind content."
-            },
-            "pointerEvents": {
+            "pluginId": {
               "type": "string",
-              "enum": ["auto", "none"],
-              "description": "Whether the background can receive pointer events. 'auto' allows interactions, 'none' makes it non-interactive (clicks pass through)."
+              "minLength": 1,
+              "description": "Plugin ID for plugin-based backgrounds (e.g., map backgrounds). Required when type is 'map'. Must match a registered background plugin."
             },
-            "opacity": { 
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1,
-              "description": "Opacity of the background. Range 0-1, where 0 is fully transparent and 1 is fully opaque."
-            },
-            "backgroundColor": { 
+            "version": {
               "type": "string",
-              "description": "CSS background color. Supports hex, rgb, rgba, or named colors (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent')."
+              "pattern": "^\\d+\\.\\d+\\.\\d+$",
+              "description": "Plugin version for plugin-based backgrounds. Semantic version format (e.g., '1.0.0'). Used to ensure compatibility."
             },
-            "backgroundImage": { 
-              "type": "string",
-              "description": "CSS background image URL or gradient. Can be a URL (e.g., 'url(image.jpg)') or CSS gradient (e.g., 'linear-gradient(...)')."
+            "config": {
+              "type": "object",
+              "description": "Plugin-specific configuration for plugin-based backgrounds. Contains settings specific to the background plugin being used (e.g., map center, zoom level for map backgrounds)."
             },
-            "backgroundSize": { 
-              "type": "string",
-              "description": "CSS background-size property. Controls how background image is sized (e.g., 'cover', 'contain', '100% 100%', 'auto')."
+            "containerStyle": {
+              "type": "object",
+              "description": "Container style configuration for the background layer. Controls CSS positioning, sizing, layering, and visual properties of the background container.",
+              "properties": {
+                "position": {
+                  "type": "string",
+                  "enum": ["absolute", "fixed", "relative", "static"],
+                  "description": "CSS position property. 'absolute' positions relative to nearest positioned ancestor, 'fixed' relative to viewport, 'relative' to normal flow, 'static' is default flow."
+                },
+                "top": { 
+                  "type": ["string", "number"],
+                  "description": "Top offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "left": { 
+                  "type": ["string", "number"],
+                  "description": "Left offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "right": { 
+                  "type": ["string", "number"],
+                  "description": "Right offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "bottom": { 
+                  "type": ["string", "number"],
+                  "description": "Bottom offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "width": { 
+                  "type": ["string", "number"],
+                  "description": "Width of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '1000px')."
+                },
+                "height": { 
+                  "type": ["string", "number"],
+                  "description": "Height of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '800px')."
+                },
+                "zIndex": { 
+                  "type": "integer",
+                  "description": "Z-index for layering. Higher values appear above lower values. Backgrounds typically use negative or low values to stay behind content."
+                },
+                "pointerEvents": {
+                  "type": "string",
+                  "enum": ["auto", "none"],
+                  "description": "Whether the background can receive pointer events. 'auto' allows interactions, 'none' makes it non-interactive (clicks pass through)."
+                },
+                "opacity": { 
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Opacity of the background. Range 0-1, where 0 is fully transparent and 1 is fully opaque."
+                },
+                "backgroundColor": { 
+                  "type": "string",
+                  "description": "CSS background color. Supports hex, rgb, rgba, or named colors (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent')."
+                },
+                "backgroundImage": { 
+                  "type": "string",
+                  "description": "CSS background image URL or gradient. Can be a URL (e.g., 'url(image.jpg)') or CSS gradient (e.g., 'linear-gradient(...)')."
+                },
+                "backgroundSize": { 
+                  "type": "string",
+                  "description": "CSS background-size property. Controls how background image is sized (e.g., 'cover', 'contain', '100% 100%', 'auto')."
+                },
+                "backgroundPosition": { 
+                  "type": "string",
+                  "description": "CSS background-position property. Controls background image position (e.g., 'center', 'top left', '50% 50%')."
+                },
+                "backgroundRepeat": { 
+                  "type": "string",
+                  "description": "CSS background-repeat property. Controls if/how background repeats (e.g., 'no-repeat', 'repeat', 'repeat-x', 'repeat-y')."
+                },
+                "backgroundAttachment": {
+                  "type": "string",
+                  "enum": ["scroll", "fixed", "local"],
+                  "description": "CSS background-attachment property. 'scroll' scrolls with content, 'fixed' stays fixed to viewport, 'local' scrolls with element content."
+                },
+                "overflow": {
+                  "type": "string",
+                  "enum": ["visible", "hidden", "scroll", "auto"],
+                  "description": "CSS overflow property. 'visible' shows overflow, 'hidden' clips it, 'scroll' adds scrollbars, 'auto' adds scrollbars when needed."
+                }
+              },
+              "additionalProperties": true
             },
-            "backgroundPosition": { 
-              "type": "string",
-              "description": "CSS background-position property. Controls background image position (e.g., 'center', 'top left', '50% 50%')."
-            },
-            "backgroundRepeat": { 
-              "type": "string",
-              "description": "CSS background-repeat property. Controls if/how background repeats (e.g., 'no-repeat', 'repeat', 'repeat-x', 'repeat-y')."
-            },
-            "backgroundAttachment": {
-              "type": "string",
-              "enum": ["scroll", "fixed", "local"],
-              "description": "CSS background-attachment property. 'scroll' scrolls with content, 'fixed' stays fixed to viewport, 'local' scrolls with element content."
-            },
-            "overflow": {
-              "type": "string",
-              "enum": ["visible", "hidden", "scroll", "auto"],
-              "description": "CSS overflow property. 'visible' shows overflow, 'hidden' clips it, 'scroll' adds scrollbars, 'auto' adds scrollbars when needed."
+            "decorativePanels": {
+              "type": "array",
+              "description": "Array of decorative panels to overlay on the background. These are visual elements like frames, borders, or decorative graphics that enhance the background appearance.",
+              "items": {
+                "type": "object",
+                "description": "Decorative panel configuration. Each panel can have its own position, styles, and content.",
+                "properties": {
+                  "id": { 
+                    "type": "string",
+                    "description": "Unique identifier for the decorative panel. Used for referencing and styling."
+                  },
+                  "position": { 
+                    "type": "object",
+                    "description": "Position configuration for the panel. Can use grid or absolute positioning."
+                  },
+                  "styles": { 
+                    "type": "object",
+                    "description": "CSS styles for the panel. Can include background, border, shadow, transform, and other visual properties."
+                  },
+                  "content": { 
+                    "type": "object",
+                    "description": "Content configuration for the panel. Can contain text, icons, images, or HTML content."
+                  }
+                },
+                "additionalProperties": true
+              }
             }
           },
-          "additionalProperties": true
-        },
-        "decorativePanels": {
-          "type": "array",
-          "description": "Array of decorative panels to overlay on the background. These are visual elements like frames, borders, or decorative graphics that enhance the background appearance.",
-          "items": {
-            "type": "object",
-            "description": "Decorative panel configuration. Each panel can have its own position, styles, and content.",
-            "properties": {
-              "id": { 
-                "type": "string",
-                "description": "Unique identifier for the decorative panel. Used for referencing and styling."
-              },
-              "position": { 
-                "type": "object",
-                "description": "Position configuration for the panel. Can use grid or absolute positioning."
-              },
-              "styles": { 
-                "type": "object",
-                "description": "CSS styles for the panel. Can include background, border, shadow, transform, and other visual properties."
-              },
-              "content": { 
-                "type": "object",
-                "description": "Content configuration for the panel. Can contain text, icons, images, or HTML content."
-              }
-            },
-            "additionalProperties": true
-          }
+          "additionalProperties": false
         }
-      },
-      "additionalProperties": false
+      ],
+      "description": "Global background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
     },
     "layout": {
       "type": "object",
@@ -533,11 +559,6 @@
         }
       },
       "additionalProperties": false
-    },
-    "header": {
-      "type": "object",
-      "description": "Dashboard header configuration (flexible structure)",
-      "additionalProperties": true
     },
     "pages": {
       "type": "array",
@@ -916,6 +937,18 @@
             "$ref": "#/definitions/PluginInstanceConfig"
           },
           "description": "Array of plugin instances. Each plugin must have a unique 'id' within the same page."
+        },
+        "background": {
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Page background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
         }
       },
       "additionalProperties": true
