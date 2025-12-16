@@ -85,27 +85,26 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
   };
 
   /**
-   * Get global background style - persists across page switches
+   * Generate background style from merged configuration
    * 
-   * Priority: Dashboard JSON schema > Built-in theme > Default values
+   * This is a shared helper function used by both global and page background styles
+   * to ensure consistent processing of background configurations.
    * 
-   * SVG Support:
-   * - containerStyle.backgroundImage supports SVG URLs and data URIs (data:image/svg+xml;base64,...)
-   * - String backgrounds support SVG data URIs directly
+   * Handles:
+   * - containerStyle properties
+   * - Root-level color property (converts to backgroundColor)
+   * - config.color property (when type is 'solid', converts to backgroundColor)
+   * - backgroundImage formatting
+   * - SVG background defaults
    * 
-   * @returns CSS style object for global background
+   * @param merged - Merged background configuration
+   * @param defaultContainerStyle - Default container style to use as fallback
+   * @returns CSS style object for background
    */
-  const getGlobalBackgroundStyle = () => {
-    // Get merged configuration with priority applied
-    const merged = getMergedConfig(dashboard.value?.globalBackground);
-    
-    // If no background config at all, return empty style
-    if (!dashboard.value?.globalBackground && !merged) {
-      return {};
-    }
-    
-    // Start with container style from merged config (already has priority applied)
-    const defaultContainerStyle = globalBackgroundDefaults.containerStyle || {};
+  function generateBackgroundStyle(
+    merged: Partial<BackgroundConfig>,
+    defaultContainerStyle: any
+  ): Record<string, any> {
     const containerStyle = merged.containerStyle || defaultContainerStyle;
     
     const style: any = {
@@ -132,9 +131,27 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     if (containerStyle.opacity !== undefined) {
       style.opacity = containerStyle.opacity;
     }
-    if (containerStyle.backgroundColor) {
+    
+    // Handle backgroundColor: priority is containerStyle.backgroundColor > root color > config.color
+    // Only use containerStyle.backgroundColor if it's explicitly set (not the default 'transparent')
+    // or if it's a non-transparent value
+    if (containerStyle.backgroundColor && containerStyle.backgroundColor !== 'transparent') {
       style.backgroundColor = containerStyle.backgroundColor;
+    } else {
+      // If no explicit containerStyle.backgroundColor, check root-level color property
+      if (merged.color && (!merged.type || merged.type === 'solid')) {
+        style.backgroundColor = merged.color;
+      }
+      // If still no color, check config.color (for solid type backgrounds)
+      else if (merged.config?.color && (!merged.type || merged.type === 'solid')) {
+        style.backgroundColor = merged.config.color;
+      }
+      // If still no color found, use containerStyle.backgroundColor (which may be 'transparent' from defaults)
+      else if (containerStyle.backgroundColor !== undefined) {
+        style.backgroundColor = containerStyle.backgroundColor;
+      }
     }
+    
     if (containerStyle.backgroundImage) {
       // Ensure backgroundImage is properly formatted for CSS
       // If it's a data URI or URL that doesn't already have url() wrapper, add it
@@ -184,6 +201,31 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     }
     
     return style;
+  }
+
+  /**
+   * Get global background style - persists across page switches
+   * 
+   * Priority: Dashboard JSON schema > Built-in theme > Default values
+   * 
+   * SVG Support:
+   * - containerStyle.backgroundImage supports SVG URLs and data URIs (data:image/svg+xml;base64,...)
+   * - String backgrounds support SVG data URIs directly
+   * 
+   * @returns CSS style object for global background
+   */
+  const getGlobalBackgroundStyle = () => {
+    // Get merged configuration with priority applied
+    const merged = getMergedConfig(dashboard.value?.globalBackground);
+    
+    // If no background config at all, return empty style
+    if (!dashboard.value?.globalBackground && !merged) {
+      return {};
+    }
+    
+    // Use shared helper function to generate style
+    const defaultContainerStyle = globalBackgroundDefaults.containerStyle || {};
+    return generateBackgroundStyle(merged, defaultContainerStyle);
   };
 
   /**
@@ -246,12 +288,13 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     const themePageBackground = dashboard.value?.theme?.commonStyles?.pageBackground;
     const merged = getMergedPageBackgroundConfig(page?.background, themePageBackground);
     
-    // Support string background (simple color) - but still use merged config for other properties
+    // Support string background (simple color or SVG data URI) - but still use merged config for other properties
     if (page?.background && typeof page.background === 'string') {
-      // Use merged containerStyle but override backgroundColor with page config (highest priority)
+      // Use merged containerStyle but override backgroundColor/backgroundImage with page config (highest priority)
       const defaultContainerStyle = pageBackgroundDefaults.containerStyle || {};
       const containerStyle = merged.containerStyle || defaultContainerStyle;
-      return {
+      
+      const style: any = {
         position: containerStyle.position ?? defaultContainerStyle.position,
         top: containerStyle.top ?? defaultContainerStyle.top,
         left: containerStyle.left ?? defaultContainerStyle.left,
@@ -259,8 +302,49 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
         height: containerStyle.height ?? defaultContainerStyle.height,
         zIndex: containerStyle.zIndex ?? defaultContainerStyle.zIndex,
         pointerEvents: containerStyle.pointerEvents ?? defaultContainerStyle.pointerEvents,
-        backgroundColor: page.background, // Page config has highest priority
       };
+      
+      // Check if string is SVG data URI (same logic as global background)
+      const isSvgDataUri = page.background.includes('svg') || page.background.includes('.svg');
+      const isDataUri = page.background.startsWith('data:');
+      const isUrl = page.background.startsWith('http://') || page.background.startsWith('https://') || page.background.startsWith('/');
+      
+      if (isSvgDataUri || isDataUri || isUrl) {
+        // It's an image/SVG, set as backgroundImage (same as global background)
+        let bgImage = page.background;
+        // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
+        if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
+          // For data URIs and URLs, wrap in url() with proper escaping
+          if (isDataUri || isUrl) {
+            // Use double quotes to avoid issues with single quotes in data URIs
+            bgImage = `url("${bgImage}")`;
+          }
+        }
+        style.backgroundImage = bgImage;
+        
+        // For SVG backgrounds, default to 100% 100% if no size is specified (same as global background)
+        if (isSvgDataUri && !containerStyle.backgroundSize) {
+          style.backgroundSize = '100% 100%';
+        } else if (containerStyle.backgroundSize) {
+          style.backgroundSize = containerStyle.backgroundSize;
+        }
+        
+        // Apply other background properties from containerStyle if present
+        if (containerStyle.backgroundPosition) {
+          style.backgroundPosition = containerStyle.backgroundPosition;
+        }
+        if (containerStyle.backgroundRepeat) {
+          style.backgroundRepeat = containerStyle.backgroundRepeat;
+        }
+        if (containerStyle.backgroundAttachment) {
+          style.backgroundAttachment = containerStyle.backgroundAttachment;
+        }
+      } else {
+        // It's a color string, set as backgroundColor
+        style.backgroundColor = page.background;
+      }
+      
+      return style;
     }
     
     // If no background config at all, return empty style
@@ -268,86 +352,9 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
       return {};
     }
     
-    // Start with container style from merged config (already has priority applied)
+    // Use shared helper function to generate style (same as global background)
     const defaultContainerStyle = pageBackgroundDefaults.containerStyle || {};
-    const containerStyle = merged.containerStyle || defaultContainerStyle;
-    
-    const style: any = {
-      position: containerStyle.position ?? defaultContainerStyle.position,
-      top: containerStyle.top ?? defaultContainerStyle.top,
-      left: containerStyle.left ?? defaultContainerStyle.left,
-      width: containerStyle.width ?? defaultContainerStyle.width,
-      height: containerStyle.height ?? defaultContainerStyle.height,
-      zIndex: containerStyle.zIndex ?? defaultContainerStyle.zIndex,
-      pointerEvents: containerStyle.pointerEvents ?? defaultContainerStyle.pointerEvents,
-    };
-    
-    // Apply other container style properties
-    if (containerStyle.right !== undefined) {
-      style.right = typeof containerStyle.right === 'number' 
-        ? `${containerStyle.right}px` 
-        : containerStyle.right;
-    }
-    if (containerStyle.bottom !== undefined) {
-      style.bottom = typeof containerStyle.bottom === 'number' 
-        ? `${containerStyle.bottom}px` 
-        : containerStyle.bottom;
-    }
-    if (containerStyle.opacity !== undefined) {
-      style.opacity = containerStyle.opacity;
-    }
-    if (containerStyle.backgroundColor) {
-      style.backgroundColor = containerStyle.backgroundColor;
-    }
-    if (containerStyle.backgroundImage) {
-      // Ensure backgroundImage is properly formatted for CSS
-      // If it's a data URI or URL that doesn't already have url() wrapper, add it
-      let bgImage = containerStyle.backgroundImage;
-      const isSvg = bgImage.includes('svg') || bgImage.includes('.svg');
-      // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
-      if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
-        // For data URIs and URLs, wrap in url() with proper escaping
-        if (bgImage.startsWith('data:') || bgImage.startsWith('http://') || bgImage.startsWith('https://') || bgImage.startsWith('/')) {
-          // Use double quotes to avoid issues with single quotes in data URIs
-          bgImage = `url("${bgImage}")`;
-        }
-      }
-      style.backgroundImage = bgImage;
-      
-      // For SVG backgrounds, default to 100% 100% if no size is specified
-      // This ensures SVG scales to fill the container properly
-      if (isSvg && !containerStyle.backgroundSize) {
-        style.backgroundSize = '100% 100%';
-      }
-    }
-    if (containerStyle.backgroundSize) {
-      style.backgroundSize = containerStyle.backgroundSize;
-    }
-    if (containerStyle.backgroundPosition) {
-      style.backgroundPosition = containerStyle.backgroundPosition;
-    }
-    if (containerStyle.backgroundRepeat) {
-      style.backgroundRepeat = containerStyle.backgroundRepeat;
-    }
-    if (containerStyle.backgroundAttachment) {
-      style.backgroundAttachment = containerStyle.backgroundAttachment;
-    }
-    if (containerStyle.overflow) {
-      style.overflow = containerStyle.overflow;
-    }
-    
-    // Apply custom styles from containerStyle (highest priority)
-    const customStyles = containerStyle as any;
-    if (customStyles.styles) {
-      Object.assign(style, customStyles.styles);
-    }
-    
-    // Apply styles from merged config (if any)
-    if (merged.styles) {
-      Object.assign(style, merged.styles);
-    }
-    
-    return style;
+    return generateBackgroundStyle(merged, defaultContainerStyle);
   };
 
   /**
@@ -416,7 +423,7 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
       // Convert grid coordinates to absolute positioning
       const gridConfig = (dashboard.value as any)?.layout?.grid || {};
       const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
-      const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
+      const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 20;
       
       // Calculate column position and width
       if (panel.position.gridColumn) {

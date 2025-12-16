@@ -356,6 +356,25 @@ describe('useDashboardBackground', () => {
       expect(style.backgroundImage).toBe(`url("${svgDataUri}")`);
       expect(style.backgroundSize).toBe('contain');
     });
+
+    it('should support SVG data URI as string background (same as global background)', () => {
+      const svgDataUri = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzAwZmYwMCIvPjwvc3ZnPg==';
+      
+      const page: PageConfig = {
+        id: 'test-page',
+        title: 'Test Page',
+        background: svgDataUri, // String format, not BackgroundConfig object
+        plugins: []
+      };
+
+      const style = backgroundComposable.getPageBackgroundStyle(page);
+      
+      // Should be treated as backgroundImage, not backgroundColor
+      expect(style.backgroundImage).toBe(`url("${svgDataUri}")`);
+      expect(style.backgroundColor).toBeUndefined();
+      // For SVG backgrounds, default to 100% 100% if no size is specified (same as global background)
+      expect(style.backgroundSize).toBe('100% 100%');
+    });
   });
 
   describe('getDecorativePanelStyle', () => {
@@ -778,6 +797,126 @@ describe('useDashboardBackground', () => {
       const style = backgroundComposable.getGlobalBackgroundStyle();
       
       expect(style.overflow).toBe('hidden');
+    });
+
+    it('should support root-level color property for solid type', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        globalBackground: {
+          type: 'solid',
+          color: 'blue'
+        }
+      };
+
+      const style = backgroundComposable.getGlobalBackgroundStyle();
+      
+      expect(style.backgroundColor).toBe('blue');
+    });
+
+    it('should support config.color property for solid type', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        globalBackground: {
+          type: 'solid',
+          config: {
+            color: 'red'
+          }
+        }
+      };
+
+      const style = backgroundComposable.getGlobalBackgroundStyle();
+      
+      expect(style.backgroundColor).toBe('red');
+    });
+
+    it('should prioritize containerStyle.backgroundColor over root color', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        globalBackground: {
+          type: 'solid',
+          color: 'blue',
+          containerStyle: {
+            backgroundColor: 'green'
+          }
+        }
+      };
+
+      const style = backgroundComposable.getGlobalBackgroundStyle();
+      
+      expect(style.backgroundColor).toBe('green');
+    });
+
+    it('should prioritize root color over config.color', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        globalBackground: {
+          type: 'solid',
+          color: 'blue',
+          config: {
+            color: 'red'
+          }
+        }
+      };
+
+      const style = backgroundComposable.getGlobalBackgroundStyle();
+      
+      expect(style.backgroundColor).toBe('blue');
+    });
+
+    it('should support root-level color in page background', () => {
+      const page: PageConfig = {
+        id: 'test-page',
+        title: 'Test Page',
+        background: {
+          type: 'solid',
+          color: 'purple'
+        },
+        plugins: []
+      };
+
+      const style = backgroundComposable.getPageBackgroundStyle(page);
+      
+      expect(style.backgroundColor).toBe('purple');
+    });
+
+    it('should support config.color in page background', () => {
+      const page: PageConfig = {
+        id: 'test-page',
+        title: 'Test Page',
+        background: {
+          type: 'solid',
+          config: {
+            color: 'orange'
+          }
+        },
+        plugins: []
+      };
+
+      const style = backgroundComposable.getPageBackgroundStyle(page);
+      
+      expect(style.backgroundColor).toBe('orange');
+    });
+
+    it('should not apply color for non-solid types', () => {
+      dashboard.value = {
+        ...dashboard.value!,
+        globalBackground: {
+          type: 'image',
+          color: 'blue',
+          config: {
+            color: 'red'
+          }
+        }
+      };
+
+      const style = backgroundComposable.getGlobalBackgroundStyle();
+      
+      // Should not have backgroundColor from color/config.color for non-solid types
+      // Default backgroundColor is 'transparent', but color/config.color should not override it
+      expect(style.backgroundColor).toBe('transparent');
+      // Verify that color/config.color were not used (they would be 'blue' or 'red' if applied)
+      expect(style.backgroundColor).not.toBe('blue');
+      expect(style.backgroundColor).not.toBe('red');
     });
   });
 });

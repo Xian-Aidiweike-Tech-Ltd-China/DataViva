@@ -19,6 +19,50 @@ export interface ValidationResult {
 }
 
 /**
+ * Validate that plugin IDs are unique within each page
+ * 
+ * @param dashboard - Dashboard configuration to validate
+ * @returns Array of validation errors for duplicate plugin IDs
+ */
+function validatePluginIdUniqueness(dashboard: any): ValidationError[] {
+  const errors: ValidationError[] = [];
+  
+  if (!dashboard || !dashboard.pages || !Array.isArray(dashboard.pages)) {
+    return errors;
+  }
+  
+  // Check each page
+  dashboard.pages.forEach((page: any, pageIndex: number) => {
+    if (!page || !page.plugins || !Array.isArray(page.plugins)) {
+      return;
+    }
+    
+    const pluginIds = new Map<string, number>(); // Map of plugin ID to first occurrence index
+    
+    page.plugins.forEach((plugin: any, pluginIndex: number) => {
+      if (!plugin || !plugin.id) {
+        return;
+      }
+      
+      const pluginId = plugin.id;
+      
+      if (pluginIds.has(pluginId)) {
+        const firstIndex = pluginIds.get(pluginId)!;
+        errors.push({
+          path: `pages[${pageIndex}].plugins[${pluginIndex}].id`,
+          message: `Duplicate plugin ID "${pluginId}" found. First occurrence at plugins[${firstIndex}]. Each plugin must have a unique ID within the same page.`,
+          value: pluginId
+        });
+      } else {
+        pluginIds.set(pluginId, pluginIndex);
+      }
+    });
+  });
+  
+  return errors;
+}
+
+/**
  * Validate dashboard configuration against JSON schema
  * 
  * @param dashboard - Dashboard configuration to validate
@@ -31,6 +75,12 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
     return { isValid: true, errors: [] };
   }
 
+  const errors: ValidationError[] = [];
+  
+  // First, validate plugin ID uniqueness (custom validation)
+  const uniquenessErrors = validatePluginIdUniqueness(dashboard);
+  errors.push(...uniquenessErrors);
+
   try {
     // Dynamically import AJV only in development
     const { default: Ajv } = await import('ajv');
@@ -39,8 +89,12 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
     // Load schema
     const schemaResponse = await fetch('/dashboard-schema.json');
     if (!schemaResponse.ok) {
-      console.warn('[DashboardValidator] Schema file not found, skipping validation');
-      return { isValid: true, errors: [] };
+      console.warn('[DashboardValidator] Schema file not found, skipping schema validation');
+      // Still return uniqueness errors if any
+      return { 
+        isValid: errors.length === 0, 
+        errors 
+      };
     }
     
     const schema = await schemaResponse.json();
@@ -58,20 +112,27 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
     const isValid = validate(dashboard);
     
     if (!isValid && validate.errors) {
-      const errors: ValidationError[] = validate.errors.map(error => ({
+      const schemaErrors: ValidationError[] = validate.errors.map(error => ({
         path: error.instancePath || 'root',
         message: error.message || 'Unknown validation error',
         value: (error as any).data
       }));
       
-      return { isValid: false, errors };
+      errors.push(...schemaErrors);
     }
     
-    return { isValid: true, errors: [] };
+    return { 
+      isValid: errors.length === 0, 
+      errors 
+    };
   } catch (error) {
     // If validation fails (e.g., AJV not available), log warning but don't block
     console.warn('[DashboardValidator] Validation error:', error);
-    return { isValid: true, errors: [] };
+    // Still return uniqueness errors if any
+    return { 
+      isValid: errors.length === 0, 
+      errors 
+    };
   }
 }
 

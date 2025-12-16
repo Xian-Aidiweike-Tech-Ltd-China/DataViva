@@ -944,34 +944,34 @@ onUnmounted(() => {
 
 .dashboard-grid-layout {
   flex: 1;
-  overflow: auto;
+  min-height: 0; /* Critical: allow flex item to shrink, but ensure it has height for absolutely positioned children */
+  overflow-y: auto; /* Allow vertical scrolling when content exceeds viewport */
+  overflow-x: hidden; /* Prevent horizontal scrolling - content should fit within container width */
   background-color: transparent; /* Make content area transparent to show background */
-  position: relative;
+  position: relative; /* Required for absolutely positioned page-container children */
   z-index: 5; /* Ensure content appears above background but below header/nav */
   pointer-events: none; /* Allow events to pass through to background */
+  box-sizing: border-box; /* Ensure padding doesn't cause overflow */
   /* Grid properties are now set dynamically via :style binding */
 }
 
 /* Grid item styles */
 .grid-item {
   position: relative; /* Default to relative for flex/grid layouts */
-  height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0; /* Critical: allow grid items to shrink to fit grid cell, preventing content from expanding row */
-  max-height: 100%; /* Prevent grid item from exceeding row height */
   overflow: hidden; /* Prevent content from expanding beyond grid cell */
   pointer-events: auto; /* Allow grid items to receive events */
   outline: none;
   background: transparent; /* Ensure no background shows through under panels */
-  align-self: stretch; /* Ensure grid items stretch to fill grid cell height */
-  /* For grid layout: items should fill grid cell without affecting row height */
-  /* For flex layout: items use flex properties set inline */
+  /* For grid layout: height: 100% and align-self: stretch are set via inline styles */
+  /* For flex layout: flex properties are set via inline styles */
 }
 
 .grid-item .plugin-renderer {
   flex: 1 1 0%; /* Use flex to fill available space in column direction */
-  min-height: 0; /* Critical: allow plugin-renderer to shrink, preventing content from expanding grid item */
+  min-height: 200px; /* Ensure minimum height matches grid-item min-height for proper rendering */
   width: 100%;
   max-height: 100%; /* Prevent plugin-renderer from exceeding grid item height */
   overflow: hidden; /* Prevent content from expanding beyond grid item */
@@ -1018,7 +1018,7 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
+  /* height is set via :style binding from getPageContainerStyle (defaults to 100vh) */
   transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
   pointer-events: none; /* Allow events to pass through to background by default */
 }
@@ -1037,11 +1037,13 @@ onUnmounted(() => {
 
 .page-grid {
   width: 100%;
-  min-height: 100%; /* Ensure grid fills container */
-  height: auto; /* Allow grid to grow beyond viewport for many rows */
+  /* height and minHeight are set via :style binding from getPageGridStyle (defaults to 100vh) */
   overflow-y: visible; /* Changed from auto to visible - let parent container handle scrolling */
-  overflow-x: hidden; /* Prevent horizontal scrolling */
+  overflow-x: hidden; /* Prevent horizontal scrolling - content should fit within container width */
+  box-sizing: border-box; /* Ensure padding doesn't cause overflow */
   pointer-events: none; /* Allow events to pass through to background */
+  /* Note: display, gap, and other grid properties are set via :style binding */
+  /* Do not override these properties here to ensure inline styles take precedence */
 }
 
 /* Only grid items with content should receive events */

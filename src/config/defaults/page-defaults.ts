@@ -69,7 +69,7 @@ export const pageContainerDefaults = {
   top: 0,
   left: 0,
   width: '100%',
-  height: '100%',
+  height: '100vh', // Use viewport height for absolutely positioned containers to ensure proper sizing
   zIndex: 5,
 };
 
@@ -78,14 +78,23 @@ export const pageContainerDefaults = {
  */
 export const pageGridDefaults = {
   gridColumns: 12,
-  gridRows: 24,
+  gridRows: 20,
   gap: '8px',
   padding: '0', // Default padding is 0, but can be configured
   showGrid: false,
   gridColor: 'rgba(100, 140, 255, 0.15)',
   boxSizing: 'border-box' as 'border-box' | 'content-box',
   width: '100%',
-  height: '100%',
+  height: '100vh', // Default height is viewport height to ensure grid rows can calculate correctly
   minHeight: '100vh',
+};
+
+/**
+ * Default page flex layout configuration
+ */
+export const pageFlexDefaults = {
+  minSize: 200, // Default minimum size for flex items (px)
+  flexBasis: 'auto', // Default flex-basis ('auto' allows content-based sizing while still flexing)
+  defaultDirection: 'row', // Default flex direction
 };
 

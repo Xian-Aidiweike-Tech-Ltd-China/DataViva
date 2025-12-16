@@ -6,7 +6,7 @@ import { calculateFlexLayoutStyles } from '@/core/layout/utils/layout-calculator
 import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
 import { dashboardContainerDefaults } from '@/config/defaults/dashboard-container-defaults';
-import { pageDefaults, pageContainerDefaults, pageGridDefaults } from '@/config/defaults/page-defaults';
+import { pageDefaults, pageContainerDefaults, pageGridDefaults, pageFlexDefaults } from '@/config/defaults/page-defaults';
 import { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from '@/config/defaults/plugin-defaults';
 
 /**
@@ -329,7 +329,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
-    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
+    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 20;
     // gap can be number or string, preserve original type but ensure default
     const gap = gridConfig.gap !== undefined ? gridConfig.gap : '8px';
     // Default padding is 0, but can be configured
@@ -368,7 +368,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     }
     
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
-    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
+    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 20;
     // gap can be number or string, preserve original type but ensure default
     const gap = gridConfig.gap !== undefined ? gridConfig.gap : '8px';
     // Default padding is 0, but can be configured
@@ -437,10 +437,11 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       : (gridConfig.padding !== undefined
           ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
           : pageGridDefaults.padding);
-    const showGrid = pageLayoutAny?.showGrid !== undefined 
-      ? pageLayoutAny.showGrid 
-      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid);
-    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor;
+    // showGrid and gridColor are used in getGridNetStyle, not here
+    // const showGrid = pageLayoutAny?.showGrid !== undefined 
+    //   ? pageLayoutAny.showGrid 
+    //   : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid);
+    // const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor;
     
     // Page title is now inside page-grid, so grid automatically handles layout
     // No need to manually subtract title height
@@ -455,22 +456,23 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       padding: padding,
       width: pageGridDefaults.width,
       height: pageGridDefaults.height,
+      minHeight: pageGridDefaults.minHeight, // Ensure minimum height for grid rows to calculate correctly
       boxSizing: pageGridDefaults.boxSizing ?? 'border-box',
       // Ensure all rows have equal height
       alignItems: 'stretch',
       alignContent: 'stretch',
     };
     
-    // Debug: Log gap value in development mode
+    // Debug: Log grid style values in development mode
     if (import.meta.env.DEV) {
-      console.log('[getPageGridStyle] Gap configured:', {
+      console.log('[getPageGridStyle] Grid style configured:', {
         pageId: page.id,
+        height: style.height,
+        minHeight: style.minHeight,
+        gridRows,
+        gridColumns,
         gapValue: gap,
-        gapType: typeof gap,
-        finalGap: style.gap,
-        pageLayoutGap: pageLayoutAny?.gap,
-        gridConfigGap: gridConfig.gap,
-        defaultGap: pageGridDefaults.gap
+        padding
       });
     }
     
@@ -536,6 +538,23 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       boxSizing: 'border-box'
     };
     
+    // If page has title and flex direction is row, set row-gap to 0
+    // This ensures title and elements below it have no vertical spacing
+    // Column gap is preserved for horizontal spacing between elements
+    if (page.title && (direction === 'row' || direction === 'row-reverse')) {
+      // If gap is set, preserve column-gap but set row-gap to 0
+      if (gap !== undefined && gap > 0) {
+        const gapString = typeof gap === 'number' ? `${gap}px` : String(gap);
+        // Delete the generic 'gap' property and set row-gap and column-gap separately
+        delete style.gap;
+        style.columnGap = gapString; // Preserve horizontal spacing
+        style.rowGap = '0'; // Remove vertical spacing between title and elements below
+      } else {
+        // If no gap, ensure row-gap is 0
+        style.rowGap = '0';
+      }
+    }
+    
     return style;
   };
 
@@ -591,10 +610,21 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       left: pageContainerDefaults.left,
       width: pageContainerDefaults.width,
       height: pageContainerDefaults.height,
+      minHeight: pageContainerDefaults.height, // Ensure minimum height matches height for absolutely positioned containers
       zIndex: pageContainerDefaults.zIndex,
       pointerEvents: pageContainerDefaults.pointerEvents,
       opacity: pageContainerDefaults.opacity,
     };
+    
+    // Debug: Log container style values in development mode
+    if (import.meta.env.DEV) {
+      console.log('[getPageContainerStyle] Container style configured:', {
+        pageId: page.id,
+        height: style.height,
+        minHeight: style.minHeight,
+        position: style.position
+      });
+    }
     
     // Apply inner shadow from merged config (already has priority applied)
     const innerShadow = merged.innerShadow;
@@ -609,6 +639,15 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Apply transition from merged config (already has priority applied)
     const transition = merged.transition;
+    const hiddenByConfig = merged.hidden === true;
+    const hiddenByCurrentPage = currentPageId.value && page.id !== currentPageId.value;
+    const shouldHide = hiddenByConfig || hiddenByCurrentPage;
+
+    // Apply visibility and opacity
+    style.visibility = shouldHide ? 'hidden' : 'visible';
+    style.opacity = shouldHide ? 0 : 1;
+    
+    // Apply transition and transform based on transition effect
     if (transition && transition.effect !== 'none') {
       const duration = transition.duration ?? 300;
       switch (transition.effect) {
@@ -616,11 +655,19 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
           style.transition = `opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
           break;
         case 'slide-left':
+          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
+          // Slide from right to left: when hidden, translateX(100%), when visible, translateX(0)
+          style.transform = shouldHide ? 'translateX(100%)' : 'translateX(0)';
+          break;
         case 'slide-right':
-          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out`;
+          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
+          // Slide from left to right: when hidden, translateX(-100%), when visible, translateX(0)
+          style.transform = shouldHide ? 'translateX(-100%)' : 'translateX(0)';
           break;
         case 'zoom':
-          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out`;
+          style.transition = `transform ${duration}ms ease-in-out, opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
+          // Zoom effect: when hidden, scale(0.8) and fade, when visible, scale(1)
+          style.transform = shouldHide ? 'scale(0.8)' : 'scale(1)';
           break;
         default:
           style.transition = `opacity ${duration}ms ease-in-out, visibility ${duration}ms ease-in-out`;
@@ -629,16 +676,6 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       // Default transition
       style.transition = 'opacity 0.3s ease-in-out, visibility 0.3s ease-in-out';
     }
-    
-    // Apply visibility:
-    // - Hide when page.hidden is true
-    // - Hide when not the current page (to respect page-hidden class)
-    const hiddenByConfig = merged.hidden === true;
-    const hiddenByCurrentPage = currentPageId.value && page.id !== currentPageId.value;
-    const shouldHide = hiddenByConfig || hiddenByCurrentPage;
-
-    style.visibility = shouldHide ? 'hidden' : 'visible';
-    style.opacity = shouldHide ? 0 : 1;
     
     // Apply custom styles from merged config (highest priority)
     if (merged.styles) {
@@ -673,6 +710,12 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // Apply plugin config (overrides theme and defaults)
     if (pluginConfig) {
       merged = deepMerge(merged, pluginConfig);
+    }
+    
+    // Remove deprecated 'type' field if it's undefined (to ensure compatibility when type is not specified in JSON)
+    // pluginId is the authoritative field for plugin identification
+    if (merged.type === undefined) {
+      delete merged.type;
     }
     
     return merged;
@@ -770,7 +813,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       }
       baseStyle.maxHeight = '100%'; // Don't exceed grid cell height
       baseStyle.overflow = 'hidden'; // Prevent content from expanding grid cell
-      baseStyle.minHeight = '0'; // Critical: allow grid item to shrink to fit grid cell
+      // Set a minimum height to ensure grid items are visible even if grid rows don't calculate correctly
+      // This is a fallback - ideally grid rows should calculate correctly with height: 100vh
+      baseStyle.minHeight = '200px'; // Fallback minimum height for grid items
       baseStyle.alignSelf = 'stretch'; // Ensure grid item stretches to fill grid cell
       // Don't set flex properties for grid items - they should use height: 100%
     } else {
@@ -826,18 +871,56 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       
       // For flex layout, plugins should use flex properties
       // Ensure position is relative (not absolute) for flex layout
-      // Only use flex: 1 1 0% if width/height are not explicitly configured
+      
+      // Get minimum size from config: page layout > global layout > defaults
+      const minSize = pageLayoutAny?.minSize ?? flexConfig.minSize ?? pageFlexDefaults.minSize;
+      const flexBasis = pageLayoutAny?.flexBasis ?? flexConfig.flexBasis ?? pageFlexDefaults.flexBasis;
+      
+      // Only use flex properties if width/height are not explicitly configured
       // If width/height are configured, use them instead of flex
       if (width === undefined && height === undefined) {
-        baseStyle.flex = '1 1 0%'; // Fill available space when no explicit size
+        // Use configurable flex-basis (default: 'auto' for content-based sizing)
+        baseStyle.flex = `1 1 ${flexBasis}`;
+        
+        // Set minimum sizes to ensure plugins are visible
+        if (direction === 'row' || direction === 'row-reverse') {
+          // For horizontal flex, set minimum width
+          baseStyle.minWidth = `${minSize}px`;
+        } else {
+          // For vertical flex, set minimum height
+          baseStyle.minHeight = `${minSize}px`;
+        }
       } else {
         // If width or height is configured, don't use flex (it would override the size)
         // The width/height will be applied in the else block above
         baseStyle.flexShrink = 0; // Prevent shrinking when size is explicitly set
         baseStyle.flexGrow = 0; // Prevent growing when size is explicitly set
+        
+        // Still ensure minimum size for visibility even with explicit size
+        if (direction === 'row' || direction === 'row-reverse') {
+          if (!baseStyle.minWidth || baseStyle.minWidth === '0') {
+            baseStyle.minWidth = `${minSize}px`;
+          }
+        } else {
+          if (!baseStyle.minHeight || baseStyle.minHeight === '0') {
+            baseStyle.minHeight = `${minSize}px`;
+          }
+        }
       }
-      baseStyle.minHeight = '0'; // Allow shrinking below content size
-      baseStyle.minWidth = '0';
+      
+      // Ensure minimum size is set for the cross-axis direction
+      if (direction === 'row' || direction === 'row-reverse') {
+        // For horizontal flex, ensure minimum height is not too restrictive
+        if (!baseStyle.minHeight || baseStyle.minHeight === '0') {
+          baseStyle.minHeight = '0'; // Allow vertical shrinking
+        }
+      } else {
+        // For vertical flex, ensure minimum width is not too restrictive
+        if (!baseStyle.minWidth || baseStyle.minWidth === '0') {
+          baseStyle.minWidth = '0'; // Allow horizontal shrinking
+        }
+      }
+      
       baseStyle.position = 'relative'; // Override any absolute positioning for flex layout
       
       // CRITICAL: For flex layout, completely ignore position object (top/left/etc.) as it's not applicable
@@ -1032,7 +1115,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const gridConfig = (dashboard.value as any)?.layout?.grid || {};
     
     const gridColumns = pageLayout?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-    const gridRows = pageLayout?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
+    const gridRows = pageLayout?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 20);
     
     const cells: Array<{ row: number; col: number }> = [];
     for (let row = 1; row <= gridRows; row++) {
@@ -1066,7 +1149,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Get grid configuration
     const gridColumns = pageLayoutAny?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
-    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
+    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 20);
     const gap = pageLayoutAny?.gap !== undefined
       ? (typeof pageLayoutAny.gap === 'number' ? `${pageLayoutAny.gap}px` : pageLayoutAny.gap)
       : (gridConfig.gap !== undefined

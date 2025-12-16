@@ -448,13 +448,13 @@
     },
     "layout": {
       "type": "object",
-      "required": ["type"],
       "description": "Global layout configuration for the dashboard. Defines how pages and plugins are arranged and positioned.",
       "properties": {
         "type": {
           "type": "string",
           "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
-          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout."
+          "default": "grid",
+          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout. Default is 'grid'."
         },
         "grid": {
           "type": "object",
@@ -860,6 +860,7 @@
             "type": {
               "type": "string",
               "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+              "default": "grid",
               "description": "Layout type. If not provided, inherits from global layout. Default is 'grid'."
             },
             "gridColumns": {
@@ -913,7 +914,8 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/PluginInstanceConfig"
-          }
+          },
+          "description": "Array of plugin instances. Each plugin must have a unique 'id' within the same page."
         }
       },
       "additionalProperties": true
@@ -925,7 +927,8 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$",
+          "description": "Unique identifier for this plugin instance. Must be unique within the same page."
         },
         "type": {
           "type": "string",

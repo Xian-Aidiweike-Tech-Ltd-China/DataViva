@@ -24,10 +24,10 @@
       
       <!-- Plugin items -->
       <div
-        v-for="plugin in (page.plugins || [])"
+        v-for="(plugin, index) in (page.plugins || [])"
         :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
         class="grid-item"
-        :style="getPluginStyle(plugin)"
+        :style="[getPluginStyle(plugin), getFirstPluginStyle(index)]"
       >
         <plugin-renderer
           :plugin-id="plugin.pluginId"
@@ -78,6 +78,13 @@ const pageTitlePositionStyle = computed(() => {
   const positionConfig = props.page.titlePosition;
   const style: any = {};
 
+  // Detect layout type: page layout > global layout > default (grid)
+  const pageLayoutType = props.page.layout?.type;
+  // We need to check the computed layout style to determine if it's flex
+  // For now, check page layout type directly
+  const layoutStyle = props.getPageLayoutStyle(props.page);
+  const isFlexLayout = layoutStyle?.display === 'flex' || pageLayoutType === 'flex';
+
   if (positionConfig) {
     if (positionConfig.gridColumn || positionConfig.gridRow) {
       // Grid positioning - title is now inside page-grid, so grid positioning works correctly
@@ -107,14 +114,81 @@ const pageTitlePositionStyle = computed(() => {
     if (positionConfig.zIndex !== undefined) style.zIndex = positionConfig.zIndex;
     if (positionConfig.transform !== undefined) style.transform = positionConfig.transform;
   } else {
-    // Default: if no titlePosition specified, place title in first row spanning all columns
-    // This ensures title appears at the top and doesn't interfere with plugins
-    style['grid-row'] = '1';
-    style['grid-column'] = '1 / -1'; // Span all columns
-    style.position = 'relative';
+    // Default: if no titlePosition specified
+    if (isFlexLayout) {
+      // For flex layout, ensure title appears at the top
+      // Use order: -1 to place it before all plugins
+      const flexDirection = layoutStyle?.flexDirection || props.page.layout?.direction || 'row';
+      if (flexDirection === 'row' || flexDirection === 'row-reverse') {
+        // For horizontal flex, make title span full width to appear on top
+        // Setting flex-basis: 100% forces it to take full width, causing it to wrap to its own line
+        style.order = -1;
+        style.width = '100%';
+        style.flexBasis = '100%';
+        style.minWidth = '100%'; // Ensure it takes full width even with nowrap
+        style.height = '80px'; // Default height for flex layout title
+        style.minHeight = '80px';
+        // Ensure no margin-bottom so elements below are directly adjacent
+        style.marginBottom = '0';
+        style.marginRight = '0';
+        style.marginLeft = '0';
+      } else {
+        // For vertical flex (column), order: -1 is sufficient (appears first)
+        style.order = -1;
+        style.height = '80px'; // Default height for flex layout title
+        style.minHeight = '80px';
+        // Ensure no margin-bottom so elements below are directly adjacent
+        style.marginBottom = '0';
+      }
+      style.position = 'relative';
+    } else {
+      // Default for grid layout: place title in first row spanning all columns
+      // This ensures title appears at the top and doesn't interfere with plugins
+      style['grid-row'] = '1';
+      style['grid-column'] = '1 / -1'; // Span all columns
+      style.position = 'relative';
+    }
   }
   return style;
 });
+
+// Computed style for first plugin after title in flex layout
+// Ensures no gap between title and first plugin
+const getFirstPluginStyle = (pluginIndex: number) => {
+  // Only apply to first plugin (index 0)
+  if (pluginIndex !== 0) {
+    return {};
+  }
+  
+  // Check if page has title and layout is flex
+  const hasTitle = !!props.page.title;
+  if (!hasTitle) {
+    return {};
+  }
+  
+  const pageLayoutType = props.page.layout?.type;
+  const layoutStyle = props.getPageLayoutStyle(props.page);
+  const isFlexLayout = layoutStyle?.display === 'flex' || pageLayoutType === 'flex';
+  
+  if (!isFlexLayout) {
+    return {};
+  }
+  
+  // For flex layout, remove margin-top (column) or margin-left (row) from first plugin
+  const flexDirection = layoutStyle?.flexDirection || props.page.layout?.direction || 'row';
+  const style: any = {};
+  
+  if (flexDirection === 'column' || flexDirection === 'column-reverse') {
+    // For vertical flex, remove margin-top so it's directly below title
+    style.marginTop = '0';
+  } else {
+    // For horizontal flex, title spans full width, so first plugin will wrap to next line
+    // Remove margin-top to ensure no gap between title row and plugin row
+    style.marginTop = '0';
+  }
+  
+  return style;
+};
 </script>
 
 <style scoped>
@@ -123,27 +197,23 @@ const pageTitlePositionStyle = computed(() => {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
-  transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  /* height is set via :style binding from getPageContainerStyle (defaults to 100vh) */
+  box-sizing: border-box; /* Ensure padding/border don't cause overflow */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
+  /* Transition is set dynamically via :style binding from getPageContainerStyle */
+  /* Do not set transition here to allow per-page transition configuration */
   pointer-events: none;
 }
 
-.page-visible {
-  opacity: 1;
-  visibility: visible;
-}
-
-.page-hidden {
-  opacity: 0;
-  visibility: hidden;
-}
+/* Opacity, visibility, transform, and transition are set dynamically via :style binding */
+/* from getPageContainerStyle() to support per-page transition configurations */
 
 .page-grid {
   width: 100%;
-  min-height: 100%;
-  height: auto;
+  /* height and minHeight are set via :style binding from getPageGridStyle (defaults to 100vh) */
   overflow-y: visible; /* Changed from auto to visible - let parent container handle scrolling */
-  overflow-x: hidden;
+  overflow-x: hidden; /* Prevent horizontal scrolling - content should fit within container width */
+  box-sizing: border-box; /* Ensure padding doesn't cause overflow */
   pointer-events: none;
   /* Note: display, gap, and other grid properties are set via :style binding */
   /* Do not override these properties here to ensure inline styles take precedence */

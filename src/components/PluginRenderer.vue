@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
 import { eventBus } from '@/core/event-bus';
 import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
@@ -627,11 +627,19 @@ onMounted(async () => {
   // Listen for global resize events
   eventBus.on('global:resize', handleResize);
 
-  // Small delay to ensure DOM is fully ready
+  // Wait for nextTick to ensure containerRef is set
+  await nextTick();
   
+  // Additional small delay to ensure DOM is fully ready and styles are applied
   await new Promise(resolve => setTimeout(resolve, 50));
   
-  
+  // Verify containerRef is available before proceeding
+  if (!containerRef.value) {
+    console.error(`[PluginRenderer] Container ref not available for plugin: ${props.pluginId}`);
+    loading.value = false;
+    error.value = 'Container not available';
+    return;
+  }
   
   // Add timeout to ensure loading state doesn't stick forever
   const loadingTimeout = setTimeout(() => {
@@ -798,7 +806,7 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 0; /* Ensure no minimum height override */
+  min-height: 200px; /* Ensure minimum height for proper plugin rendering (matches grid-item min-height) */
   min-width: 0; /* Ensure no minimum width override */
   overflow: hidden; /* Prevent content from overflowing */
   box-sizing: border-box; /* Include padding and border in sizing */

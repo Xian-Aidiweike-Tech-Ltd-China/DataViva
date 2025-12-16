@@ -14,7 +14,7 @@ export { dashboardContainerDefaults } from './dashboard-container-defaults';
 export { globalBackgroundDefaults } from './global-background-defaults';
 export { pageBackgroundDefaults } from './page-background-defaults';
 export { navigationDefaults } from './navigation-defaults';
-export { pageDefaults, pageContainerDefaults, pageGridDefaults } from './page-defaults';
+export { pageDefaults, pageContainerDefaults, pageGridDefaults, pageFlexDefaults } from './page-defaults';
 export { pluginDefaults, pluginPositionDefaults, pluginContainerDefaults } from './plugin-defaults';
 
 // Note: Plugin-specific defaults have been moved to their respective plugin directories:
