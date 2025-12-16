@@ -146,7 +146,7 @@
                 >
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
-                    v-if="child.pluginId === 'navigation'"
+                    v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
                     :navigation="(child.config as any) || dashboard.navigation"
                     :pages="visiblePages"
                     :current-page-id="currentPageId"
@@ -227,7 +227,7 @@
                 >
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
-                    v-if="child.pluginId === 'navigation'"
+                    v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
                     :navigation="(child.config as any) || dashboard.navigation"
                     :pages="visiblePages"
                     :current-page-id="currentPageId"
@@ -390,7 +390,7 @@
               >
               <!-- Special handling for navigation in header -->
               <DashboardNavigation
-                v-if="child.pluginId === 'navigation'"
+                v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
                 :navigation="(child.config as any) || dashboard.navigation"
                 :pages="visiblePages"
                 :current-page-id="currentPageId"
@@ -448,6 +448,7 @@
           :get-page-container-style="getPageContainerStyle"
           :get-page-layout-style="getPageLayoutStyle"
           :get-plugin-style="getPluginStyle"
+          :get-grid-net-style="getGridNetStyle"
           :resolve-data-source="resolveDataSource"
           @plugin-event="handlePluginEvent"
         />
@@ -489,6 +490,7 @@ const dashboardPagesComposable = useDashboardPages(dashboard);
 const getDashboardContainerStyleFromComposable = dashboardPagesComposable.getDashboardContainerStyle;
 const getPageLayoutStyle = dashboardPagesComposable.getPageLayoutStyle;
 const getPluginStyle = dashboardPagesComposable.getPluginStyle; // Use composable's getPluginStyle for flex layout support
+const getGridNetStyle = dashboardPagesComposable.getGridNetStyle;
 const currentPage = dashboardPagesComposable.currentPage;
 const visiblePages = computed(() => dashboard.value?.pages.filter(p => !p.hidden) || []);
 const resolveDataSource = dashboardPagesComposable.resolveDataSource;
@@ -1029,7 +1031,7 @@ onUnmounted(() => {
   width: 100%;
   min-height: 100%; /* Ensure grid fills container */
   height: auto; /* Allow grid to grow beyond viewport for many rows */
-  overflow-y: auto; /* Enable vertical scrolling when content exceeds viewport */
+  overflow-y: visible; /* Changed from auto to visible - let parent container handle scrolling */
   overflow-x: hidden; /* Prevent horizontal scrolling */
   pointer-events: none; /* Allow events to pass through to background */
 }
@@ -1058,7 +1060,7 @@ onUnmounted(() => {
 }
 
 .page-title {
-  margin: 0 0 8px 0;
+  margin: 0;
   padding: 0;
   font-size: 18px;
   font-weight: 700;

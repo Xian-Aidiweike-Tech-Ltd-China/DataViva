@@ -30,7 +30,7 @@
 
 export { LayoutManager, layoutManager } from './LayoutManager';
 export { GridLayoutManager } from './managers/GridLayoutManager';
-export { calculateGridBackgroundStyles } from './utils/layout-calculator';
+export { calculateGridBackgroundStyles, calculateGridNetStyles } from './utils/layout-calculator';
 export { FlexLayoutManager } from './managers/FlexLayoutManager';
 export { AbsoluteLayoutManager } from './managers/AbsoluteLayoutManager';
 

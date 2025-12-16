@@ -249,11 +249,7 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       title: (manifest as any).title || '',
       createdAt: new Date().toISOString()
     },
-    navigation: {
-      type: 'tabs',
-      position: 'top',
-      defaultPage: ''
-    },
+    // Only set navigation if navigation.json exists (will be set in the mapping loop below)
     pages: [],
   };
 

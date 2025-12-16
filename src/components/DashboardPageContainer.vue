@@ -4,17 +4,24 @@
     :class="{ 'page-visible': isActive, 'page-hidden': !isActive }"
     :style="getPageContainerStyle(page)"
   >
-    <!-- Page title for quick identification -->
-    <div v-if="page.title" class="page-title" :style="[pageTitleStyle, pageTitlePositionStyle]">
-      {{ page.title }}
-    </div>
-
     <!-- Page plugins in their own layout (grid, flex, or freeform) -->
     <div
       class="page-grid"
       :style="getPageLayoutStyle(page)"
       :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
     >
+      <!-- Page title inside grid (supports grid and absolute positioning) -->
+      <div v-if="page.title" class="page-title" :style="[pageTitleStyle, pageTitlePositionStyle]">
+        {{ page.title }}
+      </div>
+
+      <!-- Grid net div for debugging (showGrid) -->
+      <div
+        v-if="getGridNetStyle(page)"
+        class="grid-net"
+        :style="getGridNetStyle(page)"
+      />
+      
       <!-- Plugin items -->
       <div
         v-for="plugin in (page.plugins || [])"
@@ -48,6 +55,7 @@ const props = defineProps<{
   getPageContainerStyle: (page: PageConfig) => any;
   getPageLayoutStyle: (page: PageConfig) => any;
   getPluginStyle: (plugin: any) => any;
+  getGridNetStyle: (page: PageConfig) => any;
   resolveDataSource: (dataSource: any) => any;
 }>();
 
@@ -72,7 +80,7 @@ const pageTitlePositionStyle = computed(() => {
 
   if (positionConfig) {
     if (positionConfig.gridColumn || positionConfig.gridRow) {
-      // Grid positioning
+      // Grid positioning - title is now inside page-grid, so grid positioning works correctly
       if (positionConfig.gridColumn) {
         if (positionConfig.gridColumn.start !== undefined) style['grid-column-start'] = positionConfig.gridColumn.start;
         if (positionConfig.gridColumn.end !== undefined) style['grid-column-end'] = positionConfig.gridColumn.end;
@@ -85,7 +93,9 @@ const pageTitlePositionStyle = computed(() => {
       }
       style.position = 'relative'; // Grid items are relative within grid container
     } else if (positionConfig.top !== undefined || positionConfig.left !== undefined || positionConfig.right !== undefined || positionConfig.bottom !== undefined || positionConfig.width !== undefined || positionConfig.height !== undefined) {
-      // Absolute positioning
+      // Absolute positioning - title is inside page-grid (position: relative)
+      // So absolute positioning is relative to page-grid, not page-container
+      // If you need positioning relative to page-container, use fixed positioning or adjust values accordingly
       style.position = 'absolute';
       if (positionConfig.top !== undefined) style.top = typeof positionConfig.top === 'number' ? `${positionConfig.top}px` : positionConfig.top;
       if (positionConfig.left !== undefined) style.left = typeof positionConfig.left === 'number' ? `${positionConfig.left}px` : positionConfig.left;
@@ -96,6 +106,12 @@ const pageTitlePositionStyle = computed(() => {
     }
     if (positionConfig.zIndex !== undefined) style.zIndex = positionConfig.zIndex;
     if (positionConfig.transform !== undefined) style.transform = positionConfig.transform;
+  } else {
+    // Default: if no titlePosition specified, place title in first row spanning all columns
+    // This ensures title appears at the top and doesn't interfere with plugins
+    style['grid-row'] = '1';
+    style['grid-column'] = '1 / -1'; // Span all columns
+    style.position = 'relative';
   }
   return style;
 });
@@ -126,9 +142,11 @@ const pageTitlePositionStyle = computed(() => {
   width: 100%;
   min-height: 100%;
   height: auto;
-  overflow-y: auto;
+  overflow-y: visible; /* Changed from auto to visible - let parent container handle scrolling */
   overflow-x: hidden;
   pointer-events: none;
+  /* Note: display, gap, and other grid properties are set via :style binding */
+  /* Do not override these properties here to ensure inline styles take precedence */
 }
 
 .page-grid .grid-item:not(:empty) {
@@ -136,7 +154,7 @@ const pageTitlePositionStyle = computed(() => {
 }
 
 .page-title {
-  margin: 0 0 8px 0;
+  margin: 0;
   padding: 0;
   font-size: 18px;
   font-weight: 700;
@@ -144,4 +162,5 @@ const pageTitlePositionStyle = computed(() => {
   text-align: center;
   background: transparent;
 }
+
 </style>

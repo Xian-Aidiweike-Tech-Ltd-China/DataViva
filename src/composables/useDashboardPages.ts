@@ -1,7 +1,7 @@
 import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInstanceConfig } from '@/types/dashboard';
-import { layoutManager, calculateGridBackgroundStyles } from '@/core/layout';
+import { layoutManager, calculateGridBackgroundStyles, calculateGridNetStyles } from '@/core/layout';
 import { calculateFlexLayoutStyles } from '@/core/layout/utils/layout-calculator';
 import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
@@ -336,6 +336,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     const style: any = {
       display: 'grid',
+      position: 'relative', // Required for grid net div absolute positioning
       gridTemplateColumns: `repeat(${numColumns}, 1fr)`,
       gridTemplateRows: `repeat(${numRows}, 1fr)`,
       gap: gap
@@ -412,12 +413,16 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : pageGridDefaults.showGrid);
     const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor;
     
+    // Page title is now inside page-grid, so grid automatically handles layout
+    // No need to manually subtract title height
+    
     const style: any = {
       display: 'grid',
+      position: 'relative', // Required for grid net div absolute positioning and absolute positioned title
       gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
       gridTemplateRows: `repeat(${gridRows}, 1fr)`,
       gridAutoRows: '1fr', // Ensure implicit rows also have equal height
-      gap: gap,
+      gap: gap || '0px', // CSS gap property for grid spacing - ensure it's always set
       padding: padding,
       width: pageGridDefaults.width,
       height: pageGridDefaults.height,
@@ -427,17 +432,21 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       alignContent: 'stretch',
     };
     
-    // Show grid lines for debugging if enabled
-    if (showGrid) {
-      const backgroundStyles = calculateGridBackgroundStyles(
-        gridColumns,
-        gridRows,
-        gap,
-        padding,
-        gridColor
-      );
-      Object.assign(style, backgroundStyles);
+    // Debug: Log gap value in development mode
+    if (import.meta.env.DEV) {
+      console.log('[getPageGridStyle] Gap configured:', {
+        pageId: page.id,
+        gapValue: gap,
+        gapType: typeof gap,
+        finalGap: style.gap,
+        pageLayoutGap: pageLayoutAny?.gap,
+        gridConfigGap: gridConfig.gap,
+        defaultGap: pageGridDefaults.gap
+      });
     }
+    
+    // Grid net is now rendered as a separate div, not as background styles
+    // Remove background styles from grid container
     
     return style;
   };
@@ -1005,6 +1014,52 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   /**
+   * Get grid net div styles for a page
+   * 
+   * Returns styles for a div that displays grid lines when showGrid is enabled.
+   * The div is positioned inside the grid container with lowest z-index.
+   * 
+   * @param page - Page configuration
+   * @returns CSS style object for grid net div, or null if showGrid is disabled
+   */
+  const getGridNetStyle = (page: PageConfig): Record<string, any> | null => {
+    const showGrid = getPageShowGrid(page);
+    if (!showGrid) {
+      return null;
+    }
+    
+    // Get merged page configuration
+    const merged = getMergedPageConfigInternal(page);
+    const pageLayout = merged.layout;
+    const pageLayoutAny = pageLayout as any;
+    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+    
+    // Get grid configuration
+    const gridColumns = pageLayoutAny?.gridColumns ?? (typeof gridConfig.columns === 'number' ? gridConfig.columns : 12);
+    const gridRows = pageLayoutAny?.gridRows ?? (typeof gridConfig.rows === 'number' ? gridConfig.rows : 24);
+    const gap = pageLayoutAny?.gap !== undefined
+      ? (typeof pageLayoutAny.gap === 'number' ? `${pageLayoutAny.gap}px` : pageLayoutAny.gap)
+      : (gridConfig.gap !== undefined
+          ? (typeof gridConfig.gap === 'number' ? `${gridConfig.gap}px` : gridConfig.gap)
+          : pageGridDefaults.gap);
+    const padding = pageLayoutAny?.padding !== undefined 
+      ? (typeof pageLayoutAny.padding === 'number' ? `${pageLayoutAny.padding}px` : pageLayoutAny.padding) 
+      : (gridConfig.padding !== undefined
+          ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding) 
+          : pageGridDefaults.padding);
+    const gridColor = pageLayoutAny?.gridColor ?? gridConfig.gridColor ?? pageGridDefaults.gridColor;
+    
+    // Calculate grid net styles
+    return calculateGridNetStyles(
+      gridColumns,
+      gridRows,
+      gap,
+      padding,
+      gridColor
+    );
+  };
+
+  /**
    * Get style for grid cell placeholder
    * 
    * @param cell - Grid cell position
@@ -1039,6 +1094,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     getPageShowGrid,
     getAllGridCells,
     getCellPlaceholderStyle,
+    getGridNetStyle,
   };
 }
 

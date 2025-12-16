@@ -13,8 +13,143 @@ import type {
 } from '../types/layout-types';
 
 /**
+ * Parse padding value into individual sides
+ * Supports: number, "16px", "16px 8px", "16px 8px 12px 10px"
+ */
+function parsePadding(padding?: string | number): { top: number; right: number; bottom: number; left: number } {
+  const defaultPadding = { top: 0, right: 0, bottom: 0, left: 0 };
+  
+  if (padding === undefined) {
+    return defaultPadding;
+  }
+  
+  if (typeof padding === 'number') {
+    return { top: padding, right: padding, bottom: padding, left: padding };
+  }
+  
+  // Parse string padding (handles "16px", "16px 8px", "16px 8px 12px 10px")
+  const parseValue = (val: string): number => {
+    const parsed = parseFloat(val.replace('px', '').replace('rem', '').replace('em', '').trim());
+    return isNaN(parsed) ? 0 : parsed;
+  };
+  
+  const parts = padding.trim().split(/\s+/);
+  
+  if (parts.length === 1) {
+    // Single value: applies to all sides
+    const value = parseValue(parts[0]);
+    return { top: value, right: value, bottom: value, left: value };
+  } else if (parts.length === 2) {
+    // Two values: top/bottom, left/right
+    const topBottom = parseValue(parts[0]);
+    const leftRight = parseValue(parts[1]);
+    return { top: topBottom, right: leftRight, bottom: topBottom, left: leftRight };
+  } else if (parts.length === 4) {
+    // Four values: top, right, bottom, left
+    return {
+      top: parseValue(parts[0]),
+      right: parseValue(parts[1]),
+      bottom: parseValue(parts[2]),
+      left: parseValue(parts[3])
+    };
+  }
+  
+  return defaultPadding;
+}
+
+/**
+ * Calculate grid net div styles for debugging (showGrid)
+ * 
+ * Returns styles for a div that displays grid lines.
+ * The div should be positioned inside the grid container with:
+ * - z-index: lowest (most bottom layer)
+ * - width: container width - padding-left - padding-right
+ * - height: container height - padding-top - padding-bottom
+ * - position: absolute, offset by padding values
+ * 
+ * Edge lines (top, bottom, left, right) use padding values
+ * Middle lines use gap values
+ * 
+ * @param columns - Number of grid columns
+ * @param rows - Number of grid rows
+ * @param gap - Gap value (number in px or string)
+ * @param padding - Padding value (number in px or string, supports CSS shorthand)
+ * @param gridColor - Color for grid lines
+ * @returns Styles for grid net div
+ */
+export function calculateGridNetStyles(
+  columns: number,
+  rows: number,
+  gap: number | string,
+  padding?: string | number,
+  gridColor: string = 'rgba(100, 140, 255, 0.15)'
+): Record<string, any> {
+  // Extract numeric gap value
+  const gapValue = typeof gap === 'number' 
+    ? gap 
+    : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
+  
+  // Parse padding into individual sides
+  const paddingSides = parsePadding(padding);
+  const paddingTop = paddingSides.top;
+  const paddingRight = paddingSides.right;
+  const paddingBottom = paddingSides.bottom;
+  const paddingLeft = paddingSides.left;
+  
+  // Calculate cell size within the grid net div
+  // The grid net div is positioned inside padding, so we don't need to account for padding here
+  // Cell size = (div width - gap * (num - 1)) / num
+  const columnCellWidth = `calc((100% - ${gapValue * (columns - 1)}px) / ${columns})`;
+  const rowCellHeight = `calc((100% - ${gapValue * (rows - 1)}px) / ${rows})`;
+  
+  // Background pattern size for repeating pattern (cell + gap)
+  const columnPatternSize = `calc(${columnCellWidth} + ${gapValue}px)`;
+  const rowPatternSize = `calc(${rowCellHeight} + ${gapValue}px)`;
+  
+  // Use the recommended algorithm: calc(100% - gapValue) for transparent part
+  // Horizontal gradient: creates vertical lines (between columns)
+  // transparent width = calc(100% - gapValue) = columnCellWidth (cell width)
+  // gridColor width = gapValue (gap between columns)
+  // Since backgroundSize is columnPatternSize, gradient stops are relative to columnPatternSize
+  // Pattern: transparent (cell) + gridColor (gap), repeating horizontally
+  const horizontalGradient = `linear-gradient(to right, transparent 0px, transparent calc(100% - ${gapValue}px), ${gridColor} ${gapValue}px, ${gridColor} 100%)`;
+  
+  // Vertical gradient: creates horizontal lines (between rows)
+  // transparent width = calc(100% - gapValue) = rowCellHeight (cell height)
+  // gridColor width = gapValue (gap between rows)
+  // Since backgroundSize is rowPatternSize, gradient stops are relative to rowPatternSize
+  // Pattern: transparent (cell) + gridColor (gap), repeating vertically
+  const verticalGradient = `linear-gradient(to bottom, transparent 0px, transparent calc(100% - ${gapValue}px), ${gridColor} ${gapValue}px, ${gridColor} 100%)`;
+  
+  // Calculate div size and position
+  // Grid net div should cover the entire grid content area (excluding padding)
+  // Height = grid container height - top padding - bottom padding
+  // Width = grid container width - left padding - right padding
+  const width = `calc(100% - ${paddingLeft}px - ${paddingRight}px)`;
+  const height = `calc(100% - ${paddingTop}px - ${paddingBottom}px)`;
+  
+  const styles: Record<string, any> = {
+    position: 'absolute',
+    top: `${paddingTop}px`,
+    left: `${paddingLeft}px`,
+    width: width,
+    height: height,
+    zIndex: -1, // Lowest z-index, most bottom layer
+    pointerEvents: 'none', // Don't interfere with interactions
+    backgroundImage: `${horizontalGradient}, ${verticalGradient}`,
+    backgroundSize: `${columnPatternSize} 100%, 100% ${rowPatternSize}`,
+    backgroundPosition: '0 0',
+    backgroundRepeat: 'repeat',
+    backgroundAttachment: 'local', // Ensures background extends with content height and scrolls
+  };
+  
+  return styles;
+}
+
+/**
  * Calculate grid background styles for debugging (showGrid)
  * 
+ * @deprecated Use calculateGridNetStyles instead, which creates a separate div
  * @param columns - Number of grid columns
  * @param rows - Number of grid rows
  * @param gap - Gap value (number in px or string)
@@ -26,7 +161,7 @@ export function calculateGridBackgroundStyles(
   columns: number,
   rows: number,
   gap: number | string,
-  _padding?: string | number, // Currently unused, kept for API compatibility
+  padding?: string | number, // Padding value to account for in background calculations
   gridColor: string = 'rgba(100, 140, 255, 0.15)'
 ): Record<string, any> {
   // Extract numeric gap value
@@ -34,23 +169,43 @@ export function calculateGridBackgroundStyles(
     ? gap 
     : (typeof gap === 'string' ? parseFloat(gap.replace('px', '').replace('rem', '').replace('em', '')) || 0 : 0);
   
-  // Calculate cell size using the formula: (containerSize - lineThickness * (num + 1)) / num
-  // This accounts for: left/top line + (num-1) middle lines + right/bottom line = (num+1) lines
-  // For columns: left line + (columns-1) middle lines + right line = (columns+1) lines
-  // columnCellWidth = (100% - lineThickness * (columns + 1)) / columns
-  const columnCellWidth = `calc((100% - ${gapValue * (columns + 1)}px) / ${columns})`;
+  // Extract numeric padding value (use the same value for all sides if single value)
+  let paddingValue = 0;
+  if (padding !== undefined) {
+    if (typeof padding === 'number') {
+      paddingValue = padding;
+    } else if (typeof padding === 'string') {
+      // Parse padding value (handles "16px", "1rem", etc.)
+      const parsed = parseFloat(padding.replace('px', '').replace('rem', '').replace('em', '').trim());
+      paddingValue = isNaN(parsed) ? 0 : parsed;
+    }
+  }
   
-  // For rows: top line + (rows-1) middle lines + bottom line = (rows+1) lines
-  // rowCellHeight = (100% - lineThickness * (rows + 1)) / rows
-  const rowCellHeight = `calc((100% - ${gapValue * (rows + 1)}px) / ${rows})`;
+  // Calculate cell size using the formula: (containerSize - padding * 2 - gap * (num - 1)) / num
+  // This accounts for: left/top padding + (num-1) gaps between cells + right/bottom padding
+  // CSS Grid gap only controls spacing between grid items, NOT between items and container edges
+  // For columns: left padding + (columns-1) gaps + right padding
+  // columnCellWidth = (100% - paddingLeft - paddingRight - gap * (columns - 1)) / columns
+  // Since we use the same padding value for all sides, it's: (100% - padding * 2 - gap * (columns - 1)) / columns
+  // Example: 3 columns = 2 gaps (between col1-col2 and col2-col3), NOT 4 gaps
+  const columnCellWidth = paddingValue > 0
+    ? `calc((100% - ${paddingValue * 2}px - ${gapValue * (columns - 1)}px) / ${columns})`
+    : `calc((100% - ${gapValue * (columns - 1)}px) / ${columns})`;
+  
+  // For rows: top padding + (rows-1) gaps + bottom padding
+  // rowCellHeight = (100% - paddingTop - paddingBottom - gap * (rows - 1)) / rows
+  // Since we use the same padding value for all sides, it's: (100% - padding * 2 - gap * (rows - 1)) / rows
+  // Example: 3 rows = 2 gaps (between row1-row2 and row2-row3), NOT 4 gaps
+  const rowCellHeight = paddingValue > 0
+    ? `calc((100% - ${paddingValue * 2}px - ${gapValue * (rows - 1)}px) / ${rows})`
+    : `calc((100% - ${gapValue * (rows - 1)}px) / ${rows})`;
   
   // Background size should be (cell size + gap) to repeat correctly
   // The pattern repeats: cell + gap, so lines appear at cell boundaries
   const columnPatternSize = `calc(${columnCellWidth} + ${gapValue}px)`;
-  // For rows: pattern size = cell + line = rowCellHeight + lineThickness
-  // = (100% - lineThickness * (rows + 1)) / rows + lineThickness
-  // = (100% - lineThickness * (rows + 1) + lineThickness * rows) / rows
-  // = (100% - lineThickness) / rows
+  // For rows: pattern size = cell + gap = rowCellHeight + gapValue
+  // This creates a repeating pattern where each unit is (cell + gap)
+  // The background will repeat this pattern to show grid lines at cell boundaries
   const rowPatternSize = `calc(${rowCellHeight} + ${gapValue}px)`;
   
   // Line thickness equals gap value
@@ -62,34 +217,20 @@ export function calculateGridBackgroundStyles(
   const horizontalGradient = `linear-gradient(to right, ${gridColor} 0, ${gridColor} ${lineThickness}, transparent ${lineThickness}, transparent 100%)`;
   
   // For vertical lines (rows): calculate transparent height correctly
-  // According to the formula: cell height = (containerHeight - lineThickness * (rows + 1)) / rows
-  // This accounts for: top line + (rows-1) middle lines + bottom line = (rows+1) lines
-  // Pattern size = line + cell = lineThickness + cell height
+  // According to CSS Grid specification: gap only controls spacing between grid items
+  // Cell height = (containerHeight - padding * 2 - gap * (rows - 1)) / rows
+  // This accounts for: top padding + (rows-1) gaps between cells + bottom padding
+  // Pattern size = cell + gap = rowCellHeight + gapValue
   // 
-  // Cell height = (100% - lineThickness * (rows + 1)) / rows
-  // Pattern size (rowPatternSize) = cell + line = (100% - lineThickness * (rows + 1)) / rows + lineThickness
-  // = (100% - lineThickness * (rows + 1) + lineThickness * rows) / rows
-  // = (100% - lineThickness) / rows
+  // The gradient pattern repeats: gap (colored line) + cell (transparent)
+  // Since backgroundSize is rowPatternSize, the gradient covers one pattern unit (cell + gap)
   //
   // In the gradient, we need:
-  // - From 0 to lineThickness: color (the line)
-  // - From lineThickness to (lineThickness + cell height): transparent (the cell)
+  // - From 0 to gapValue: color (the gap/line)
+  // - From gapValue to (gapValue + cell height): transparent (the cell)
   //
-  // Since backgroundSize is rowPatternSize, the gradient stops are relative to this size.
-  // Line percentage = lineThickness / rowPatternSize = lineThickness / ((100% - lineThickness) / rows)
-  // = lineThickness * rows / (100% - lineThickness)
-  //
-  // Cell end percentage = (lineThickness + cell height) / rowPatternSize
-  // = (lineThickness + (100% - lineThickness * (rows + 1)) / rows) / ((100% - lineThickness) / rows)
-  // = (lineThickness * rows + 100% - lineThickness * (rows + 1)) / (100% - lineThickness)
-  // = (lineThickness * rows + 100% - lineThickness * rows - lineThickness) / (100% - lineThickness)
-  // = (100% - lineThickness) / (100% - lineThickness)
-  // = 100%
-  //
-  // So the gradient should be: color 0 to lineThickness, transparent lineThickness to 100%
-  // But we need to calculate lineThickness as a percentage of rowPatternSize
-  // Since CSS doesn't support calc() in gradient stops, we use pixel values
-  // The browser should scale them correctly relative to the calculated backgroundSize
+  // Since backgroundSize is rowPatternSize = cell + gap, the gradient stops are relative to this size.
+  // The browser will scale pixel values correctly relative to the calculated backgroundSize
   const verticalGradient = `linear-gradient(to bottom, ${gridColor} 0, ${gridColor} ${lineThickness}, transparent ${lineThickness}, transparent 100%)`;
   
   // Lines at cell boundaries with thickness equal to gap
