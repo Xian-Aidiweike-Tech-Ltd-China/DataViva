@@ -1,7 +1,7 @@
 import { ref, computed, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import type { DashboardConfig, PageConfig, DashboardContainerConfig, PluginInstanceConfig } from '@/types/dashboard';
-import { layoutManager, calculateGridBackgroundStyles, calculateGridNetStyles } from '@/core/layout';
+import { layoutManager, calculateGridNetStyles } from '@/core/layout';
 import { calculateFlexLayoutStyles } from '@/core/layout/utils/layout-calculator';
 import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
@@ -330,32 +330,61 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
     const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
-    const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
-    const gridColor = gridConfig.gridColor || 'rgba(100, 140, 255, 0.15)';
-    const gap = gridConfig.gap || '8px';
+    // gap can be number or string, preserve original type but ensure default
+    const gap = gridConfig.gap !== undefined ? gridConfig.gap : '8px';
+    // Default padding is 0, but can be configured
+    const padding = gridConfig.padding !== undefined 
+      ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding)
+      : '0';
     
     const style: any = {
       display: 'grid',
       position: 'relative', // Required for grid net div absolute positioning
       gridTemplateColumns: `repeat(${numColumns}, 1fr)`,
       gridTemplateRows: `repeat(${numRows}, 1fr)`,
-      gap: gap
+      gap: gap,
+      padding: padding
     };
     
-    // Show grid lines for debugging if enabled
-    if (showGrid) {
-      // Use core layout service to calculate grid background styles
-      const backgroundStyles = calculateGridBackgroundStyles(
-        numColumns,
-        numRows,
-        gap,
-        undefined, // padding not used in dashboard grid
-        gridColor
-      );
-      Object.assign(style, backgroundStyles);
-    }
+    // Grid net is now rendered as a separate div, not as background styles
     
     return style;
+  };
+
+  /**
+   * Get global grid net div styles
+   * 
+   * Returns styles for a div that displays grid lines when showGrid is enabled for global layout.
+   * The div is positioned inside the dashboard grid container with lowest z-index.
+   * 
+   * @returns CSS style object for global grid net div, or null if showGrid is disabled
+   */
+  const getGlobalGridNetStyle = (): Record<string, any> | null => {
+    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+    const showGrid = gridConfig.showGrid !== undefined ? gridConfig.showGrid : false;
+    
+    if (!showGrid) {
+      return null;
+    }
+    
+    const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
+    const numRows = typeof gridConfig.rows === 'number' ? gridConfig.rows : 24;
+    // gap can be number or string, preserve original type but ensure default
+    const gap = gridConfig.gap !== undefined ? gridConfig.gap : '8px';
+    // Default padding is 0, but can be configured
+    const padding = gridConfig.padding !== undefined 
+      ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding)
+      : '0';
+    const gridColor = gridConfig.gridColor || 'rgba(100, 140, 255, 0.15)';
+    
+    // Calculate grid net styles with padding support
+    return calculateGridNetStyles(
+      numColumns,
+      numRows,
+      gap,
+      padding,
+      gridColor
+    );
   };
 
   /**
@@ -980,15 +1009,16 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   /**
    * Check if showGrid is enabled for a page
    * 
+   * Only checks page's own showGrid configuration, does not inherit from global layout.
+   * Page grid net is only shown when page explicitly sets showGrid: true.
+   * 
    * @param page - Page configuration
-   * @returns Whether to show grid lines
+   * @returns Whether to show grid lines (default: false)
    */
   const getPageShowGrid = (page: PageConfig): boolean => {
     const pageLayout = page?.layout;
-    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
-    return pageLayout?.showGrid !== undefined 
-      ? pageLayout.showGrid 
-      : (gridConfig.showGrid !== undefined ? gridConfig.showGrid : false);
+    // Only use page's own showGrid setting, do not inherit from global layout
+    return pageLayout?.showGrid === true;
   };
 
   /**
@@ -1078,6 +1108,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
   };
 
   return {
+    getGlobalGridNetStyle,
     currentPageId,
     currentPage,
     dashboardUpdateKey,

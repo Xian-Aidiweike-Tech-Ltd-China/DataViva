@@ -80,7 +80,7 @@ export const pageGridDefaults = {
   gridColumns: 12,
   gridRows: 24,
   gap: '8px',
-  padding: '16px',
+  padding: '0', // Default padding is 0, but can be configured
   showGrid: false,
   gridColor: 'rgba(100, 140, 255, 0.15)',
   boxSizing: 'border-box' as 'border-box' | 'content-box',

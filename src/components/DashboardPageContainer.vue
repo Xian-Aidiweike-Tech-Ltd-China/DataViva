@@ -15,7 +15,7 @@
         {{ page.title }}
       </div>
 
-      <!-- Grid net div for debugging (showGrid) -->
+      <!-- Grid net div for debugging (showGrid) - only shown when showGrid is true -->
       <div
         v-if="getGridNetStyle(page)"
         class="grid-net"

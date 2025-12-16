@@ -346,7 +346,7 @@ export function createStyleFunctions(
       }
     }
     
-    if (merged.padding) {
+    if (merged.padding !== undefined) {
       baseStyle.padding = typeof merged.padding === 'number' 
         ? `${merged.padding}px` 
         : merged.padding;

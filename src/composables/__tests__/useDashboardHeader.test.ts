@@ -456,6 +456,14 @@ describe('useDashboardHeader', () => {
       expect(style.padding).toBe('20px');
     });
 
+    it('should apply padding as 0 (zero value)', () => {
+      const style = headerComposable.getHeaderStyle({
+        padding: 0
+      });
+      
+      expect(style.padding).toBe('0px');
+    });
+
     it('should apply border configuration', () => {
       const style = headerComposable.getHeaderStyle({
         border: {

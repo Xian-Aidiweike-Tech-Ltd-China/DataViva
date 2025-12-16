@@ -86,6 +86,13 @@
       </div>
       
       <div class="dashboard-grid-layout" :style="getDashboardGridStyle()">
+        <!-- Global grid net div for debugging (showGrid) - only shown when showGrid is true -->
+        <div
+          v-if="getGlobalGridNetStyle()"
+          class="grid-net"
+          :style="getGlobalGridNetStyle()"
+        />
+        
         <!-- Global header - visible on all pages -->
         <div 
           v-if="dashboard?.header"
@@ -557,6 +564,7 @@ const getDashboardContainerStyle = () => {
 
 // Dashboard outer grid style is now provided by useDashboardPages composable
 const getDashboardGridStyle = dashboardPagesComposable.getDashboardGridStyle;
+const getGlobalGridNetStyle = dashboardPagesComposable.getGlobalGridNetStyle;
 
 // Unified positioning utility function is now provided by useDashboardStyles composable
 // (getUnifiedPositionStyle)

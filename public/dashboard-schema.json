@@ -474,15 +474,16 @@
               "description": "Number of rows in the grid. Range: 1-50. Defines the vertical grid structure."
             },
             "gap": {
-              "type": "string",
+              "type": ["number", "string"],
               "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
               "default": "8px",
-              "description": "Gap between grid cells. Supports px, rem, or em units (e.g., '8px', '0.5rem'). Default is '8px'."
+              "description": "Gap between grid cells. Can be a number (interpreted as pixels) or a string with unit (e.g., 16, '16px', '0.5rem'). Default is '8px'.",
+              "minimum": 0
             },
             "padding": {
               "type": "string",
-              "default": "16px",
-              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '16px'."
+              "default": "0",
+              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '0', but can be configured."
             },
             "showGrid": {
               "type": "boolean",
@@ -855,11 +856,11 @@
         },
         "layout": {
           "type": "object",
-          "required": ["type"],
           "properties": {
             "type": {
               "type": "string",
-              "enum": ["grid", "flex", "freeform", "responsive", "css-grid"]
+              "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+              "description": "Layout type. If not provided, inherits from global layout. Default is 'grid'."
             },
             "gridColumns": {
               "type": "integer",
