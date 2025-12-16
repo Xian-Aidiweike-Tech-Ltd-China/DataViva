@@ -1,0 +1,77 @@
+{
+  "id": "page3",
+  "title": "Page with Plugins",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gridRows": 12
+  },
+  "plugins": [
+    {
+      "id": "plugin1",
+      "type": "visualization",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "chartType": "bar",
+        "options": {
+          "xAxis": {
+            "type": "category",
+            "data": ["A", "B", "C"]
+          },
+          "yAxis": {
+            "type": "value"
+          },
+          "series": [
+            {
+              "data": [120, 200, 150],
+              "type": "bar"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plugin2",
+      "type": "visualization",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 7,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 5
+        }
+      },
+      "config": {
+        "chartType": "line",
+        "options": {
+          "xAxis": {
+            "type": "category",
+            "data": ["Mon", "Tue", "Wed"]
+          },
+          "yAxis": {
+            "type": "value"
+          },
+          "series": [
+            {
+              "data": [820, 932, 901],
+              "type": "line"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

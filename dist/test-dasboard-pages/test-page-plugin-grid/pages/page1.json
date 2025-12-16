@@ -1,0 +1,38 @@
+{
+  "id": "page1",
+  "title": "Page with Plugin",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "plugins": [
+    {
+      "id": "plugin1",
+      "type": "visualization",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Sample Chart"
+          },
+          "series": [
+            {
+              "data": [120, 200, 150],
+              "type": "bar"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

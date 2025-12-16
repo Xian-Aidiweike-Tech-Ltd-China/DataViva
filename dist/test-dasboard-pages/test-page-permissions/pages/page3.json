@@ -1,0 +1,8 @@
+{
+  "id": "page3",
+  "title": "No Roles Page",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  }
+}

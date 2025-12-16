@@ -1,0 +1,17 @@
+{
+  "id": "page4",
+  "title": "Page with Data Sources",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "dataSources": [
+    {
+      "id": "source2",
+      "type": "http",
+      "endpoint": "http://api.example.com/data",
+      "enableRefresh": true,
+      "refreshInterval": 5000
+    }
+  ]
+}

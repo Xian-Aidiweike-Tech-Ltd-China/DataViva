@@ -15,13 +15,13 @@
  * - Edge cases
  */
 
-import { ChartMappingStrategies, MappingResult } from '../ChartMappingStrategies';
-import { DataPattern, DataPatternDetector } from '../DataPatternDetector';
+import { ChartMappingStrategies, MappingResult } from '@/plugins/presentation/echarts-plugin/src/adapters/ChartMappingStrategies';
+import { DataPattern, DataPatternDetector } from '@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector';
 import { UnifiedDataSet } from '@/types/data-protocol';
 
 // Mock DataPatternDetector
-jest.mock('../DataPatternDetector', () => {
-  const actual = jest.requireActual('../DataPatternDetector');
+jest.mock('@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector', () => {
+  const actual = jest.requireActual('@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector');
   return {
     ...actual,
     DataPatternDetector: {

@@ -1,0 +1,9 @@
+{
+  "id": "page1",
+  "title": "Page with Background",
+  "background": "red",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  }
+}

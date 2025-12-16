@@ -1,0 +1,78 @@
+{
+  "id": "page5",
+  "title": "Page 5 - No Transition",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "transition": {
+    "effect": "none",
+    "duration": 0
+  },
+  "plugins": [
+    {
+      "id": "chart7",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 5
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "No Transition (0ms)" },
+          "series": [{ "type": "bar", "data": [120, 200, 150, 80, 70] }]
+        }
+      }
+    },
+    {
+      "id": "chart8",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 5,
+          "end": 9
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Instant Switch" },
+          "series": [{ "type": "line", "data": [100, 150, 120, 180, 200] }]
+        }
+      }
+    },
+    {
+      "id": "chart3",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 9,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Compare Transitions" },
+          "series": [{ "type": "pie", "data": [
+            { "name": "Fade", "value": 335 },
+            { "name": "Slide", "value": 310 },
+            { "name": "Zoom", "value": 234 }
+          ]}]
+        }
+      }
+    }
+  ]
+}

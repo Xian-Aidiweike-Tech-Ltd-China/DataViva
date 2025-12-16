@@ -104,7 +104,10 @@ export class DataPreparationRegistry {
   /**
    * Try to use Vite's import.meta.glob for dynamic plugin discovery
    * This is only called in Vite environments
+   * @deprecated This method is not used directly, plugins are registered via registerFromGlob
    */
+  // @ts-ignore - Method kept for future use
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-function
   private static tryViteGlobDiscovery(): void {
     // This will be implemented via a separate loader in the application entry point
     // For now, we rely on manual imports above

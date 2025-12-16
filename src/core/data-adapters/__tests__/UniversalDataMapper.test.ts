@@ -10,13 +10,13 @@
  * - Edge cases
  */
 
-import { UniversalDataMapper, UniversalMappingOptions } from '../UniversalDataMapper';
+import { UniversalDataMapper, UniversalMappingOptions } from '@/plugins/presentation/echarts-plugin/src/adapters/UniversalDataMapper';
 import { UnifiedDataSet } from '@/types/data-protocol';
-import { DataPattern, DataPatternDetector } from '../DataPatternDetector';
+import { DataPattern, DataPatternDetector } from '@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector';
 
 // Mock DataPatternDetector
-jest.mock('../DataPatternDetector', () => {
-  const actual = jest.requireActual('../DataPatternDetector');
+jest.mock('@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector', () => {
+  const actual = jest.requireActual('@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector');
   return {
     ...actual,
     DataPatternDetector: {

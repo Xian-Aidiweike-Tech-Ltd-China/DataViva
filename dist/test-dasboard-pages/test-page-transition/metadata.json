@@ -1,0 +1,6 @@
+{
+  "title": "Page Transition Test",
+  "description": "Test page transition configuration with multiple pages. Each page has different transition effects: fade, slide-left, slide-right, zoom, and none. Switch between pages to see the transition animations.",
+  "createdAt": "2024-01-01T00:00:00.000Z",
+  "updatedAt": "2024-01-01T00:00:00.000Z"
+}

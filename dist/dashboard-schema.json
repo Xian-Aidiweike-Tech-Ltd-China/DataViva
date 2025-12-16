@@ -3,7 +3,7 @@
   "title": "Dashboard Configuration Schema",
   "description": "Comprehensive schema for dashboard configuration files",
   "type": "object",
-  "required": ["version", "metadata", "navigation", "pages"],
+  "required": ["version", "metadata", "pages"],
   "properties": {
     "version": {
       "type": "string",
@@ -57,7 +57,7 @@
     },
     "navigation": {
       "type": "object",
-      "required": ["type", "position", "defaultPage"],
+      "required": ["type", "position"],
       "properties": {
         "type": {
           "type": "string",
@@ -80,8 +80,16 @@
         },
         "defaultPage": {
           "type": "string",
-          "minLength": 1,
-          "description": "ID of the page to display when the dashboard first loads. Must match a page ID defined in the 'pages' array. This is the initial active page."
+          "minLength": 0,
+          "description": "Optional ID of the page to display on load. When omitted or empty, the first page in 'pages' will be used."
+        },
+        "width": {
+          "type": ["string", "number"],
+          "description": "Optional width of the navigation container (e.g., 'fit-content', '100%', 320)."
+        },
+        "height": {
+          "type": ["string", "number"],
+          "description": "Optional height of the navigation container (e.g., 'auto', '64px')."
         },
         "persistState": {
           "type": "boolean",
@@ -440,13 +448,13 @@
     },
     "layout": {
       "type": "object",
-      "required": ["type"],
       "description": "Global layout configuration for the dashboard. Defines how pages and plugins are arranged and positioned.",
       "properties": {
         "type": {
           "type": "string",
           "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
-          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout."
+          "default": "grid",
+          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout. Default is 'grid'."
         },
         "grid": {
           "type": "object",
@@ -466,15 +474,16 @@
               "description": "Number of rows in the grid. Range: 1-50. Defines the vertical grid structure."
             },
             "gap": {
-              "type": "string",
+              "type": ["number", "string"],
               "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
               "default": "8px",
-              "description": "Gap between grid cells. Supports px, rem, or em units (e.g., '8px', '0.5rem'). Default is '8px'."
+              "description": "Gap between grid cells. Can be a number (interpreted as pixels) or a string with unit (e.g., 16, '16px', '0.5rem'). Default is '8px'.",
+              "minimum": 0
             },
             "padding": {
               "type": "string",
-              "default": "16px",
-              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '16px'."
+              "default": "0",
+              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '0', but can be configured."
             },
             "showGrid": {
               "type": "boolean",
@@ -532,10 +541,10 @@
     },
     "pages": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "$ref": "#/definitions/PageConfig"
-      }
+      },
+      "description": "Array of page configurations. Can be empty if no pages are needed."
     },
     "theme": {
       "type": "object",
@@ -706,8 +715,8 @@
               "description": "Data schema definition (supports both simplified and legacy formats)"
             },
             "dataMapping": {
-              "type": "object",
-              "description": "Data mapping configuration"
+              "$ref": "#/definitions/DataSourceMapping",
+              "description": "Data mapping configuration for field mapping and transformations"
             },
             "validation": {
               "type": "object",
@@ -823,6 +832,10 @@
           "type": "string",
           "minLength": 1
         },
+        "titlePosition": {
+          "$ref": "#/definitions/UnifiedPosition",
+          "description": "Optional positioning for page title (supports grid or absolute positioning)."
+        },
         "description": {
           "type": "string"
         },
@@ -843,11 +856,12 @@
         },
         "layout": {
           "type": "object",
-          "required": ["type"],
           "properties": {
             "type": {
               "type": "string",
-              "enum": ["grid", "flex", "freeform", "responsive", "css-grid"]
+              "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+              "default": "grid",
+              "description": "Layout type. If not provided, inherits from global layout. Default is 'grid'."
             },
             "gridColumns": {
               "type": "integer",
@@ -872,6 +886,26 @@
             },
             "padding": {
               "type": "string"
+            },
+            "direction": {
+              "type": "string",
+              "enum": ["row", "column"],
+              "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges items vertically."
+            },
+            "justifyContent": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+              "description": "Main axis alignment. Controls how flex items are distributed along the main axis."
+            },
+            "alignItems": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
+              "description": "Cross axis alignment. Controls how flex items are aligned along the cross axis."
+            },
+            "wrap": {
+              "type": "string",
+              "enum": ["nowrap", "wrap", "wrap-reverse"],
+              "description": "Flex wrap behavior. 'nowrap' keeps items on one line, 'wrap' wraps to next line, 'wrap-reverse' wraps in reverse order."
             }
           },
           "additionalProperties": false
@@ -880,23 +914,26 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/PluginInstanceConfig"
-          }
+          },
+          "description": "Array of plugin instances. Each plugin must have a unique 'id' within the same page."
         }
       },
       "additionalProperties": true
     },
     "PluginInstanceConfig": {
       "type": "object",
-      "required": ["id", "type", "pluginId"],
+      "required": ["id", "pluginId"],
       "properties": {
         "id": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$",
+          "description": "Unique identifier for this plugin instance. Must be unique within the same page."
         },
         "type": {
           "type": "string",
-          "enum": ["chart", "map", "table", "kpi", "ai-insight", "vr-scene", "control", "navigation", "static", "visualization"]
+          "enum": ["chart", "map", "table", "kpi", "ai-insight", "vr-scene", "control", "navigation", "static", "visualization"],
+          "description": "Optional plugin type. If not specified, pluginId will be used for theme styling. This field is deprecated and may be removed in future versions."
         },
         "pluginId": {
           "type": "string",
@@ -911,6 +948,18 @@
         "position": {
           "$ref": "#/definitions/UnifiedPosition"
         },
+        "width": {
+          "type": ["string", "number"],
+          "description": "Plugin width. Can be configured here, in styles, or in position. This takes precedence over position.width."
+        },
+        "height": {
+          "type": ["string", "number"],
+          "description": "Plugin height. Can be configured here, in styles, or in position. This takes precedence over position.height."
+        },
+        "zIndex": {
+          "type": "integer",
+          "description": "Plugin z-index for layering. Can be configured here, in styles, or in position. This takes precedence over position.zIndex."
+        },
         "config": {
           "type": "object",
           "description": "Plugin-specific configuration. Accepts any properties - all plugin configuration options can be set here. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
@@ -923,17 +972,25 @@
         },
         "styles": {
           "type": "object",
-          "description": "Plugin-specific styles",
+          "description": "Plugin-specific styles. Supports width, height, zIndex and any CSS properties.",
           "properties": {
             "position": {
               "type": "string",
               "default": "relative",
               "description": "CSS position property"
             },
+            "width": {
+              "type": ["string", "number"],
+              "description": "Plugin width (CSS value). Can be configured here, at root level, or in position."
+            },
+            "height": {
+              "type": ["string", "number"],
+              "description": "Plugin height (CSS value). Can be configured here, at root level, or in position."
+            },
             "zIndex": {
               "type": "integer",
               "default": 10,
-              "description": "Z-index for layering"
+              "description": "Z-index for layering. Can be configured here, at root level, or in position."
             }
           },
           "additionalProperties": true
@@ -1083,7 +1140,7 @@
           "type": "string"
         },
         "position": {
-          "$ref": "#/definitions/DecorativePanelPosition"
+          "$ref": "#/definitions/UnifiedPosition"
         },
         "styles": {
           "type": "object",
@@ -1481,6 +1538,89 @@
         }
       },
       "required": ["type"]
+    },
+    "DataSourceMapping": {
+      "type": "object",
+      "description": "Data mapping configuration for field mapping and transformations. Supports both simple field mappings and advanced custom mappings with transformations.",
+      "properties": {
+        "xField": {
+          "type": "string",
+          "description": "Field path for x-axis data (supports dot notation and array indices, e.g., 'time', 'materials[0].timestamp')"
+        },
+        "yField": {
+          "type": "string",
+          "description": "Field path for y-axis data (supports dot notation and array indices, e.g., 'value', 'materials[0].data')"
+        },
+        "nameField": {
+          "type": "string",
+          "description": "Field path for name/label data (supports dot notation and array indices)"
+        },
+        "valueField": {
+          "type": "string",
+          "description": "Field path for value data (supports dot notation and array indices)"
+        },
+        "timestampField": {
+          "type": "string",
+          "description": "Field path for timestamp data (supports dot notation and array indices)"
+        },
+        "coordinateFields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of field paths for coordinate data (supports dot notation and array indices)"
+        },
+        "customMappings": {
+          "type": "array",
+          "description": "Advanced custom field mappings with transformations",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceCustomMapping": {
+      "type": "object",
+      "description": "Custom field mapping with optional transformation",
+      "required": ["sourceField", "targetField"],
+      "properties": {
+        "sourceField": {
+          "type": "string",
+          "description": "Source field path (supports dot notation and array indices, e.g., 'materials[0].data', 'user.profile.name')"
+        },
+        "targetField": {
+          "type": "string",
+          "description": "Target field path (supports dot notation and array indices)"
+        },
+        "transformation": {
+          "$ref": "#/definitions/DataSourceTransformation",
+          "description": "Optional transformation to apply to the source field value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceTransformation": {
+      "type": "object",
+      "description": "Transformation configuration for data mapping",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["direct", "scale", "format", "filter", "aggregate", "custom"],
+          "description": "Transformation type: direct (no transformation), scale (numeric scaling), format (formatting), filter (filtering), aggregate (aggregation), custom (custom transformation)"
+        },
+        "id": {
+          "type": "string",
+          "description": "For 'custom' type: ID of the registered transformation. Special ID 'expression' for JSONata expression evaluation."
+        },
+        "config": {
+          "type": "object",
+          "description": "Transformation-specific configuration",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

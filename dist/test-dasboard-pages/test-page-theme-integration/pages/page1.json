@@ -1,0 +1,8 @@
+{
+  "id": "page1",
+  "title": "Themed Page",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  }
+}

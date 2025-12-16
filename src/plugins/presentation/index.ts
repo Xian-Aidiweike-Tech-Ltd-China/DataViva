@@ -1,5 +1,7 @@
 import type { PluginMetadata } from '@/types/plugin';
-import type { VisualizationPlugin } from '@/core/plugin-system/interfaces';
+import type { VisualizationPlugin, ValidationResult } from '@/core/plugin-system/interfaces';
+import type { PluginManifest } from '@/types/plugin-manifest';
+import type { PluginContext } from '@/types/plugin-context';
 
 // Cesium assets URL (this should be configured based on your build setup)
 // In a real app, you might want to configure this in your build system
@@ -81,25 +83,41 @@ export const metadata: PluginMetadata = {
 
 // Plugin implementation
 class CesiumVizPlugin implements VisualizationPlugin {
-  id = metadata.id;
-  name = metadata.name;
-  version = metadata.version;
-  type = metadata.type as 'visualization';
-  description = metadata.description;
+  readonly id = metadata.id;
+  readonly name = metadata.name;
+  readonly version = metadata.version;
+  readonly type = metadata.type as 'visualization';
+  readonly category = 'presentation' as const;
+  readonly manifest: PluginManifest = {
+    id: metadata.id,
+    name: metadata.name,
+    version: metadata.version,
+    type: metadata.type as 'visualization',
+    category: 'presentation' as const,
+    entry: 'cesium',
+    description: metadata.description,
+    author: metadata.author || 'Unknown',
+    capabilities: metadata.capabilities || [],
+    configSchema: metadata.configSchema,
+    platformVersion: '0.1.0'
+  };
   
   private viewer: any = null;
+  private eventCallbacks: Map<string, Set<(data: any) => void>> = new Map();
+  private currentConfig: any = {};
   
-  async initialize() {
-    
+  async initialize(_context: PluginContext, config?: any): Promise<void> {
+    this.currentConfig = config || this.defaultConfig;
     // In a real app, you might want to set up Cesium ion tokens here
     // Cesium.Ion.defaultAccessToken = 'your-cesium-ion-token';
   }
   
-  async execute() {
+  async execute(_data?: any): Promise<any> {
     // Not used in Vue component context
+    return _data;
   }
   
-  async terminate() {
+  async terminate(): Promise<void> {
     if (this.viewer) {
       this.viewer.destroy();
       this.viewer = null;
@@ -124,6 +142,32 @@ class CesiumVizPlugin implements VisualizationPlugin {
 
   getContainer(): HTMLElement | null {
     return null; // Will be implemented when needed
+  }
+  
+  getConfig(): any {
+    return this.currentConfig;
+  }
+  
+  setConfig(config: any): void {
+    this.currentConfig = config;
+  }
+  
+  validateConfig(_config: any): ValidationResult {
+    return { isValid: true };
+  }
+  
+  onEvent(event: string, callback: (data: any) => void): void {
+    if (!this.eventCallbacks.has(event)) {
+      this.eventCallbacks.set(event, new Set());
+    }
+    this.eventCallbacks.get(event)!.add(callback);
+  }
+  
+  offEvent(event: string, callback: (data: any) => void): void {
+    const callbacks = this.eventCallbacks.get(event);
+    if (callbacks) {
+      callbacks.delete(callback);
+    }
   }
   
   // Vue component to render

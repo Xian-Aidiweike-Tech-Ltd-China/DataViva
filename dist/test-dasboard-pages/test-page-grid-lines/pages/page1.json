@@ -1,0 +1,201 @@
+{
+  "id": "page1",
+  "title": "Grid with Lines",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "showGrid": true,
+    "gridColor": "rgba(255, 0, 0, 0.5)"
+  },
+  "plugins": [
+    {
+      "id": "panel1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 4
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 5
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Grid Lines Panel 1"
+          },
+          "series": [
+            {
+              "type": "bar",
+              "data": [
+                120,
+                200,
+                150
+              ]
+            }
+          ]
+        }
+      },
+      "styles": {
+        "border": "2px solid #3b82f6",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "id": "panel2",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 4,
+          "end": 8
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 5
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Grid Lines Panel 2"
+          },
+          "series": [
+            {
+              "type": "line",
+              "data": [
+                100,
+                150,
+                120
+              ]
+            }
+          ]
+        }
+      },
+      "styles": {
+        "border": "2px solid #10b981",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "id": "panel3",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 8,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 5
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Grid Lines Panel 3"
+          },
+          "series": [
+            {
+              "type": "pie",
+              "data": [
+                {
+                  "name": "A",
+                  "value": 335
+                },
+                {
+                  "name": "B",
+                  "value": 310
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "styles": {
+        "border": "2px solid #f59e0b",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "id": "panel4",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 5,
+          "end": 9
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Grid Lines Panel 4"
+          },
+          "series": [
+            {
+              "type": "bar",
+              "data": [
+                50,
+                60,
+                70
+              ]
+            }
+          ]
+        }
+      },
+      "styles": {
+        "border": "2px solid #8b5cf6",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "id": "panel5",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 7,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 5,
+          "end": 9
+        }
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Grid Lines Panel 5"
+          },
+          "series": [
+            {
+              "type": "scatter",
+              "data": [
+                [
+                  10,
+                  20
+                ],
+                [
+                  15,
+                  30
+                ],
+                [
+                  20,
+                  25
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "styles": {
+        "border": "2px solid #ef4444",
+        "borderRadius": "8px"
+      }
+    }
+  ]
+}

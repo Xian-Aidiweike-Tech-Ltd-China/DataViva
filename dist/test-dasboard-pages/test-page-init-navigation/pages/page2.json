@@ -1,0 +1,8 @@
+{
+  "id": "page2",
+  "title": "Page 2",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  }
+}

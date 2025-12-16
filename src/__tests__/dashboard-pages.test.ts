@@ -999,7 +999,9 @@ describe('Dashboard Pages', () => {
         { id: 'page2', title: 'Page 2', layout: { type: 'grid', gridColumns: 12 } }
       ];
       const dashboardConfig = createMockDashboard(pages);
-      dashboardConfig.navigation.defaultPage = 'page2';
+      if (dashboardConfig.navigation) {
+        dashboardConfig.navigation.defaultPage = 'page2';
+      }
       const dashboard = computed(() => dashboardConfig);
       const { initializePage, currentPage } = useDashboardPages(dashboard);
 

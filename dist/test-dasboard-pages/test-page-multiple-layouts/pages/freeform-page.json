@@ -1,0 +1,64 @@
+{
+  "id": "freeform-page",
+  "title": "Freeform Page",
+  "layout": {
+    "type": "freeform"
+  },
+  "plugins": [
+    {
+      "id": "freeform-chart1",
+      "pluginId": "echarts",
+      "position": {
+        "top": 100,
+        "left": 50,
+        "width": 400,
+        "height": 300,
+        "zIndex": 10
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Freeform Chart 1" },
+          "series": [{ "type": "bar", "data": [120, 200, 150, 80, 70] }]
+        }
+      }
+    },
+    {
+      "id": "freeform-chart2",
+      "pluginId": "echarts",
+      "position": {
+        "top": 100,
+        "right": 50,
+        "width": 400,
+        "height": 300,
+        "zIndex": 10
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Freeform Chart 2" },
+          "series": [{ "type": "line", "data": [100, 150, 120, 180, 200] }]
+        }
+      }
+    },
+    {
+      "id": "freeform-chart3",
+      "pluginId": "echarts",
+      "position": {
+        "bottom": 100,
+        "left": "50%",
+        "width": 400,
+        "height": 300,
+        "zIndex": 10
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Freeform Chart 3" },
+          "series": [{ "type": "pie", "data": [
+            { "name": "A", "value": 335 },
+            { "name": "B", "value": 310 },
+            { "name": "C", "value": 234 }
+          ]}]
+        }
+      }
+    }
+  ]
+}

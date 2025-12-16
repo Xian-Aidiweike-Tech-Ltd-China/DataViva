@@ -1,0 +1,74 @@
+{
+  "id": "page3",
+  "title": "Page 3 - Slide Right Transition",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "transition": {
+    "effect": "slide-right",
+    "duration": 400
+  },
+  "plugins": [
+    {
+      "id": "chart3",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 4
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Slide Right (400ms)" },
+          "series": [{ "type": "bar", "data": [120, 200, 150, 80, 70] }]
+        }
+      }
+    },
+    {
+      "id": "chart4",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 4,
+          "end": 9
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Left to Right" },
+          "series": [{ "type": "line", "data": [100, 150, 120, 180, 200] }]
+        }
+      }
+    },
+    {
+      "id": "chart9",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": {
+          "start": 9,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 2,
+          "end": 8
+        }
+      },
+      "config": {
+        "options": {
+          "title": { "text": "Duration: 400ms" },
+          "series": [{ "type": "scatter", "data": [[10, 20], [15, 30], [20, 25], [25, 40], [30, 35]] }]
+        }
+      }
+    }
+  ]
+}

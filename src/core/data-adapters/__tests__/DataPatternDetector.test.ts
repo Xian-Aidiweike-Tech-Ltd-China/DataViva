@@ -11,7 +11,7 @@
  * - Edge cases
  */
 
-import { DataPatternDetector, DataPattern } from '../DataPatternDetector';
+import { DataPatternDetector, DataPattern } from '@/plugins/presentation/echarts-plugin/src/adapters/DataPatternDetector';
 import { UnifiedDataSet } from '@/types/data-protocol';
 
 describe('DataPatternDetector', () => {

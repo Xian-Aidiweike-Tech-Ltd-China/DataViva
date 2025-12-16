@@ -1,0 +1,8 @@
+{
+  "dashboard-source-1": {
+    "id": "dashboard-source-1",
+    "type": "http",
+    "endpoint": "http://api.example.com/dashboard-data",
+    "enableRefresh": true
+  }
+}

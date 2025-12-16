@@ -203,7 +203,7 @@ const CHART_VALIDATION_RULES: Record<string, {
   },
   graph: {
     requiredSeriesProps: ['nodes', 'links'],
-    dataValidator: (data: any, series: any) => {
+    dataValidator: (_data: any, series: any) => {
       if (!series.nodes || !Array.isArray(series.nodes)) {
         return { isValid: false, error: 'Graph chart requires nodes array' };
       }
@@ -215,7 +215,7 @@ const CHART_VALIDATION_RULES: Record<string, {
   },
   sankey: {
     requiredSeriesProps: ['nodes', 'links'],
-    dataValidator: (data: any, series: any) => {
+    dataValidator: (_data: any, series: any) => {
       if (!series.nodes || !Array.isArray(series.nodes)) {
         return { isValid: false, error: 'Sankey chart requires nodes array' };
       }

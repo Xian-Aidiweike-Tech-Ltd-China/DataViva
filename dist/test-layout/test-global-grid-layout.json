@@ -12,6 +12,7 @@
     "defaultPage": "test-page"
   },
   "layout": {
+    "type": "grid",
     "grid": {
       "columns": 12,
       "rows": 25,

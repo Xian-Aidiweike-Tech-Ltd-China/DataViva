@@ -1,6 +1,9 @@
 {
   "id": "test-page",
   "title": "Layout Test",
+  "layout": {
+    "padding": "16px"
+  },
   "plugins": [
     {
       "id": "card-1",

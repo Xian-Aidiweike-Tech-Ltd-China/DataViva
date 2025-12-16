@@ -1,0 +1,15 @@
+{
+  "$schema": "/dashboard-schema.json",
+  "version": "2.0.0",
+  "mode": "split",
+  "files": {
+    "metadata": "metadata.json",
+    "navigation": "navigation.json",
+    "pages": [
+      "pages/grid-page.json",
+      "pages/flex-page.json",
+      "pages/freeform-page.json",
+      "pages/empty-page.json"
+    ]
+  }
+}

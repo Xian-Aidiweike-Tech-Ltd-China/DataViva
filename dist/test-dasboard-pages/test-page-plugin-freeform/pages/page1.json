@@ -1,0 +1,33 @@
+{
+  "id": "page1",
+  "title": "Page with Absolute Plugin",
+  "layout": {
+    "type": "freeform"
+  },
+  "plugins": [
+    {
+      "id": "plugin1",
+      "type": "visualization",
+      "pluginId": "echarts",
+      "position": {
+        "top": 100,
+        "left": 10,
+        "width": 500,
+        "height": 300
+      },
+      "config": {
+        "options": {
+          "title": {
+            "text": "Absolute Position Chart"
+          },
+          "series": [
+            {
+              "data": [120, 200, 150],
+              "type": "bar"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

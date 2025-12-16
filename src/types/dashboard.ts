@@ -303,6 +303,9 @@ export interface PageConfig {
 
 // Unified positioning interface for all dashboard elements
 export interface UnifiedPosition {
+  // Position type (for editor use, not used in actual positioning logic)
+  type?: 'grid' | 'absolute';
+  
   // Grid-based positioning (preferred)
   gridColumn?: {
     start?: number;
@@ -940,6 +943,8 @@ export interface BackgroundConfig {
   config?: Record<string, any>;
   styles?: Record<string, any>;
   decorativePanels?: DecorativePanel[];
+  /** Root-level color property (for solid backgrounds) */
+  color?: string;
   
   /** Container style configuration for the background layer */
   containerStyle?: {
