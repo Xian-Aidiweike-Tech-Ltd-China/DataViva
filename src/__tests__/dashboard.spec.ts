@@ -85,8 +85,8 @@ function validateDashboard(dashboard: any): boolean {
   if (!validNavPositions.includes(nav.position)) return false;
   if (typeof nav.defaultPage !== 'string') return false;
   
-  // Pages validation
-  if (dashboard.pages.length === 0) return false;
+  // Pages validation - pages array can be empty
+  // No minimum length requirement
   
   for (const page of dashboard.pages) {
     if (typeof page.id !== 'string') return false;
