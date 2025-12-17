@@ -870,11 +870,46 @@ Nested style objects are deeply merged, so you can override specific properties:
 
 For detailed information, see [Styling System Architecture](../core-mechanisms/STYLING_SYSTEM.md).
 
+## Dashboard Element Styles Support
+
+All dashboard elements support `styles` object for complete CSS customization:
+
+### ✅ Elements with `styles` Support
+
+1. **Navigation** - `navigation.styles`
+2. **Header** - `header.styles` (newly added)
+3. **Page** - `pages[].styles`
+4. **Plugin** - `plugins[].styles`
+5. **Global Background** - `globalBackground.containerStyle` (equivalent to styles)
+6. **Background Config** - `background.styles`
+
+### Example: Header Styles
+
+```json
+{
+  "header": {
+    "showTitle": true,
+    "background": "#ffffff",
+    "padding": "20px",
+    "styles": {
+      "backgroundColor": "rgba(255, 255, 255, 0.9)",
+      "backdropFilter": "blur(10px)",
+      "boxShadow": "0 2px 8px rgba(0, 0, 0, 0.1)",
+      "borderRadius": "8px",
+      "transition": "all 0.3s ease"
+    }
+  }
+}
+```
+
+The `styles` object has **highest priority** and will override all other style configurations.
+
 ## Summary
 
 ✅ **Everything is customizable via dashboard JSON**  
 ✅ **`config` object accepts any properties**  
 ✅ **`styles` object accepts any CSS properties**  
+✅ **All dashboard elements support `styles`** (navigation, header, page, plugin, background)  
 ✅ **All properties are passed directly to plugins**  
 ✅ **Plugins respect all configuration properties**  
 ✅ **Nested objects are fully supported**  

@@ -147,21 +147,21 @@ export interface CustomNavigationButton {
   customHandler?: string; // custom event to emit
   disabled?: boolean;
   tooltip?: string;
-  style?: {
-    color?: string;
-    textColor?: string;
-    borderColor?: string;
-    padding?: string;
-    fontSize?: string;
-    fontWeight?: string | number;
-    borderRadius?: string;
-    boxShadow?: string;
-  };
+        style?: {
+          color?: string;
+          textColor?: string;
+          borderColor?: string;
+          padding?: string | number;
+          fontSize?: string | number;
+          fontWeight?: string | number;
+          borderRadius?: string | number;
+          boxShadow?: string;
+        };
 }
 
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
-  position: 'top' | 'left' | 'right' | 'bottom' | UnifiedPosition;
+  position: 'top' | 'left' | 'right' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | UnifiedPosition;
   /**
    * Optional default page id. When omitted or empty, the first page is used.
    */
@@ -173,9 +173,9 @@ export interface NavigationConfig {
   persistState?: boolean;
   animation?: NavigationAnimation;
   alignment?: {
-    horizontal?: 'left' | 'center' | 'right' | 'space-between' | 'space-around' | 'space-evenly';
+    horizontal?: 'left' | 'center' | 'right' | 'space-between' | 'space-around' | 'space-evenly' | 'stretch';
     vertical?: 'top' | 'center' | 'bottom' | 'stretch';
-    gap?: string;
+    gap?: string | number;
     wrap?: boolean;
   };
   customButtons?: CustomNavigationButton[];
@@ -191,10 +191,10 @@ export interface NavigationConfig {
     activeTextColor?: string;
     borderColor?: string;
     activeBorderColor?: string;
-    padding?: string;
-    fontSize?: string;
+    padding?: string | number;
+    fontSize?: string | number;
     fontWeight?: string | number;
-    borderRadius?: string;
+    borderRadius?: string | number;
     boxShadow?: string;
     activeBoxShadow?: string;
     hover?: {
@@ -215,40 +215,19 @@ export interface NavigationConfig {
     activeTextColor?: string;
     borderColor?: string;
     activeBorderColor?: string;
-    padding?: string;
-    fontSize?: string;
+    padding?: string | number;
+    fontSize?: string | number;
     fontWeight?: string | number;
-    borderRadius?: string;
+    borderRadius?: string | number;
   };
   /** 
    * Background color, gradient, or SVG
    * Supports:
    * - String: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL
-   * - Object: Complex background with color, gradient, image (supports SVG URLs)
+   * - BackgroundConfig: Complex background configuration (supports SVG in containerStyle.backgroundImage or image.url)
+   * Same as globalBackground and page.background for consistency
    */
-  background?: string | {
-    color?: string;
-    gradient?: {
-      type: 'linear' | 'radial';
-      colors: string[];
-      angle?: number;
-      position?: string;
-    };
-    image?: {
-      /** Image URL, supports regular images and SVG (including data URIs) */
-      url: string;
-      size?: string;
-      position?: string;
-      repeat?: string;
-    };
-    pattern?: {
-      type: 'grid' | 'dots';
-      color?: string;
-      size?: number;
-    };
-    blur?: number;
-    opacity?: number;
-  };
+  background?: BackgroundConfig | string;
   /** 
    * Border configuration
    * Supports:
@@ -256,10 +235,10 @@ export interface NavigationConfig {
    * - SVG border: Use borderImage property for SVG borders (supports SVG URLs and data URIs)
    */
   border?: {
-    width?: string;
+    width?: string | number;
     /** Border color (CSS color value) */
     color?: string;
-    radius?: number;
+    radius?: number | string;
     /** Border image (supports SVG URLs and data URIs like data:image/svg+xml;base64,...) */
     image?: string;
   };
@@ -564,6 +543,11 @@ export interface HeaderConfig {
   borderRadius?: string;
   // Z-index for layering
   zIndex?: number;
+  /** 
+   * Custom CSS styles for the header container. Allows arbitrary CSS properties for advanced styling.
+   * Supports any CSS property for complete control over header appearance.
+   */
+  styles?: Record<string, any>;
 }
 
 export interface PageNavigationConfig {

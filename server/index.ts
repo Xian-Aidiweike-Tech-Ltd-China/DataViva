@@ -3,10 +3,92 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
+import http from 'http';
+import https from 'https';
 import { ApiGateway } from '../src/core/api-gateway/ApiGateway.ts';
 import tableRouter from './api/table.ts';
 import mockDataRouter from './api/mock-data.ts';
 import type { Request, Response, NextFunction } from 'express';
+
+/**
+ * Create a simple reverse proxy middleware without external dependencies.
+ *
+ * It forwards requests under a mount path (for example `/api/proxy`)
+ * to the given upstream base URL, preserving method, headers and body.
+ *
+ * Target examples:
+ * - http://localhost:4000
+ * - https://api.example.com/backend
+ */
+function createReverseProxyMiddleware(
+  target: string,
+  options?: { mountPath?: string }
+) {
+  const targetUrl = new URL(target);
+  const isHttps = targetUrl.protocol === 'https:';
+  const client = isHttps ? https : http;
+  const upstreamBasePath = targetUrl.pathname.replace(/\/$/, '');
+  const mountPath = options?.mountPath ?? '';
+
+  return (req: Request, res: Response, _next: NextFunction) => {
+    // Preserve the part of the URL after the mount path, including query string
+    const originalUrl = req.originalUrl;
+    const pathWithoutMount =
+      mountPath && originalUrl.startsWith(mountPath)
+        ? originalUrl.slice(mountPath.length) || '/'
+        : req.url || '/';
+
+    const upstreamPath = upstreamBasePath + pathWithoutMount;
+
+    const requestOptions: http.RequestOptions = {
+      protocol: targetUrl.protocol,
+      hostname: targetUrl.hostname,
+      port: targetUrl.port
+        ? parseInt(targetUrl.port, 10)
+        : isHttps
+        ? 443
+        : 80,
+      method: req.method,
+      path: upstreamPath,
+      headers: {
+        ...req.headers,
+        host: targetUrl.host,
+        'x-forwarded-host': req.headers.host,
+        'x-forwarded-proto': (req.protocol as string) || (isHttps ? 'https' : 'http'),
+        'x-forwarded-for':
+          (req.ip as string) ||
+          (Array.isArray(req.ips) && req.ips[0]) ||
+          '',
+      } as http.OutgoingHttpHeaders,
+    };
+
+    const proxyReq = client.request(requestOptions, (proxyRes) => {
+      // Forward status and headers
+      res.writeHead(proxyRes.statusCode || 500, proxyRes.headers);
+      // Stream response body
+      proxyRes.pipe(res, { end: true });
+    });
+
+    proxyReq.on('error', (error) => {
+      console.error('Reverse proxy error:', error);
+      if (!res.headersSent) {
+        res.status(502).json({
+          error: 'Bad Gateway',
+          message: 'Failed to proxy request',
+        });
+      } else {
+        res.end();
+      }
+    });
+
+    // Stream request body to upstream
+    if (req.readable) {
+      req.pipe(proxyReq, { end: true });
+    } else {
+      proxyReq.end();
+    }
+  };
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -51,6 +133,22 @@ const apiGateway = new ApiGateway({
 
 // Get Express app from API Gateway
 const app = apiGateway.getApp();
+
+// Optional reverse proxy:
+// If UPSTREAM_API_URL is set, forward `/api/proxy/*` to that backend.
+// Example:
+//   UPSTREAM_API_URL=http://localhost:4000
+//   Client requests /api/proxy/users -> http://localhost:4000/users
+const upstreamUrl = process.env.UPSTREAM_API_URL;
+if (upstreamUrl) {
+  console.log(
+    `Reverse proxy enabled: forwarding /api/proxy/* to ${upstreamUrl}`
+  );
+  app.use(
+    '/api/proxy',
+    createReverseProxyMiddleware(upstreamUrl, { mountPath: '/api/proxy' })
+  );
+}
 
 // Add table router directly to the app
 app.use('/api/table', tableRouter);

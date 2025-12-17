@@ -68,15 +68,15 @@
           "oneOf": [
             {
               "type": "string",
-              "enum": ["top", "left", "right", "bottom"],
-              "description": "Simple position string: 'top' places navigation at the top, 'left' on the left side, 'right' on the right side, 'bottom' at the bottom."
+              "enum": ["top", "left", "right", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"],
+              "description": "Simple position string: 'top' places navigation at the top, 'left' on the left side, 'right' on the right side, 'bottom' at the bottom. Corner positions: 'top-left' places navigation at top-left corner, 'top-right' at top-right corner, 'bottom-left' at bottom-left corner, 'bottom-right' at bottom-right corner."
             },
             {
               "$ref": "#/definitions/UnifiedPosition",
               "description": "Advanced position object for precise placement using grid or absolute positioning."
             }
           ],
-          "description": "Navigation position on the page. Can be a simple string ('top', 'left', 'right', 'bottom') or a UnifiedPosition object for advanced positioning."
+          "description": "Navigation position on the page. Can be a simple string ('top', 'left', 'right', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right') or a UnifiedPosition object for advanced positioning."
         },
         "defaultPage": {
           "type": "string",
@@ -122,8 +122,8 @@
           "properties": {
             "horizontal": {
               "type": "string",
-              "enum": ["left", "center", "right", "space-between", "space-around", "space-evenly"],
-              "description": "Horizontal alignment of navigation items. 'left' aligns items to the left, 'center' centers them, 'right' aligns to the right. 'space-between' distributes items with space between, 'space-around' adds space around each item, 'space-evenly' distributes items with equal space around them."
+              "enum": ["left", "center", "right", "space-between", "space-around", "space-evenly", "stretch"],
+              "description": "Horizontal alignment of navigation items. 'left' aligns items to the left, 'center' centers them, 'right' aligns to the right. 'space-between' distributes items with space between, 'space-around' adds space around each item, 'space-evenly' distributes items with equal space around them. 'stretch' makes items fill the available horizontal space."
             },
             "vertical": {
               "type": "string",
@@ -131,9 +131,18 @@
               "description": "Vertical alignment of navigation items. 'top' aligns to the top, 'center' centers vertically, 'bottom' aligns to the bottom, 'stretch' makes items fill the available vertical space."
             },
             "gap": {
-              "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em|%)$",
-              "description": "Gap between navigation items. Can be specified in pixels (px), rem, em, or percentage (%). Examples: '8px', '0.5rem', '2%'."
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em|%)$",
+                  "description": "Gap between navigation items with unit. Examples: '8px', '0.5rem', '2%'."
+                },
+                {
+                  "type": "number",
+                  "description": "Gap between navigation items in pixels. Number values will automatically have 'px' appended. Examples: 8, 16, 0.5"
+                }
+              ],
+              "description": "Gap between navigation items. Can be specified as a number (pixels, e.g., 8) or a string with unit (e.g., '8px', '0.5rem', '2%')."
             },
             "wrap": {
               "type": "boolean",
@@ -175,42 +184,55 @@
             },
             "color": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
-              "description": "Background color for inactive buttons. Hex color format (e.g., '#1890ff' or '#fff')."
+              "description": "Background color for inactive buttons. Supports hex colors (e.g., '#1890ff', '#fff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
             },
             "activeColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
-              "description": "Background color for active/selected buttons. Hex color format (e.g., '#1890ff' or '#fff')."
+              "description": "Background color for active/selected buttons. Supports hex colors (e.g., '#1890ff', '#fff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
             },
             "textColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
-              "description": "Text color for inactive buttons. Hex color format (e.g., '#000000' or '#fff')."
+              "description": "Text color for inactive buttons. Supports hex colors (e.g., '#000000', '#fff'), rgb/rgba (e.g., 'rgb(0,0,0)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
             },
             "activeTextColor": {
               "type": "string",
-              "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$",
-              "description": "Text color for active/selected buttons. Hex color format (e.g., '#ffffff' or '#000')."
+              "description": "Text color for active/selected buttons. Supports hex colors (e.g., '#ffffff', '#000'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(255,255,255,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
             },
             "borderColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
-              "description": "Border color for inactive buttons. Supports hex colors, rgb(), or rgba() formats."
+              "description": "Border color for inactive buttons. Supports hex colors (e.g., '#d9d9d9'), rgb/rgba (e.g., 'rgb(217,217,217)', 'rgba(217,217,217,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
             },
             "activeBorderColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
-              "description": "Border color for active/selected buttons. Supports hex colors, rgb(), or rgba() formats."
+              "description": "Border color for active/selected buttons. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
             },
             "padding": {
-              "type": "string",
-              "description": "Internal padding of buttons. CSS padding value (e.g., '8px 16px', '0.5rem 1rem')."
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Internal padding of buttons as CSS value (e.g., '8px 16px', '0.5rem 1rem', 'auto')."
+                },
+                {
+                  "type": "number",
+                  "description": "Internal padding of buttons in pixels. Number values will automatically have 'px' appended. Examples: 8, 16"
+                }
+              ],
+              "description": "Internal padding of buttons. Can be specified as a number (pixels, e.g., 8) or a string with CSS value (e.g., '8px 16px', '0.5rem 1rem', 'auto')."
             },
             "fontSize": {
-              "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
-              "description": "Font size for button text. Supports px, rem, or em units (e.g., '14px', '0.875rem', '1em')."
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Font size for button text with unit. Examples: '14px', '0.875rem', '1em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Font size for button text in pixels. Number values will automatically have 'px' appended. Examples: 14, 16, 0.5"
+                }
+              ],
+              "description": "Font size for button text. Can be specified as a number (pixels, e.g., 14) or a string with unit (e.g., '14px', '0.875rem', '1em')."
             },
             "fontWeight": {
               "oneOf": [
@@ -220,9 +242,19 @@
               "description": "Font weight for button text. Can be a string ('normal', 'bold', 'lighter', 'bolder') or a number (100-900)."
             },
             "borderRadius": {
-              "type": "string",
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
-              "description": "Border radius for button corners. Supports px, rem, or em units (e.g., '4px', '0.25rem')."
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Border radius for button corners with unit. Examples: '4px', '0.25rem', '0.5em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Border radius for button corners in pixels. Number values will automatically have 'px' appended. Examples: 4, 8, 0.5"
+                }
+              ],
+              "description": "Border radius for button corners. Can be specified as a number (pixels, e.g., 4) or a string with unit (e.g., '4px', '0.25rem', '0.5em')."
             },
             "boxShadow": {
               "type": "string",
@@ -231,6 +263,159 @@
             "activeBoxShadow": {
               "type": "string",
               "description": "Box shadow for active/selected buttons. CSS box-shadow value (e.g., '0 4px 8px rgba(0,0,0,0.2)')."
+            },
+            "backgroundColor": {
+              "type": "string",
+              "description": "Background color for inactive buttons. CSS color value (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent'). Alternative to 'color' property."
+            },
+            "activeBackgroundColor": {
+              "type": "string",
+              "description": "Background color for active/selected buttons. CSS color value (e.g., '#1890ff', 'rgba(24,144,255,0.8)'). Alternative to 'activeColor' property."
+            },
+            "border": {
+              "type": "string",
+              "description": "CSS border property for buttons. Complete border shorthand (e.g., '1px solid #d9d9d9')."
+            },
+            "borderBottom": {
+              "type": "string",
+              "description": "CSS border-bottom property for buttons. Border bottom shorthand (e.g., '2px solid #1890ff')."
+            },
+            "borderImage": {
+              "type": "string",
+              "description": "CSS border-image property for buttons. Supports SVG borders (e.g., 'url(data:image/svg+xml;base64,...)')."
+            },
+            "cursor": {
+              "type": "string",
+              "description": "CSS cursor property for buttons. Cursor type (e.g., 'pointer', 'default', 'not-allowed')."
+            },
+            "transition": {
+              "type": "string",
+              "description": "CSS transition property for buttons. Transition shorthand (e.g., 'all 0.3s ease')."
+            },
+            "hover": {
+              "type": "object",
+              "description": "Hover state styling configuration for buttons. Applied when button is hovered.",
+              "properties": {
+                "backgroundColor": {
+                  "type": "string",
+                  "description": "Background color on hover. CSS color value (e.g., '#e6f7ff', 'rgba(24,144,255,0.1)')."
+                },
+                "textColor": {
+                  "type": "string",
+                  "description": "Text color on hover. CSS color value (e.g., '#1890ff', '#ffffff')."
+                },
+                "borderColor": {
+                  "type": "string",
+                  "description": "Border color on hover. CSS color value (e.g., '#1890ff', 'rgba(24,144,255,0.5)')."
+                },
+                "boxShadow": {
+                  "type": "string",
+                  "description": "Box shadow on hover. CSS box-shadow value (e.g., '0 4px 8px rgba(0,0,0,0.15)')."
+                },
+                "transform": {
+                  "type": "string",
+                  "description": "CSS transform on hover. Transform value (e.g., 'translateY(-2px)', 'scale(1.05)')."
+                },
+                "opacity": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number", "minimum": 0, "maximum": 1 }
+                  ],
+                  "description": "Opacity on hover. Number (0-1) or string (e.g., '0.8', '0.9')."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "tabStyle": {
+          "type": "object",
+          "description": "Styling configuration for navigation tabs. Controls the visual appearance of tab navigation including type, size, colors, borders, and typography.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["line", "card", "segment"],
+              "description": "Tab style type. 'line' displays tabs with an underline indicator, 'card' shows tabs as card-like buttons, 'segment' displays tabs as segments in a segmented control."
+            },
+            "size": {
+              "type": "string",
+              "enum": ["small", "medium", "large"],
+              "description": "Tab size preset. 'small' is compact, 'medium' is standard, 'large' is prominent."
+            },
+            "color": {
+              "type": "string",
+              "description": "Background color for inactive tabs. Supports hex colors (e.g., '#ffffff'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(255,255,255,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "activeColor": {
+              "type": "string",
+              "description": "Background color for active/selected tabs. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "textColor": {
+              "type": "string",
+              "description": "Text color for inactive tabs. Supports hex colors (e.g., '#666666', '#fff'), rgb/rgba (e.g., 'rgb(102,102,102)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "activeTextColor": {
+              "type": "string",
+              "description": "Text color for active/selected tabs. Supports hex colors (e.g., '#1890ff', '#000'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(0,0,0,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "borderColor": {
+              "type": "string",
+              "description": "Border color for inactive tabs. Supports hex colors (e.g., '#e8e8e8'), rgb/rgba (e.g., 'rgb(232,232,232)', 'rgba(232,232,232,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "activeBorderColor": {
+              "type": "string",
+              "description": "Border color for active/selected tabs. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "padding": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Internal padding of tabs as CSS value (e.g., '16px 24px', '0.5rem 1rem', 'auto')."
+                },
+                {
+                  "type": "number",
+                  "description": "Internal padding of tabs in pixels. Number values will automatically have 'px' appended. Examples: 16, 24"
+                }
+              ],
+              "description": "Internal padding of tabs. Can be specified as a number (pixels, e.g., 16) or a string with CSS value (e.g., '16px 24px', '0.5rem 1rem', 'auto')."
+            },
+            "fontSize": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Font size for tab text with unit. Examples: '15px', '0.9375rem', '1em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Font size for tab text in pixels. Number values will automatically have 'px' appended. Examples: 15, 16, 0.5"
+                }
+              ],
+              "description": "Font size for tab text. Can be specified as a number (pixels, e.g., 15) or a string with unit (e.g., '15px', '0.9375rem', '1em')."
+            },
+            "fontWeight": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Font weight for tab text. Can be a string ('normal', 'bold', 'lighter', 'bolder') or a number (100-900)."
+            },
+            "borderRadius": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Border radius for tab corners with unit. Examples: '0px', '4px', '0.25rem', '0.5em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Border radius for tab corners in pixels. Number values will automatically have 'px' appended. Examples: 0, 4, 8, 0.5"
+                }
+              ],
+              "description": "Border radius for tab corners. Can be specified as a number (pixels, e.g., 0) or a string with unit (e.g., '0px', '4px', '0.25rem', '0.5em')."
             }
           },
           "additionalProperties": false
@@ -252,8 +437,17 @@
           "description": "Border configuration for the navigation bar. Controls border width, color, and corner radius."
         },
         "padding": {
-          "type": "string",
-          "description": "Internal padding of the navigation bar. CSS padding value (e.g., '16px', '1rem 2rem')."
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Internal padding of the navigation bar as CSS value (e.g., '16px', '1rem 2rem', 'auto')."
+            },
+            {
+              "type": "number",
+              "description": "Internal padding of the navigation bar in pixels. Number values will automatically have 'px' appended. Examples: 16, 24"
+            }
+          ],
+          "description": "Internal padding of the navigation bar. Can be specified as a number (pixels, e.g., 16) or a string with CSS value (e.g., '16px', '1rem 2rem', 'auto')."
         },
         "styles": {
           "type": "object",
@@ -265,7 +459,7 @@
     },
     "header": {
       "type": "object",
-      "description": "Dashboard header configuration. Controls the display and styling of the dashboard title and description at the top of the dashboard.",
+      "description": "Dashboard header configuration. Controls the display and styling of the dashboard title, description, logo, and optional sections at the top of the dashboard.",
       "properties": {
         "showTitle": {
           "type": "boolean",
@@ -277,9 +471,135 @@
           "default": false,
           "description": "Whether to display the dashboard description in the header. When true, the description from metadata.description is shown below the title."
         },
+        "showLogo": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to display a logo in the header. When true, the logo configuration is used."
+        },
+        "logo": {
+          "type": "object",
+          "description": "Logo configuration for the header.",
+          "properties": {
+            "src": {
+              "type": "string",
+              "description": "Logo image source URL. Supports regular images and SVG (including data URIs like data:image/svg+xml;base64,...)."
+            },
+            "alt": {
+              "type": "string",
+              "description": "Alternative text for the logo image."
+            },
+            "width": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Logo width (CSS value or pixels)."
+            },
+            "height": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Logo height (CSS value or pixels)."
+            },
+            "position": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "center",
+                    "left",
+                    "right",
+                    "top",
+                    "bottom",
+                    "top-center",
+                    "top-left",
+                    "top-right",
+                    "bottom-center",
+                    "bottom-left",
+                    "bottom-right"
+                  ]
+                },
+                {
+                  "$ref": "#/definitions/UnifiedPosition"
+                }
+              ],
+              "description": "Position for the logo: can be a keyword (center/left/right/...) or a full UnifiedPosition object."
+            },
+            "style": {
+              "type": "object",
+              "description": "Additional CSS styles for the logo element.",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
         "position": {
           "$ref": "#/definitions/UnifiedPosition",
-          "description": "Position configuration for the header. Can use grid positioning or absolute positioning to place the header precisely on the page."
+          "description": "Position configuration for the entire header container. Can use grid positioning or absolute positioning to place the header precisely on the page."
+        },
+        "titlePosition": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "top-center",
+                "top-left",
+                "top-right",
+                "bottom-center",
+                "bottom-left",
+                "bottom-right"
+              ]
+            },
+            {
+              "$ref": "#/definitions/UnifiedPosition"
+            }
+          ],
+          "description": "Optional independent position for the title. Accepts keywords (center/left/right/...) or a UnifiedPosition object."
+        },
+        "descriptionPosition": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "top-center",
+                "top-left",
+                "top-right",
+                "bottom-center",
+                "bottom-left",
+                "bottom-right"
+              ]
+            },
+            {
+              "$ref": "#/definitions/UnifiedPosition"
+            }
+          ],
+          "description": "Optional independent position for the description. Accepts keywords (center/left/right/...) or a UnifiedPosition object."
+        },
+        "titleSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the title. Default is 'center'."
+        },
+        "descriptionSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the description. Default is 'center'."
+        },
+        "logoSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the logo. Default is 'left'."
         },
         "titleAlignment": {
           "type": "object",
@@ -325,6 +645,128 @@
         "padding": {
           "type": "string",
           "description": "Internal padding of the header. CSS padding value (e.g., '20px', '1.25rem 2rem')."
+        },
+        "margin": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Margin around the header container (CSS margin value or pixels)."
+        },
+        "marginTop": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginRight": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginBottom": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginLeft": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "width": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Header width (CSS value or pixels)."
+        },
+        "height": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Header height (CSS value or pixels)."
+        },
+        "gridColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "description": "Grid columns for legacy header grid layout (when sections is not defined)."
+        },
+        "gridRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Grid rows for legacy header grid layout (when sections is not defined)."
+        },
+        "gap": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Gap between header children in legacy grid layout."
+        },
+        "children": {
+          "type": "array",
+          "description": "Children plugin instances placed inside the header (legacy layout when sections is not used).",
+          "items": {
+            "$ref": "#/definitions/PluginInstanceConfig"
+          }
+        },
+        "sections": {
+          "type": "object",
+          "description": "Three-section header layout (left, center, right). When defined, takes priority over legacy children/logo/titlePosition settings.",
+          "properties": {
+            "left": {
+              "type": "object",
+              "description": "Left header section configuration.",
+              "additionalProperties": true
+            },
+            "center": {
+              "type": "object",
+              "description": "Center header section configuration.",
+              "additionalProperties": true
+            },
+            "right": {
+              "type": "object",
+              "description": "Right header section configuration.",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "backdropFilter": {
+          "type": "string",
+          "description": "CSS backdrop-filter for the header container (e.g., 'blur(10px)')."
+        },
+        "borderBottom": {
+          "type": "string",
+          "description": "CSS border-bottom property for the header (e.g., '1px solid rgba(0,0,0,0.1)')."
+        },
+        "borderImage": {
+          "type": "string",
+          "description": "CSS border-image property for the header. Supports SVG borders via URLs or data URIs."
+        },
+        "boxShadow": {
+          "type": "string",
+          "description": "CSS box-shadow for the header container."
+        },
+        "borderRadius": {
+          "type": "string",
+          "description": "CSS border-radius for the header container (e.g., '12px', '0 0 12px 12px')."
+        },
+        "zIndex": {
+          "type": "integer",
+          "description": "Z-index for the header container layering."
+        },
+        "styles": {
+          "type": "object",
+          "description": "Custom CSS styles for the header container. Allows arbitrary CSS properties for advanced styling.",
+          "additionalProperties": true
         }
       },
       "additionalProperties": false
@@ -518,8 +960,7 @@
             },
             "gridColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
-              "description": "Color of the grid lines when showGrid is true. Supports hex colors, rgb(), or rgba() formats (e.g., '#cccccc', 'rgba(0,0,0,0.1)')."
+              "description": "Color of the grid lines when showGrid is true. Supports hex colors (e.g., '#cccccc'), rgb/rgba (e.g., 'rgb(204,204,204)', 'rgba(0,0,0,0.1)'), or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
             }
           },
           "additionalProperties": false
@@ -582,7 +1023,7 @@
               "patternProperties": {
                 "^[a-zA-Z][a-zA-Z0-9]*$": {
                   "type": "string",
-                  "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+                  "description": "Theme color value. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
                 }
               }
             },
@@ -900,7 +1341,7 @@
             },
             "gridColor": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+              "description": "Color of the grid lines when showGrid is true. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
             },
             "showGrid": {
               "type": "boolean"
@@ -1082,7 +1523,7 @@
         },
         "color": {
           "type": "string",
-          "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+          "description": "Background color. Supports hex colors (e.g., '#ffffff'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
         },
         "gradient": {
           "type": "object",
@@ -1095,7 +1536,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+                "description": "Gradient color stop. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
               },
               "minItems": 2
             },
@@ -1129,7 +1570,7 @@
             },
             "color": {
               "type": "string",
-              "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+              "description": "Pattern color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
             },
             "size": { "type": "integer", "minimum": 1 }
           }
@@ -1313,16 +1754,38 @@
       "type": "object",
       "properties": {
         "width": {
-          "type": "string",
-          "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Border width with unit. Examples: '1px', '0.5rem', '2em'."
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "description": "Border width in pixels. Number values will automatically have 'px' appended. Examples: 1, 2, 0.5"
+            }
+          ],
+          "description": "Border width. Can be specified as a number (pixels, e.g., 1) or a string with unit (e.g., '1px', '0.5rem', '2em')."
         },
         "color": {
           "type": "string",
-          "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+          "description": "Border color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
         },
         "radius": {
-          "type": "number",
-          "minimum": 0
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "description": "Border radius in pixels. Number values will automatically have 'px' appended. Examples: 4, 8, 0.5"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Border radius with unit. Examples: '4px', '0.25rem', '0.5em'."
+            }
+          ],
+          "description": "Border radius. Can be specified as a number (pixels, e.g., 4) or a string with unit (e.g., '4px', '0.25rem', '0.5em')."
         }
       },
       "additionalProperties": false
@@ -1342,7 +1805,7 @@
         },
         "color": {
           "type": "string",
-          "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$"
+          "description": "Text color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
         },
         "textAlign": {
           "type": "string",
@@ -1409,9 +1872,8 @@
         },
         "highlightColor": {
           "type": "string",
-          "pattern": "^(rgba?\\([^)]+\\)|#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3})$",
           "default": "rgba(59, 130, 246, 0.3)",
-          "description": "Highlight color for highlight animation type (only used when type is 'highlight')"
+          "description": "Highlight color for highlight animation type (only used when type is 'highlight'). Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'yellow', 'transparent')."
         }
       },
       "additionalProperties": false

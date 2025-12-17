@@ -422,6 +422,12 @@ export function createStyleFunctions(
       });
     }
     
+    // Apply custom styles from merged config (highest priority)
+    // This allows users to override any style property via dashboard JSON schema
+    if (merged.styles) {
+      Object.assign(baseStyle, merged.styles);
+    }
+    
     return baseStyle;
   };
 

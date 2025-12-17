@@ -1,9 +1,10 @@
 import type { ComputedRef, Ref } from 'vue';
-import type { DashboardConfig, NavigationConfig } from '@/types/dashboard';
+import type { DashboardConfig, NavigationConfig, BackgroundConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
 import { navigationDefaults } from '@/config/defaults/navigation-defaults';
 import { eventBus } from '@/core/event-bus';
+import { deepMerge } from '@/utils/deep-merge';
 
 /**
  * Deep merge utility function
@@ -77,6 +78,129 @@ export function useDashboardNavigation(
   switchPage?: (pageId: string) => void
 ) {
   const { generateMultiLayerBackground } = useDashboardStyles(dashboard);
+  
+  /**
+   * Get merged navigation background configuration with priority:
+   * 1. Navigation background from dashboard JSON schema (highest priority)
+   * 2. Built-in theme (theme.commonStyles.navigation.background)
+   * 3. Default values (lowest priority)
+   * 
+   * @param navigationBackgroundConfig - Navigation background configuration from JSON schema
+   * @param themeNavigationBackground - Navigation background styles from built-in theme
+   * @returns Merged navigation background configuration
+   */
+  function getMergedNavigationBackgroundConfig(
+    navigationBackgroundConfig: BackgroundConfig | string | undefined,
+    themeNavigationBackground: any
+  ): Partial<BackgroundConfig> {
+    // Start with empty config (navigation doesn't have background defaults like page/global)
+    let merged: Partial<BackgroundConfig> = {};
+    
+    // Apply theme styles (overrides defaults)
+    if (themeNavigationBackground) {
+      merged = deepMerge(merged, themeNavigationBackground as Partial<BackgroundConfig>);
+    }
+    
+    // Apply navigation config (overrides theme and defaults)
+    // If it's a string, convert to BackgroundConfig with containerStyle.backgroundColor
+    if (navigationBackgroundConfig) {
+      if (typeof navigationBackgroundConfig === 'string') {
+        // Convert string to BackgroundConfig
+        const stringConfig: Partial<BackgroundConfig> = {
+          containerStyle: {
+            backgroundColor: navigationBackgroundConfig,
+          }
+        };
+        merged = deepMerge(merged, stringConfig);
+      } else {
+        merged = deepMerge(merged, navigationBackgroundConfig);
+      }
+    }
+    
+    return merged;
+  }
+  
+  /**
+   * Generate navigation background style from configuration
+   * Similar to generateBackgroundStyle but excludes positioning properties
+   * (navigation has its own positioning logic)
+   * 
+   * @param merged - Merged background configuration
+   * @returns CSS style object for navigation background (without positioning)
+   */
+  function generateNavigationBackgroundStyle(
+    merged: Partial<BackgroundConfig>
+  ): Record<string, any> {
+    const containerStyle = merged.containerStyle || {};
+    
+    const style: any = {};
+    
+    // Apply opacity if specified
+    if (containerStyle.opacity !== undefined) {
+      style.opacity = containerStyle.opacity;
+    }
+    
+    // Handle backgroundColor: priority is containerStyle.backgroundColor > root color > config.color
+    if (containerStyle.backgroundColor && containerStyle.backgroundColor !== 'transparent') {
+      style.backgroundColor = containerStyle.backgroundColor;
+    } else {
+      // If no explicit containerStyle.backgroundColor, check root-level color property
+      if (merged.color && (!merged.type || merged.type === 'solid')) {
+        style.backgroundColor = merged.color;
+      }
+      // If still no color, check config.color (for solid type backgrounds)
+      else if (merged.config?.color && (!merged.type || merged.type === 'solid')) {
+        style.backgroundColor = merged.config.color;
+      }
+      // If still no color found, use containerStyle.backgroundColor (which may be 'transparent' from defaults)
+      else if (containerStyle.backgroundColor !== undefined) {
+        style.backgroundColor = containerStyle.backgroundColor;
+      }
+    }
+    
+    if (containerStyle.backgroundImage) {
+      // Ensure backgroundImage is properly formatted for CSS
+      let bgImage = containerStyle.backgroundImage;
+      const isSvg = bgImage.includes('svg') || bgImage.includes('.svg');
+      // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
+      if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
+        // For data URIs and URLs, wrap in url() with proper escaping
+        if (bgImage.startsWith('data:') || bgImage.startsWith('http://') || bgImage.startsWith('https://') || bgImage.startsWith('/')) {
+          // Use double quotes to avoid issues with single quotes in data URIs
+          bgImage = `url("${bgImage}")`;
+        }
+      }
+      style.backgroundImage = bgImage;
+      
+      // For SVG backgrounds, default to 100% 100% if no size is specified
+      if (isSvg && !containerStyle.backgroundSize) {
+        style.backgroundSize = '100% 100%';
+      }
+    }
+    if (containerStyle.backgroundSize) {
+      style.backgroundSize = containerStyle.backgroundSize;
+    }
+    if (containerStyle.backgroundPosition) {
+      style.backgroundPosition = containerStyle.backgroundPosition;
+    }
+    if (containerStyle.backgroundRepeat) {
+      style.backgroundRepeat = containerStyle.backgroundRepeat;
+    }
+    if (containerStyle.backgroundAttachment) {
+      style.backgroundAttachment = containerStyle.backgroundAttachment;
+    }
+    
+    // Handle gradient, pattern, image from BackgroundConfig (for backward compatibility with old format)
+    // These are handled by generateMultiLayerBackground for the old navigation background format
+    // But we also support the new BackgroundConfig format with containerStyle
+    
+    // Apply styles from merged config (if any)
+    if (merged.styles) {
+      Object.assign(style, merged.styles);
+    }
+    
+    return style;
+  }
 
   /**
    * Get merged navigation configuration
@@ -170,16 +294,16 @@ export function useDashboardNavigation(
       const pos = position as any;
       baseStyle.position = 'absolute' as const;
       if (pos.top !== undefined) {
-        baseStyle.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
+        baseStyle.top = toPx(pos.top);
       }
       if (pos.left !== undefined) {
-        baseStyle.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
+        baseStyle.left = toPx(pos.left);
       }
       if (pos.right !== undefined) {
-        baseStyle.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
+        baseStyle.right = toPx(pos.right);
       }
       if (pos.bottom !== undefined) {
-        baseStyle.bottom = typeof pos.bottom === 'number' ? `${pos.bottom}px` : pos.bottom;
+        baseStyle.bottom = toPx(pos.bottom);
       }
       if (pos.width !== undefined) {
         // Only set from position if root width not provided
@@ -195,6 +319,19 @@ export function useDashboardNavigation(
       }
     }
     
+    // Determine flex direction based on position (before applying alignment)
+    // This is needed to correctly map horizontal/vertical alignment to CSS properties
+    let flexDirection: string | undefined;
+    if (position && typeof position === 'string') {
+      if (position === 'left' || position === 'right') {
+        flexDirection = 'column'; // Vertical layout for sidebars
+      } else if (position === 'top' || position === 'bottom' || 
+                 position === 'top-left' || position === 'top-right' ||
+                 position === 'bottom-left' || position === 'bottom-right') {
+        flexDirection = 'row'; // Horizontal layout for top/bottom/corners
+      }
+    }
+    
     // Apply alignment from merged config (already has priority applied)
     const alignment = merged.alignment;
     
@@ -204,15 +341,46 @@ export function useDashboardNavigation(
       }
       if ((alignment as any).flexDirection !== undefined) {
         baseStyle.flexDirection = (alignment as any).flexDirection;
+        flexDirection = (alignment as any).flexDirection; // Update flexDirection for mapping
       } else if ((alignment as any).direction !== undefined) {
         baseStyle.flexDirection = (alignment as any).direction;
+        flexDirection = (alignment as any).direction; // Update flexDirection for mapping
+      } else if (flexDirection) {
+        baseStyle.flexDirection = flexDirection;
       }
       if (alignment.gap !== undefined) {
-        baseStyle.gap = alignment.gap;
+        // Support both number (auto-add px) and string (with unit)
+        baseStyle.gap = toPx(alignment.gap);
       }
+      
+      // Map alignment based on flex direction
+      // When flex-direction is 'column' (vertical layout):
+      //   - horizontal alignment maps to align-items (cross-axis)
+      //   - vertical alignment maps to justify-content (main-axis)
+      // When flex-direction is 'row' (horizontal layout):
+      //   - horizontal alignment maps to justify-content (main-axis)
+      //   - vertical alignment maps to align-items (cross-axis)
+      
+      const isVerticalLayout = flexDirection === 'column';
+      
       if ((alignment as any).alignItems !== undefined) {
         baseStyle.alignItems = (alignment as any).alignItems;
-      } else if (alignment.vertical !== undefined) {
+      } else if (isVerticalLayout && alignment.horizontal !== undefined) {
+        // For vertical layout (left/right), horizontal alignment maps to align-items
+        const horizontalMap: Record<string, string> = {
+          'left': 'flex-start',
+          'center': 'center',
+          'right': 'flex-end',
+          'space-between': 'space-between',
+          'space-around': 'space-around',
+          'space-evenly': 'space-evenly',
+          'stretch': 'stretch'
+        };
+        if (horizontalMap[alignment.horizontal]) {
+          baseStyle.alignItems = horizontalMap[alignment.horizontal];
+        }
+      } else if (!isVerticalLayout && alignment.vertical !== undefined) {
+        // For horizontal layout (top/bottom), vertical alignment maps to align-items
         const verticalMap: Record<string, string> = {
           'top': 'flex-start',
           'center': 'center',
@@ -223,19 +391,40 @@ export function useDashboardNavigation(
           baseStyle.alignItems = verticalMap[alignment.vertical];
         }
       }
+      
       if ((alignment as any).justifyContent !== undefined) {
         baseStyle.justifyContent = (alignment as any).justifyContent;
-      } else if (alignment.horizontal !== undefined) {
-        const horizontalMap: Record<string, string> = {
-          'left': 'flex-start',
+      } else if (isVerticalLayout && alignment.vertical !== undefined) {
+        // For vertical layout (left/right), vertical alignment maps to justify-content
+        const verticalMap: Record<string, string> = {
+          'top': 'flex-start',
           'center': 'center',
-          'right': 'flex-end',
-          'space-between': 'space-between',
-          'space-around': 'space-around',
-          'space-evenly': 'space-evenly'
+          'bottom': 'flex-end',
+          'stretch': 'stretch'
         };
-        if (horizontalMap[alignment.horizontal]) {
-          baseStyle.justifyContent = horizontalMap[alignment.horizontal];
+        if (verticalMap[alignment.vertical]) {
+          baseStyle.justifyContent = verticalMap[alignment.vertical];
+        }
+      } else if (!isVerticalLayout && alignment.horizontal !== undefined) {
+        // For horizontal layout (top/bottom), horizontal alignment maps to justify-content
+        // Note: justify-content doesn't support 'stretch', so we handle it specially
+        if (alignment.horizontal === 'stretch') {
+          // For horizontal layout, stretch means items should fill available width
+          // This is achieved via align-items: stretch (cross-axis) or width: 100% on items
+          // For now, we'll use align-items: stretch as a workaround
+          baseStyle.alignItems = 'stretch';
+        } else {
+          const horizontalMap: Record<string, string> = {
+            'left': 'flex-start',
+            'center': 'center',
+            'right': 'flex-end',
+            'space-between': 'space-between',
+            'space-around': 'space-around',
+            'space-evenly': 'space-evenly'
+          };
+          if (horizontalMap[alignment.horizontal]) {
+            baseStyle.justifyContent = horizontalMap[alignment.horizontal];
+          }
         }
       }
       if (alignment.wrap !== undefined) {
@@ -248,21 +437,217 @@ export function useDashboardNavigation(
       Object.assign(baseStyle, merged.styles);
     }
     
-    // If navigation is in header and no explicit height is set, set height to 100%
-    if (!baseStyle.height && (!position || typeof position === 'string' || !('height' in position))) {
-      baseStyle.height = '100%';
+    // Handle string position values (top, bottom, left, right, top-left, top-right, bottom-left, bottom-right)
+    // Use absolute positioning for simple string positions - more intuitive and easier to control
+    if (position && typeof position === 'string') {
+      // Set position to absolute for all string positions
+      baseStyle.position = 'absolute';
+      
+      // Set z-index to ensure navigation appears above content
+      if (!baseStyle['z-index'] && baseStyle['z-index'] !== 0) {
+        baseStyle['z-index'] = 10;
+      }
+      
+      if (position === 'top') {
+        // Top: Position at the top, center horizontally
+        baseStyle.top = '0';
+        baseStyle.left = '50%';
+        baseStyle.transform = 'translateX(-50%)';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+      } else if (position === 'bottom') {
+        // Bottom: Position at the bottom, center horizontally
+        baseStyle.bottom = '0';
+        baseStyle.left = '50%';
+        baseStyle.transform = 'translateX(-50%)';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+      } else if (position === 'left') {
+        // Left sidebar: Position on the left side
+        baseStyle.left = '0';
+        baseStyle.width = merged.width || '200px'; // Default width
+        
+        // Height: use configured height if provided, otherwise default to auto
+        if (merged.height !== undefined) {
+          // If height is explicitly set, use it and set top (not bottom) to position from top
+          baseStyle.height = toPx(merged.height);
+          baseStyle.top = '0';
+          // Don't set bottom when height is explicit
+        } else {
+          // If no height specified, use auto (content-based height)
+          // If user wants full height, they can set top: 0 and bottom: 0 in styles, or set height: 100%
+          baseStyle.top = '0';
+          baseStyle.height = 'auto';
+        }
+        
+        // Set display to flex column for vertical navigation items
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+          baseStyle.flexDirection = 'column';
+        }
+      } else if (position === 'right') {
+        // Right sidebar: Position on the right side, aligned to right edge
+        baseStyle.right = '0';
+        baseStyle.width = merged.width || '200px'; // Default width
+        
+        // Height: use configured height if provided, otherwise default to auto
+        if (merged.height !== undefined) {
+          // If height is explicitly set, use it and set top (not bottom) to position from top
+          baseStyle.height = toPx(merged.height);
+          baseStyle.top = '0';
+          // Don't set bottom when height is explicit
+        } else {
+          // If no height specified, use auto (content-based height)
+          // If user wants full height, they can set top: 0 and bottom: 0 in styles, or set height: 100%
+          baseStyle.top = '0';
+          baseStyle.height = 'auto';
+        }
+        
+        // Set display to flex column for vertical navigation items
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+          baseStyle.flexDirection = 'column';
+        }
+      } else if (position === 'top-left') {
+        // Top-left corner: Position at top-left corner
+        baseStyle.top = '0';
+        baseStyle.left = '0';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+        
+        // Ensure navigation container uses flex for internal button layout
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+        }
+        if (!baseStyle.flexDirection) {
+          baseStyle.flexDirection = 'row'; // Horizontal layout for buttons
+        }
+      } else if (position === 'top-right') {
+        // Top-right corner: Position at top-right corner, aligned to right edge
+        baseStyle.top = '0';
+        baseStyle.right = '0';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+        
+        // Ensure navigation container uses flex for internal button layout
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+        }
+        if (!baseStyle.flexDirection) {
+          baseStyle.flexDirection = 'row'; // Horizontal layout for buttons
+        }
+      } else if (position === 'bottom-left') {
+        // Bottom-left corner: Position at bottom-left corner
+        baseStyle.bottom = '0';
+        baseStyle.left = '0';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+        
+        // Ensure navigation container uses flex for internal button layout
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+        }
+        if (!baseStyle.flexDirection) {
+          baseStyle.flexDirection = 'row'; // Horizontal layout for buttons
+        }
+      } else if (position === 'bottom-right') {
+        // Bottom-right corner: Position at bottom-right corner, aligned to right edge
+        baseStyle.bottom = '0';
+        baseStyle.right = '0';
+        baseStyle.width = merged.width || 'auto';
+        baseStyle.height = merged.height || 'auto';
+        
+        // Ensure navigation container uses flex for internal button layout
+        if (!baseStyle.display) {
+          baseStyle.display = 'flex';
+        }
+        if (!baseStyle.flexDirection) {
+          baseStyle.flexDirection = 'row'; // Horizontal layout for buttons
+        }
+      }
+    }
+    
+    // If navigation is in header and no explicit height is set, default to auto
+    // But skip this for left/right sidebars and corner positions as they already have height set above
+    if (!baseStyle.height &&
+        (!position || typeof position === 'string' || !('height' in position)) &&
+        position !== 'left' && position !== 'right' &&
+        position !== 'top-left' && position !== 'top-right' &&
+        position !== 'bottom-left' && position !== 'bottom-right') {
+      baseStyle.height = 'auto';
     }
     
     // Apply background from merged config (already has priority applied)
+    // Use same logic as global/page background for consistency
     if (merged.background) {
       const configBackground = merged.background;
+      const themeNavigationBackground = dashboard.value?.theme?.commonStyles?.navigation?.background;
+      const mergedBg = getMergedNavigationBackgroundConfig(configBackground, themeNavigationBackground);
+      
       if (typeof configBackground === 'string') {
-        baseStyle.background = configBackground;
+        // Check if string is SVG data URI or image URL (same logic as page background)
+        const isSvgDataUri = configBackground.includes('svg') || configBackground.includes('.svg');
+        const isDataUri = configBackground.startsWith('data:');
+        const isUrl = configBackground.startsWith('http://') || configBackground.startsWith('https://') || configBackground.startsWith('/');
+        
+        if (isSvgDataUri || isDataUri || isUrl) {
+          // It's an image/SVG, set as backgroundImage (same as page background)
+          let bgImage = configBackground;
+          // Check if it's already wrapped in url() or is a CSS function (like linear-gradient)
+          if (!bgImage.startsWith('url(') && !bgImage.includes('(')) {
+            // For data URIs and URLs, wrap in url() with proper escaping
+            if (isDataUri || isUrl) {
+              // Use double quotes to avoid issues with single quotes in data URIs
+              bgImage = `url("${bgImage}")`;
+            }
+          }
+          baseStyle.backgroundImage = bgImage;
+          
+          // For SVG backgrounds, default to 100% 100% if no size is specified (same as page background)
+          if (isSvgDataUri && !mergedBg.containerStyle?.backgroundSize) {
+            baseStyle.backgroundSize = '100% 100%';
+          } else if (mergedBg.containerStyle?.backgroundSize) {
+            baseStyle.backgroundSize = mergedBg.containerStyle.backgroundSize;
+          }
+          
+          // Apply other background properties from containerStyle if present
+          if (mergedBg.containerStyle?.backgroundPosition) {
+            baseStyle.backgroundPosition = mergedBg.containerStyle.backgroundPosition;
+          }
+          if (mergedBg.containerStyle?.backgroundRepeat) {
+            baseStyle.backgroundRepeat = mergedBg.containerStyle.backgroundRepeat;
+          }
+          if (mergedBg.containerStyle?.backgroundAttachment) {
+            baseStyle.backgroundAttachment = mergedBg.containerStyle.backgroundAttachment;
+          }
+        } else {
+          // It's a color string, set as backgroundColor (same as page background)
+          baseStyle.backgroundColor = configBackground;
+        }
+        
+        // Apply opacity from merged config if present
+        if (mergedBg.containerStyle?.opacity !== undefined) {
+          baseStyle.opacity = mergedBg.containerStyle.opacity;
+        }
       } else {
-        const bgStyles = generateMultiLayerBackground(configBackground);
+        // BackgroundConfig object type - use unified processing
+        const bgStyles = generateNavigationBackgroundStyle(mergedBg);
         Object.assign(baseStyle, bgStyles);
-        if (configBackground.blur) {
-          baseStyle.backdropFilter = `blur(${configBackground.blur}px)`;
+        
+        // Handle blur (from BackgroundConfig or old format)
+        if (mergedBg.containerStyle?.backdropFilter) {
+          baseStyle.backdropFilter = mergedBg.containerStyle.backdropFilter;
+        } else if ((configBackground as any).blur) {
+          baseStyle.backdropFilter = `blur(${(configBackground as any).blur}px)`;
+        }
+        
+        // For backward compatibility: if BackgroundConfig has gradient/image/pattern but no containerStyle.backgroundImage,
+        // use generateMultiLayerBackground to handle the old format
+        if (!mergedBg.containerStyle?.backgroundImage && 
+            ((configBackground as any).gradient || (configBackground as any).image || (configBackground as any).pattern)) {
+          const multiLayerStyles = generateMultiLayerBackground(configBackground);
+          // Merge multi-layer styles (for gradient/image/pattern) with containerStyle styles
+          Object.assign(baseStyle, multiLayerStyles);
         }
       }
     }
@@ -290,18 +675,14 @@ export function useDashboardNavigation(
           }
         }
         if (merged.border.radius !== undefined) {
-          baseStyle.borderRadius = typeof merged.border.radius === 'number' 
-            ? `${merged.border.radius}px` 
-            : merged.border.radius;
+          baseStyle.borderRadius = toPx(merged.border.radius);
         }
       }
     }
     
     // Apply padding from merged config (already has priority applied)
     if (merged.padding !== undefined) {
-      baseStyle.padding = typeof merged.padding === 'number' 
-        ? `${merged.padding}px` 
-        : merged.padding;
+      baseStyle.padding = toPx(merged.padding);
     }
     
     return baseStyle;
@@ -362,10 +743,16 @@ export function useDashboardNavigation(
       if (buttonStyle.boxShadow) style.boxShadow = buttonStyle.boxShadow;
     }
     
-    if (buttonStyle.padding) style.padding = buttonStyle.padding;
-    if (buttonStyle.fontSize) style.fontSize = buttonStyle.fontSize;
-    if (buttonStyle.fontWeight) style.fontWeight = buttonStyle.fontWeight;
-    if (buttonStyle.borderRadius) style.borderRadius = buttonStyle.borderRadius;
+    if (buttonStyle.padding !== undefined) {
+      style.padding = toPx(buttonStyle.padding);
+    }
+    if (buttonStyle.fontSize !== undefined) {
+      style.fontSize = toPx(buttonStyle.fontSize);
+    }
+    if (buttonStyle.fontWeight !== undefined) style.fontWeight = buttonStyle.fontWeight;
+    if (buttonStyle.borderRadius !== undefined) {
+      style.borderRadius = toPx(buttonStyle.borderRadius);
+    }
     
     return style;
   };
@@ -389,10 +776,16 @@ export function useDashboardNavigation(
       if (button.style.textColor) style.color = button.style.textColor;
       if (button.style.border) style.border = button.style.border;
       if (button.style.borderColor) style.borderColor = button.style.borderColor;
-      if (button.style.borderRadius) style.borderRadius = button.style.borderRadius;
-      if (button.style.padding) style.padding = button.style.padding;
-      if (button.style.fontSize) style.fontSize = button.style.fontSize;
-      if (button.style.fontWeight) style.fontWeight = button.style.fontWeight;
+      if (button.style.borderRadius !== undefined) {
+        style.borderRadius = toPx(button.style.borderRadius);
+      }
+      if (button.style.padding !== undefined) {
+        style.padding = toPx(button.style.padding);
+      }
+      if (button.style.fontSize !== undefined) {
+        style.fontSize = toPx(button.style.fontSize);
+      }
+      if (button.style.fontWeight !== undefined) style.fontWeight = button.style.fontWeight;
     }
     
     // Apply global button style as fallback
@@ -401,10 +794,16 @@ export function useDashboardNavigation(
       if (!style.color && buttonStyle.textColor) style.color = buttonStyle.textColor;
       // Note: buttonStyle.border is not a standard property, skip it
       if (!style.borderColor && buttonStyle.borderColor) style.borderColor = buttonStyle.borderColor;
-      if (!style.borderRadius && buttonStyle.borderRadius) style.borderRadius = buttonStyle.borderRadius;
-      if (!style.padding && buttonStyle.padding) style.padding = buttonStyle.padding;
-      if (!style.fontSize && buttonStyle.fontSize) style.fontSize = buttonStyle.fontSize;
-      if (!style.fontWeight && buttonStyle.fontWeight) style.fontWeight = buttonStyle.fontWeight;
+      if (!style.borderRadius && buttonStyle.borderRadius !== undefined) {
+        style.borderRadius = toPx(buttonStyle.borderRadius);
+      }
+      if (!style.padding && buttonStyle.padding !== undefined) {
+        style.padding = toPx(buttonStyle.padding);
+      }
+      if (!style.fontSize && buttonStyle.fontSize !== undefined) {
+        style.fontSize = toPx(buttonStyle.fontSize);
+      }
+      if (!style.fontWeight && buttonStyle.fontWeight !== undefined) style.fontWeight = buttonStyle.fontWeight;
     }
     
     return style;
@@ -426,18 +825,58 @@ export function useDashboardNavigation(
   /**
    * Get tab style
    * 
-   * @returns CSS style object for tabs
+   * @returns CSS style object for tabs with CSS variables for Naive UI tabs
    */
   const getTabStyle = () => {
-    const tabStyle = dashboard.value?.navigation?.tabStyle;
+    // Get merged navigation config (includes defaults, theme, and dashboard config)
+    const merged = getMergedConfig(dashboard.value?.navigation);
+    const tabStyle = merged.tabStyle;
     
-    if (!tabStyle) return { width: '100%', background: 'rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '8px' };
+    if (!tabStyle) return { width: '100%' };
     
     const style: any = { width: '100%' };
     
+    // Apply container styles
     if (tabStyle.color) style.background = tabStyle.color;
-    if (tabStyle.borderRadius) style.borderRadius = tabStyle.borderRadius;
-    if (tabStyle.padding) style.padding = tabStyle.padding;
+    if (tabStyle.borderRadius !== undefined) {
+      style.borderRadius = toPx(tabStyle.borderRadius);
+    }
+    if (tabStyle.padding !== undefined) {
+      style.padding = toPx(tabStyle.padding);
+    }
+    
+    // Apply CSS variables for Naive UI tabs
+    // These will be used by the deep selector styles in DashboardNavigation.vue
+    if (tabStyle.textColor) {
+      style['--tab-text-color'] = tabStyle.textColor;
+    }
+    if (tabStyle.activeTextColor) {
+      style['--tab-active-text-color'] = tabStyle.activeTextColor;
+      // Set Naive UI's native CSS variable for active text color
+      // This controls the text color, but for line type, we'll override the indicator bar separately
+      style['--n-tab-text-color-active'] = tabStyle.activeTextColor;
+    }
+    if (tabStyle.activeColor) {
+      style['--tab-active-color'] = tabStyle.activeColor;
+    }
+    if (tabStyle.borderColor) {
+      style['--tab-border-color'] = tabStyle.borderColor;
+    }
+    if (tabStyle.activeBorderColor) {
+      style['--tab-active-border-color'] = tabStyle.activeBorderColor;
+      // For line type tabs, if activeBorderColor is set, use it for the indicator bar
+      // We'll override this in CSS with higher specificity
+      // If activeTextColor is not set, also use activeBorderColor for text color
+      if (!tabStyle.activeTextColor) {
+        style['--n-tab-text-color-active'] = tabStyle.activeBorderColor;
+      }
+    }
+    if (tabStyle.fontSize !== undefined) {
+      style['--tab-font-size'] = toPx(tabStyle.fontSize);
+    }
+    if (tabStyle.fontWeight !== undefined) {
+      style['--tab-font-weight'] = tabStyle.fontWeight;
+    }
     
     return style;
   };
@@ -487,12 +926,14 @@ export function useDashboardNavigation(
     
     // Padding
     if (buttonStyle.padding !== undefined) {
-      styles.push(`padding: ${buttonStyle.padding}`);
+      const paddingValue = toPx(buttonStyle.padding);
+      if (paddingValue) styles.push(`padding: ${paddingValue}`);
     }
     
     // Font size
     if (buttonStyle.fontSize !== undefined) {
-      styles.push(`font-size: ${buttonStyle.fontSize}`);
+      const fontSizeValue = toPx(buttonStyle.fontSize);
+      if (fontSizeValue) styles.push(`font-size: ${fontSizeValue}`);
     }
     
     // Font weight
@@ -502,7 +943,8 @@ export function useDashboardNavigation(
     
     // Border radius
     if (buttonStyle.borderRadius !== undefined) {
-      styles.push(`border-radius: ${buttonStyle.borderRadius}`);
+      const borderRadiusValue = toPx(buttonStyle.borderRadius);
+      if (borderRadiusValue) styles.push(`border-radius: ${borderRadiusValue}`);
     }
     
     // Box shadow
@@ -587,7 +1029,9 @@ export function useDashboardNavigation(
     
     // Gap
     if (alignment.gap !== undefined) {
-      styles.push(`gap: ${alignment.gap}`);
+      // Support both number (auto-add px) and string (with unit)
+      const gapValue = toPx(alignment.gap);
+      if (gapValue) styles.push(`gap: ${gapValue}`);
     }
     
     // Align items
@@ -611,16 +1055,22 @@ export function useDashboardNavigation(
       styles.push(`justify-content: ${alignment.justifyContent}`);
     } else if (alignment.horizontal !== undefined) {
       // Map horizontal alignment to justify-content
-      const horizontalMap: Record<string, string> = {
-        'left': 'flex-start',
-        'center': 'center',
-        'right': 'flex-end',
-        'space-between': 'space-between',
-        'space-around': 'space-around',
-        'space-evenly': 'space-evenly'
-      };
-      if (horizontalMap[alignment.horizontal]) {
-        styles.push(`justify-content: ${horizontalMap[alignment.horizontal]}`);
+      // Note: 'stretch' is not supported by justify-content, so we handle it via align-items
+      if (alignment.horizontal === 'stretch') {
+        // For horizontal stretch, use align-items: stretch (cross-axis stretch)
+        styles.push(`align-items: stretch`);
+      } else {
+        const horizontalMap: Record<string, string> = {
+          'left': 'flex-start',
+          'center': 'center',
+          'right': 'flex-end',
+          'space-between': 'space-between',
+          'space-around': 'space-around',
+          'space-evenly': 'space-evenly'
+        };
+        if (horizontalMap[alignment.horizontal]) {
+          styles.push(`justify-content: ${horizontalMap[alignment.horizontal]}`);
+        }
       }
     }
     

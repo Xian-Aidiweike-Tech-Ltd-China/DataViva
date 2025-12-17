@@ -427,9 +427,10 @@
           </template>
         </div>
         
-        <!-- Global navigation - visible on all pages -->
+        <!-- Left sidebar navigation - visible on all pages -->
         <DashboardNavigation
-          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none'"
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'left'"
+          class="dashboard-navigation dashboard-navigation-left"
           :navigation="dashboard.navigation"
           :pages="visiblePages"
           :current-page-id="currentPageId"
@@ -444,20 +445,157 @@
           :handle-custom-button="handleCustomButton"
         />
         
-        <!-- Render all pages with their own grid layouts -->
-        <DashboardPageContainer
-          v-for="page in visiblePages"
-          :key="`page-${page.id}`"
-          :page="page"
-          :is-active="page.id === currentPageId"
-          :dashboard-update-key="dashboardUpdateKey"
-          :theme="dashboard?.theme"
-          :get-page-container-style="getPageContainerStyle"
-          :get-page-layout-style="getPageLayoutStyle"
-          :get-plugin-style="getPluginStyle"
-          :get-grid-net-style="getGridNetStyle"
-          :resolve-data-source="resolveDataSource"
-          @plugin-event="handlePluginEvent"
+        <!-- Main content area - adjusts based on navigation position -->
+        <div 
+          class="dashboard-main-content"
+          :class="{
+            'has-left-nav': dashboard?.navigation && dashboard.navigation.position === 'left',
+            'has-right-nav': dashboard?.navigation && dashboard.navigation.position === 'right'
+          }"
+          :style="getMainContentStyle()"
+        >
+          <!-- Global navigation at top - visible on all pages -->
+          <!-- Position navigation at top if position is 'top' or not specified -->
+          <DashboardNavigation
+            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && (typeof dashboard.navigation.position !== 'string' || dashboard.navigation.position === 'top')"
+            :navigation="dashboard.navigation"
+            :pages="visiblePages"
+            :current-page-id="currentPageId"
+            :switch-page="switchPage"
+            :get-navigation-style="getNavigationStyle"
+            :get-tab-style="getTabStyle"
+            :get-button-type="getButtonType"
+            :get-button-style="getButtonStyle"
+            :get-custom-button-style="getCustomButtonStyle"
+            :get-custom-navigation-content="getCustomNavigationContent"
+            :handle-custom-nav-click="handleCustomNavClick"
+            :handle-custom-button="handleCustomButton"
+          />
+          
+          <!-- Render all pages with their own grid layouts -->
+          <DashboardPageContainer
+            v-for="page in visiblePages"
+            :key="`page-${page.id}`"
+            :page="page"
+            :is-active="page.id === currentPageId"
+            :dashboard-update-key="dashboardUpdateKey"
+            :theme="dashboard?.theme"
+            :get-page-container-style="getPageContainerStyle"
+            :get-page-layout-style="getPageLayoutStyle"
+            :get-plugin-style="getPluginStyle"
+            :get-grid-net-style="getGridNetStyle"
+            :resolve-data-source="resolveDataSource"
+            @plugin-event="handlePluginEvent"
+          />
+          
+          <!-- Global navigation at bottom - visible on all pages -->
+          <!-- Position navigation at bottom if position is 'bottom' -->
+          <DashboardNavigation
+            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'bottom'"
+            :navigation="dashboard.navigation"
+            :pages="visiblePages"
+            :current-page-id="currentPageId"
+            :switch-page="switchPage"
+            :get-navigation-style="getNavigationStyle"
+            :get-tab-style="getTabStyle"
+            :get-button-type="getButtonType"
+            :get-button-style="getButtonStyle"
+            :get-custom-button-style="getCustomButtonStyle"
+            :get-custom-navigation-content="getCustomNavigationContent"
+            :handle-custom-nav-click="handleCustomNavClick"
+            :handle-custom-button="handleCustomButton"
+          />
+        </div>
+        
+        <!-- Right sidebar navigation - visible on all pages -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'right'"
+          class="dashboard-navigation dashboard-navigation-right"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
+        
+        <!-- Corner navigation positions -->
+        <!-- Top-left corner navigation -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'top-left'"
+          class="dashboard-navigation dashboard-navigation-top-left"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
+        
+        <!-- Top-right corner navigation -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'top-right'"
+          class="dashboard-navigation dashboard-navigation-top-right"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
+        
+        <!-- Bottom-left corner navigation -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'bottom-left'"
+          class="dashboard-navigation dashboard-navigation-bottom-left"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
+        
+        <!-- Bottom-right corner navigation -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'bottom-right'"
+          class="dashboard-navigation dashboard-navigation-bottom-right"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
         />
       </div>
     </div>
@@ -580,6 +718,80 @@ const getGlobalGridNetStyle = dashboardPagesComposable.getGlobalGridNetStyle;
 // which applies priority: Dashboard JSON schema > Built-in theme > Default values
 const getNavigationStyle = (navigationConfig: any) => {
   return getNavigationStyleFromComposable(navigationConfig);
+};
+
+// Get main content area style - adjusts grid positioning based on navigation position
+// Note: For string positions (top, bottom, left, right, corners), navigation uses absolute positioning
+// so main content doesn't need grid adjustments. Only UnifiedPosition objects use grid positioning.
+const getMainContentStyle = () => {
+  const style: any = {};
+  const navPosition = dashboard.value?.navigation?.position;
+  
+  // Check if navigation uses UnifiedPosition object (grid positioning)
+  const usesGridPositioning = navPosition && typeof navPosition === 'object' && 
+    ('gridColumn' in navPosition || 'gridRow' in navPosition || 'x' in navPosition);
+  
+  if (usesGridPositioning) {
+    // Only adjust grid positioning if navigation uses UnifiedPosition object
+    const gridConfig = (dashboard.value as any)?.layout?.grid || {};
+    const numColumns = typeof gridConfig.columns === 'number' ? gridConfig.columns : 12;
+    const navPos = navPosition as any;
+    
+    if (navPos.gridColumn || navPos.x !== undefined) {
+      // Navigation uses grid column positioning - adjust main content
+      if (navPos.gridColumn?.start !== undefined) {
+        // Navigation starts at a specific column
+        const navStartCol = navPos.gridColumn.start;
+        const navSpan = navPos.gridColumn.span || (navPos.gridColumn.end ? navPos.gridColumn.end - navStartCol : 2);
+        
+        if (navStartCol === 1) {
+          // Navigation on left - main content starts after navigation
+          style['grid-column-start'] = navSpan + 1;
+          style['grid-column-end'] = -1;
+        } else if (navStartCol + navSpan > numColumns / 2) {
+          // Navigation on right - main content ends before navigation
+          style['grid-column-start'] = 1;
+          style['grid-column-end'] = navStartCol;
+        }
+      } else if (navPos.x !== undefined) {
+        // Legacy x,y positioning
+        const navX = navPos.x || 0;
+        const navW = navPos.w || 2;
+        
+        if (navX === 0) {
+          // Navigation on left
+          style['grid-column-start'] = navW + 1;
+          style['grid-column-end'] = -1;
+        } else if (navX + navW > numColumns / 2) {
+          // Navigation on right
+          style['grid-column-start'] = 1;
+          style['grid-column-end'] = navX + 1;
+        }
+      }
+    }
+    
+    // Set row positioning
+    style['grid-row-start'] = 1;
+    style['grid-row-end'] = -1;
+  } else {
+    // String positions use absolute positioning - main content spans full width
+    // No grid adjustments needed
+    style['grid-column-start'] = 1;
+    style['grid-column-end'] = -1;
+    style['grid-row-start'] = 1;
+    style['grid-row-end'] = -1;
+    
+    // Adjust padding/margin for sidebars to prevent content overlap
+    if (navPosition === 'left') {
+      const sidebarWidth = dashboard.value?.navigation?.width || '200px';
+      style.paddingLeft = typeof sidebarWidth === 'number' ? `${sidebarWidth}px` : sidebarWidth;
+    } else if (navPosition === 'right') {
+      const sidebarWidth = dashboard.value?.navigation?.width || '200px';
+      style.paddingRight = typeof sidebarWidth === 'number' ? `${sidebarWidth}px` : sidebarWidth;
+    }
+  }
+  
+  return style;
 };
 
 
@@ -992,6 +1204,49 @@ onUnmounted(() => {
 
 .dashboard-grid-layout .plugin-renderer * {
   pointer-events: auto; /* Ensure plugin content can receive events */
+}
+
+/* Sidebar navigation styles */
+.dashboard-navigation-left,
+.dashboard-navigation-right {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0; /* Allow flex shrinking */
+}
+
+/* Corner navigation styles */
+.dashboard-navigation-top-left,
+.dashboard-navigation-top-right,
+.dashboard-navigation-bottom-left,
+.dashboard-navigation-bottom-right {
+  overflow: visible; /* Allow content to overflow if needed */
+  z-index: 10; /* Ensure corners appear above content */
+  pointer-events: auto; /* Ensure navigation is interactive */
+}
+
+/* Right-aligned navigation styles - ensure all right positions align to page right edge */
+/* Note: Navigation now uses absolute positioning for string positions, so these styles */
+/* ensure proper alignment when using absolute positioning */
+.dashboard-navigation-right,
+.dashboard-navigation-top-right,
+.dashboard-navigation-bottom-right {
+  /* Absolute positioning handles alignment, but keep these for any edge cases */
+}
+
+/* Main content area styles */
+.dashboard-main-content {
+  min-height: 0; /* Allow flex shrinking */
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-main-content.has-left-nav {
+  /* Content area adjusts when left nav is present */
+}
+
+.dashboard-main-content.has-right-nav {
+  /* Content area adjusts when right nav is present */
 }
 
 .btn {

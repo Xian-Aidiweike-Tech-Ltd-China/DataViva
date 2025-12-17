@@ -5,13 +5,12 @@
     :style="getNavigationStyle(nav)"
   >
     <!-- Tabs navigation -->
-    <div v-if="nav.type === 'tabs' || nav.type === 'tab'" style="width: 100%;">
+    <div v-if="nav.type === 'tabs' || nav.type === 'tab'" class="nav-tabs-container" :style="getTabStyle()">
       <n-tabs
         v-model:value="internalPageId"
         :type="nav.tabStyle?.type || 'line'"
         :size="nav.tabStyle?.size || 'medium'"
         class="nav-tabs"
-        :style="getTabStyle()"
       >
         <n-tab-pane
           v-for="page in pages"
@@ -109,6 +108,46 @@ const nav = computed(() => props.navigation);
 <style scoped>
 .dashboard-navigation-layout {
   display: flex;
+  /* Grid positioning properties (grid-column-start, grid-column-end, etc.) 
+     are applied via inline styles from getNavigationStyle() 
+     and work even when display is flex */
+}
+
+.nav-tabs-container {
+  width: 100%;
+}
+
+/* Apply tabStyle CSS variables to Naive UI tabs */
+.nav-tabs-container :deep(.n-tabs-tab) {
+  color: var(--tab-text-color, inherit) !important;
+  font-size: var(--tab-font-size, inherit) !important;
+  font-weight: var(--tab-font-weight, inherit) !important;
+  border-color: var(--tab-border-color, inherit) !important;
+}
+
+.nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active) {
+  color: var(--tab-active-text-color, inherit) !important;
+  background-color: var(--tab-active-color, inherit) !important;
+  border-color: var(--tab-active-border-color, inherit) !important;
+}
+
+/* For line type tabs, apply active border color to the indicator bar */
+/* The indicator bar color is controlled by --n-tab-text-color-active in Naive UI */
+/* But we override it with our custom variable if activeBorderColor is set */
+.nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active .n-tabs-tab__bar) {
+  background-color: var(--tab-active-border-color) !important;
+}
+
+/* Also target the tabs-nav wrapper for line type indicator */
+.nav-tabs-container :deep(.n-tabs-nav .n-tabs-tab.n-tabs-tab--active .n-tabs-tab__bar) {
+  background-color: var(--tab-active-border-color) !important;
+}
+
+/* For card and segment type tabs, ensure active background and border are applied */
+.nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active) {
+  background-color: var(--tab-active-color, inherit) !important;
+  border-color: var(--tab-active-border-color, inherit) !important;
+  border-bottom-color: var(--tab-active-border-color, inherit) !important;
 }
 </style>
 

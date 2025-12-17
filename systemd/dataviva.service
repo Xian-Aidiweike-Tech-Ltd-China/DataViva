@@ -1,0 +1,33 @@
+[Unit]
+Description=DataViva Dashboard Platform
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/path/to/dataviva/code
+Environment="NODE_ENV=production"
+Environment="PORT=3003"
+Environment="CORS_ORIGIN=https://yourdomain.com"
+Environment="AUTH_ENABLED=false"
+Environment="RATE_LIMIT_ENABLED=true"
+Environment="RATE_LIMIT_WINDOW=900000"
+Environment="RATE_LIMIT_MAX=100"
+Environment="MONITORING_ENABLED=true"
+ExecStart=/usr/bin/tsx server/index.ts
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=dataviva
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/path/to/dataviva/code/logs
+
+[Install]
+WantedBy=multi-user.target

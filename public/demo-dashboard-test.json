@@ -1037,7 +1037,7 @@
             },
             "alignment": {
               "horizontal": "right",
-              "vertical": "middle"
+              "vertical": "center"
             },
             "containerStyle": {
               "padding": "12px 16px",

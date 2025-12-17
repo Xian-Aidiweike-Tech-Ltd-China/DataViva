@@ -463,8 +463,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       alignContent: 'stretch',
     };
     
-    // Debug: Log grid style values in development mode
-    if (import.meta.env.DEV) {
+    // Debug: Log grid style values only if VITE_DEBUG_STYLES is enabled
+    // This reduces console noise in development while still allowing detailed debugging when needed
+    if (import.meta.env.DEV && import.meta.env.VITE_DEBUG_STYLES === 'true') {
       console.log('[getPageGridStyle] Grid style configured:', {
         pageId: page.id,
         height: style.height,
@@ -616,8 +617,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       opacity: pageContainerDefaults.opacity,
     };
     
-    // Debug: Log container style values in development mode
-    if (import.meta.env.DEV) {
+    // Debug: Log container style values only if VITE_DEBUG_STYLES is enabled
+    // This reduces console noise in development while still allowing detailed debugging when needed
+    if (import.meta.env.DEV && import.meta.env.VITE_DEBUG_STYLES === 'true') {
       console.log('[getPageContainerStyle] Container style configured:', {
         pageId: page.id,
         height: style.height,

@@ -53,6 +53,55 @@ class DashboardValidator {
     this.loadSchema();
   }
 
+  /**
+   * Convert an AJV error object into a more human‑friendly message.
+   */
+  private formatAjvError(error: any): string {
+    const path = error.instancePath || 'root';
+    const location = path === '' ? 'root' : path;
+
+    switch (error.keyword) {
+      case 'additionalProperties': {
+        const prop = error.params?.additionalProperty;
+        if (prop) {
+          return `${location}: property "${prop}" is not allowed by the schema (remove it or add it to the schema definition).`;
+        }
+        return `${location}: contains properties that are not allowed by the schema.`;
+      }
+      case 'required': {
+        const missing = error.params?.missingProperty;
+        if (missing) {
+          return `${location}: missing required property "${missing}".`;
+        }
+        return `${location}: missing required property.`;
+      }
+      case 'type': {
+        const expected = error.params?.type;
+        if (expected) {
+          return `${location}: invalid type, expected "${expected}".`;
+        }
+        return `${location}: invalid type.`;
+      }
+      case 'enum': {
+        const allowed = error.params?.allowedValues;
+        if (Array.isArray(allowed)) {
+          return `${location}: value must be one of ${JSON.stringify(allowed)}.`;
+        }
+        return `${location}: value is not in the allowed set.`;
+      }
+      case 'pattern': {
+        const pattern = error.params?.pattern;
+        if (pattern) {
+          return `${location}: value does not match required pattern ${pattern}.`;
+        }
+        return `${location}: value does not match required pattern.`;
+      }
+      default: {
+        return `${location}: ${error.message || 'validation error'}`;
+      }
+    }
+  }
+
 
   /**
    * Recursively load all $ref references in a schema (synchronous version)
@@ -249,9 +298,9 @@ class DashboardValidator {
       const isValid = validate(dashboard);
 
       if (!isValid) {
-        result.errors = validate.errors?.map(error => 
-          `${error.instancePath || 'root'}: ${error.message}`
-        ) || ['Unknown validation error'];
+        result.errors =
+          validate.errors?.map((error) => this.formatAjvError(error)) ||
+          ['Unknown validation error'];
       } else {
         result.isValid = true;
       }
