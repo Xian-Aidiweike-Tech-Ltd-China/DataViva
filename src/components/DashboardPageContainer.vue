@@ -46,6 +46,7 @@
 import { computed } from 'vue';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import type { PageConfig } from '@/types/dashboard';
+import { toPx } from '@/composables/useDashboardHeader/helpers';
 
 const props = defineProps<{
   page: PageConfig;
@@ -104,12 +105,12 @@ const pageTitlePositionStyle = computed(() => {
       // So absolute positioning is relative to page-grid, not page-container
       // If you need positioning relative to page-container, use fixed positioning or adjust values accordingly
       style.position = 'absolute';
-      if (positionConfig.top !== undefined) style.top = typeof positionConfig.top === 'number' ? `${positionConfig.top}px` : positionConfig.top;
-      if (positionConfig.left !== undefined) style.left = typeof positionConfig.left === 'number' ? `${positionConfig.left}px` : positionConfig.left;
-      if (positionConfig.right !== undefined) style.right = typeof positionConfig.right === 'number' ? `${positionConfig.right}px` : positionConfig.right;
-      if (positionConfig.bottom !== undefined) style.bottom = typeof positionConfig.bottom === 'number' ? `${positionConfig.bottom}px` : positionConfig.bottom;
-      if (positionConfig.width !== undefined) style.width = typeof positionConfig.width === 'number' ? `${positionConfig.width}px` : positionConfig.width;
-      if (positionConfig.height !== undefined) style.height = typeof positionConfig.height === 'number' ? `${positionConfig.height}px` : positionConfig.height;
+      if (positionConfig.top !== undefined) style.top = toPx(positionConfig.top);
+      if (positionConfig.left !== undefined) style.left = toPx(positionConfig.left);
+      if (positionConfig.right !== undefined) style.right = toPx(positionConfig.right);
+      if (positionConfig.bottom !== undefined) style.bottom = toPx(positionConfig.bottom);
+      if (positionConfig.width !== undefined) style.width = toPx(positionConfig.width);
+      if (positionConfig.height !== undefined) style.height = toPx(positionConfig.height);
     }
     if (positionConfig.zIndex !== undefined) style.zIndex = positionConfig.zIndex;
     if (positionConfig.transform !== undefined) style.transform = positionConfig.transform;

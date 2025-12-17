@@ -98,10 +98,10 @@ export function createPositioningFunctions(
         if (posAny.position !== undefined) {
           style.position = posAny.position;
         }
-        if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
-        if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
-        if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
+        if (pos.top !== undefined) style.top = toPx(pos.top);
+        if (pos.left !== undefined) style.left = toPx(pos.left);
+        if (pos.right !== undefined) style.right = toPx(pos.right);
+        if (posAny.bottom !== undefined) style.bottom = toPx(posAny.bottom);
         if (pos.width !== undefined) style.width = toPx(pos.width);
         if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
@@ -253,7 +253,7 @@ export function createPositioningFunctions(
       // 4. Height: header height
       const headerHeight = merged.position?.height ?? merged.height;
       if (headerHeight !== undefined && headerHeight !== null) {
-        style.height = typeof headerHeight === 'number' ? `${headerHeight}px` : headerHeight;
+        style.height = toPx(headerHeight);
       } else {
         // Use 100% if header height is auto
         style.height = '100%';
@@ -262,12 +262,12 @@ export function createPositioningFunctions(
       // 5. Width: logo width (from logo.style.width or logo.width, or use default)
       const logoWidth = merged.logo?.style?.width ?? merged.logo?.width ?? headerDefaults.logo?.style?.width ?? headerDefaults.logo?.width;
       if (logoWidth !== undefined && logoWidth !== null) {
-        style.width = typeof logoWidth === 'number' ? `${logoWidth}px` : logoWidth;
+        style.width = toPx(logoWidth);
       } else {
         // If no explicit width, use default from headerDefaults
         const defaultWidth = headerDefaults.logo?.style?.width ?? headerDefaults.logo?.width;
         if (defaultWidth !== undefined) {
-          style.width = typeof defaultWidth === 'number' ? `${defaultWidth}px` : defaultWidth;
+          style.width = toPx(defaultWidth);
         } else {
         style.width = 'auto';
         }
@@ -277,7 +277,7 @@ export function createPositioningFunctions(
       // Support margin, marginLeft, marginRight, marginTop, marginBottom
       // Support padding, paddingLeft, paddingRight, paddingTop, paddingBottom
       // Values can be number (converted to px) or string
-      const normalize = (val: any) => typeof val === 'number' ? `${val}px` : val;
+      const normalize = (val: any) => toPx(val) ?? val;
       const logoStyle = merged.logo?.style;
       if (logoStyle) {
         if (logoStyle.margin !== undefined) style.margin = normalize(logoStyle.margin);
@@ -362,10 +362,10 @@ export function createPositioningFunctions(
         if (posAny.position !== undefined) {
           style.position = posAny.position;
         }
-        if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
-        if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
-        if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
+        if (pos.top !== undefined) style.top = toPx(pos.top);
+        if (pos.left !== undefined) style.left = toPx(pos.left);
+        if (pos.right !== undefined) style.right = toPx(pos.right);
+        if (posAny.bottom !== undefined) style.bottom = toPx(posAny.bottom);
         if (pos.width !== undefined) style.width = toPx(pos.width);
         if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
@@ -461,10 +461,10 @@ export function createPositioningFunctions(
         if (posAny.position !== undefined) {
           style.position = posAny.position;
         }
-        if (pos.top !== undefined) style.top = typeof pos.top === 'number' ? `${pos.top}px` : pos.top;
-        if (pos.left !== undefined) style.left = typeof pos.left === 'number' ? `${pos.left}px` : pos.left;
-        if (pos.right !== undefined) style.right = typeof pos.right === 'number' ? `${pos.right}px` : pos.right;
-        if (posAny.bottom !== undefined) style.bottom = typeof posAny.bottom === 'number' ? `${posAny.bottom}px` : posAny.bottom;
+        if (pos.top !== undefined) style.top = toPx(pos.top);
+        if (pos.left !== undefined) style.left = toPx(pos.left);
+        if (pos.right !== undefined) style.right = toPx(pos.right);
+        if (posAny.bottom !== undefined) style.bottom = toPx(posAny.bottom);
         if (pos.width !== undefined) style.width = toPx(pos.width);
         if (pos.height !== undefined) style.height = toPx(pos.height);
         if (pos.zIndex !== undefined) style.zIndex = pos.zIndex;
@@ -610,24 +610,16 @@ export function createPositioningFunctions(
         baseStyle.position = 'absolute' as const;
       }
       if (position.top !== undefined) {
-        baseStyle.top = typeof position.top === 'number' 
-          ? `${position.top}px` 
-          : position.top;
+        baseStyle.top = toPx(position.top);
       }
       if (position.left !== undefined) {
-        baseStyle.left = typeof position.left === 'number' 
-          ? `${position.left}px` 
-          : position.left;
+        baseStyle.left = toPx(position.left);
       }
       if (position.right !== undefined) {
-        baseStyle.right = typeof position.right === 'number' 
-          ? `${position.right}px` 
-          : position.right;
+        baseStyle.right = toPx(position.right);
       }
       if (position.bottom !== undefined) {
-        baseStyle.bottom = typeof position.bottom === 'number' 
-          ? `${position.bottom}px` 
-          : position.bottom;
+        baseStyle.bottom = toPx(position.bottom);
       }
       if (position.width !== undefined) {
         baseStyle.width = toPx(position.width);

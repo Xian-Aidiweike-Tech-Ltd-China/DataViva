@@ -19,6 +19,47 @@ export function createStyleFunctions(
 ) {
   const { generateMultiLayerBackground, getUnifiedPositionStyle } = useDashboardStyles(dashboard);
 
+  const normalizeCustomStyles = (styles: Record<string, any> | undefined) => {
+    if (!styles) return styles;
+    const normalized = { ...styles };
+    const lengthKeys = [
+      'borderRadius',
+      'borderWidth',
+      'fontSize',
+      'lineHeight',
+      'letterSpacing',
+      'gap',
+      'rowGap',
+      'columnGap',
+      'padding',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'margin',
+      'marginTop',
+      'marginRight',
+      'marginBottom',
+      'marginLeft',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+      'minWidth',
+      'minHeight',
+      'maxWidth',
+      'maxHeight',
+    ];
+    for (const key of lengthKeys) {
+      if ((normalized as any)[key] !== undefined) {
+        (normalized as any)[key] = toPx((normalized as any)[key]) ?? (normalized as any)[key];
+      }
+    }
+    return normalized;
+  };
+
   /**
    * Get header container style
    * 
@@ -325,7 +366,7 @@ export function createStyleFunctions(
     }
     
     if (merged.borderRadius !== undefined) {
-      baseStyle.borderRadius = merged.borderRadius;
+      baseStyle.borderRadius = toPx(merged.borderRadius) ?? merged.borderRadius;
     }
     
     // Apply border (supports SVG via border.image)
@@ -342,41 +383,29 @@ export function createStyleFunctions(
         baseStyle.border = `${merged.border.width || '1px'} solid ${merged.border.color || '#e2e8f0'}`;
       }
       if (merged.border.radius) {
-        baseStyle.borderRadius = `${merged.border.radius}px`;
+        baseStyle.borderRadius = toPx(merged.border.radius);
       }
     }
     
     if (merged.padding !== undefined) {
-      baseStyle.padding = typeof merged.padding === 'number' 
-        ? `${merged.padding}px` 
-        : merged.padding;
+      baseStyle.padding = toPx(merged.padding);
     }
     
     // Apply margin if specified
     if (merged.margin !== undefined) {
-      baseStyle.margin = typeof merged.margin === 'number' 
-        ? `${merged.margin}px` 
-        : merged.margin;
+      baseStyle.margin = toPx(merged.margin);
     }
     if (merged.marginTop !== undefined) {
-      baseStyle.marginTop = typeof merged.marginTop === 'number' 
-        ? `${merged.marginTop}px` 
-        : merged.marginTop;
+      baseStyle.marginTop = toPx(merged.marginTop);
     }
     if (merged.marginLeft !== undefined) {
-      baseStyle.marginLeft = typeof merged.marginLeft === 'number' 
-        ? `${merged.marginLeft}px` 
-        : merged.marginLeft;
+      baseStyle.marginLeft = toPx(merged.marginLeft);
     }
     if (merged.marginRight !== undefined) {
-      baseStyle.marginRight = typeof merged.marginRight === 'number' 
-        ? `${merged.marginRight}px` 
-        : merged.marginRight;
+      baseStyle.marginRight = toPx(merged.marginRight);
     }
     if (merged.marginBottom !== undefined) {
-      baseStyle.marginBottom = typeof merged.marginBottom === 'number' 
-        ? `${merged.marginBottom}px` 
-        : merged.marginBottom;
+      baseStyle.marginBottom = toPx(merged.marginBottom);
     }
     
     // Apply width if specified (priority: header.width > position.width)
@@ -425,7 +454,7 @@ export function createStyleFunctions(
     // Apply custom styles from merged config (highest priority)
     // This allows users to override any style property via dashboard JSON schema
     if (merged.styles) {
-      Object.assign(baseStyle, merged.styles);
+      Object.assign(baseStyle, normalizeCustomStyles(merged.styles));
     }
     
     return baseStyle;
@@ -570,7 +599,7 @@ export function createStyleFunctions(
       style.height = toPx(defaultLogoStyle.height);
     }
     if (!style.maxHeight && defaultLogoStyle?.maxHeight) {
-      style.maxHeight = typeof defaultLogoStyle.maxHeight === 'number' ? `${defaultLogoStyle.maxHeight}px` : defaultLogoStyle.maxHeight;
+      style.maxHeight = toPx(defaultLogoStyle.maxHeight);
     }
     if (!style.objectFit && defaultLogoStyle?.objectFit) {
       style.objectFit = defaultLogoStyle.objectFit;

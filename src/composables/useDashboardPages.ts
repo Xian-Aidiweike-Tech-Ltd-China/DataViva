@@ -74,6 +74,47 @@ function getMergedPageConfig(
 
 export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>) {
   const { generateInnerShadow, generateMultiLayerBackground } = useDashboardStyles(dashboard);
+
+  const normalizeCustomStyles = (styles: Record<string, any> | undefined) => {
+    if (!styles) return styles;
+    const normalized: Record<string, any> = { ...styles };
+    const lengthKeys = [
+      'borderRadius',
+      'borderWidth',
+      'fontSize',
+      'lineHeight',
+      'letterSpacing',
+      'gap',
+      'rowGap',
+      'columnGap',
+      'padding',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'margin',
+      'marginTop',
+      'marginRight',
+      'marginBottom',
+      'marginLeft',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+      'minWidth',
+      'minHeight',
+      'maxWidth',
+      'maxHeight',
+    ];
+    for (const key of lengthKeys) {
+      if (normalized[key] !== undefined) {
+        normalized[key] = toPx(normalized[key]) ?? normalized[key];
+      }
+    }
+    return normalized;
+  };
   
   const currentPageId = ref<string>('');
   const dashboardUpdateKey = ref(0);
@@ -245,17 +286,13 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
         style.border = `${borderWidth} ${borderStyle} ${borderColor}`;
       }
       if (merged.border.radius !== undefined) {
-        style.borderRadius = typeof merged.border.radius === 'number' 
-          ? `${merged.border.radius}px` 
-          : merged.border.radius;
+        style.borderRadius = toPx(merged.border.radius);
       }
     }
     
     // Apply border radius (if not set by border)
     if (merged.borderRadius !== undefined && !style.borderRadius) {
-      style.borderRadius = typeof merged.borderRadius === 'number' 
-        ? `${merged.borderRadius}px` 
-        : merged.borderRadius;
+      style.borderRadius = toPx(merged.borderRadius);
     }
     
     // Apply box shadow (if not set by inner shadow)
@@ -282,24 +319,16 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       style.height = toPx(merged.height);
     }
     if (merged.minWidth !== undefined) {
-      style.minWidth = typeof merged.minWidth === 'number' 
-        ? `${merged.minWidth}px` 
-        : merged.minWidth;
+      style.minWidth = toPx(merged.minWidth);
     }
     if (merged.minHeight !== undefined) {
-      style.minHeight = typeof merged.minHeight === 'number' 
-        ? `${merged.minHeight}px` 
-        : merged.minHeight;
+      style.minHeight = toPx(merged.minHeight);
     }
     if (merged.maxWidth !== undefined) {
-      style.maxWidth = typeof merged.maxWidth === 'number' 
-        ? `${merged.maxWidth}px` 
-        : merged.maxWidth;
+      style.maxWidth = toPx(merged.maxWidth);
     }
     if (merged.maxHeight !== undefined) {
-      style.maxHeight = typeof merged.maxHeight === 'number' 
-        ? `${merged.maxHeight}px` 
-        : merged.maxHeight;
+      style.maxHeight = toPx(merged.maxHeight);
     }
     
     // Apply position
@@ -314,7 +343,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Apply custom styles (highest priority)
     if (merged.styles) {
-      Object.assign(style, merged.styles);
+      Object.assign(style, normalizeCustomStyles(merged.styles));
     }
     
     return style;
@@ -334,7 +363,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     const gap = gridConfig.gap !== undefined ? gridConfig.gap : '8px';
     // Default padding is 0, but can be configured
     const padding = gridConfig.padding !== undefined 
-      ? (typeof gridConfig.padding === 'number' ? `${gridConfig.padding}px` : gridConfig.padding)
+      ? (toPx(gridConfig.padding) ?? gridConfig.padding)
       : '0';
     
     const style: any = {
@@ -681,7 +710,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     
     // Apply custom styles from merged config (highest priority)
     if (merged.styles) {
-      Object.assign(style, merged.styles);
+      Object.assign(style, normalizeCustomStyles(merged.styles));
     }
     
     return style;
@@ -1001,7 +1030,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // BUT: For flex layout, exclude position-related styles that might set position to absolute
     // AND: Don't override width/height/zIndex if they're already set from root level (priority: root > styles)
     if (merged.styles) {
-      const stylesToApply = { ...merged.styles };
+      const stylesToApply = { ...(normalizeCustomStyles(merged.styles) || {}) };
       if (layoutType === 'flex') {
         // Remove position-related properties that might conflict with flex layout
         delete stylesToApply.position;
@@ -1028,7 +1057,7 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
     // BUT: For flex layout, exclude position-related styles
     // AND: Don't override width/height/zIndex if they're already set from root level (priority: root > styles)
     if (plugin?.styles && !merged.styles) {
-      const stylesToApply = { ...plugin.styles };
+      const stylesToApply = { ...(normalizeCustomStyles(plugin.styles) || {}) };
       if (layoutType === 'flex') {
         // Remove position-related properties that might conflict with flex layout
         delete stylesToApply.position;

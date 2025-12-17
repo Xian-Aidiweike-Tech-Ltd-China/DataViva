@@ -61,15 +61,15 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["tabs", "sidebar", "breadcrumb", "dropdown", "none", "buttons"],
-          "description": "Navigation UI type: 'tabs' displays pages as horizontal tabs, 'sidebar' shows vertical sidebar navigation, 'breadcrumb' displays hierarchical breadcrumb trail, 'dropdown' uses a dropdown menu, 'none' hides navigation, 'buttons' displays as clickable buttons."
+          "enum": ["tabs", "sidebar", "breadcrumb", "dropdown", "none", "buttons", "custom"],
+          "description": "Navigation UI type: 'tabs' displays pages as horizontal tabs, 'sidebar' shows vertical sidebar navigation, 'breadcrumb' displays hierarchical breadcrumb trail, 'dropdown' uses a dropdown menu, 'none' hides navigation, 'buttons' displays as clickable buttons, 'custom' renders custom HTML content."
         },
         "position": {
           "oneOf": [
             {
               "type": "string",
-              "enum": ["top", "left", "right", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"],
-              "description": "Simple position string: 'top' places navigation at the top, 'left' on the left side, 'right' on the right side, 'bottom' at the bottom. Corner positions: 'top-left' places navigation at top-left corner, 'top-right' at top-right corner, 'bottom-left' at bottom-left corner, 'bottom-right' at bottom-right corner."
+              "enum": ["top-center", "left", "right", "bottom-center", "top-left", "top-right", "bottom-left", "bottom-right", "left-center", "right-center"],
+              "description": "Simple position string: 'top-center' places navigation at the top center, 'left' on the left side, 'right' on the right side, 'bottom-center' at the bottom center. Corner positions: 'top-left' places navigation at top-left corner, 'top-right' at top-right corner, 'bottom-left' at bottom-left corner, 'bottom-right' at bottom-right corner. 'left-center' positions on the left side vertically centered, 'right-center' positions on the right side vertically centered."
             },
             {
               "$ref": "#/definitions/UnifiedPosition",
@@ -84,11 +84,17 @@
           "description": "Optional ID of the page to display on load. When omitted or empty, the first page in 'pages' will be used."
         },
         "width": {
-          "type": ["string", "number"],
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "Optional width of the navigation container (e.g., 'fit-content', '100%', 320)."
         },
         "height": {
-          "type": ["string", "number"],
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "Optional height of the navigation container (e.g., 'auto', '64px')."
         },
         "persistState": {
@@ -158,6 +164,15 @@
             "$ref": "#/definitions/CustomNavigationButton"
           }
         },
+        "customContent": {
+          "type": "string",
+          "description": "Custom HTML string to render when navigation.type is 'custom'."
+        },
+        "customButtonActiveEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether custom navigation buttons should mark the current page as active (adds 'active' class and applies active styles). When false, active state is not rendered."
+        },
         "buttonStyle": {
           "type": "object",
           "description": "Styling configuration for navigation buttons. Controls the visual appearance of navigation buttons including size, colors, borders, and typography.",
@@ -205,6 +220,38 @@
             "activeBorderColor": {
               "type": "string",
               "description": "Border color for active/selected buttons. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "backgroundImage": {
+              "type": "string",
+              "description": "CSS background-image for buttons. Example: \"url('https://example.com/bg.jpg')\"."
+            },
+            "backgroundSize": {
+              "type": "string",
+              "description": "CSS background-size for buttons. Example: 'cover', 'contain', '100% 100%'."
+            },
+            "backgroundPosition": {
+              "type": "string",
+              "description": "CSS background-position for buttons. Example: 'center', 'top left', '50% 50%'."
+            },
+            "backgroundRepeat": {
+              "type": "string",
+              "description": "CSS background-repeat for buttons. Example: 'no-repeat', 'repeat', 'repeat-x'."
+            },
+            "activeBackgroundImage": {
+              "type": "string",
+              "description": "CSS background-image for active/selected buttons. If omitted, backgroundImage is used."
+            },
+            "activeBackgroundSize": {
+              "type": "string",
+              "description": "CSS background-size for active/selected buttons. If omitted, backgroundSize is used."
+            },
+            "activeBackgroundPosition": {
+              "type": "string",
+              "description": "CSS background-position for active/selected buttons. If omitted, backgroundPosition is used."
+            },
+            "activeBackgroundRepeat": {
+              "type": "string",
+              "description": "CSS background-repeat for active/selected buttons. If omitted, backgroundRepeat is used."
             },
             "padding": {
               "oneOf": [
@@ -300,6 +347,22 @@
                   "type": "string",
                   "description": "Background color on hover. CSS color value (e.g., '#e6f7ff', 'rgba(24,144,255,0.1)')."
                 },
+                "backgroundImage": {
+                  "type": "string",
+                  "description": "CSS background-image for button hover state."
+                },
+                "backgroundSize": {
+                  "type": "string",
+                  "description": "CSS background-size for button hover state."
+                },
+                "backgroundPosition": {
+                  "type": "string",
+                  "description": "CSS background-position for button hover state."
+                },
+                "backgroundRepeat": {
+                  "type": "string",
+                  "description": "CSS background-repeat for button hover state."
+                },
                 "textColor": {
                   "type": "string",
                   "description": "Text color on hover. CSS color value (e.g., '#1890ff', '#ffffff')."
@@ -343,9 +406,64 @@
               "enum": ["small", "medium", "large"],
               "description": "Tab size preset. 'small' is compact, 'medium' is standard, 'large' is prominent."
             },
+            "backgroundImage": {
+              "type": "string",
+              "description": "Background image for tab buttons. Should be a valid CSS background-image value (e.g., 'url(\"...\")')."
+            },
+            "backgroundSize": {
+              "type": "string",
+              "description": "Background size for tab background images. Examples: 'cover', 'contain', '100% 100%'."
+            },
+            "backgroundPosition": {
+              "type": "string",
+              "description": "Background position for tab background images. Examples: 'center', 'top left', '50% 50%'."
+            },
+            "backgroundRepeat": {
+              "type": "string",
+              "description": "Background repeat for tab background images. Examples: 'no-repeat', 'repeat', 'repeat-x'."
+            },
+            "activeBackgroundImage": {
+              "type": "string",
+              "description": "Background image for active tab. If omitted, backgroundImage is used."
+            },
+            "activeBackgroundSize": {
+              "type": "string",
+              "description": "Background size for active tab background image. If omitted, backgroundSize is used."
+            },
+            "activeBackgroundPosition": {
+              "type": "string",
+              "description": "Background position for active tab background image. If omitted, backgroundPosition is used."
+            },
+            "activeBackgroundRepeat": {
+              "type": "string",
+              "description": "Background repeat for active tab background image. If omitted, backgroundRepeat is used."
+            },
+            "hover": {
+              "type": "object",
+              "description": "Hover styles for tab buttons (applies on :hover).",
+              "properties": {
+                "backgroundImage": {
+                  "type": "string",
+                  "description": "Background image for tab hover state."
+                },
+                "backgroundSize": {
+                  "type": "string",
+                  "description": "Background size for tab hover state."
+                },
+                "backgroundPosition": {
+                  "type": "string",
+                  "description": "Background position for tab hover state."
+                },
+                "backgroundRepeat": {
+                  "type": "string",
+                  "description": "Background repeat for tab hover state."
+                }
+              },
+              "additionalProperties": false
+            },
             "color": {
               "type": "string",
-              "description": "Background color for inactive tabs. Supports hex colors (e.g., '#ffffff'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(255,255,255,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+              "description": "Background color for inactive tab buttons. Supports hex colors (e.g., '#f0f0f0'), rgb/rgba (e.g., 'rgb(240,240,240)', 'rgba(240,240,240,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue')."
             },
             "activeColor": {
               "type": "string",
@@ -406,8 +524,7 @@
               "oneOf": [
                 {
                   "type": "string",
-                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
-                  "description": "Border radius for tab corners with unit. Examples: '0px', '4px', '0.25rem', '0.5em'."
+                  "description": "Border radius for tab corners. Supports all CSS border-radius formats including multiple values (e.g., '10px 5px', '1em 0 3em 0.5em', '10px / 5px', '50%')."
                 },
                 {
                   "type": "number",
@@ -419,6 +536,11 @@
             }
           },
           "additionalProperties": false
+        },
+        "tabContainerStyle": {
+          "type": "object",
+          "description": "Custom CSS styles for the tabs container wrapper (the element that wraps the tabs control). Useful for setting container background, backdrop-filter, etc.",
+          "additionalProperties": true
         },
         "background": {
           "oneOf": [
@@ -643,7 +765,10 @@
           "description": "Border configuration for the header. Controls border width, color, and corner radius."
         },
         "padding": {
-          "type": "string",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "Internal padding of the header. CSS padding value (e.g., '20px', '1.25rem 2rem')."
         },
         "margin": {
@@ -756,7 +881,10 @@
           "description": "CSS box-shadow for the header container."
         },
         "borderRadius": {
-          "type": "string",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "CSS border-radius for the header container (e.g., '12px', '0 0 12px 12px')."
         },
         "zIndex": {
@@ -810,27 +938,45 @@
                   "description": "CSS position property. 'absolute' positions relative to nearest positioned ancestor, 'fixed' relative to viewport, 'relative' to normal flow, 'static' is default flow."
                 },
                 "top": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Top offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
                 },
                 "left": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Left offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
                 },
                 "right": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Right offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
                 },
                 "bottom": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Bottom offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
                 },
                 "width": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Width of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '1000px')."
                 },
                 "height": { 
-                  "type": ["string", "number"],
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
                   "description": "Height of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '800px')."
                 },
                 "zIndex": { 
@@ -942,14 +1088,24 @@
               "description": "Number of rows in the grid. Range: 1-50. Defines the vertical grid structure."
             },
             "gap": {
-              "type": ["number", "string"],
-              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
               "default": "8px",
               "description": "Gap between grid cells. Can be a number (interpreted as pixels) or a string with unit (e.g., 16, '16px', '0.5rem'). Default is '8px'.",
               "minimum": 0
             },
             "padding": {
-              "type": "string",
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
               "default": "0",
               "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '0', but can be configured."
             },
@@ -976,7 +1132,10 @@
               "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges them vertically."
             },
             "gap": {
-              "type": ["number", "string"],
+              "oneOf": [
+                { "type": "number" },
+                { "type": "string" }
+              ],
               "description": "Gap between flex items. Can be a number (interpreted as pixels) or a string with unit (e.g., 8, '8px', '0.5rem').",
               "minimum": 0
             },
@@ -1230,10 +1389,30 @@
             "color": { "type": "string" },
             "textColor": { "type": "string" },
             "borderColor": { "type": "string" },
-            "padding": { "type": "string" },
-            "fontSize": { "type": "string" },
-            "fontWeight": { "type": ["string", "number"] },
-            "borderRadius": { "type": "string" },
+            "padding": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "fontSize": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "fontWeight": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "borderRadius": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
             "boxShadow": { "type": "string" }
           },
           "additionalProperties": false
@@ -1244,6 +1423,11 @@
     "UnifiedPosition": {
       "type": "object",
       "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["grid", "absolute"],
+          "description": "Optional explicit positioning mode. 'grid' indicates grid-based placement using gridColumn/gridRow; 'absolute' indicates CSS absolute placement using top/left/right/bottom/width/height. If omitted, mode is inferred from provided properties for backward compatibility."
+        },
         "gridColumn": {
           "type": "object",
           "properties": {
@@ -1271,19 +1455,19 @@
           "default": 10,
           "description": "Z-index for layering"
         },
-        "top": { "type": ["string", "number"] },
-        "left": { "type": ["string", "number"] },
-        "right": { "type": ["string", "number"] },
-        "bottom": { "type": ["string", "number"] },
-        "width": { "type": ["string", "number"] },
-        "height": { "type": ["string", "number"] },
+        "top": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "left": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "right": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "bottom": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "width": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "height": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
         "transform": { "type": "string" }
       },
       "additionalProperties": false
     },
     "PageConfig": {
       "type": "object",
-      "required": ["id", "title"],
+      "required": ["id"],
       "properties": {
         "id": {
           "type": "string",
@@ -1292,7 +1476,7 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 0
         },
         "titlePosition": {
           "$ref": "#/definitions/UnifiedPosition",
@@ -1336,7 +1520,10 @@
               "maximum": 50
             },
             "gap": {
-              "type": "integer",
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
               "minimum": 0
             },
             "gridColor": {
@@ -1347,7 +1534,10 @@
               "type": "boolean"
             },
             "padding": {
-              "type": "string"
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
             },
             "direction": {
               "type": "string",
@@ -1423,11 +1613,17 @@
           "$ref": "#/definitions/UnifiedPosition"
         },
         "width": {
-          "type": ["string", "number"],
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "Plugin width. Can be configured here, in styles, or in position. This takes precedence over position.width."
         },
         "height": {
-          "type": ["string", "number"],
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
           "description": "Plugin height. Can be configured here, in styles, or in position. This takes precedence over position.height."
         },
         "zIndex": {
@@ -1454,11 +1650,17 @@
               "description": "CSS position property"
             },
             "width": {
-              "type": ["string", "number"],
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
               "description": "Plugin width (CSS value). Can be configured here, at root level, or in position."
             },
             "height": {
-              "type": ["string", "number"],
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
               "description": "Plugin height (CSS value). Can be configured here, at root level, or in position."
             },
             "zIndex": {
@@ -1650,7 +1852,10 @@
               "type": "string"
             },
             "borderRadius": {
-              "type": "string"
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
             },
             "opacity": {
               "type": "number",
@@ -1731,22 +1936,40 @@
           }
         },
         "top": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "left": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "right": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "bottom": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "width": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "height": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         }
       }
     },
@@ -1794,8 +2017,15 @@
       "type": "object",
       "properties": {
         "fontSize": {
-          "type": "string",
-          "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+            },
+            {
+              "type": "number"
+            }
+          ]
         },
         "fontWeight": {
           "oneOf": [
@@ -1812,7 +2042,10 @@
           "enum": ["left", "center", "right", "justify"]
         },
         "margin": {
-          "type": "string"
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
         },
         "lineHeight": {
           "oneOf": [

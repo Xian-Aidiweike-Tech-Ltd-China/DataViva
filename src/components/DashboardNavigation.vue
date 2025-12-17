@@ -2,7 +2,7 @@
   <div
     v-if="nav && nav.type !== 'none'"
     class="dashboard-navigation-layout"
-    :style="getNavigationStyle(nav)"
+    :style="[getNavigationStyle(nav), navigationAnimationStyles]"
   >
     <!-- Tabs navigation -->
     <div v-if="nav.type === 'tabs' || nav.type === 'tab'" class="nav-tabs-container" :style="getTabStyle()">
@@ -16,7 +16,8 @@
           v-for="page in pages"
           :key="page.id"
           :name="page.id"
-          :tab="page.title"
+          :tab="page.title || page.id"
+          :class="{ 'active-tab': currentPageId === page.id }"
         />
       </n-tabs>
     </div>
@@ -42,13 +43,14 @@
         :circle="nav.buttonStyle?.shape === 'circle'"
         :dashed="nav.buttonStyle?.variant === 'dashed'"
         :text="nav.buttonStyle?.variant === 'text'"
-        :style="getButtonStyle(page.id, nav)"
+        :style="[getButtonStyle(page.id, nav), buttonTransitionStyles]"
         class="nav-button"
+        :class="{ 'active-button': currentPageId === page.id }"
       >
         <template v-if="page.icon">
           <span class="nav-button-icon">{{ page.icon }}</span>
         </template>
-        {{ page.title }}
+        {{ page.title || page.id }}
       </n-button>
 
       <n-button
@@ -61,7 +63,7 @@
         :circle="nav.buttonStyle?.shape === 'circle'"
         :dashed="nav.buttonStyle?.variant === 'dashed'"
         :text="nav.buttonStyle?.variant === 'text'"
-        :style="getCustomButtonStyle(btn)"
+        :style="[getCustomButtonStyle(btn), buttonTransitionStyles]"
         class="nav-button"
       >
         <template v-if="btn.icon">
@@ -74,9 +76,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
 import type { NavigationConfig, PageConfig } from '@/types/dashboard';
+import { getTransitionStyles, getTabAnimationStyles } from '@/utils/animation';
 
 const props = defineProps<{
   navigation?: NavigationConfig;
@@ -93,16 +96,45 @@ const props = defineProps<{
   handleCustomButton: (btn: any) => void;
 }>();
 
+// Navigation state and computed properties
+const nav = computed(() => props.navigation);
+
+// Animation styles
+const navigationAnimationStyles = computed(() => {
+  return getTabAnimationStyles(nav.value?.animation);
+});
+
+const buttonTransitionStyles = computed(() => {
+  return getTransitionStyles(nav.value?.animation, 'stateChange');
+});
+
 const internalPageId = computed({
   get: () => props.currentPageId,
   set: (val: string) => {
     if (val && val !== props.currentPageId) {
-      props.switchPage(val);
+      // Apply state change animation if configured
+      if (props.navigation?.animation?.stateChange) {
+        const anim = props.navigation.animation.stateChange;
+        const duration = anim.duration || 300;
+        const easing = anim.easing || 'ease-in-out';
+        const delay = anim.delay || 0;
+        
+        // Apply transition to active/inactive elements
+        const activeElements = document.querySelectorAll('.nav-button.active, .n-tabs-tab--active');
+        activeElements.forEach(el => {
+          (el as HTMLElement).style.transition = `all ${duration}ms ${easing} ${delay}ms`;
+        });
+        
+        // Switch page after a small delay to allow transition to take effect
+        setTimeout(() => {
+          props.switchPage(val);
+        }, 10);
+      } else {
+        props.switchPage(val);
+      }
     }
   }
 });
-
-const nav = computed(() => props.navigation);
 </script>
 
 <style scoped>
@@ -113,18 +145,81 @@ const nav = computed(() => props.navigation);
      and work even when display is flex */
 }
 
-.nav-tabs-container {
-  width: 100%;
+.nav-button {
+  cursor: pointer;
+  transition: var(--transition-props, all 0.3s ease-in-out);
+  position: relative;
+  overflow: hidden;
 }
 
-/* Apply tabStyle CSS variables to Naive UI tabs */
+/* Button hover and active states with smooth transitions */
+.nav-button:hover {
+  transform: var(--btn-hover-transform, translateY(-1px));
+  box-shadow: var(--btn-hover-shadow, 0 2px 8px rgba(0, 0, 0, 0.1));
+  transition: var(--btn-hover-transition, var(--transition-props, all 0.3s ease));
+}
+
+.nav-button:active {
+  transform: var(--btn-active-transform, translateY(0));
+  transition: var(--btn-active-transition, all 0.1s ease);
+}
+
+.nav-tabs-container {
+  width: 100%;
+  --tab-transition: all 0.3s ease;
+  --tab-hover-transition: all 0.2s ease;
+  --tab-active-transition: all 0.2s ease;
+}
+
+/* Apply tabStyle CSS variables to Naive UI tabs with transitions */
 .nav-tabs-container :deep(.n-tabs-tab) {
+  cursor: pointer;
+  background-image: var(--tab-bg-image, none) !important;
+  background-color: var(--tab-bg-color, transparent) !important;
+  background-size: var(--tab-bg-size, auto) !important;
+  background-position: var(--tab-bg-position, center) !important;
+  background-repeat: var(--tab-bg-repeat, no-repeat) !important;
   color: var(--tab-text-color, inherit) !important;
   font-size: var(--tab-font-size, inherit) !important;
   font-weight: var(--tab-font-weight, inherit) !important;
   border-color: var(--tab-border-color, inherit) !important;
+  border-radius: var(--tab-border-radius, 0px) !important;
+  padding: var(--tab-padding, inherit) !important;
+  transition: var(--tab-transition) !important;
+  position: relative;
+  overflow: hidden;
 }
 
+/* Tab hover state with transition */
+.nav-tabs-container :deep(.n-tabs-tab:hover) {
+  background-image: var(--tab-hover-bg-image, var(--tab-bg-image, none)) !important;
+  background-size: var(--tab-hover-bg-size, var(--tab-bg-size, auto)) !important;
+  background-position: var(--tab-hover-bg-position, var(--tab-bg-position, center)) !important;
+  background-repeat: var(--tab-hover-bg-repeat, var(--tab-bg-repeat, no-repeat)) !important;
+  transform: var(--tab-hover-transform, translateY(-1px));
+  transition: var(--tab-hover-transition) !important;
+}
+
+/* Active tab styles with transition */
+.nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active) {
+  background-image: var(--tab-active-bg-image, var(--tab-bg-image, none)) !important;
+  background-size: var(--tab-active-bg-size, var(--tab-bg-size, auto)) !important;
+  background-position: var(--tab-active-bg-position, var(--tab-bg-position, center)) !important;
+  background-repeat: var(--tab-active-bg-repeat, var(--tab-bg-repeat, no-repeat)) !important;
+  transition: var(--tab-active-transition) !important;
+  transform: var(--tab-active-transform, none);
+}
+
+/* Buttons hover background images via CSS variables with transition */
+.dashboard-navigation-layout :deep(.nav-button:hover) {
+  background-image: var(--btn-hover-bg-image, none) !important;
+  background-size: var(--btn-hover-bg-size, auto) !important;
+  background-position: var(--btn-hover-bg-position, center) !important;
+  background-repeat: var(--btn-hover-bg-repeat, no-repeat) !important;
+  transition: var(--btn-hover-transition, var(--transition-props, all 0.3s ease));
+}
+
+/* Active tab text and background colors */
 .nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active) {
   color: var(--tab-active-text-color, inherit) !important;
   background-color: var(--tab-active-color, inherit) !important;
@@ -132,10 +227,15 @@ const nav = computed(() => props.navigation);
 }
 
 /* For line type tabs, apply active border color to the indicator bar */
-/* The indicator bar color is controlled by --n-tab-text-color-active in Naive UI */
-/* But we override it with our custom variable if activeBorderColor is set */
 .nav-tabs-container :deep(.n-tabs-tab.n-tabs-tab--active .n-tabs-tab__bar) {
   background-color: var(--tab-active-border-color) !important;
+  transition: var(--tab-active-transition) !important;
+}
+
+/* Naive UI also uses a separate bar element for line type in some versions */
+.nav-tabs-container :deep(.n-tabs-bar) {
+  background-color: var(--tab-active-border-color) !important;
+  transition: var(--tab-active-transition) !important;
 }
 
 /* Also target the tabs-nav wrapper for line type indicator */
@@ -149,5 +249,58 @@ const nav = computed(() => props.navigation);
   border-color: var(--tab-active-border-color, inherit) !important;
   border-bottom-color: var(--tab-active-border-color, inherit) !important;
 }
-</style>
 
+/* Ripple effect for buttons */
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.7);
+  transform: scale(0);
+  animation: ripple 0.6s linear;
+  pointer-events: none;
+}
+
+/* Custom animation classes */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-enter-active,
+.slide-leave-active {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.slide-enter-from {
+  transform: translateX(-10px);
+  opacity: 0;
+}
+
+.slide-leave-to {
+  transform: translateX(10px);
+  opacity: 0;
+}
+
+.zoom-enter-active,
+.zoom-leave-active {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.zoom-enter-from,
+.zoom-leave-to {
+  transform: scale(0.9);
+  opacity: 0;
+}
+</style>

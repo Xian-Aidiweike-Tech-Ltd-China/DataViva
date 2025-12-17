@@ -11,6 +11,10 @@ export interface ValidationError {
   path: string;
   message: string;
   value?: any;
+  keyword?: string;        // Schema validation keyword (e.g., 'required', 'type', 'format')
+  params?: any;            // Validation parameters
+  data?: any;              // The data that was validated
+  schemaPath?: string;     // Path to the schema that failed validation
 }
 
 export interface ValidationResult {
@@ -137,17 +141,175 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
 }
 
 /**
- * Format validation errors for display
+ * 格式化验证错误信息，提供详细的中文错误提示
  */
 export function formatValidationErrors(errors: ValidationError[]): string {
   if (errors.length === 0) {
     return '';
   }
-  
-  const errorMessages = errors.map((error, index) => {
-    const path = error.path === 'root' ? 'root' : error.path;
-    return `${index + 1}. ${path}: ${error.message}`;
+
+  // 按错误路径分组
+  const errorGroups = errors.reduce((groups, error) => {
+    const path = error.path.replace(/^\./, ''); // 移除开头的点
+    const parts = path.split('.'); 
+    const groupKey = parts.length > 1 ? parts[0] : 'root';
+    
+    if (!groups[groupKey]) {
+      groups[groupKey] = [];
+    }
+    
+    groups[groupKey].push({
+      ...error,
+      path: parts.slice(1).join('.') || parts[0] // 移除分组键名
+    });
+    
+    return groups;
+  }, {} as Record<string, Array<ValidationError & { path: string }>>);
+
+  let output = '⚠️ 配置验证发现以下问题：\n\n';
+  let errorCount = 1;
+
+  // 处理每个分组的错误
+  Object.entries(errorGroups).forEach(([section, sectionErrors]) => {
+    // 翻译部分名称
+    const sectionName = 
+      section === 'root' ? '根配置' : 
+      section === 'navigation' ? '导航配置' :
+      section === 'metadata' ? '元数据' :
+      section === 'pages' ? '页面配置' :
+      section === 'tabStyle' ? '标签页样式' :
+      section.charAt(0).toUpperCase() + section.slice(1);
+    
+    output += `## ${sectionName}\n`;
+
+    sectionErrors.forEach(error => {
+      const errorPath = error.path ? `\`${error.path}\`: ` : '';
+      let errorMessage = error.message;
+      
+      // 根据错误类型提供更友好的消息
+      if (error.keyword === 'required') {
+        const missingProp = error.params?.missingProperty;
+        errorMessage = `缺少必填属性 \`${missingProp}\``;
+        
+        // 常见必填字段的额外提示
+        if (missingProp === 'createdAt') {
+          errorMessage += '\n  - 请添加一个有效的 ISO 日期时间，例如: "2024-04-10T10:00:00.000Z"';
+        } else if (missingProp === 'type' && section === 'navigation') {
+          errorMessage += '\n  - 请指定导航类型，例如: "tabs", "sidebar", "breadcrumb"';
+        } else if (missingProp === 'position' && section === 'navigation') {
+          errorMessage += '\n  - 请指定导航位置，例如: "top", "left", "right", "bottom"';
+        }
+      } 
+      // 处理额外属性错误
+      else if (error.keyword === 'additionalProperties') {
+        const extraProp = error.params?.additionalProperty;
+        errorMessage = `不允许的属性 \`${extraProp}\``;
+        
+        // 常见额外属性的建议
+        if (section === 'metadata' && extraProp === 'description') {
+          errorMessage += '\n  - 请将描述信息放在 metadata.description 中';
+        } else if (section === 'navigation' && extraProp === 'backgroundImage') {
+          errorMessage += '\n  - 请将背景图片放在 navigation.background 对象中';
+        } else if (section === 'tabStyle' && extraProp === 'background') {
+          errorMessage += '\n  - 请使用 backgroundColor 而不是 background 来设置背景色';
+        }
+      } 
+      // 处理类型错误
+      else if (error.keyword === 'type') {
+        const expectedType = error.params?.type || 'unknown';
+        const actualType = typeof error.data;
+        
+        errorMessage = `类型错误: 期望 ${getTypeName(expectedType)}，但实际是 ${getTypeName(actualType)}`;
+        
+        if (expectedType === 'string') {
+          errorMessage += '\n  - 请确保值用引号括起来，例如: "值"';
+        } else if (expectedType === 'number') {
+          errorMessage += '\n  - 请确保值是数字，不要加引号';
+        } else if (expectedType === 'object') {
+          errorMessage += '\n  - 请确保值是一个对象，例如: { ... }';
+        } else if (expectedType === 'array') {
+          errorMessage += '\n  - 请确保值是一个数组，例如: [...]';
+        }
+      } 
+      // 处理格式错误
+      else if (error.keyword === 'format') {
+        const format = error.params?.format;
+        
+        if (format === 'date-time') {
+          errorMessage = '日期时间格式不正确';
+          errorMessage += '\n  - 请使用 ISO 8601 格式，例如: "2024-04-10T10:00:00.000Z"';
+        } else if (format === 'uri') {
+          errorMessage = 'URI 格式不正确';
+          errorMessage += '\n  - 请确保是有效的 URL 或路径，例如: "https://example.com" 或 "/path/to/resource"';
+        } else if (format === 'regex') {
+          errorMessage = '正则表达式格式不正确';
+          errorMessage += '\n  - 请确保是有效的正则表达式，例如: "^[a-zA-Z0-9]+$"';
+        }
+      }
+      // 处理模式匹配错误
+      else if (error.keyword === 'pattern') {
+        const pattern = error.params?.pattern;
+        
+        if (pattern === '^\\d+(\\.\\d+)?(px|rem|em)$') {
+          errorMessage = '尺寸格式不正确';
+          errorMessage += '\n  - 请使用数字加单位，例如: "12px", "1.5rem", "2em"';
+          errorMessage += '\n  - 支持的单位: px, rem, em';
+        } 
+        else if (pattern === '^[a-zA-Z][a-zA-Z0-9-_]*$') {
+          errorMessage = '标识符格式不正确';
+          errorMessage += '\n  - 只能包含字母、数字、连字符(-)和下划线(_)';
+          errorMessage += '\n  - 必须以字母开头';
+          errorMessage += '\n  - 例如: "myPlugin", "data-source-1", "user_profile"';
+        }
+      }
+      
+      // 添加当前值（如果可用）
+      if (error.value !== undefined) {
+        let valueStr = typeof error.value === 'object' 
+          ? JSON.stringify(error.value) 
+          : String(error.value);
+        
+        // 截断过长的值
+        const maxLength = 100;
+        if (valueStr.length > maxLength) {
+          valueStr = valueStr.substring(0, maxLength) + '...';
+        }
+        
+        errorMessage += `\n  - 当前值: ${valueStr}`;
+      }
+      
+      output += `${errorCount}. ${errorPath}${errorMessage}\n\n`;
+      errorCount++;
+    });
   });
+
+  // 添加常见问题解决方案
+  output += '## 常见问题解决方案\n';
+  output += '- **缺少必填字段**: 请确保所有必填字段都已提供\n';
+  output += '- **类型不匹配**: 检查值类型是否正确（字符串需要引号，数字不需要）\n';
+  output += '- **额外属性**: 删除未在模式中定义的属性\n';
+  output += '- **格式问题**: 确保日期、颜色、尺寸等格式正确\n';
+  output += '- **重复ID**: 确保所有插件ID在页面内是唯一的\n\n';
+
+  output += '请根据上述提示修改配置文件，然后重试。';
+
+  return output;
+}
+
+/**
+ * 获取类型的中文名称
+ */
+function getTypeName(type: string): string {
+  const typeMap: Record<string, string> = {
+    'string': '字符串',
+    'number': '数字',
+    'boolean': '布尔值',
+    'object': '对象',
+    'array': '数组',
+    'null': '空值',
+    'integer': '整数',
+    'any': '任意类型'
+  };
   
-  return `Dashboard validation failed:\n${errorMessages.join('\n')}`;
+  return typeMap[type] || type;
 }

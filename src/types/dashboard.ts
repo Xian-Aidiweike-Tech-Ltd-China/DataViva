@@ -161,7 +161,7 @@ export interface CustomNavigationButton {
 
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
-  position: 'top' | 'left' | 'right' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | UnifiedPosition;
+  position: 'top-center' | 'left' | 'right' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'left-center' | 'right-center' | UnifiedPosition;
   /**
    * Optional default page id. When omitted or empty, the first page is used.
    */
@@ -180,6 +180,11 @@ export interface NavigationConfig {
   };
   customButtons?: CustomNavigationButton[];
   customContent?: string; // HTML string for custom type
+  /**
+   * Whether to mark the current page button as active for custom navigation.
+   * When false, no 'active' class is added and active styles are not applied.
+   */
+  customButtonActiveEnabled?: boolean;
   buttonStyle?: {
     size?: 'tiny' | 'small' | 'medium' | 'large';
     type?: 'primary' | 'default' | 'tertiary' | 'info' | 'success' | 'warning' | 'error';
@@ -191,6 +196,14 @@ export interface NavigationConfig {
     activeTextColor?: string;
     borderColor?: string;
     activeBorderColor?: string;
+    backgroundImage?: string;
+    backgroundSize?: string;
+    backgroundPosition?: string;
+    backgroundRepeat?: string;
+    activeBackgroundImage?: string;
+    activeBackgroundSize?: string;
+    activeBackgroundPosition?: string;
+    activeBackgroundRepeat?: string;
     padding?: string | number;
     fontSize?: string | number;
     fontWeight?: string | number;
@@ -199,6 +212,10 @@ export interface NavigationConfig {
     activeBoxShadow?: string;
     hover?: {
       backgroundColor?: string;
+      backgroundImage?: string;
+      backgroundSize?: string;
+      backgroundPosition?: string;
+      backgroundRepeat?: string;
       textColor?: string;
       borderColor?: string;
       boxShadow?: string;
@@ -209,6 +226,20 @@ export interface NavigationConfig {
   tabStyle?: {
     type?: 'line' | 'card' | 'segment';
     size?: 'small' | 'medium' | 'large';
+    backgroundImage?: string;
+    backgroundSize?: string;
+    backgroundPosition?: string;
+    backgroundRepeat?: string;
+    activeBackgroundImage?: string;
+    activeBackgroundSize?: string;
+    activeBackgroundPosition?: string;
+    activeBackgroundRepeat?: string;
+    hover?: {
+      backgroundImage?: string;
+      backgroundSize?: string;
+      backgroundPosition?: string;
+      backgroundRepeat?: string;
+    };
     color?: string;
     activeColor?: string;
     textColor?: string;
@@ -220,6 +251,11 @@ export interface NavigationConfig {
     fontWeight?: string | number;
     borderRadius?: string | number;
   };
+  /**
+   * Extra CSS styles for the tabs container wrapper (the element that wraps Naive UI tabs).
+   * Useful for setting a container background while keeping tabs themselves styled via tabStyle.
+   */
+  tabContainerStyle?: Record<string, any>;
   /** 
    * Background color, gradient, or SVG
    * Supports:
@@ -247,13 +283,59 @@ export interface NavigationConfig {
 }
 
 export interface NavigationAnimation {
-  type: 'slide' | 'fade' | 'zoom' | 'none';
-  duration: number;
+  /** Animation type for page transitions */
+  type?: 'slide' | 'fade' | 'zoom' | 'none';
+  /** Animation duration in milliseconds */
+  duration?: number;
+  /** Animation timing function (easing) */
+  easing?: 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'linear' | string;
+  /** Animation delay in milliseconds */
+  delay?: number;
+  /** 
+   * Animation for button/tab hover state
+   * Example: { property: 'all', duration: 200, easing: 'ease' }
+   */
+  hover?: {
+    property?: string | string[];
+    duration?: number;
+    easing?: string;
+    delay?: number;
+  };
+  /** 
+   * Animation for button/tab active state
+   * Example: { property: 'transform', duration: 100, easing: 'ease-out' }
+   */
+  active?: {
+    property?: string | string[];
+    duration?: number;
+    easing?: string;
+    delay?: number;
+  };
+  /** 
+   * Animation for button/tab focus state
+   * Example: { property: 'box-shadow', duration: 200, easing: 'ease' }
+   */
+  focus?: {
+    property?: string | string[];
+    duration?: number;
+    easing?: string;
+    delay?: number;
+  };
+  /** 
+   * Animation for button/tab state changes (active/inactive)
+   * Example: { property: 'background-color', duration: 300, easing: 'ease-in-out' }
+   */
+  stateChange?: {
+    property?: string | string[];
+    duration?: number;
+    easing?: string;
+    delay?: number;
+  };
 }
 
 export interface PageConfig {
   id: string;
-  title: string;
+  title?: string;
   description?: string;
   icon?: string;
   order?: number;

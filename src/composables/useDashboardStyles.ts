@@ -185,7 +185,12 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
       vertical = 'center';
     } else if (first === 'left' || first === 'right') {
       // For 'left' or 'right' alone, center vertically
-      vertical = 'center';
+      // Also handle 'left-center' and 'right-center' explicitly
+      if (second === 'center') {
+        vertical = 'center';
+      } else {
+        vertical = 'center';
+      }
     }
     
     // Determine horizontal position
@@ -212,7 +217,9 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
     } else if (vertical === 'bottom') {
       style.bottom = '0';
     } else {
+      // Center vertically
       style.top = '50%';
+      // For left-center and right-center, we'll apply transformY(-50%) in the transforms section
     }
     
     // Apply horizontal positioning
@@ -227,9 +234,16 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
     // Apply transform for centering
     const transforms: string[] = [];
     if (vertical === 'center') {
-      transforms.push('translateY(-50%)');
+      // For left-center and right-center, we need to center vertically
+      if ((first === 'left' && second === 'center') || 
+          (first === 'right' && second === 'center')) {
+        transforms.push('translateY(-50%)');
+      } else if (first !== 'left' && first !== 'right') {
+        // For other center positions, use standard centering
+        transforms.push('translateY(-50%)');
+      }
     }
-    if (horizontal === 'center') {
+    if (horizontal === 'center' && first !== 'left' && first !== 'right') {
       transforms.push('translateX(-50%)');
     }
     

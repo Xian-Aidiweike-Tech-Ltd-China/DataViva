@@ -4,7 +4,6 @@ import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
 import { navigationDefaults } from '@/config/defaults/navigation-defaults';
 import { eventBus } from '@/core/event-bus';
-import { deepMerge } from '@/utils/deep-merge';
 
 /**
  * Deep merge utility function
@@ -77,7 +76,48 @@ export function useDashboardNavigation(
   currentPageId?: Ref<string>,
   switchPage?: (pageId: string) => void
 ) {
-  const { generateMultiLayerBackground } = useDashboardStyles(dashboard);
+  const { generateMultiLayerBackground, getUnifiedPositionStyle, getStringPositionStyle } = useDashboardStyles(dashboard);
+
+  const normalizeCustomStyles = (styles: Record<string, any> | undefined) => {
+    if (!styles) return styles;
+    const normalized: Record<string, any> = { ...styles };
+    const lengthKeys = [
+      'borderRadius',
+      'borderWidth',
+      'fontSize',
+      'lineHeight',
+      'letterSpacing',
+      'gap',
+      'rowGap',
+      'columnGap',
+      'padding',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'margin',
+      'marginTop',
+      'marginRight',
+      'marginBottom',
+      'marginLeft',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+      'minWidth',
+      'minHeight',
+      'maxWidth',
+      'maxHeight',
+    ];
+    for (const key of lengthKeys) {
+      if (normalized[key] !== undefined) {
+        normalized[key] = toPx(normalized[key]) ?? normalized[key];
+      }
+    }
+    return normalized;
+  };
   
   /**
    * Get merged navigation background configuration with priority:
@@ -196,7 +236,7 @@ export function useDashboardNavigation(
     
     // Apply styles from merged config (if any)
     if (merged.styles) {
-      Object.assign(style, merged.styles);
+      Object.assign(style, normalizeCustomStyles(merged.styles));
     }
     
     return style;
@@ -226,6 +266,41 @@ export function useDashboardNavigation(
     const merged = getMergedConfig(navigationConfig);
     
     const baseStyle: any = {};
+    const position = merged.position;
+
+    // Unified positioning (same approach as other elements like page title)
+    if (position && typeof position === 'object') {
+      const gridColumns = (dashboard.value as any)?.layout?.grid?.columns;
+      const resolvedGridColumns = typeof gridColumns === 'number' ? gridColumns : 12;
+      Object.assign(baseStyle, getUnifiedPositionStyle(position, 10, resolvedGridColumns));
+    } else if (position && typeof position === 'string') {
+      // Keyword positioning (top/left/top-right/...) -> absolute positioning
+      // IMPORTANT: For sidebar positions (left/right) we pin to full height instead of centering,
+      // otherwise translateY(-50%) combined with height: 100% pushes the nav off-screen.
+      Object.assign(baseStyle, {
+        'z-index': 10,
+        'pointer-events': 'auto' as const,
+        position: 'absolute' as const,
+      });
+
+      if (position === 'left') {
+        Object.assign(baseStyle, {
+          top: '0',
+          height: '100%',
+          left: '0',
+          transform: 'none',
+        });
+      } else if (position === 'right') {
+        Object.assign(baseStyle, {
+          top: '0',
+          height: '100%',
+          right: '0',
+          transform: 'none',
+        });
+      } else {
+        Object.assign(baseStyle, getStringPositionStyle(position));
+      }
+    }
 
     // Explicit width/height on navigation root (preferred over position width/height)
     if (merged.width !== undefined) {
@@ -234,91 +309,12 @@ export function useDashboardNavigation(
     if (merged.height !== undefined) {
       baseStyle.height = toPx(merged.height);
     }
-    
-    // Z-index (only if specified)
-    if (merged.position && typeof merged.position === 'object' && 'zIndex' in merged.position) {
-      baseStyle['z-index'] = (merged.position as any).zIndex;
-    }
-    
+
     // Pointer events (only if specified)
     if ((merged as any).pointerEvents !== undefined) {
       baseStyle['pointer-events'] = (merged as any).pointerEvents;
     }
-    
-    const position = merged.position;
-    
-    // Handle grid-based positioning (preferred)
-    if (position && typeof position === 'object' && ('gridColumn' in position || 'gridRow' in position)) {
-      const pos = position as any;
-      // Use CSS Grid positioning
-      if (pos.gridColumn) {
-        if (pos.gridColumn.start !== undefined) {
-          baseStyle['grid-column-start'] = pos.gridColumn.start;
-        }
-        if (pos.gridColumn.end !== undefined) {
-          baseStyle['grid-column-end'] = pos.gridColumn.end;
-        }
-        if (pos.gridColumn.span !== undefined) {
-          baseStyle['grid-column'] = `span ${pos.gridColumn.span}`;
-        }
-      }
-      
-      if (pos.gridRow) {
-        if (pos.gridRow.start !== undefined) {
-          baseStyle['grid-row-start'] = pos.gridRow.start;
-        }
-        if (pos.gridRow.end !== undefined) {
-          baseStyle['grid-row-end'] = pos.gridRow.end;
-        }
-        if (pos.gridRow.span !== undefined) {
-          baseStyle['grid-row'] = `span ${pos.gridRow.span}`;
-        }
-      }
-    } else if (position && typeof position === 'object' && ('x' in position || 'y' in position)) {
-      // Handle x,y,w,h positioning - use grid positioning
-      const pos = position as any;
-      if (pos.w !== undefined) {
-        baseStyle['grid-column'] = `span ${pos.w} / span ${pos.w}`;
-      }
-      if (pos.h !== undefined) {
-        baseStyle['grid-row'] = `span ${pos.h} / span ${pos.h}`;
-      }
-      if (pos.x !== undefined) {
-        baseStyle['grid-column-start'] = pos.x + 1; // CSS grid is 1-indexed
-      }
-      if (pos.y !== undefined) {
-        baseStyle['grid-row-start'] = pos.y + 1; // CSS grid is 1-indexed
-      }
-    } else if (position && typeof position === 'object') {
-      // Fallback to pixel-based absolute positioning
-      const pos = position as any;
-      baseStyle.position = 'absolute' as const;
-      if (pos.top !== undefined) {
-        baseStyle.top = toPx(pos.top);
-      }
-      if (pos.left !== undefined) {
-        baseStyle.left = toPx(pos.left);
-      }
-      if (pos.right !== undefined) {
-        baseStyle.right = toPx(pos.right);
-      }
-      if (pos.bottom !== undefined) {
-        baseStyle.bottom = toPx(pos.bottom);
-      }
-      if (pos.width !== undefined) {
-        // Only set from position if root width not provided
-        if (baseStyle.width === undefined) {
-          baseStyle.width = toPx(pos.width);
-        }
-      }
-      if (pos.height !== undefined) {
-        // Only set from position if root height not provided
-        if (baseStyle.height === undefined) {
-          baseStyle.height = toPx(pos.height);
-        }
-      }
-    }
-    
+
     // Determine flex direction based on position (before applying alignment)
     // This is needed to correctly map horizontal/vertical alignment to CSS properties
     let flexDirection: string | undefined;
@@ -434,7 +430,7 @@ export function useDashboardNavigation(
     
     // Apply custom styles if provided (highest priority)
     if (merged.styles) {
-      Object.assign(baseStyle, merged.styles);
+      Object.assign(baseStyle, normalizeCustomStyles(merged.styles));
     }
     
     // Handle string position values (top, bottom, left, right, top-left, top-right, bottom-left, bottom-right)
@@ -730,6 +726,24 @@ export function useDashboardNavigation(
     if (buttonStyle.border) style.border = buttonStyle.border;
     if (buttonStyle.borderBottom) style.borderBottom = buttonStyle.borderBottom;
     if (buttonStyle.borderImage) style.borderImage = buttonStyle.borderImage;
+
+    // Apply background image styles (per-button)
+    const bgImage = isActive ? (buttonStyle.activeBackgroundImage ?? buttonStyle.backgroundImage) : buttonStyle.backgroundImage;
+    const bgSize = isActive ? (buttonStyle.activeBackgroundSize ?? buttonStyle.backgroundSize) : buttonStyle.backgroundSize;
+    const bgPosition = isActive ? (buttonStyle.activeBackgroundPosition ?? buttonStyle.backgroundPosition) : buttonStyle.backgroundPosition;
+    const bgRepeat = isActive ? (buttonStyle.activeBackgroundRepeat ?? buttonStyle.backgroundRepeat) : buttonStyle.backgroundRepeat;
+    if (bgImage) style.backgroundImage = bgImage;
+    if (bgSize) style.backgroundSize = bgSize;
+    if (bgPosition) style.backgroundPosition = bgPosition;
+    if (bgRepeat) style.backgroundRepeat = bgRepeat;
+
+    // Hover background image styles (via CSS variables + :hover selector)
+    if (buttonStyle.hover) {
+      if (buttonStyle.hover.backgroundImage) style['--btn-hover-bg-image'] = buttonStyle.hover.backgroundImage;
+      if (buttonStyle.hover.backgroundSize) style['--btn-hover-bg-size'] = buttonStyle.hover.backgroundSize;
+      if (buttonStyle.hover.backgroundPosition) style['--btn-hover-bg-position'] = buttonStyle.hover.backgroundPosition;
+      if (buttonStyle.hover.backgroundRepeat) style['--btn-hover-bg-repeat'] = buttonStyle.hover.backgroundRepeat;
+    }
     
     if (isActive) {
       if (buttonStyle.activeColor && buttonStyle.backgroundColor !== 'transparent') style.backgroundColor = buttonStyle.activeColor;
@@ -831,18 +845,67 @@ export function useDashboardNavigation(
     // Get merged navigation config (includes defaults, theme, and dashboard config)
     const merged = getMergedConfig(dashboard.value?.navigation);
     const tabStyle = merged.tabStyle;
+    const tabContainerStyle = (merged as any)?.styles?.tabsContainer ?? (merged as any).tabContainerStyle;
     
     if (!tabStyle) return { width: '100%' };
     
     const style: any = { width: '100%' };
+
+    // Apply container custom styles (e.g., container background). Default remains transparent.
+    if (tabContainerStyle && typeof tabContainerStyle === 'object') {
+      Object.assign(style, tabContainerStyle);
+    }
     
     // Apply container styles
-    if (tabStyle.color) style.background = tabStyle.color;
+    // NOTE: Do not set container background from tabStyle.color.
+    // Container background should be controlled via navigation.tabContainerStyle.
+    // tabStyle.color is applied to the tab elements themselves (see CSS variables below).
+    if (tabStyle.backgroundImage) {
+      style['--tab-bg-image'] = tabStyle.backgroundImage;
+    }
+    if (tabStyle.backgroundSize) {
+      style['--tab-bg-size'] = tabStyle.backgroundSize;
+    }
+    if (tabStyle.backgroundPosition) {
+      style['--tab-bg-position'] = tabStyle.backgroundPosition;
+    }
+    if (tabStyle.backgroundRepeat) {
+      style['--tab-bg-repeat'] = tabStyle.backgroundRepeat;
+    }
+    if (tabStyle.activeBackgroundImage) {
+      style['--tab-active-bg-image'] = tabStyle.activeBackgroundImage;
+    }
+    if (tabStyle.activeBackgroundSize) {
+      style['--tab-active-bg-size'] = tabStyle.activeBackgroundSize;
+    }
+    if (tabStyle.activeBackgroundPosition) {
+      style['--tab-active-bg-position'] = tabStyle.activeBackgroundPosition;
+    }
+    if (tabStyle.activeBackgroundRepeat) {
+      style['--tab-active-bg-repeat'] = tabStyle.activeBackgroundRepeat;
+    }
+    if (tabStyle.hover?.backgroundImage) {
+      style['--tab-hover-bg-image'] = tabStyle.hover.backgroundImage;
+    }
+    if (tabStyle.hover?.backgroundSize) {
+      style['--tab-hover-bg-size'] = tabStyle.hover.backgroundSize;
+    }
+    if (tabStyle.hover?.backgroundPosition) {
+      style['--tab-hover-bg-position'] = tabStyle.hover.backgroundPosition;
+    }
+    if (tabStyle.hover?.backgroundRepeat) {
+      style['--tab-hover-bg-repeat'] = tabStyle.hover.backgroundRepeat;
+    }
+    if (tabStyle.color) {
+      style['--tab-bg-color'] = tabStyle.color;
+    }
     if (tabStyle.borderRadius !== undefined) {
       style.borderRadius = toPx(tabStyle.borderRadius);
+      style['--tab-border-radius'] = toPx(tabStyle.borderRadius);
     }
     if (tabStyle.padding !== undefined) {
       style.padding = toPx(tabStyle.padding);
+      style['--tab-padding'] = toPx(tabStyle.padding);
     }
     
     // Apply CSS variables for Naive UI tabs
@@ -894,10 +957,14 @@ export function useDashboardNavigation(
     const styles: string[] = [];
     
     // Background
-    if (isActive && buttonStyle.activeBackgroundColor !== undefined) {
-      styles.push(`background: ${buttonStyle.activeBackgroundColor}`);
-    } else if (buttonStyle.backgroundColor !== undefined) {
-      styles.push(`background: ${buttonStyle.backgroundColor}`);
+    // Support both {backgroundColor, activeBackgroundColor} and {color, activeColor} naming.
+    // For custom navigation, we treat them as background colors.
+    const activeBg = buttonStyle.activeBackgroundColor ?? buttonStyle.activeColor;
+    const inactiveBg = buttonStyle.backgroundColor ?? buttonStyle.color;
+    if (isActive && activeBg !== undefined) {
+      styles.push(`background: ${activeBg}`);
+    } else if (!isActive && inactiveBg !== undefined) {
+      styles.push(`background: ${inactiveBg}`);
     }
     
     // Border - use border if specified, otherwise don't set it
@@ -1103,24 +1170,120 @@ export function useDashboardNavigation(
     const hoverStyleTag = hoverStyleString 
       ? `<style>.nav-custom-btn:hover { ${hoverStyleString} }</style>`
       : '';
+
+    // Whether to render active state (class + active styles) for the current page button
+    const activeEnabled = navConfig?.customButtonActiveEnabled !== false;
     
     if (navConfig?.customContent) {
       // If customContent is provided, use it directly but inject page data
       let content = navConfig.customContent;
+
+      // Special case: customContent already contains a button template like:
+      //   <button class='nav-custom-btn' data-page-id='{{page}}'>{{page}}</button>
+      // In this case, we should NOT replace {{page}} with full button HTML (which would nest buttons).
+      // Instead, replicate the template button for each page.
+      if (
+        typeof content === 'string' &&
+        content.includes('data-page-id') &&
+        content.includes('{{page}}') &&
+        /<button\b[\s\S]*?<\/button>/i.test(content) &&
+        /data-page-id\s*=\s*['"]\{\{page\}\}['"]/i.test(content)
+      ) {
+        const buttonMatch = content.match(/<button\b[\s\S]*?<\/button>/i);
+        if (buttonMatch && dashboard.value?.pages) {
+          const templateButton = buttonMatch[0];
+          const buttons = dashboard.value.pages.map((page) => {
+            const isActive = activeEnabled && currentPageId.value === page.id;
+            const pageLabel = page.title || page.id;
+
+            // 1) Replace data-page-id placeholder with page.id
+            let btn = templateButton.replace(
+              /data-page-id\s*=\s*(['"])\{\{page\}\}\1/gi,
+              (_m, quote) => `data-page-id=${quote}${page.id}${quote}`
+            );
+
+            // 2) Replace remaining {{page}} placeholders with page.title
+            btn = btn.replace(/\{\{page\}\}/g, pageLabel);
+
+            // 3) Append active class only when enabled and active
+            if (isActive) {
+              btn = btn.replace(
+                /class\s*=\s*(['"])([^'"]*)(\1)/i,
+                (_m, quote, classValue) => {
+                  const next = classValue.includes('active') ? classValue : `${classValue} active`.trim();
+                  return `class=${quote}${next}${quote}`;
+                }
+              );
+            }
+
+            const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+            if (styleString) {
+              const parseStyle = (raw: string): Record<string, string> => {
+                const out: Record<string, string> = {};
+                raw
+                  .split(';')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .forEach((decl) => {
+                    const idx = decl.indexOf(':');
+                    if (idx <= 0) return;
+                    const key = decl.slice(0, idx).trim().toLowerCase();
+                    const val = decl.slice(idx + 1).trim();
+                    if (!key) return;
+                    out[key] = val;
+                  });
+                return out;
+              };
+
+              const toStyleString = (obj: Record<string, string>): string => {
+                return Object.entries(obj)
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join('; ');
+              };
+
+              if (/\sstyle\s*=\s*['"][^'"]*['"]/i.test(btn)) {
+                btn = btn.replace(
+                  /style\s*=\s*(['"])([^'"]*)(\1)/i,
+                  (_m, quote, styleValue) => {
+                    const templateMap = parseStyle(styleValue);
+                    const computedMap = parseStyle(styleString);
+
+                    // inactive: template wins; active: computed wins
+                    const merged = isActive
+                      ? { ...templateMap, ...computedMap }
+                      : { ...computedMap, ...templateMap };
+
+                    const mergedString = toStyleString(merged);
+                    return `style=${quote}${mergedString}${quote}`;
+                  }
+                );
+              } else {
+                btn = btn.replace(/<button\b/i, `<button style="${styleString}"`);
+              }
+            }
+
+            return btn;
+          }).join('');
+
+          content = content.replace(templateButton, buttons);
+          return hoverStyleTag + content;
+        }
+      }
       
       // Replace placeholders with actual page data
       if (dashboard.value?.pages) {
         dashboard.value.pages.forEach((page) => {
-          const isActive = currentPageId.value === page.id;
+          const isActive = activeEnabled && currentPageId.value === page.id;
           const activeClass = isActive ? 'active' : '';
           const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+          const pageLabel = page.title || page.id;
           const buttonHtml = `
             <button 
               class="nav-custom-btn ${activeClass}" 
               data-page-id="${page.id}"
               ${styleString ? `style="${styleString}"` : ''}
             >
-              ${page.title}
+              ${pageLabel}
             </button>
           `;
           // Replace {{page}} or similar placeholders if they exist
@@ -1130,15 +1293,16 @@ export function useDashboardNavigation(
         // If no placeholder was found, generate default buttons
         if (!content.includes('data-page-id')) {
           const buttons = dashboard.value.pages.map((page) => {
-            const isActive = currentPageId.value === page.id;
+            const isActive = activeEnabled && currentPageId.value === page.id;
             const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+            const pageLabel = page.title || page.id;
             return `
               <button 
                 class="nav-custom-btn ${isActive ? 'active' : ''}" 
                 data-page-id="${page.id}"
                 ${styleString ? `style="${styleString}"` : ''}
               >
-                ${page.title}
+                ${pageLabel}
               </button>
             `;
           }).join('');
@@ -1154,15 +1318,16 @@ export function useDashboardNavigation(
     // Default: generate buttons from pages
     if (dashboard.value?.pages) {
       const buttons = dashboard.value.pages.map((page) => {
-        const isActive = currentPageId.value === page.id;
+        const isActive = activeEnabled && currentPageId.value === page.id;
         const styleString = getCustomButtonStyleString(buttonStyle, isActive);
+        const pageLabel = page.title || page.id;
         return `
           <button 
             class="nav-custom-btn ${isActive ? 'active' : ''}" 
             data-page-id="${page.id}"
             ${styleString ? `style="${styleString}"` : ''}
           >
-            ${page.title}
+            ${pageLabel}
           </button>
         `;
       }).join('');

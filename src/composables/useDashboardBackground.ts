@@ -3,6 +3,7 @@ import type { DashboardConfig, PageConfig, BackgroundConfig } from '@/types/dash
 import { useDashboardStyles } from './useDashboardStyles';
 import { globalBackgroundDefaults } from '@/config/defaults/global-background-defaults';
 import { pageBackgroundDefaults } from '@/config/defaults/page-background-defaults';
+import { toPx } from './useDashboardHeader/helpers';
 
 /**
  * Deep merge utility function
@@ -72,6 +73,47 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
   // Note: generateMultiLayerBackground is available but not used in background composable
   // It's used in header composable instead
   useDashboardStyles(dashboard);
+
+  const normalizeCustomStyles = (styles: Record<string, any> | undefined) => {
+    if (!styles) return styles;
+    const normalized: Record<string, any> = { ...styles };
+    const lengthKeys = [
+      'borderRadius',
+      'borderWidth',
+      'fontSize',
+      'lineHeight',
+      'letterSpacing',
+      'gap',
+      'rowGap',
+      'columnGap',
+      'padding',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'margin',
+      'marginTop',
+      'marginRight',
+      'marginBottom',
+      'marginLeft',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+      'minWidth',
+      'minHeight',
+      'maxWidth',
+      'maxHeight',
+    ];
+    for (const key of lengthKeys) {
+      if (normalized[key] !== undefined) {
+        normalized[key] = toPx(normalized[key]) ?? normalized[key];
+      }
+    }
+    return normalized;
+  };
 
   /**
    * Get merged global background configuration
@@ -192,12 +234,12 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
     // Apply custom styles from containerStyle (highest priority)
     const customStyles = containerStyle as any;
     if (customStyles.styles) {
-      Object.assign(style, customStyles.styles);
+      Object.assign(style, normalizeCustomStyles(customStyles.styles));
     }
     
     // Apply styles from merged config (if any)
     if (merged.styles) {
-      Object.assign(style, merged.styles);
+      Object.assign(style, normalizeCustomStyles(merged.styles));
     }
     
     return style;
@@ -402,7 +444,7 @@ export function useDashboardBackground(dashboard: ComputedRef<DashboardConfig | 
         style.borderLeft = panel.styles.borderLeft;
       }
       if (panel.styles.borderRadius) {
-        style.borderRadius = panel.styles.borderRadius;
+        style.borderRadius = toPx(panel.styles.borderRadius) ?? panel.styles.borderRadius;
       }
       if (panel.styles.opacity !== undefined) {
         style.opacity = panel.styles.opacity;

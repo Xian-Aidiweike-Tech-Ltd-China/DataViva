@@ -92,6 +92,23 @@
           class="grid-net"
           :style="getGlobalGridNetStyle()"
         />
+
+        <!-- UnifiedPosition navigation (grid/absolute object positioning) -->
+        <DashboardNavigation
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && typeof dashboard.navigation.position === 'object'"
+          :navigation="dashboard.navigation"
+          :pages="visiblePages"
+          :current-page-id="currentPageId"
+          :switch-page="switchPage"
+          :get-navigation-style="getNavigationStyle"
+          :get-tab-style="getTabStyle"
+          :get-button-type="getButtonType"
+          :get-button-style="getButtonStyle"
+          :get-custom-button-style="getCustomButtonStyle"
+          :get-custom-navigation-content="getCustomNavigationContent"
+          :handle-custom-nav-click="handleCustomNavClick"
+          :handle-custom-button="handleCustomButton"
+        />
         
         <!-- Global header - visible on all pages -->
         <div 
@@ -429,8 +446,11 @@
         
         <!-- Left sidebar navigation - visible on all pages -->
         <DashboardNavigation
-          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'left'"
-          class="dashboard-navigation dashboard-navigation-left"
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && (dashboard.navigation.position === 'left' || dashboard.navigation.position === 'left-center')"
+          :class="['dashboard-navigation', {
+            'dashboard-navigation-left': dashboard.navigation.position === 'left',
+            'dashboard-navigation-left-center': dashboard.navigation.position === 'left-center'
+          }]"
           :navigation="dashboard.navigation"
           :pages="visiblePages"
           :current-page-id="currentPageId"
@@ -449,15 +469,15 @@
         <div 
           class="dashboard-main-content"
           :class="{
-            'has-left-nav': dashboard?.navigation && dashboard.navigation.position === 'left',
-            'has-right-nav': dashboard?.navigation && dashboard.navigation.position === 'right'
+            'has-left-nav': dashboard?.navigation && (dashboard.navigation.position === 'left' || dashboard.navigation.position === 'left-center'),
+            'has-right-nav': dashboard?.navigation && (dashboard.navigation.position === 'right' || dashboard.navigation.position === 'right-center')
           }"
           :style="getMainContentStyle()"
         >
           <!-- Global navigation at top - visible on all pages -->
-          <!-- Position navigation at top if position is 'top' or not specified -->
+          <!-- Position navigation at top-center if position is 'top-center' or not specified -->
           <DashboardNavigation
-            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && (typeof dashboard.navigation.position !== 'string' || dashboard.navigation.position === 'top')"
+            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && (!dashboard.navigation.position || dashboard.navigation.position === 'top-center')"
             :navigation="dashboard.navigation"
             :pages="visiblePages"
             :current-page-id="currentPageId"
@@ -489,9 +509,10 @@
           />
           
           <!-- Global navigation at bottom - visible on all pages -->
-          <!-- Position navigation at bottom if position is 'bottom' -->
+          <!-- Position navigation at bottom-center if position is 'bottom-center' -->
           <DashboardNavigation
-            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'bottom'"
+            v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'bottom-center'"
+            class="dashboard-navigation dashboard-navigation-bottom-center"
             :navigation="dashboard.navigation"
             :pages="visiblePages"
             :current-page-id="currentPageId"
@@ -509,8 +530,11 @@
         
         <!-- Right sidebar navigation - visible on all pages -->
         <DashboardNavigation
-          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && dashboard.navigation.position === 'right'"
-          class="dashboard-navigation dashboard-navigation-right"
+          v-if="dashboard?.navigation && dashboard.navigation.type !== 'none' && (dashboard.navigation.position === 'right' || dashboard.navigation.position === 'right-center')"
+          :class="['dashboard-navigation', {
+            'dashboard-navigation-right': dashboard.navigation.position === 'right',
+            'dashboard-navigation-right-center': dashboard.navigation.position === 'right-center'
+          }]"
           :navigation="dashboard.navigation"
           :pages="visiblePages"
           :current-page-id="currentPageId"
@@ -853,7 +877,7 @@ const loadExampleDashboard = async () => {
       },
       navigation: {
         type: 'tabs',
-        position: 'top',
+        position: 'top-center',
         defaultPage: 'overview'
       },
       pages: [
@@ -1208,10 +1232,36 @@ onUnmounted(() => {
 
 /* Sidebar navigation styles */
 .dashboard-navigation-left,
-.dashboard-navigation-right {
+.dashboard-navigation-right,
+.dashboard-navigation-left-center,
+.dashboard-navigation-right-center {
   overflow-y: auto;
   overflow-x: hidden;
   min-height: 0; /* Allow flex shrinking */
+}
+
+/* Center-aligned side navigation */
+.dashboard-navigation-left-center,
+.dashboard-navigation-right-center {
+  top: 50%;
+  transform: translateY(-50%);
+  height: auto;
+  max-height: 80vh; /* Prevent it from touching screen edges */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dashboard-navigation-left-center {
+  left: 0;
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+.dashboard-navigation-right-center {
+  right: 0;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
 }
 
 /* Corner navigation styles */
