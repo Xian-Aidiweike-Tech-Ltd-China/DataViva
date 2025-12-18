@@ -1609,6 +1609,13 @@
           "default": "1.0.0",
           "description": "Plugin version"
         },
+        "dataSource": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "object" }
+          ],
+          "description": "Data source binding for this plugin instance. Can be a data source id string or an inline data source config object."
+        },
         "position": {
           "$ref": "#/definitions/UnifiedPosition"
         },

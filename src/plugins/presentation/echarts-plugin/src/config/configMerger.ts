@@ -129,7 +129,7 @@ function filterEChartsOptions(config: any): any {
     
     // Include valid ECharts option types
     if (value === null || typeof value === 'object' || Array.isArray(value) || 
-        typeof value === 'boolean' || typeof value === 'number') {
+        typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
       // For nested objects, recursively filter
       if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
         filtered[key] = filterEChartsOptions(value);

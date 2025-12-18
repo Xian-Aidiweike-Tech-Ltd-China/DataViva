@@ -178,9 +178,12 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
   } else if (data.dataset) {
     // Update dataset with animation
     const updateOption: any = { dataset: data.dataset };
-    if (animationDuration > 0) {
-      updateOption.animationDuration = animationDuration;
-      updateOption.animationEasing = animationEasing;
+    // Always set animation props explicitly so callers can rely on them
+    // (and to ensure disabling animation produces deterministic output)
+    updateOption.animationDuration = animationDuration;
+    updateOption.animationEasing = animationEasing;
+    if (config?.animation === false) {
+      updateOption.animation = false;
     }
     chart.setOption(updateOption, false); // Use merge mode for smooth transitions (false = merge, true = replace)
   } else if (data.option) {
@@ -189,6 +192,10 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
     if (animationDuration > 0 && !updateOption.animationDuration) {
       updateOption.animationDuration = animationDuration;
       updateOption.animationEasing = animationEasing;
+    }
+    if (config?.animation === false) {
+      updateOption.animationDuration = 0;
+      updateOption.animation = false;
     }
     // Use merge mode by default for smooth transitions (false = merge, true = replace)
     chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : false, data.lazyUpdate);
