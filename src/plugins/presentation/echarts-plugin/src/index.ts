@@ -295,6 +295,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // IMPORTANT: Use the data parameter directly (don't rely on this.getData() which might not be set yet)
       // The data parameter is what was passed from PluginRenderer/RenderEngine
       const initialData = data || this.getData();
+      console.log("[echarts-plugin] initialData", initialData);
       let isUnifiedDataSet = false;
       
       // Build initial chart options structure
@@ -449,6 +450,60 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             // Fallback: updateChartData will be called after setOption
           }
         } else {
+          const chartType = mergedConfig?.dataFormat?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
+
+          let didInlineData = false;
+          if (initialData && typeof initialData === 'object' && !Array.isArray(initialData)) {
+            const resolveArrayField = (obj: any, candidates: Array<string | undefined>): any[] | undefined => {
+              for (const key of candidates) {
+                if (!key) continue;
+                const value = obj?.[key];
+                if (Array.isArray(value)) return value;
+              }
+              return undefined;
+            };
+
+            const xKey = mergedConfig?.dataFormat?.xField || mergedConfig?.xAxis?.dataField;
+            const yKey = mergedConfig?.dataFormat?.yField || mergedConfig?.series?.[0]?.dataField;
+            const xValues = resolveArrayField(initialData as any, [xKey, 'xAxis', 'x', 'categories']);
+            const yValues = resolveArrayField(initialData as any, [yKey, 'yAxis', 'y', 'values']);
+
+            if (Array.isArray(xValues) && Array.isArray(yValues)) {
+              // Inline the data into options so the subsequent setOption has the actual data
+              chartOptions.xAxis = {
+                ...(chartOptions.xAxis || {}),
+                type: 'category',
+                data: xValues
+              };
+              chartOptions.yAxis = {
+                ...(chartOptions.yAxis || {}),
+                type: 'value'
+              };
+
+              const baseSeries = Array.isArray(chartOptions.series) && chartOptions.series.length > 0 ? chartOptions.series[0] : {};
+              chartOptions.series = [
+                {
+                  ...baseSeries,
+                  type: baseSeries.type || chartType,
+                  data: yValues
+                }
+              ];
+
+              // Remove any non-ECharts helper fields so they don't mask real ECharts fields
+              if (chartOptions.xAxis && (chartOptions.xAxis as any).dataField !== undefined) {
+                delete (chartOptions.xAxis as any).dataField;
+              }
+              if (chartOptions.series?.[0] && (chartOptions.series[0] as any).dataField !== undefined) {
+                delete (chartOptions.series[0] as any).dataField;
+              }
+
+              didInlineData = true;
+            }
+          }
+
+          if (didInlineData) {
+            // data is now embedded into chartOptions; skip updateChartData paths below
+          } else {
           // Try to detect if it's a UnifiedDataResponse with nested data
           if (initialData.data && Array.isArray(initialData.data) && initialData.data.length > 0) {
             
@@ -483,6 +538,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             
             updateChartData(this.chart, initialData, mergedConfig);
           }
+          }
         }
       } else {
         // Only warn if a data source is configured but no data was provided
@@ -505,6 +561,30 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       
       // Clean chartOptions to remove any undefined values that might render as "undefined" text
       const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
+
+      // Debug: log final options (with data) and container size before setOption
+      try {
+        const width = container?.clientWidth || container?.offsetWidth || container?.getBoundingClientRect().width;
+        const height = container?.clientHeight || container?.offsetHeight || container?.getBoundingClientRect().height;
+        // Keep log concise but include data-bearing fields
+        console.log('[echarts-plugin] setOption payload', {
+          chartType: mergedConfig?.chartType,
+          container: { width, height },
+          hasSeries: Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series.length : 0,
+          xAxis: (cleanOptions as any)?.xAxis,
+          yAxis: (cleanOptions as any)?.yAxis,
+          dataset: (cleanOptions as any)?.dataset,
+          seriesPreview: Array.isArray((cleanOptions as any)?.series)
+            ? (cleanOptions as any).series.map((s: any) => ({
+                name: s?.name,
+                type: s?.type,
+                dataLen: Array.isArray(s?.data) ? s.data.length : undefined
+              }))
+            : undefined
+        });
+      } catch (_e) {
+        // ignore
+      }
       
       // CRITICAL: Enable smooth animation for initial render by default
       // ECharts supports animationDuration and animationEasing as top-level options
@@ -711,6 +791,14 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       console.error('Failed to update ECharts chart:', error);
       throw error;
     }
+  }
+
+  async updateData(data: any): Promise<void> {
+    await this.update(data, undefined);
+  }
+
+  async updateConfig(config: any): Promise<void> {
+    await this.update(undefined, config);
   }
 
   /**

@@ -201,7 +201,7 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
     chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : false, data.lazyUpdate);
   } else {
     // Handle legacy data formats (backward compatibility)
-    updateChartWithLegacyData(chart, data);
+    updateChartWithLegacyData(chart, data, config);
   }
 }
 
@@ -389,18 +389,18 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       // notMerge: false means merge (for updates), true means replace (for initial render)
       chart.setOption(updateOption, !hasExistingSeries);
     } else {
-      updateChartWithLegacyData(chart, unifiedData);
+      updateChartWithLegacyData(chart, unifiedData, config);
     }
   } catch (error) {
     // Fallback to legacy conversion
-    updateChartWithLegacyData(chart, unifiedData);
+    updateChartWithLegacyData(chart, unifiedData, config);
   }
 }
 
 /**
  * Update chart with legacy data format (backward compatibility)
  */
-function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): void {
+function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any, config?: any): void {
   if (!chart) return;
   
   // Check if data has x-axis and y-axis arrays (common format)
@@ -422,6 +422,9 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
     );
     
     if (xAxisKey && yAxisKey) {
+      const existingOptions = chart.getOption();
+      const existingSeries = (existingOptions.series as any[]) || [];
+      const preferredType = config?.series?.[0]?.type || config?.chartType || existingSeries[0]?.type || 'bar';
       
       const chartOptions: any = {
         xAxis: {
@@ -432,7 +435,7 @@ function updateChartWithLegacyData(chart: echarts.ECharts | null, data: any): vo
           type: 'value'
         },
         series: [{
-          type: 'bar',
+          type: preferredType,
           data: data[yAxisKey]
         }]
       };

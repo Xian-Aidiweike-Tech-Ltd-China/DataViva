@@ -1,5 +1,6 @@
 <template>
   <div ref="containerRef" class="plugin-renderer" :class="{ 'allow-pointer-events': allowPointerEvents }">
+    <div ref="mountRef" class="plugin-mount"></div>
     <div v-if="isLoading" class="plugin-loading">
       <div class="spinner"></div>
       <p>Loading plugin...</p>
@@ -37,10 +38,13 @@ const emit = defineEmits<{
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
+const mountRef = ref<HTMLElement | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 let pluginInstance: any = null;
 const { set: setCachedPlugin } = usePluginCache();
+
+let isDisposed = false;
 
 // Generate a unique RenderEngine context id to allow multiple instances of same plugin type
 const enginePluginId = computed(() => {
@@ -51,6 +55,10 @@ const enginePluginId = computed(() => {
     return `${props.pluginId}-instance-${instanceId}`;
   }
   return props.pluginId;
+});
+
+onUnmounted(() => {
+  isDisposed = true;
 });
 
 // Data source handling
@@ -204,8 +212,7 @@ const updatePluginData = async (data: any): Promise<void> => {
   }
   
   try {
-    // Transform data according to plugin's dataFormat/dataMapping configuration
-    const transformedData = dataToUpdate && props.config
+    const transformedData = (props.pluginId !== 'echarts' && dataToUpdate && props.config)
       ? transformDataForPlugin(dataToUpdate, {
           dataFormat: props.config.dataFormat,
           dataMapping: props.config.dataMapping
@@ -222,16 +229,16 @@ const updatePluginData = async (data: any): Promise<void> => {
 
 const initializePlugin = async (initialData?: any) => {
   // Wait for container ref to be available
-  if (!containerRef.value) {
+  if (!containerRef.value || !mountRef.value) {
     // Retry a few times before giving up
     let retries = 0;
     const maxRetries = 50; // 500ms total wait time
-    while (!containerRef.value && retries < maxRetries) {
+    while ((!containerRef.value || !mountRef.value) && retries < maxRetries) {
       await new Promise(resolve => setTimeout(resolve, 10));
       retries++;
     }
     
-    if (!containerRef.value) {
+    if (!containerRef.value || !mountRef.value) {
       console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId} after ${maxRetries * 10}ms`);
     return;
     }
@@ -299,7 +306,7 @@ const initializePlugin = async (initialData?: any) => {
     
     // Transform data according to plugin's dataFormat/dataMapping configuration
     // This allows plugins to receive data already in the format they need
-    const transformedData = dataToRender && props.config
+    const transformedData = (props.pluginId !== 'echarts' && dataToRender && props.config)
       ? transformDataForPlugin(dataToRender, {
           dataFormat: props.config.dataFormat,
           dataMapping: props.config.dataMapping
@@ -309,7 +316,7 @@ const initializePlugin = async (initialData?: any) => {
     // Use Render Engine to render the plugin
     const result = await renderEngine.render(
       enginePluginId.value,
-      containerRef.value,
+      mountRef.value,
       transformedData, // Pass transformed data instead of raw data
       {
         config: props.config,
@@ -330,7 +337,7 @@ const initializePlugin = async (initialData?: any) => {
       pluginInstance = result.instance;
       
       // Cache the plugin instance for backward compatibility
-      setCachedPlugin(enginePluginId.value, props.config, pluginInstance, containerRef.value);
+      setCachedPlugin(enginePluginId.value, props.config, pluginInstance, mountRef.value);
       loading.value = false;
     } else {
       throw new Error(result.error || 'Unknown render error');
@@ -629,16 +636,39 @@ onMounted(async () => {
 
   // Wait for nextTick to ensure containerRef is set
   await nextTick();
+
+  if (isDisposed) {
+    return;
+  }
   
   // Additional small delay to ensure DOM is fully ready and styles are applied
   await new Promise(resolve => setTimeout(resolve, 50));
+
+  if (isDisposed) {
+    return;
+  }
   
   // Verify containerRef is available before proceeding
-  if (!containerRef.value) {
-    console.error(`[PluginRenderer] Container ref not available for plugin: ${props.pluginId}`);
-    loading.value = false;
-    error.value = 'Container not available';
-    return;
+  // NOTE: If this component unmounts during async data fetch, containerRef will be null.
+  // Guard against that to avoid noisy errors.
+  if (!containerRef.value || !mountRef.value) {
+    let retries = 0;
+    const maxRetries = 50; // 500ms
+    while ((!containerRef.value || !mountRef.value) && retries < maxRetries && !isDisposed) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      retries++;
+    }
+
+    if (isDisposed) {
+      return;
+    }
+
+    if (!containerRef.value || !mountRef.value) {
+      console.error(`[PluginRenderer] Container ref not available for plugin: ${props.pluginId}`);
+      loading.value = false;
+      error.value = 'Container not available';
+      return;
+    }
   }
   
   // Add timeout to ensure loading state doesn't stick forever
@@ -825,14 +855,19 @@ onUnmounted(() => {
 
 /* Ensure loading and error overlays are positioned above content */
 .plugin-loading,
-.plugin-error {
+.plugin-renderer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Dedicated mount node for plugins so they don't mutate Vue-managed DOM */
+.plugin-mount {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* Ensure chart containers have explicit height */
