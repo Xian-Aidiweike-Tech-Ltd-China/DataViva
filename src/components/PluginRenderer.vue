@@ -19,7 +19,7 @@ import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
 import { PluginLifecycleState } from '@/core/render-engine/types';
-import { transformDataForPlugin } from '@/plugins/presentation/helpers/PluginDataTransformer';
+import { transformUnifiedDataSetAsync } from '@/plugins/presentation/helpers/PluginDataTransformer';
 import { pluginInteractionHandler } from '@/core/interaction';
 
 import type { DataSourceConfig } from '@/types/dashboard';
@@ -212,12 +212,34 @@ const updatePluginData = async (data: any): Promise<void> => {
   }
   
   try {
-    const transformedData = (props.pluginId !== 'echarts' && dataToUpdate && props.config)
-      ? transformDataForPlugin(dataToUpdate, {
-          dataFormat: props.config.dataFormat,
+    const configHasTransform = !!(props.config && props.config.dataMapping);
+    const currentSeq = ++transformationSeq;
+    let transformedData: any = dataToUpdate;
+
+    if (configHasTransform && dataToUpdate) {
+      await Promise.resolve();
+      if (currentSeq !== transformationSeq) {
+        return;
+      }
+
+      try {
+        transformedData = await transformUnifiedDataSetAsync(dataToUpdate, {
           dataMapping: props.config.dataMapping
-        })
-      : dataToUpdate;
+        });
+      } catch (e) {
+        transformedData = null;
+      }
+
+      if (!isValidTransformedData(transformedData)) {
+        transformedData = lastGoodTransformedData;
+      }
+    }
+
+    if (!isValidTransformedData(transformedData)) {
+      return;
+    }
+
+    lastGoodTransformedData = transformedData;
     
     // CRITICAL: Pass undefined for config during data-only updates to prevent full re-render
     // This ensures the plugin knows it's a data-only update and preserves existing styling
@@ -301,17 +323,31 @@ const initializePlugin = async (initialData?: any) => {
         dataSourceDataValue: dataSourceData.value,
         propsDataBinding: props.dataBinding
       });
-      throw new Error(`Data source ${dataSourceConfig.value.id} configured but failed to fetch initial data`);
+      const configSnapshot = dataSourceConfig.value;
+      throw new Error(`Data source ${configSnapshot?.id || 'unknown'} configured but failed to fetch initial data`);
     }
     
-    // Transform data according to plugin's dataFormat/dataMapping configuration
-    // This allows plugins to receive data already in the format they need
-    const transformedData = (props.pluginId !== 'echarts' && dataToRender && props.config)
-      ? transformDataForPlugin(dataToRender, {
-          dataFormat: props.config.dataFormat,
+    // Scheme B: apply only dataset-level dataMapping on the platform while preserving UnifiedDataSet
+    // Presentation mapping (dataFormat) is handled inside each plugin.
+    const configHasTransform = !!(props.config && props.config.dataMapping);
+    let transformedData: any = dataToRender;
+    if (configHasTransform && dataToRender) {
+      try {
+        transformedData = await transformUnifiedDataSetAsync(dataToRender, {
           dataMapping: props.config.dataMapping
-        })
-      : dataToRender;
+        });
+      } catch (e) {
+        transformedData = null;
+      }
+
+      if (!isValidTransformedData(transformedData)) {
+        transformedData = dataToRender;
+      }
+    }
+
+    if (isValidTransformedData(transformedData)) {
+      lastGoodTransformedData = transformedData;
+    }
     
     // Use Render Engine to render the plugin
     const result = await renderEngine.render(
@@ -381,13 +417,27 @@ watch(() => props.config, async (newConfig, oldConfig) => {
     // Use current pluginData value for config updates
     const currentData = dataSourceConfig.value ? dataSourceData.value : props.dataBinding;
     
-    // Transform data according to plugin's dataFormat/dataMapping configuration
-    const transformedData = currentData && newConfig
-      ? transformDataForPlugin(currentData, {
-          dataFormat: newConfig.dataFormat,
+    // Scheme B: only apply dataset-level dataMapping on the platform.
+    let transformedData: any = currentData;
+    if (currentData && newConfig && newConfig.dataMapping) {
+      try {
+        transformedData = await transformUnifiedDataSetAsync(currentData, {
           dataMapping: newConfig.dataMapping
-        })
-      : currentData;
+        });
+      } catch (e) {
+        transformedData = lastGoodTransformedData;
+      }
+    }
+
+    if (!isValidTransformedData(transformedData)) {
+      transformedData = lastGoodTransformedData;
+    }
+
+    if (!isValidTransformedData(transformedData)) {
+      return;
+    }
+
+    lastGoodTransformedData = transformedData;
     
     // OPTIMIZATION: Plugin's update() method will call updateConfig() which checks
     // if config actually changed before merging and updating, avoiding unnecessary operations.
@@ -478,6 +528,28 @@ let dataUpdateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingUpdateData: any = null; // Store the latest data during debounce
 const DATA_UPDATE_DEBOUNCE_MS = 200; // 200ms debounce for smoother updates (reduced from 300ms)
 
+let lastGoodTransformedData: any = null;
+let transformationSeq = 0;
+
+const isUnifiedDataSet = (value: any): value is UnifiedDataSet => {
+  return !!(
+    value &&
+    typeof value === 'object' &&
+    typeof value.id === 'string' &&
+    Array.isArray(value.data) &&
+    value.schema &&
+    value.metadata
+  );
+};
+
+const isValidTransformedData = (data: any): boolean => {
+  if (data === undefined || data === null) return false;
+  if (isUnifiedDataSet(data)) return Array.isArray(data.data) && data.data.length > 0;
+  if (Array.isArray(data)) return data.length > 0;
+  if (typeof data === 'object') return Object.keys(data).length > 0;
+  return true;
+};
+
 /**
  * Handle data update events from data sources
  * 
@@ -555,11 +627,12 @@ onMounted(async () => {
   // Resolve data source configuration
   console.log(`[PluginRenderer] [${props.pluginId}] onMounted, resolving data source config...`);
   await resolveDataSourceConfig();
+  const resolvedDataSourceConfig = dataSourceConfig.value;
   console.log(`[PluginRenderer] [${props.pluginId}] Data source config resolved:`, {
-    hasConfig: !!dataSourceConfig.value,
-    configId: dataSourceConfig.value?.id,
-    configType: dataSourceConfig.value?.type,
-    configEndpoint: dataSourceConfig.value?.endpoint
+    hasConfig: !!resolvedDataSourceConfig,
+    configId: resolvedDataSourceConfig?.id,
+    configType: resolvedDataSourceConfig?.type,
+    configEndpoint: resolvedDataSourceConfig?.endpoint
   });
   
   // Track if initial data was successfully fetched and store it
@@ -567,21 +640,21 @@ onMounted(async () => {
   let fetchedInitialData: UnifiedDataSet | null = null;
   
   // Initialize data source if configured
-  if (dataSourceConfig.value) {
+  if (resolvedDataSourceConfig) {
     try {
       // Fetch initial data BEFORE plugin initialization
       dataSourceLoading.value = true;
-      if (!dataSourceConfig.value || !dataSourceConfig.value.id) {
+      if (!resolvedDataSourceConfig.id || !resolvedDataSourceConfig.type) {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
       
       console.log(`[PluginRenderer] [${props.pluginId}] Fetching data from source:`, {
-        id: dataSourceConfig.value.id,
-        type: dataSourceConfig.value.type,
-        endpoint: dataSourceConfig.value.endpoint
+        id: resolvedDataSourceConfig.id,
+        type: resolvedDataSourceConfig.type,
+        endpoint: resolvedDataSourceConfig.endpoint
       });
       
-      const unifiedData = await dataSourceManager.fetchData(dataSourceConfig.value);
+      const unifiedData = await dataSourceManager.fetchData(resolvedDataSourceConfig);
       
       console.log(`[PluginRenderer] [${props.pluginId}] Data fetched:`, {
         hasData: !!unifiedData,
@@ -592,7 +665,7 @@ onMounted(async () => {
       
       // Validate data was fetched successfully
       if (!unifiedData) {
-        throw new Error(`Failed to fetch data from ${dataSourceConfig.value.id}: returned null or undefined`);
+        throw new Error(`Failed to fetch data from ${resolvedDataSourceConfig.id}: returned null or undefined`);
       }
       
       // Store the fetched data directly (for use in initializePlugin)

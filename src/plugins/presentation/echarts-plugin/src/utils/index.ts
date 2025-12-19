@@ -1,5 +1,6 @@
 export {
   convertConfigToOptions,
+  applyFunctionFormatters,
   setupEventHandlers,
   updateChartData,
   createResizeHandler,

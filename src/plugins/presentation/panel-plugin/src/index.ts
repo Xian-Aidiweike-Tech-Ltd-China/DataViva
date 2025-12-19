@@ -1023,31 +1023,27 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     }
                   }
                   
-                  // For ECharts plugins, pass the full UnifiedDataSet to work with data adapters
-                  let extractedData;
-                  if (eventPluginType === 'echarts') {
-                    extractedData = unifiedData; // Pass full UnifiedDataSet for ECharts
-                  } else {
-                    extractedData = this.extractDataFromUnifiedDataSet(unifiedData, childConfig);
-                  }
-                  
                   // Use RenderEngine to update the plugin with the composite plugin ID
                   // This ensures we're updating the correct unique instance
                   const { renderEngine } = await import('@/core/render-engine');
-                  const { transformDataForPlugin } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
+                  const { transformUnifiedDataSetAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
                   const childInstance = this.childPlugins.find(c => 
                     c.instanceId === eventInstanceId || 
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
-                    // Transform data using PluginDataTransformer to apply dataFormat configuration
-                    // This ensures nested field paths like "temperature.title" work correctly
-                    const transformedData = childInstance.config.config?.dataFormat || childInstance.config.config?.dataMapping
-                      ? transformDataForPlugin(extractedData, {
-                          dataFormat: childInstance.config.config.dataFormat,
+                    // Scheme B: platform applies only dataset-level dataMapping while preserving UnifiedDataSet.
+                    // Presentation mapping (dataFormat) is handled inside each child plugin.
+                    let transformedData: any = unifiedData;
+                    if (childInstance.config.config?.dataMapping) {
+                      try {
+                        transformedData = await transformUnifiedDataSetAsync(unifiedData, {
                           dataMapping: childInstance.config.config.dataMapping
-                        })
-                      : extractedData;
+                        });
+                      } catch (e) {
+                        transformedData = unifiedData;
+                      }
+                    }
                     
                     // CRITICAL: Only pass data, NOT config, during data-only updates
                     // This ensures the plugin's internal config (with styles) is preserved
@@ -1066,20 +1062,14 @@ export default class PanelPlugin extends BasePresentationPlugin {
                 eventBus.offTyped('data:updated', handleChildDataUpdate);
               };
               
-              // Trigger initial fetch AFTER listener is registered
-              // Use setTimeout to defer fetch to next tick, ensuring listener is fully registered
-              // This prevents race condition where fetch completes before listener is ready
-              // Defer fetch to next event loop tick to ensure listener is registered
-              setTimeout(async () => {
-                try {
-                  // Call fetchData - it will emit an event that our listener will catch
-                  // Even if it returns immediately (cached), the event will be emitted asynchronously
-                  await dataSourceManager.fetchData(dataSourceConfig);
-                  // Note: We don't use the return value - events handle all updates for consistency
-                } catch (error) {
-                  // Failed to trigger initial fetch, continue without data
-                }
-              }, 0);
+              // Trigger initial fetch immediately AFTER listener is registered.
+              // This ensures the child plugin gets its first data payload ASAP (no intentional delay).
+              // We keep it async and do not block render; events handle updates.
+              try {
+                void dataSourceManager.fetchData(dataSourceConfig);
+              } catch (error) {
+                // Failed to trigger initial fetch, continue without data
+              }
             }
           } catch (error) {
             // Continue to render without data
@@ -1321,122 +1311,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
         this.hideChild(childInstance);
       }
     }
-  }
-
-  // Extract data from UnifiedDataSet to plugin-specific format
-  private extractDataFromUnifiedDataSet(unifiedData: any, childConfig: ChildPluginConfig): any {
-    if (!unifiedData || !unifiedData.data) {
-      return null;
-    }
-
-
-    // For table plugins, extract data array and create columns
-    if (childConfig.pluginId === 'table') {
-      // Get the original data from the first data point's value
-      const originalData = unifiedData.data[0]?.value;
-
-      // Check if originalData is already an array of objects (correct format)
-      if (Array.isArray(originalData)) {
-        // Data is already in the correct format for tables
-        const dataArray = originalData;
-        
-        // Create columns from the first object's keys (or use existing columns from config)
-        let columns;
-        if (childConfig.config?.columns && Array.isArray(childConfig.config.columns) && childConfig.config.columns.length > 0) {
-          // Use columns from config if provided
-          columns = childConfig.config.columns;
-        } else if (dataArray.length > 0) {
-          // Auto-generate columns from data
-          columns = Object.keys(dataArray[0]).map(key => ({
-            key: key,
-            title: key,
-            type: typeof dataArray[0][key] === 'number' ? 'number' : 'string'
-          }));
-        } else {
-          columns = [];
-        }
-
-        return {
-          data: dataArray,
-          columns: columns
-        };
-      }
-      
-      // If originalData is null/undefined, return empty structure
-      if (!originalData) {
-        return {
-          data: [],
-          columns: childConfig.config?.columns || []
-        };
-      }
-
-      // Legacy format: Convert object data to array format for table
-      const dataArray: any[] = [];
-      const keys = Object.keys(originalData);
-      
-      if (keys.length > 0) {
-        // Find the array with the most elements to determine row count
-        const arrayKeys = keys.filter(key => Array.isArray(originalData[key]));
-        if (arrayKeys.length > 0) {
-          const maxLength = Math.max(...arrayKeys.map(key => originalData[key].length));
-          
-          for (let i = 0; i < maxLength; i++) {
-            const row: any = {};
-            keys.forEach(key => {
-              if (Array.isArray(originalData[key])) {
-                row[key] = originalData[key][i] || '';
-              } else {
-                row[key] = originalData[key];
-              }
-            });
-            dataArray.push(row);
-          }
-        } else {
-          // Single row with all values
-          dataArray.push(originalData);
-        }
-      }
-
-      // Create columns from the keys
-      const columns = keys.map(key => ({
-        key: key,
-        title: key,
-        type: Array.isArray(originalData[key]) ? 'array' : 'string'
-      }));
-
-      return {
-        data: dataArray,
-        columns: columns
-      };
-    }
-
-    // For echarts plugins, extract data for chart visualization
-    if (childConfig.pluginId === 'echarts') {
-      // Get the original data from the first data point's value
-      const originalData = unifiedData.data[0]?.value || {};
-
-      // For echarts, we need to structure the data based on the chart type
-      // This is a simplified approach - in a real implementation, you'd want more sophisticated mapping
-      const chartData = {
-        ...originalData,
-        // Add any additional processing needed for echarts
-      };
-
-
-      return chartData;
-    }
-
-    // For card plugins, return the full UnifiedDataSet so PluginDataTransformer can apply dataFormat
-    // The PluginDataTransformer will extract the specific fields based on dataFormat configuration
-    // This allows cards to use nested paths like "temperature.title", "temperature.value", etc.
-    if (childConfig.pluginId === 'card') {
-      // Return the full UnifiedDataSet - PluginDataTransformer will handle extraction based on dataFormat
-      // This ensures dataFormat configuration (like nameField: "temperature.title") works correctly
-      return unifiedData;
-    }
-
-    // For other plugins, return the raw data
-    return unifiedData.data;
   }
 
   // Generate CSS from style object

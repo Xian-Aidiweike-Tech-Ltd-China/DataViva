@@ -9,6 +9,7 @@ import type * as echarts from 'echarts';
 import { validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
 import {
   convertConfigToOptions,
+  applyFunctionFormatters,
   setupEventHandlers,
   updateChartData,
   getDefaultTheme,
@@ -83,6 +84,9 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   
   // isInitialized, isRendered, and isLoading are methods in base class, don't declare as properties
 
+  private static readonly DEBUG_LOG_RAW_UDS = false;
+  private static readonly DEBUG_LOG_ECHARTS_OPTIONS = false;
+
   constructor() {
     super();
   }
@@ -129,6 +133,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
         chartType: context.chartType || 'unknown',
         preview
       });
+
+      if (EchartsPlugin.DEBUG_LOG_RAW_UDS) {
+        console.log('[echarts-plugin] Data received (raw)', payload);
+      }
     } catch (error) {
       console.warn('[echarts-plugin] Failed to log incoming data payload:', error);
     }
@@ -142,7 +150,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       return payload;
     }
 
-    if (depth > 2) {
+    if (depth > 3) {
       if (Array.isArray(payload)) {
         return `[Array(${payload.length})]`;
       }
@@ -353,6 +361,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
                 valueField: mergedConfig.dataFormat.valueField,
                 ...mergedConfig.dataFormat
               } : {}),
+              ...(mergedConfig?.radar ? { radar: mergedConfig.radar } : {}),
               ...(mergedConfig?.dataMapping ? { dataMapping: mergedConfig.dataMapping } : {}),
               ...(mergedConfig?.validation ? { validation: mergedConfig.validation } : {}),
               ...(mergedConfig?.series ? { series: mergedConfig.series } : {})
@@ -361,6 +370,54 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
             chartOptions = { ...chartOptions, ...dataOptions };
+
+            // Radar: UnifiedDataSet payloads often arrive as tabular points where each point.value is
+            // { name: string, value: number[] }. These may not include indicators, so ensure a valid
+            // radar coordinate + series structure exists.
+            if (chartType === 'radar') {
+              const radarPoints = Array.isArray((initialData as any)?.data)
+                ? (initialData as any).data
+                    .map((p: any) => p?.value)
+                    .filter((v: any) => v && typeof v === 'object' && Array.isArray(v.value))
+                : [];
+
+              if (radarPoints.length > 0) {
+                const configRadar = (mergedConfig as any)?.radar;
+                const configIndicator = configRadar?.indicator;
+                const shouldUseConfigIndicator = Array.isArray(configIndicator) && configIndicator.length > 0;
+
+                const existingIndicator = (chartOptions as any)?.radar?.indicator;
+                const hasExistingIndicator = Array.isArray(existingIndicator) && existingIndicator.length > 0;
+
+                const dimCount = Array.isArray(radarPoints[0]?.value) ? radarPoints[0].value.length : 0;
+                const generatedIndicator = dimCount > 0
+                  ? Array.from({ length: dimCount }, (_: any, i: number) => ({ name: `Indicator ${i + 1}` }))
+                  : [];
+
+                (chartOptions as any).radar = {
+                  ...((chartOptions as any).radar || {}),
+                  ...(configRadar || {}),
+                  indicator: shouldUseConfigIndicator
+                    ? configIndicator
+                    : (hasExistingIndicator ? existingIndicator : generatedIndicator)
+                };
+
+                const baseSeries = Array.isArray((chartOptions as any).series) && (chartOptions as any).series.length > 0
+                  ? (chartOptions as any).series[0]
+                  : {};
+                (chartOptions as any).series = [
+                  {
+                    ...baseSeries,
+                    type: 'radar',
+                    data: radarPoints
+                  }
+                ];
+
+                // Radar does not use cartesian axes
+                if ((chartOptions as any).xAxis !== undefined) delete (chartOptions as any).xAxis;
+                if ((chartOptions as any).yAxis !== undefined) delete (chartOptions as any).yAxis;
+              }
+            }
             
             // CRITICAL: Merge series data properly - preserve data from adapter while keeping config series properties
             if (mergedConfig?.series && Array.isArray(mergedConfig.series) && chartOptions.series && Array.isArray(chartOptions.series)) {
@@ -454,6 +511,60 @@ export default class EchartsPlugin extends BasePresentationPlugin {
 
           let didInlineData = false;
           if (initialData && typeof initialData === 'object' && !Array.isArray(initialData)) {
+            // Radar: support direct payload shape { indicators: [...], data: [...] }
+            // Map to standard ECharts radar options.
+            if (chartType === 'radar') {
+              const indicatorField = (mergedConfig as any)?.radar?.indicatorField as string | undefined;
+              const seriesField = (mergedConfig as any)?.dataFormat?.seriesField || (mergedConfig as any)?.series?.[0]?.dataField;
+
+              // Some APIs return nested payloads like { data: { indicators: [...], data: [...] } }
+              // Resolve a "source" object to extract fields from.
+              const nestedData = (initialData as any)?.data;
+              const source = (nestedData && typeof nestedData === 'object' && !Array.isArray(nestedData)) ? nestedData : (initialData as any);
+
+              const getField = (obj: any, key: string | undefined): any => (key ? obj?.[key] : undefined);
+              const maybeIndicators = getField(source, indicatorField) ?? source?.indicators;
+              const maybeData = getField(source, seriesField) ?? source?.data;
+
+              // If not found on resolved source, try one more level (some responses wrap twice)
+              const fallbackSource = source !== (initialData as any) ? (initialData as any) : nestedData;
+              const maybeIndicators2 = (!Array.isArray(maybeIndicators) || maybeIndicators.length === 0)
+                ? (getField(fallbackSource, indicatorField) ?? fallbackSource?.indicators)
+                : maybeIndicators;
+              const maybeData2 = (!Array.isArray(maybeData) || maybeData.length === 0)
+                ? (getField(fallbackSource, seriesField) ?? fallbackSource?.data)
+                : maybeData;
+
+              if (Array.isArray(maybeIndicators2) && maybeIndicators2.length > 0 && Array.isArray(maybeData2) && maybeData2.length > 0) {
+                // Respect user's radar options but DO NOT override computed indicator with an empty indicator array from config.
+                const configRadar = (mergedConfig as any)?.radar;
+                const configIndicator = configRadar?.indicator;
+                const shouldUseConfigIndicator = Array.isArray(configIndicator) && configIndicator.length > 0;
+
+                chartOptions.radar = {
+                  ...(chartOptions.radar || {}),
+                  ...(configRadar || {}),
+                  indicator: shouldUseConfigIndicator ? configIndicator : maybeIndicators2
+                };
+
+                // Merge any existing series config but ensure type/data are correct for radar.
+                const baseSeries = Array.isArray(chartOptions.series) && chartOptions.series.length > 0 ? chartOptions.series[0] : {};
+                chartOptions.series = [
+                  {
+                    ...baseSeries,
+                    type: 'radar',
+                    data: maybeData2
+                  }
+                ];
+
+                // Radar does not use cartesian axes
+                if (chartOptions.xAxis !== undefined) delete (chartOptions as any).xAxis;
+                if (chartOptions.yAxis !== undefined) delete (chartOptions as any).yAxis;
+
+                didInlineData = true;
+              }
+            }
+
             const resolveArrayField = (obj: any, candidates: Array<string | undefined>): any[] | undefined => {
               for (const key of candidates) {
                 if (!key) continue;
@@ -559,31 +670,102 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       }
       
       
-      // Clean chartOptions to remove any undefined values that might render as "undefined" text
-      const cleanOptions = JSON.parse(JSON.stringify(chartOptions)); // Removes undefined values
+      const removeUndefined = (value: any): any => {
+        if (value === undefined) return undefined;
+        if (value === null) return null;
+        if (typeof value === 'function') return value;
+        if (Array.isArray(value)) {
+          const arr = value
+            .map(removeUndefined)
+            .filter((v) => v !== undefined);
+          return arr;
+        }
+        if (typeof value === 'object') {
+          const out: any = {};
+          Object.keys(value).forEach((k) => {
+            const v = removeUndefined(value[k]);
+            if (v !== undefined) out[k] = v;
+          });
+          return out;
+        }
+        return value;
+      };
 
-      // Debug: log final options (with data) and container size before setOption
-      try {
-        const width = container?.clientWidth || container?.offsetWidth || container?.getBoundingClientRect().width;
-        const height = container?.clientHeight || container?.offsetHeight || container?.getBoundingClientRect().height;
-        // Keep log concise but include data-bearing fields
-        console.log('[echarts-plugin] setOption payload', {
-          chartType: mergedConfig?.chartType,
-          container: { width, height },
-          hasSeries: Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series.length : 0,
-          xAxis: (cleanOptions as any)?.xAxis,
-          yAxis: (cleanOptions as any)?.yAxis,
-          dataset: (cleanOptions as any)?.dataset,
-          seriesPreview: Array.isArray((cleanOptions as any)?.series)
-            ? (cleanOptions as any).series.map((s: any) => ({
-                name: s?.name,
-                type: s?.type,
-                dataLen: Array.isArray(s?.data) ? s.data.length : undefined
-              }))
-            : undefined
-        });
-      } catch (_e) {
-        // ignore
+      const ensureSeriesTypes = (opts: any): any => {
+        if (!opts || typeof opts !== 'object') return opts;
+        if (!Array.isArray(opts.series)) return opts;
+
+        const fallbackType = (mergedConfig as any)?.chartType || 'bar';
+        opts.series = opts.series
+          .filter((s: any) => s !== undefined && s !== null)
+          .map((s: any) => {
+            if (!s || typeof s !== 'object') {
+              return { type: fallbackType };
+            }
+            if (!s.type) {
+              return { ...s, type: fallbackType };
+            }
+            return s;
+          });
+        return opts;
+      };
+
+      const cleanOptions = ensureSeriesTypes(applyFunctionFormatters(removeUndefined(chartOptions), mergedConfig));
+
+      if (EchartsPlugin.DEBUG_LOG_ECHARTS_OPTIONS) {
+        // Debug: log pre-clean chart options (adapter output) before setOption
+        try {
+          console.log('[echarts-plugin] chartOptions (pre-clean)', {
+            chartType: mergedConfig?.chartType,
+            xAxis: (chartOptions as any)?.xAxis,
+            yAxis: (chartOptions as any)?.yAxis,
+            dataset: (chartOptions as any)?.dataset,
+            seriesPreview: Array.isArray((chartOptions as any)?.series)
+              ? (chartOptions as any).series.map((s: any) => ({
+                  name: s?.name,
+                  type: s?.type,
+                  dataLen: Array.isArray(s?.data) ? s.data.length : undefined
+                }))
+              : undefined
+          });
+        } catch (_e) {
+          // ignore
+        }
+      }
+
+      if (EchartsPlugin.DEBUG_LOG_ECHARTS_OPTIONS) {
+        // Debug: log final options (with data) and container size before setOption
+        try {
+          const width = container?.clientWidth || container?.offsetWidth || container?.getBoundingClientRect().width;
+          const height = container?.clientHeight || container?.offsetHeight || container?.getBoundingClientRect().height;
+          // Keep log concise but include data-bearing fields
+          const radarIndicatorLen = Array.isArray((cleanOptions as any)?.radar?.indicator)
+            ? (cleanOptions as any).radar.indicator.length
+            : undefined;
+          const firstSeries = Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series[0] : undefined;
+          const firstRadarValueLen = Array.isArray(firstSeries?.data) && firstSeries?.data?.[0] && Array.isArray(firstSeries.data[0].value)
+            ? firstSeries.data[0].value.length
+            : undefined;
+          console.log('[echarts-plugin] setOption payload', {
+            chartType: mergedConfig?.chartType,
+            container: { width, height },
+            hasSeries: Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series.length : 0,
+            radarIndicatorLen,
+            firstRadarValueLen,
+            xAxis: (cleanOptions as any)?.xAxis,
+            yAxis: (cleanOptions as any)?.yAxis,
+            dataset: (cleanOptions as any)?.dataset,
+            seriesPreview: Array.isArray((cleanOptions as any)?.series)
+              ? (cleanOptions as any).series.map((s: any) => ({
+                  name: s?.name,
+                  type: s?.type,
+                  dataLen: Array.isArray(s?.data) ? s.data.length : undefined
+                }))
+              : undefined
+          });
+        } catch (_e) {
+          // ignore
+        }
       }
       
       // CRITICAL: Enable smooth animation for initial render by default

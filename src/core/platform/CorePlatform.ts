@@ -4,6 +4,7 @@ import { usePluginStore } from '@/stores/plugin';
 import { hotReloader } from '@/core/hot-reload/HotReloader';
 // import { DataTransformer } from '@/core/data/transformer';
 import { registerBuiltInTransformations } from '@/core/data/built-in-transformations';
+import { ExpressionEngine } from '@/core/data/expression-engine';
 import { pluginCommunicator } from '@/core/plugin-system/communication';
 
 export interface CorePlatformConfig {
@@ -79,6 +80,13 @@ export class CorePlatform {
   private async initializeDataTransformation(): Promise<void> {
     // Register built-in transformations
     registerBuiltInTransformations();
+
+    // Preload JSONata (required for synchronous expression evaluation in the transformation pipeline)
+    // If jsonata isn't installed, expression transformations will fall back and charts may show [object Object].
+    const jsonataReady = await ExpressionEngine.isLanguageSupported('jsonata');
+    if (!jsonataReady) {
+      console.warn('[CorePlatform] JSONata not available; expression transformations will be disabled. Run yarn install and reload.');
+    }
     
     // Auto-register data source type mappings
     await this.initializeDataSourceMappings();

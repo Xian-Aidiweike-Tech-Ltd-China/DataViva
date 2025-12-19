@@ -14,6 +14,17 @@ import { DataExtractor } from './DataExtractor';
 import { getNestedValue } from './DataAccessUtils';
 import { TransformationRegistry } from '@/core/data/transformation-registry';
 
+function isUnifiedDataSet(value: any): value is UnifiedDataSet {
+  return !!(
+    value &&
+    typeof value === 'object' &&
+    typeof value.id === 'string' &&
+    Array.isArray(value.data) &&
+    value.schema &&
+    value.metadata
+  );
+}
+
 export interface PluginDataFormatConfig {
   /**
    * Field mappings for extracting data
@@ -128,6 +139,12 @@ export function transformDataForPlugin(
     extractedData = convertArrayToObject(extractedData);
   }
 
+  // Handle dataMapping (custom field mappings with transformations)
+  if (config?.dataMapping && Array.isArray(config.dataMapping) && config.dataMapping.length > 0) {
+    const result = applyDataMapping(extractedData, config.dataMapping);
+    return result;
+  }
+
   // Always apply dataFormat if configured - this extracts fields from nested objects
   // For nested format like {temperature: {value: "27°C"}}, dataFormat extracts temperature.value -> result.value
   if (config?.dataFormat) {
@@ -140,13 +157,102 @@ export function transformDataForPlugin(
     return result;
   }
 
-  // Handle dataMapping (custom field mappings with transformations)
+  // If no transformation config, return extracted data as-is
+  return extractedData;
+}
+
+/**
+ * Scheme B API: apply dataMapping as a dataset-level transformation while preserving
+ * the UnifiedDataSet envelope.
+ *
+ * - Keeps plugin input contract stable (plugins always receive UnifiedDataSet)
+ * - Allows async transformations (e.g. jsonata expression) to run on the platform
+ */
+export async function transformUnifiedDataSetAsync(
+  unifiedData: UnifiedDataSet | any,
+  config?: {
+    dataMapping?: PluginDataMappingConfig[];
+  }
+): Promise<UnifiedDataSet | any> {
+  if (!unifiedData || !isUnifiedDataSet(unifiedData)) {
+    return unifiedData;
+  }
+
+  if (!config?.dataMapping || !Array.isArray(config.dataMapping) || config.dataMapping.length === 0) {
+    return unifiedData;
+  }
+
+  const mappedPoints = await Promise.all(
+    unifiedData.data.map(async (point: any) => {
+      if (!point || typeof point !== 'object') {
+        return point;
+      }
+
+      const originalValue = point.value;
+      if (originalValue === undefined) {
+        return point;
+      }
+
+      try {
+        const mappedValue = await applyDataMappingAsync(originalValue, config.dataMapping!);
+        return { ...point, value: mappedValue };
+      } catch (e) {
+        return point;
+      }
+    })
+  );
+
+  return {
+    ...unifiedData,
+    data: mappedPoints
+  };
+}
+
+export async function transformDataForPluginAsync(
+  unifiedData: UnifiedDataSet | any,
+  config?: {
+    dataFormat?: PluginDataFormatConfig;
+    dataMapping?: PluginDataMappingConfig[];
+  }
+): Promise<any> {
+  if (!unifiedData) {
+    return {};
+  }
+
+  // First, extract data from UnifiedDataSet format
+  let extractedData = DataExtractor.extract(unifiedData);
+
+  // Handle case where API response is wrapped in {data: [...]} structure
+  if (extractedData && typeof extractedData === 'object' && !Array.isArray(extractedData) && 'data' in extractedData && Array.isArray((extractedData as any).data)) {
+    extractedData = (extractedData as any).data;
+  }
+
+  const isNestedObjectFormat = extractedData && typeof extractedData === 'object' && !Array.isArray(extractedData) &&
+    Object.keys(extractedData).some(key => {
+      const nested = (extractedData as any)[key];
+      return typeof nested === 'object' && nested !== null && ('value' in nested || 'title' in nested);
+    });
+
+  if (isNestedObjectFormat) {
+    // leave as-is
+  } else if (Array.isArray(extractedData) && extractedData.length > 0) {
+    extractedData = convertArrayToObject(extractedData);
+  }
+
+  // Prefer dataMapping first (can be async, e.g. jsonata)
   if (config?.dataMapping && Array.isArray(config.dataMapping) && config.dataMapping.length > 0) {
-    const result = applyDataMapping(extractedData, config.dataMapping);
+    return await applyDataMappingAsync(extractedData, config.dataMapping);
+  }
+
+  // dataFormat is sync
+  if (config?.dataFormat) {
+    const result = applyDataFormat(extractedData, config.dataFormat);
+    if (Object.keys(result).length === 0 && extractedData && typeof extractedData === 'object' && Object.keys(extractedData).length > 0) {
+      return extractedData;
+    }
     return result;
   }
 
-  // If no transformation config, return extracted data as-is
   return extractedData;
 }
 
@@ -310,7 +416,12 @@ function applyDataMapping(
       transformedValue = applyTransformation(
         sourceValue,
         mapping.transformation.type,
-        mapping.transformation.config
+        mapping.transformation.type === 'custom'
+          ? {
+              id: mapping.transformation.id,
+              config: mapping.transformation.config
+            }
+          : mapping.transformation.config
       );
     }
 
@@ -319,6 +430,42 @@ function applyDataMapping(
   }
 
   // Preserve original data for unmapped fields
+  return {
+    ...data,
+    ...result
+  };
+}
+
+async function applyDataMappingAsync(
+  data: any,
+  dataMapping: PluginDataMappingConfig[]
+): Promise<any> {
+  const result: any = {};
+
+  for (const mapping of dataMapping) {
+    const sourceValue = getNestedValue(data, mapping.sourceField);
+
+    if (sourceValue === undefined) {
+      continue;
+    }
+
+    let transformedValue = sourceValue;
+    if (mapping.transformation) {
+      transformedValue = await applyTransformationAsync(
+        sourceValue,
+        mapping.transformation.type,
+        mapping.transformation.type === 'custom'
+          ? {
+              id: mapping.transformation.id,
+              config: mapping.transformation.config
+            }
+          : mapping.transformation.config
+      );
+    }
+
+    setNestedValue(result, mapping.targetField, transformedValue);
+  }
+
   return {
     ...data,
     ...result
@@ -372,6 +519,44 @@ function applyTransformation(
       }
       console.warn('[PluginDataTransformer] Custom transformation requires an "id" field. Returning original value.');
       return value;
+
+    default:
+      return value;
+  }
+}
+
+async function applyTransformationAsync(
+  value: any,
+  type: string,
+  config?: any
+): Promise<any> {
+  switch (type) {
+    case 'direct':
+      return value;
+
+    case 'scale':
+      if (typeof value === 'number' && config?.factor) {
+        return value * config.factor;
+      }
+      return value;
+
+    case 'format':
+      return applyTransformation(value, type, config);
+
+    case 'filter':
+      return applyTransformation(value, type, config);
+
+    case 'aggregate':
+      return applyTransformation(value, type, config);
+
+    case 'custom': {
+      if (config?.id) {
+        const maybePromise = TransformationRegistry.apply(config.id, value, config.config || config);
+        return await Promise.resolve(maybePromise);
+      }
+      console.warn('[PluginDataTransformer] Custom transformation requires an "id" field. Returning original value.');
+      return value;
+    }
 
     default:
       return value;

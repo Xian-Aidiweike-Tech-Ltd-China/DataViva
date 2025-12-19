@@ -21,6 +21,7 @@ export interface MappingResult {
   series?: any[];
   data?: any;
   metadata?: any;
+  [key: string]: any;
 }
 
 export class ChartMappingStrategies {
@@ -61,7 +62,8 @@ export class ChartMappingStrategies {
     options?: any
   ): MappingResult {
     const data = unifiedData.data[0].value as Record<string, any>;
-    const { xField, yField } = detection.metadata;
+    const xField = options?.dataFormat?.xField || detection.metadata.xField;
+    const yField = options?.dataFormat?.yField || detection.metadata.yField;
     
     return {
       xAxis: {
@@ -92,7 +94,8 @@ export class ChartMappingStrategies {
     options?: any
   ): MappingResult {
     const data = unifiedData.data[0].value as Record<string, any>;
-    const { xField, seriesField } = detection.metadata;
+    const xField = options?.dataFormat?.xField || detection.metadata.xField;
+    const seriesField = options?.dataFormat?.seriesField || detection.metadata.seriesField;
     
     // Validate required fields
     if (!seriesField || !data[seriesField] || !Array.isArray(data[seriesField])) {
@@ -301,11 +304,91 @@ export class ChartMappingStrategies {
    * Default mapping fallback
    */
   private static defaultMapping(
-    _unifiedData: UnifiedDataSet, 
+    unifiedData: UnifiedDataSet, 
     _detection: PatternDetectionResult, 
     options?: any
   ): MappingResult {
     console.warn('[ChartMappingStrategies] Using default mapping for unknown pattern');
+
+    // Special-case radar: attempt to map common radar payload shapes into valid radar options.
+    // This prevents returning empty series data which will always fail validation.
+    if (options?.chartType === 'radar') {
+      const value = unifiedData?.data?.[0]?.value as any;
+
+      // Shape A: value already looks like an ECharts radar option fragment
+      // { radar: { indicator: [...] }, series: [{ data: [{ name, value: [...] }, ...] }] }
+      const embeddedIndicator = value?.radar?.indicator;
+      const embeddedSeriesData = value?.series?.[0]?.data;
+      if (Array.isArray(embeddedIndicator) && embeddedIndicator.length > 0 && Array.isArray(embeddedSeriesData) && embeddedSeriesData.length > 0) {
+        return {
+          radar: {
+            ...(value.radar || {}),
+            ...(options?.radar || {})
+          },
+          series: [
+            {
+              ...(value.series?.[0] || {}),
+              type: 'radar',
+              ...(options?.series?.[0] || {})
+            }
+          ]
+        };
+      }
+
+      // Shape B: value provides indicator + series arrays directly
+      // { indicator: [...], series: [{ name, value: [...] }, ...] }
+      const directIndicator = value?.indicator;
+      const directSeries = value?.series;
+      if (Array.isArray(directIndicator) && directIndicator.length > 0 && Array.isArray(directSeries) && directSeries.length > 0) {
+        return {
+          radar: {
+            indicator: directIndicator,
+            ...(options?.radar || {})
+          },
+          series: [
+            {
+              type: 'radar',
+              data: directSeries,
+              ...(options?.series?.[0] || {})
+            }
+          ]
+        };
+      }
+
+      // Shape C: value provides indicators + data
+      // { indicators: [{name,max}, ...], data: [{name, value:[...]}, ...] }
+      const directIndicators = value?.indicators;
+      const directRadarData = value?.data;
+      if (Array.isArray(directIndicators) && directIndicators.length > 0 && Array.isArray(directRadarData) && directRadarData.length > 0) {
+        return {
+          radar: {
+            indicator: directIndicators,
+            ...(options?.radar || {})
+          },
+          series: [
+            {
+              type: 'radar',
+              data: directRadarData,
+              ...(options?.series?.[0] || {})
+            }
+          ]
+        };
+      }
+
+      console.warn('[ChartMappingStrategies] Radar default mapping could not infer indicator/series from data. Expected value to include either {radar:{indicator}, series:[{data:[{name,value:[]}]}]} or {indicator:[...], series:[{name,value:[]}, ...]}.');
+      try {
+        const keys = value && typeof value === 'object' ? Object.keys(value) : [];
+        console.warn('[ChartMappingStrategies] Radar data value keys', keys);
+        if (value?.radar && typeof value.radar === 'object') {
+          console.warn('[ChartMappingStrategies] Radar value.radar keys', Object.keys(value.radar));
+        }
+        if (Array.isArray(value?.series)) {
+          console.warn('[ChartMappingStrategies] Radar value.series[0] keys', value.series[0] ? Object.keys(value.series[0]) : []);
+        }
+      } catch (_e) {
+        // ignore
+      }
+    }
     
     return {
       series: [{

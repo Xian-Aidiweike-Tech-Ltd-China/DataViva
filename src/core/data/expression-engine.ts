@@ -35,6 +35,19 @@ export class ExpressionEngine {
   private static jsonataModule: any = null;
   private static jsonataInitialized = false;
 
+  private static resolveJsonataModule(mod: any): any {
+    if (!mod) return null;
+    // ESM build: { default: fn }
+    if (typeof mod === 'object' && typeof mod.default === 'function') {
+      return mod.default;
+    }
+    // CJS build: fn
+    if (typeof mod === 'function') {
+      return mod;
+    }
+    return null;
+  }
+
   /**
    * Initialize JSONata module (lazy loading)
    */
@@ -45,10 +58,12 @@ export class ExpressionEngine {
 
     try {
       // Dynamic import to avoid bundling issues if not used
-      this.jsonataModule = await import('jsonata');
-      this.jsonataInitialized = true;
+      const mod = await import('jsonata');
+      this.jsonataModule = this.resolveJsonataModule(mod);
+      this.jsonataInitialized = this.jsonataModule !== null;
     } catch (error) {
       console.warn('[ExpressionEngine] JSONata not available. Install with: yarn add jsonata');
+      this.jsonataModule = null;
       this.jsonataInitialized = false;
     }
   }
@@ -139,7 +154,7 @@ export class ExpressionEngine {
       
       // Evaluate with data context
       // JSONata uses $ as the root context, but we also provide the data directly
-      const result = compiled.evaluate(data);
+      const result = await Promise.resolve(compiled.evaluate(data));
       
       return {
         success: true,
@@ -198,6 +213,12 @@ export class ExpressionEngine {
         try {
           const compiled = this.jsonataModule(expression);
           const result = compiled.evaluate(data);
+          if (result && typeof (result as any).then === 'function') {
+            return {
+              success: false,
+              error: 'Expression returned a Promise in sync mode. Use ExpressionEngine.evaluate() instead.'
+            };
+          }
           return {
             success: true,
             value: result
@@ -212,9 +233,22 @@ export class ExpressionEngine {
         // If not initialized, try to require it (for Node.js environments)
         try {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const jsonata = require('jsonata');
+          const required = require('jsonata');
+          const jsonata = this.resolveJsonataModule(required);
+          if (!jsonata) {
+            return {
+              success: false,
+              error: 'JSONata is not available. Please install: yarn add jsonata'
+            };
+          }
           const compiled = jsonata(expression);
           const result = compiled.evaluate(data);
+          if (result && typeof (result as any).then === 'function') {
+            return {
+              success: false,
+              error: 'Expression returned a Promise in sync mode. Use ExpressionEngine.evaluate() instead.'
+            };
+          }
           return {
             success: true,
             value: result

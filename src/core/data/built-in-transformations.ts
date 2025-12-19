@@ -416,20 +416,17 @@ export function registerBuiltInTransformations(): void {
   // Expression evaluation (JSONata)
   TransformationRegistry.register(
     'expression',
-    (value: any, config?: { language?: string; expression?: string }) => {
+    async (value: any, config?: { language?: string; expression?: string }) => {
       if (!config?.expression) {
         console.warn('[expression] No expression provided');
         return value;
       }
 
       const language = config.language || 'jsonata';
-      
-      // Use synchronous evaluation for better performance in transformation pipeline
-      const result = ExpressionEngine.evaluateSync(
+
+      const result = await ExpressionEngine.evaluate(
         config.expression,
-        // Provide value as both root context and as 'value' variable
-        // JSONata uses $ as root, but we also provide 'value' and 'data' for convenience
-        { $: value, value: value, data: value },
+        value,
         language
       );
 
@@ -438,7 +435,38 @@ export function registerBuiltInTransformations(): void {
         return value; // Return original value on error
       }
 
-      return result.value;
+      const evaluatedValue = result.value;
+
+      // JSONata may return a "sequence" object that looks array-like, and in some builds it can
+      // even be a real Array with an extra property { sequence: true }. ECharts expects a plain
+      // JS array for axis categories/series values.
+      if (
+        Array.isArray(evaluatedValue) &&
+        (evaluatedValue as any).sequence === true
+      ) {
+        return [...evaluatedValue];
+      }
+
+      if (
+        evaluatedValue &&
+        typeof evaluatedValue === 'object' &&
+        !Array.isArray(evaluatedValue) &&
+        (evaluatedValue as any).sequence === true &&
+        typeof (evaluatedValue as any).length === 'number'
+      ) {
+        return Array.from(evaluatedValue as any);
+      }
+
+      if (
+        evaluatedValue &&
+        typeof evaluatedValue === 'object' &&
+        !Array.isArray(evaluatedValue) &&
+        typeof (evaluatedValue as any)[Symbol.iterator] === 'function'
+      ) {
+        return Array.from(evaluatedValue as any);
+      }
+
+      return evaluatedValue;
     },
     {
       name: 'Expression Evaluation',

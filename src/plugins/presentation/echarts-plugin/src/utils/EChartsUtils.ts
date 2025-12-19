@@ -9,6 +9,8 @@ import type * as echarts from 'echarts';
 import { EChartsAdapterRegistry } from '../adapters';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
+const DEBUG_ECHARTS_OPTIONS = false;
+
 /**
  * Convert simplified config structure to ECharts options format
  */
@@ -98,6 +100,90 @@ export function convertConfigToOptions(config: any): any {
   return options;
 }
 
+function compileFormatterFunction(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+
+  if (!trimmed) return value;
+  if (!trimmed.startsWith('function') && !trimmed.startsWith('(') && !trimmed.includes('=>')) {
+    return value;
+  }
+
+  try {
+    const fn = new Function(`return (${trimmed});`)();
+    return typeof fn === 'function' ? fn : value;
+  } catch {
+    return value;
+  }
+}
+
+function applyAxisFormatter(axis: any): any {
+  if (!axis || typeof axis !== 'object') return axis;
+
+  if (Array.isArray(axis)) {
+    return axis.map(applyAxisFormatter);
+  }
+
+  if (axis.axisLabel && typeof axis.axisLabel === 'object') {
+    const next = { ...axis };
+    next.axisLabel = { ...axis.axisLabel };
+    next.axisLabel.formatter = compileFormatterFunction(axis.axisLabel.formatter);
+    return next;
+  }
+
+  return axis;
+}
+
+function applyTooltipFormatter(tooltip: any): any {
+  if (!tooltip || typeof tooltip !== 'object') return tooltip;
+  if (Array.isArray(tooltip)) return tooltip.map(applyTooltipFormatter);
+  if ('formatter' in tooltip) {
+    return { ...tooltip, formatter: compileFormatterFunction((tooltip as any).formatter) };
+  }
+  return tooltip;
+}
+
+function applySeriesFormatter(series: any): any {
+  if (!series || typeof series !== 'object') return series;
+  if (Array.isArray(series)) return series.map(applySeriesFormatter);
+
+  const next: any = { ...series };
+
+  if (next.label && typeof next.label === 'object') {
+    next.label = { ...next.label };
+    next.label.formatter = compileFormatterFunction(next.label.formatter);
+  }
+  if (next.emphasis && typeof next.emphasis === 'object') {
+    next.emphasis = { ...next.emphasis };
+    if (next.emphasis.label && typeof next.emphasis.label === 'object') {
+      next.emphasis.label = { ...next.emphasis.label };
+      next.emphasis.label.formatter = compileFormatterFunction(next.emphasis.label.formatter);
+    }
+  }
+
+  return next;
+}
+
+export function applyFunctionFormatters(options: any, config?: any): any {
+  if (!config?.enableFunctionFormatters) return options;
+  if (!options || typeof options !== 'object') return options;
+
+  const next = { ...options };
+  if ('xAxis' in next) {
+    (next as any).xAxis = applyAxisFormatter((next as any).xAxis);
+  }
+  if ('yAxis' in next) {
+    (next as any).yAxis = applyAxisFormatter((next as any).yAxis);
+  }
+  if ('tooltip' in next) {
+    (next as any).tooltip = applyTooltipFormatter((next as any).tooltip);
+  }
+  if ('series' in next) {
+    (next as any).series = applySeriesFormatter((next as any).series);
+  }
+  return next;
+}
+
 /**
  * Setup event handlers for ECharts chart
  */
@@ -166,13 +252,13 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
         const matchingSeries = existingSeries.find((s: any) => s.id === seriesUpdate.id);
         updateOption.series[0].id = seriesUpdate.id;
         updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.[index]?.type || 'line';
-        chart.setOption(updateOption, false); // Use merge mode (false = merge, true = replace)
+        chart.setOption(applyFunctionFormatters(updateOption, config), false); // Use merge mode (false = merge, true = replace)
       } else if (seriesUpdate.name !== undefined) {
         // Update by series name
         const matchingSeries = existingSeries.find((s: any) => s.name === seriesUpdate.name);
         updateOption.series[0].name = seriesUpdate.name;
         updateOption.series[0].type = matchingSeries?.type || existingSeriesItem.type || config?.series?.find((s: any) => s.name === seriesUpdate.name)?.type || 'line';
-        chart.setOption(updateOption, false); // Use merge mode (false = merge, true = replace)
+        chart.setOption(applyFunctionFormatters(updateOption, config), false); // Use merge mode (false = merge, true = replace)
       }
     });
   } else if (data.dataset) {
@@ -185,7 +271,7 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
     if (config?.animation === false) {
       updateOption.animation = false;
     }
-    chart.setOption(updateOption, false); // Use merge mode for smooth transitions (false = merge, true = replace)
+    chart.setOption(applyFunctionFormatters(updateOption, config), false); // Use merge mode for smooth transitions (false = merge, true = replace)
   } else if (data.option) {
     // Update entire option - preserve animation if not explicitly set
     const updateOption = { ...data.option };
@@ -198,7 +284,7 @@ export function updateChartData(chart: echarts.ECharts | null, data: any, config
       updateOption.animation = false;
     }
     // Use merge mode by default for smooth transitions (false = merge, true = replace)
-    chart.setOption(updateOption, data.notMerge !== undefined ? data.notMerge : false, data.lazyUpdate);
+    chart.setOption(applyFunctionFormatters(updateOption, config), data.notMerge !== undefined ? data.notMerge : false, data.lazyUpdate);
   } else {
     // Handle legacy data formats (backward compatibility)
     updateChartWithLegacyData(chart, data, config);
@@ -236,6 +322,7 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       // Pass data format hints from config to adapter
       const adapterOptions = {
         chartType: chartType,
+        ...(config?.dataFormat ? { dataFormat: config.dataFormat } : {}),
         ...(config?.dataFormat ? {
           xField: config.dataFormat.xField,
           yField: config.dataFormat.yField,
@@ -245,10 +332,102 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         } : {}),
         ...(config?.dataMapping ? { dataMapping: config.dataMapping } : {}),
         ...(config?.validation ? { validation: config.validation } : {}),
-        ...(config?.series ? { series: config.series } : {})
+        ...(config?.series ? { series: config.series } : {}),
+        ...(config?.xAxis ? { xAxis: config.xAxis } : {}),
+        ...(config?.yAxis ? { yAxis: config.yAxis } : {})
       };
       
       const chartOptions = adapter.adapt(unifiedData, chartType, adapterOptions);
+
+      const mergeAxis = (baseAxis: any, overrideAxis: any): any => {
+        if (!overrideAxis) return baseAxis;
+        if (!baseAxis) return overrideAxis;
+
+        if (Array.isArray(baseAxis) && Array.isArray(overrideAxis)) {
+          return baseAxis.map((axis, idx) => ({
+            ...axis,
+            ...(overrideAxis[idx] ?? {})
+          }));
+        }
+
+        if (!Array.isArray(baseAxis) && !Array.isArray(overrideAxis) && typeof baseAxis === 'object' && typeof overrideAxis === 'object') {
+          return {
+            ...baseAxis,
+            ...overrideAxis
+          };
+        }
+
+        return overrideAxis;
+      };
+
+      if (config?.xAxis) {
+        chartOptions.xAxis = mergeAxis(chartOptions.xAxis, config.xAxis);
+      }
+      if (config?.yAxis) {
+        chartOptions.yAxis = mergeAxis(chartOptions.yAxis, config.yAxis);
+      }
+
+      const getFirstAxis = (axis: any): any => {
+        if (!axis) return undefined;
+        return Array.isArray(axis) ? axis[0] : axis;
+      };
+
+      const setFirstAxis = (axis: any, firstAxisValue: any): any => {
+        if (!axis) return firstAxisValue;
+        if (Array.isArray(axis)) {
+          return [firstAxisValue, ...axis.slice(1)];
+        }
+        return firstAxisValue;
+      };
+
+      // Fallback: if dashboard config uses xAxis.dataField (custom extension) but adapter didn't
+      // populate xAxis.data, fill it from UnifiedDataSet.value[dataField]. This is a non-destructive
+      // fallback: we only fill when data is missing.
+      const xAxisFromOptions = getFirstAxis(chartOptions.xAxis);
+      const configuredDataField = config?.xAxis?.dataField;
+      if (
+        xAxisFromOptions &&
+        xAxisFromOptions.type === 'category' &&
+        (xAxisFromOptions.data === undefined || (Array.isArray(xAxisFromOptions.data) && xAxisFromOptions.data.length === 0)) &&
+        typeof configuredDataField === 'string' &&
+        configuredDataField.length > 0
+      ) {
+        const maybeValue = (unifiedData as any)?.data?.[0]?.value;
+        const maybeAxisData = maybeValue && typeof maybeValue === 'object' ? (maybeValue as any)[configuredDataField] : undefined;
+        if (Array.isArray(maybeAxisData)) {
+          chartOptions.xAxis = setFirstAxis(chartOptions.xAxis, {
+            ...xAxisFromOptions,
+            data: maybeAxisData
+          });
+        }
+      }
+
+      // Defensive normalize: avoid labels rendering as "[object Object]".
+      // Only normalize common object-item forms (value/name) to avoid breaking advanced ECharts configs.
+      const normalizeAxisLabels = (axis: any): any => {
+        const resolved = getFirstAxis(axis);
+        if (!resolved || resolved.type !== 'category' || !Array.isArray(resolved.data)) return axis;
+        const normalized = resolved.data.map((item: any) => {
+          if (item && typeof item === 'object') {
+            if ('value' in item) return (item as any).value;
+            if ('name' in item) return (item as any).name;
+          }
+          return item;
+        });
+        return setFirstAxis(axis, {
+          ...resolved,
+          data: normalized
+        });
+      };
+
+      chartOptions.xAxis = normalizeAxisLabels(chartOptions.xAxis);
+
+      if (DEBUG_ECHARTS_OPTIONS) {
+        console.log('[echarts-plugin] chartOptions (after adapter+merge+fallback)', {
+          chartType,
+          chartOptions
+        });
+      }
       
       // Preserve grid configuration from config if available
       // This is critical because adapters may create default grid settings that override user config
@@ -339,6 +518,12 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
         updateOption = {
           series: updatedSeries
         };
+
+        if (chartOptions.yAxis) {
+          updateOption.yAxis = chartOptions.yAxis;
+        } else if (config?.yAxis) {
+          updateOption.yAxis = config.yAxis;
+        }
         
         // Also update xAxis data if it changed (for category axes)
         if (chartOptions.xAxis) {
@@ -347,6 +532,7 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
           // Only update xAxis if it's a category axis and data changed
           if (chartOptions.xAxis.type === 'category' && chartOptions.xAxis.data) {
             updateOption.xAxis = {
+              ...chartOptions.xAxis,
               data: chartOptions.xAxis.data
             };
           } else if (chartOptions.xAxis.type && chartOptions.xAxis.type !== existingXAxis.type) {
@@ -387,7 +573,16 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       
       // CRITICAL: Use merge mode for updates (smooth animation), replace mode for initial render
       // notMerge: false means merge (for updates), true means replace (for initial render)
-      chart.setOption(updateOption, !hasExistingSeries);
+
+      if (DEBUG_ECHARTS_OPTIONS) {
+        console.log('[echarts-plugin] setOption payload', {
+          chartType,
+          hasExistingSeries,
+          updateOption
+        });
+      }
+
+      chart.setOption(applyFunctionFormatters(updateOption, config), !hasExistingSeries);
     } else {
       updateChartWithLegacyData(chart, unifiedData, config);
     }

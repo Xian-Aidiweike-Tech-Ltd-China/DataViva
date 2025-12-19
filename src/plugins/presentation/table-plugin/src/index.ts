@@ -684,7 +684,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     let data;
     
-    // Check if this is the format from panel plugin's extractDataFromUnifiedDataSet: {data: [...], columns: [...]}
+    // Backward compatibility: allow wrapper object { data: [...], columns: [...] }
     if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && 'columns' in rawData) {
       data = rawData.data;
       // Update columns if provided
@@ -692,13 +692,14 @@ export default class TablePlugin extends BasePresentationPlugin {
         this.state.columns = this.processColumns(rawData.columns);
       }
     }
-    // Extract data from unified format if needed
-    else if (rawData && typeof rawData === 'object' && !Array.isArray(rawData) && 'data' in rawData && Array.isArray(rawData.data) && rawData.data.length > 0) {
-      // This is unified data format, extract the actual data
-      data = rawData.data[0].value as any[];
-    }
     else {
-      data = rawData;
+      // Scheme B: plugins receive UnifiedDataSet; always use shared extractor.
+      // For non-UDS payloads, extractData returns the value as-is.
+      data = this.extractData(rawData);
+      // If extractor returns a single object row, normalize to array of rows.
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        data = [data];
+      }
     }
     
     // Ensure data is an array

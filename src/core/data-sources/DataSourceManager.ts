@@ -147,20 +147,25 @@ export class DataSourceManager {
     if (!forceNew && this.dataSourceInstances.has(instanceKey)) {
       const cachedInstance = this.dataSourceInstances.get(instanceKey)!;
       
-      // Check if refreshInterval has changed - if so, update the instance config
+      // Check if polling config has changed - if so, update the instance config
       const pluginConfig = this.convertToPluginConfig(config);
       const currentConfig = cachedInstance.getConfig();
       
-      // Compare refreshInterval/polling interval
-      const newInterval = pluginConfig.polling?.interval || pluginConfig.pollingInterval;
-      const currentInterval = currentConfig.polling?.interval || currentConfig.pollingInterval;
-      
-      if (newInterval !== currentInterval && newInterval !== undefined) {
-        // Update the instance config to restart polling with new interval
-        // HttpApiPlugin has an update method that calls setConfig which restarts polling
+      // Compare polling interval + enabled state.
+      // Only propagate config when it actually changes, so we don't unnecessarily restart timers.
+      const newInterval = pluginConfig.polling?.interval ?? pluginConfig.pollingInterval;
+      const currentInterval = currentConfig.polling?.interval ?? currentConfig.pollingInterval;
+      const newEnabled = pluginConfig.polling?.enabled !== false && (newInterval ?? 0) > 0;
+      const currentEnabled = currentConfig.polling?.enabled !== false && (currentInterval ?? 0) > 0;
+
+      const intervalChanged = newInterval !== currentInterval;
+      const enabledChanged = newEnabled !== currentEnabled;
+
+      if (intervalChanged || enabledChanged) {
+        // HttpApiPlugin.setConfig() handles stopAllPolling() and startPolling() as needed.
         const instanceWithUpdate = cachedInstance as any;
         if (typeof instanceWithUpdate.update === 'function') {
-          await instanceWithUpdate.update(undefined, pluginConfig);
+          await instanceWithUpdate.update(pluginConfig);
         } else if (typeof instanceWithUpdate.setConfig === 'function') {
           await instanceWithUpdate.setConfig(pluginConfig);
         }
@@ -241,13 +246,16 @@ export class DataSourceManager {
     }
     
     // Check if refresh is enabled (defaults to false)
-    const enableRefresh = config.enableRefresh === true;
+    const refreshIntervalValue = config.refreshInterval;
+    const enableRefresh =
+      config.enableRefresh === true ||
+      (refreshIntervalValue !== undefined && refreshIntervalValue !== null && refreshIntervalValue > 0);
     
     if (enableRefresh) {
       // Refresh is enabled - apply refresh interval
       // If refreshInterval is not explicitly set, use default of 5000ms
-      const refreshInterval = (config.refreshInterval !== undefined && config.refreshInterval !== null)
-        ? config.refreshInterval
+      const refreshInterval = (refreshIntervalValue !== undefined && refreshIntervalValue !== null)
+        ? refreshIntervalValue
         : 5000; // Default to 5000ms (5 seconds) when enableRefresh is true but refreshInterval is not set
     
     // Only enable polling if refreshInterval is > 0
@@ -331,7 +339,7 @@ export class DataSourceManager {
    * @returns Promise resolving to unified data set
    * @see docs/DATA_EVENT_SEPARATION.md for data flow vs event flow separation
    */
-  async fetchData(config: DataSourceConfig, query?: any): Promise<UnifiedDataSet> {
+  async fetchData(config: DataSourceConfig & { dataField?: string }, query?: any): Promise<UnifiedDataSet> {
     // Normalize query to ensure consistent key generation
     // For empty/undefined queries, use empty object to ensure all calls deduplicate correctly
     // Sort keys to ensure deterministic JSON.stringify output
@@ -377,16 +385,22 @@ export class DataSourceManager {
         const instance = await this.getDataSourceInstance(config);
         const rawData = await instance.fetchData(query);
         
-        // Extract actual data from UnifiedDataResponse if it's wrapped
-        // HttpApiPlugin returns { data: any, metadata: {...}, errors?: [...] }
-        // We need to extract the actual data before transformation
+        // Extract actual data from UnifiedDataResponse if it's wrapped.
+        // Important: some APIs legitimately return objects with a `data` field (e.g. { indicators, data }).
+        // We only unwrap when it looks like an envelope: { data, metadata?, errors? }.
         let actualData: any;
-        if (rawData && typeof rawData === 'object' && 'data' in rawData) {
+        if (
+          rawData &&
+          typeof rawData === 'object' &&
+          !Array.isArray(rawData) &&
+          'data' in rawData &&
+          (('metadata' in rawData) || ('errors' in rawData))
+        ) {
           // Check for errors in the response
-          if (rawData.errors && Array.isArray(rawData.errors) && rawData.errors.length > 0) {
-            console.warn(`[DataSourceManager] Data source ${config.id} returned errors:`, rawData.errors);
+          if ((rawData as any).errors && Array.isArray((rawData as any).errors) && (rawData as any).errors.length > 0) {
+            console.warn(`[DataSourceManager] Data source ${config.id} returned errors:`, (rawData as any).errors);
           }
-          actualData = rawData.data;
+          actualData = (rawData as any).data;
         } else {
           actualData = rawData;
         }
@@ -396,8 +410,15 @@ export class DataSourceManager {
           dataId: config.id,
           dataName: config.id,
           source: config.endpoint || 'unknown',
-          version: '0.1.0'
+          version: '0.1.0',
+          dataField: config.dataField
         });
+        
+        // Validate data quality
+        const initialValidation = DataTransformer.validateData(unifiedData);
+        if (!initialValidation.isValid) {
+          console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, initialValidation.warnings);
+        }
         
         // Apply data preparation if enabled
         let preparedData = unifiedData;
@@ -409,10 +430,10 @@ export class DataSourceManager {
           console.warn(`[DataSourceManager] Data preparation failed for ${config.id}, using original data:`, error);
         }
         
-        // Validate data quality
-        const validation = DataTransformer.validateData(preparedData);
-        if (!validation.isValid) {
-          console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
+        // Validate prepared data quality
+        const dataValidation = DataTransformer.validateData(preparedData);
+        if (!dataValidation.isValid) {
+          console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, dataValidation.warnings);
         }
         
         // Return data directly - no event emission here
@@ -470,11 +491,26 @@ export class DataSourceManager {
     // Set up callback that transforms data to unified format
     instance.onDataUpdate(async (rawData: any) => {
       try {
-        const unifiedData = DataTransformer.toUnifiedFormat(rawData, config.type, {
+        // Apply the same envelope unwrapping rules as fetchData().
+        let actualData: any;
+        if (
+          rawData &&
+          typeof rawData === 'object' &&
+          !Array.isArray(rawData) &&
+          'data' in rawData &&
+          (('metadata' in rawData) || ('errors' in rawData))
+        ) {
+          actualData = (rawData as any).data;
+        } else {
+          actualData = rawData;
+        }
+
+        const unifiedData = DataTransformer.toUnifiedFormat(actualData, config.type, {
           dataId: config.id,
           dataName: config.id,
           source: config.endpoint || 'unknown',
-          version: '0.1.0'
+          version: '0.1.0',
+          dataField: (config as any).dataField
         });
         
         // Validate data quality

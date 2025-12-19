@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="nav && nav.type !== 'none'"
+    v-if="nav && nav.type !== 'none' && pages.length > 1"
     class="dashboard-navigation-layout"
     :style="[getNavigationStyle(nav), navigationAnimationStyles]"
   >

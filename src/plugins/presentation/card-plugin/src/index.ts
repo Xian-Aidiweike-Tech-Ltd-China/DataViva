@@ -128,19 +128,34 @@ export default class CardPlugin extends BasePresentationPlugin {
     this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
     if (data) this.setData(data);
 
-    // Data should already be transformed by PluginDataTransformer in PluginRenderer
-    // However, if dataFormat is configured, the transformation extracts fields to top level
-    // If dataFormat is NOT configured, data might still be in nested format like {temperature: {value: "27°C"}}
-    // So we need to handle both cases
-    
-    // Check if data is already transformed (has direct properties like 'value', 'name', etc.)
-    const isAlreadyTransformed = data && typeof data === 'object' && 
-      !('data' in data && Array.isArray(data.data) && data.schema) && // Not UnifiedDataSet
-      (data.value !== undefined || data.name !== undefined || data.title !== undefined);
-    
-    const cleanedData = isAlreadyTransformed 
-      ? (data && typeof data === 'object' ? { ...data } : {})
-      : (this.extractData(data) || {});
+    const extractedData = this.extractData(data) || {};
+    const cleanedData: any = (() => {
+      const dataFormat = (mergedConfig as any)?.dataFormat;
+      if (!dataFormat || typeof dataFormat !== 'object') {
+        return extractedData;
+      }
+
+      const mapped: any = { ...extractedData };
+
+      const maybeSet = (targetKey: string, sourceField?: string) => {
+        if (!sourceField) return;
+        const v = this.getNestedValue(extractedData, sourceField);
+        if (v !== undefined) {
+          mapped[targetKey] = v;
+        }
+      };
+
+      maybeSet('value', dataFormat.valueField);
+      maybeSet('name', dataFormat.nameField);
+      if (mapped.name !== undefined && mapped.title === undefined) {
+        mapped.title = mapped.name;
+      }
+      maybeSet('subtitle', dataFormat.subtitleField);
+      maybeSet('icon', dataFormat.iconField);
+      maybeSet('description', dataFormat.descriptionField);
+
+      return mapped;
+    })();
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
       delete cleanedData.title;
     }
@@ -486,7 +501,6 @@ export default class CardPlugin extends BasePresentationPlugin {
     }
     
     // CRITICAL: Call setData() first, same as echarts plugin (line 504)
-    // Data should already be transformed by PluginDataTransformer in panel plugin
     if (data) {
       this.setData(data);
     }
@@ -494,20 +508,30 @@ export default class CardPlugin extends BasePresentationPlugin {
     // Use data parameter if provided, otherwise fall back to currentData (same pattern as echarts)
     const cardData = data || this.getData();
     
-    // Data should already be transformed by PluginDataTransformer
-    // Use it directly if it has transformed properties, otherwise extract from UnifiedDataSet
     let cleanedData: any = {};
     if (cardData) {
-      // Check if data is already transformed (has top-level properties like 'value', 'name', etc.)
-      if (cardData.value !== undefined || cardData.name !== undefined || cardData.title !== undefined) {
-        // Data is already transformed - use it directly
-        cleanedData = { ...cardData };
-      } else if (cardData.data && Array.isArray(cardData.data) && cardData.schema && cardData.metadata) {
-        // UnifiedDataSet format - extract it
-        cleanedData = this.extractData(cardData) || {};
+      const extracted = this.extractData(cardData) || {};
+      const dataFormat = (mergedConfig as any)?.dataFormat;
+      if (!dataFormat || typeof dataFormat !== 'object') {
+        cleanedData = extracted;
       } else {
-        // Try to extract from nested format
-        cleanedData = this.extractData(cardData) || {};
+        cleanedData = { ...extracted };
+        const maybeSet = (targetKey: string, sourceField?: string) => {
+          if (!sourceField) return;
+          const v = this.getNestedValue(extracted, sourceField);
+          if (v !== undefined) {
+            cleanedData[targetKey] = v;
+          }
+        };
+
+        maybeSet('value', dataFormat.valueField);
+        maybeSet('name', dataFormat.nameField);
+        if (cleanedData.name !== undefined && cleanedData.title === undefined) {
+          cleanedData.title = cleanedData.name;
+        }
+        maybeSet('subtitle', dataFormat.subtitleField);
+        maybeSet('icon', dataFormat.iconField);
+        maybeSet('description', dataFormat.descriptionField);
       }
     }
     
