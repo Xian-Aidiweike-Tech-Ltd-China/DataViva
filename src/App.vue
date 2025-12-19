@@ -45,6 +45,11 @@ const loadDemoDashboard = async (enableHotReload: boolean = true) => {
     // Supports both single-file and split-file modes (auto-detected)
     // Must be configured via environment variable: VITE_DASHBOARD_URL
     const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
+
+    console.log('[App] loadDemoDashboard: resolved VITE_DASHBOARD_URL', {
+      dashboardUrl,
+      isDev: import.meta.env.DEV
+    });
     
     if (!dashboardUrl) {
       throw new Error(
@@ -84,10 +89,14 @@ const loadDemoDashboard = async (enableHotReload: boolean = true) => {
           // Skip localStorage during hot reload to prevent flicker
           // Mark as hot reload so data sources can be properly cleaned up
           // Extract validation warnings from dashboard object
-          const warnings = (dashboard as any).__validationWarnings || [];
-          delete (dashboard as any).__validationWarnings;
-          dashboardStore.setDashboard(dashboard, true, true, warnings);
-          console.log('[App] Dashboard hot-reloaded');
+          try {
+            const warnings = (dashboard as any).__validationWarnings || [];
+            delete (dashboard as any).__validationWarnings;
+            await dashboardStore.setDashboard(dashboard, true, true, warnings);
+            console.log('[App] Dashboard hot-reloaded');
+          } catch (err) {
+            console.warn('[App] Dashboard hot-reload handler failed:', err);
+          }
         }
       );
     } else {

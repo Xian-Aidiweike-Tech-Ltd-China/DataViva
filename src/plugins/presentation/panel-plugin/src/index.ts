@@ -1066,7 +1066,22 @@ export default class PanelPlugin extends BasePresentationPlugin {
               // This ensures the child plugin gets its first data payload ASAP (no intentional delay).
               // We keep it async and do not block render; events handle updates.
               try {
-                void dataSourceManager.fetchData(dataSourceConfig);
+                void (async () => {
+                  try {
+                    const data = await dataSourceManager.fetchData(dataSourceConfig);
+                    // Explicitly emit once to guarantee the initial payload reaches event-driven children
+                    // even if the underlying data-source plugin doesn't emit on non-poll fetch.
+                    await eventBus.emitTyped({
+                      type: 'data:updated',
+                      timestamp: Date.now(),
+                      source: 'panel-plugin',
+                      pluginId: dataSourceConfig.id,
+                      data
+                    } as any);
+                  } catch (e) {
+                    // ignore
+                  }
+                })();
               } catch (error) {
                 // Failed to trigger initial fetch, continue without data
               }

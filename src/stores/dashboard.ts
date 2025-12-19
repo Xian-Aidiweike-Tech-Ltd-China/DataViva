@@ -21,6 +21,29 @@ export const useDashboardStore = defineStore('dashboard', () => {
   async function setDashboard(dashboard: DashboardConfig, skipLocalStorage: boolean = false, isHotReload: boolean = false, warnings: ValidationError[] = []) {
     // Create a new object reference to ensure Vue reactivity
     const newDashboard = JSON.parse(JSON.stringify(dashboard));
+
+    console.log('[DashboardStore] setDashboard', {
+      isHotReload,
+      skipLocalStorage,
+      title: newDashboard?.metadata?.title,
+      pages: Array.isArray(newDashboard?.pages) ? newDashboard.pages.length : 0
+    });
+
+    const getAllDashboardDataSources = (dash: any): any[] => {
+      const sources: any[] = [];
+      if (dash?.sharedDataSources && Array.isArray(dash.sharedDataSources)) {
+        sources.push(...dash.sharedDataSources);
+      }
+      if (dash?.dataSources && typeof dash.dataSources === 'object') {
+        sources.push(...Object.values(dash.dataSources));
+      }
+      return sources.filter(Boolean);
+    };
+
+    // On hot reload we must defer re-fetch until AFTER the new dashboard has rendered and
+    // plugins have re-registered their data:updated listeners, otherwise the first event can be missed.
+    const hotReloadSources = isHotReload ? getAllDashboardDataSources(newDashboard) : [];
+    const postRenderSources = getAllDashboardDataSources(newDashboard);
     
     // Store validation warnings
     validationWarnings.value = warnings;
@@ -29,17 +52,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     if (isHotReload) {
       // Import dynamically to avoid circular dependencies
       const cleanupPromise = import('@/core/data-sources/DataSourceManager').then(async ({ dataSourceManager }) => {
-        const getAllDashboardDataSources = (dash: any): any[] => {
-          const sources: any[] = [];
-          if (dash?.sharedDataSources && Array.isArray(dash.sharedDataSources)) {
-            sources.push(...dash.sharedDataSources);
-          }
-          if (dash?.dataSources && typeof dash.dataSources === 'object') {
-            sources.push(...Object.values(dash.dataSources));
-          }
-          return sources.filter(Boolean);
-        };
-
         // Get all active instances and clean them up
         const activeInstances = dataSourceManager.getActiveInstances();
         console.log(`[DashboardStore] 🔄 Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
@@ -75,28 +87,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
         } else {
           console.log(`[DashboardStore] ✅ Verified: All instances cleared, ready for restart`);
         }
-
-        // STEP 4: Proactively recreate + refetch data sources for the new dashboard.
-        // This ensures hot-reloaded dashboards don't keep showing stale data until a component
-        // happens to re-subscribe or trigger fetch.
-        const newDashboardSources = getAllDashboardDataSources(newDashboard);
-        if (newDashboardSources.length > 0) {
-          console.log(`[DashboardStore] 🔄 Re-initializing ${newDashboardSources.length} data source(s) after hot reload`);
-          await Promise.all(
-            newDashboardSources.map(async (cfg: any) => {
-              if (!cfg?.id || !cfg?.type) return;
-              try {
-                // Force a fresh instance to ensure polling timers restart with the latest config.
-                await dataSourceManager.getDataSourceInstance(cfg, true);
-                // Trigger an initial fetch so data is reloaded immediately.
-                // Note: events/subscriptions are handled by panels/plugins; this just refreshes cache + starts polling.
-                void dataSourceManager.fetchData(cfg);
-              } catch (err) {
-                console.warn(`[DashboardStore] Failed to reinitialize data source ${cfg.type}-${cfg.id}:`, err);
-              }
-            })
-          );
-        }
       });
       
       // Wait for cleanup to complete before updating dashboard
@@ -113,6 +103,89 @@ export const useDashboardStore = defineStore('dashboard', () => {
         localStorage.setItem('dashboard-config', JSON.stringify(newDashboard));
       }
       console.log('[DashboardStore] Dashboard updated, pages count:', newDashboard.pages?.length);
+
+      if (isHotReload && hotReloadSources.length > 0) {
+        // Defer to the next macrotask so Vue has a chance to mount components and register listeners.
+        setTimeout(() => {
+          void (async () => {
+            try {
+              const [{ dataSourceManager }, { eventBus }] = await Promise.all([
+                import('@/core/data-sources/DataSourceManager'),
+                import('@/core/event-bus')
+              ]);
+
+              console.log(`[DashboardStore] 🔄 Hot reload: reloading ${hotReloadSources.length} data source(s) after dashboard render`);
+
+              const reloadOnce = async () => {
+                await Promise.all(
+                  hotReloadSources.map(async (cfg: any) => {
+                    if (!cfg?.id || !cfg?.type) return;
+                    try {
+                      await dataSourceManager.getDataSourceInstance(cfg, true);
+                      const data = await dataSourceManager.fetchData(cfg);
+                      // Explicitly emit one update event so event-driven panels update immediately.
+                      // (Polling will continue emitting subsequently.)
+                      await eventBus.emitTyped({
+                        type: 'data:updated',
+                        timestamp: Date.now(),
+                        source: 'dashboard-store',
+                        pluginId: cfg.id,
+                        data
+                      } as any);
+                    } catch (err) {
+                      console.warn(`[DashboardStore] Hot reload fetch failed for ${cfg.type}-${cfg.id}:`, err);
+                    }
+                  })
+                );
+              };
+
+              await reloadOnce();
+              // One retry a bit later in case some panels registered listeners slowly.
+              setTimeout(() => {
+                void reloadOnce();
+              }, 150);
+            } catch (err) {
+              console.warn('[DashboardStore] Hot reload post-render data reload failed:', err);
+            }
+          })();
+        }, 80);
+      } else if (!isHotReload && postRenderSources.length > 0) {
+        // Initial load: also ensure event-driven panels get an initial payload AFTER listeners are registered.
+        // Do NOT cleanup; just re-emit by fetching once post-render.
+        setTimeout(() => {
+          void (async () => {
+            try {
+              const [{ dataSourceManager }, { eventBus }] = await Promise.all([
+                import('@/core/data-sources/DataSourceManager'),
+                import('@/core/event-bus')
+              ]);
+
+              console.log(`[DashboardStore] ▶️ Initial load: emitting initial data for ${postRenderSources.length} data source(s) after render`);
+
+              await Promise.all(
+                postRenderSources.map(async (cfg: any) => {
+                  if (!cfg?.id || !cfg?.type) return;
+                  try {
+                    await dataSourceManager.getDataSourceInstance(cfg, false);
+                    const data = await dataSourceManager.fetchData(cfg);
+                    await eventBus.emitTyped({
+                      type: 'data:updated',
+                      timestamp: Date.now(),
+                      source: 'dashboard-store-initial',
+                      pluginId: cfg.id,
+                      data
+                    } as any);
+                  } catch (err) {
+                    console.warn(`[DashboardStore] Initial load fetch failed for ${cfg.type}-${cfg.id}:`, err);
+                  }
+                })
+              );
+            } catch (err) {
+              console.warn('[DashboardStore] Initial load post-render data emit failed:', err);
+            }
+          })();
+        }, 80);
+      }
     });
   }
   
@@ -132,6 +205,12 @@ export const useDashboardStore = defineStore('dashboard', () => {
     try {
       isLoading.value = true;
       error.value = null;
+
+      console.log('[DashboardStore] loadDashboardFromUrl', {
+        url,
+        mode,
+        stack: new Error().stack?.split('\n').slice(0, 4).join('\n')
+      });
       
       let data: DashboardConfig;
       
@@ -161,6 +240,16 @@ export const useDashboardStore = defineStore('dashboard', () => {
   
   // Initialize from localStorage if available
   function initialize() {
+    const configuredDashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
+    if (configuredDashboardUrl) {
+      console.log('[DashboardStore] initialize: VITE_DASHBOARD_URL configured, skip localStorage restore', {
+        configuredDashboardUrl
+      });
+      return;
+    }
+
+    console.log('[DashboardStore] initialize: VITE_DASHBOARD_URL not configured, trying localStorage restore');
+
     const savedConfig = localStorage.getItem('dashboard-config');
     if (savedConfig) {
       try {

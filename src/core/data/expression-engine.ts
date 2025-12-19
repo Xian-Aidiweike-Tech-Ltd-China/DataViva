@@ -161,9 +161,23 @@ export class ExpressionEngine {
         value: result
       };
     } catch (error) {
+      const errorText = (() => {
+        if (error instanceof Error) return error.message;
+        if (error && typeof error === 'object') {
+          const anyErr: any = error;
+          if (typeof anyErr.message === 'string') return anyErr.message;
+          if (typeof anyErr.stack === 'string') return anyErr.stack;
+          try {
+            return JSON.stringify(anyErr);
+          } catch {
+            return String(anyErr);
+          }
+        }
+        return String(error);
+      })();
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorText
       };
     }
   }

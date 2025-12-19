@@ -431,7 +431,21 @@ export function registerBuiltInTransformations(): void {
       );
 
       if (!result.success) {
-        console.error(`[expression] Evaluation error: ${result.error}`);
+        const formattedError = (() => {
+          const err: any = result.error;
+          if (typeof err === 'string') return err;
+          if (err && typeof err === 'object') {
+            if (typeof err.message === 'string') return err.message;
+            if (typeof err.stack === 'string') return err.stack;
+            try {
+              return JSON.stringify(err);
+            } catch {
+              return String(err);
+            }
+          }
+          return String(err);
+        })();
+        console.error(`[expression] Evaluation error: ${formattedError}`);
         return value; // Return original value on error
       }
 
