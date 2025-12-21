@@ -1,5 +1,7 @@
 import { BasePlugin } from '../base/BasePlugin';
 import { ConfigManager } from '../presentation/helpers/ConfigManager';
+import { DataTransformer } from '@/core/data/transformer';
+import type { UnifiedDataSet } from '@/types/data-protocol';
 
 /**
  * Base class for all data source plugins
@@ -196,6 +198,43 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
   setConfig(config: any): void {
     const mergedConfig = this.mergeConfig(config);
     super.setConfig(mergedConfig);
+  }
+
+  protected buildUnifiedDataSet(
+    rawData: any,
+    sourceType: string,
+    options?: {
+      dataId?: string;
+      dataName?: string;
+      source?: string;
+      version?: string;
+      dataField?: string;
+    }
+  ): UnifiedDataSet {
+    const config = this.getConfig();
+    return DataTransformer.toUnifiedFormat(rawData, sourceType, {
+      dataId: options?.dataId,
+      dataName: options?.dataName,
+      source: options?.source,
+      version: options?.version,
+      dataField: options?.dataField ?? (config as any)?.dataField
+    });
+  }
+
+  protected async emitDataUpdated(payload: {
+    pluginId: string;
+    data: UnifiedDataSet;
+    correlationId?: string;
+  }): Promise<void> {
+    const { eventBus } = await import('@/core/event-bus');
+    eventBus.emitTyped({
+      type: 'data:updated',
+      timestamp: Date.now(),
+      source: this.metadata.id,
+      pluginId: payload.pluginId,
+      data: payload.data,
+      correlationId: payload.correlationId
+    });
   }
 }
 

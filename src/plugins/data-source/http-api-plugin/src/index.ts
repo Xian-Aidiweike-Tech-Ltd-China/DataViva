@@ -1,6 +1,5 @@
 import { BaseDataSourcePlugin } from '../../BaseDataSourcePlugin';
 import type { UnifiedDataResponse, DataSchema, FieldSchema } from '@/types/data-protocol';
-import { DataTransformer } from '@/core/data/transformer';
 import { PLUGIN_METADATA } from './metadata';
 
 /**
@@ -366,10 +365,9 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
       return;
     }
     
-    const { eventBus } = await import('@/core/event-bus');
     const correlationId = `${source}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-    const unifiedData = DataTransformer.toUnifiedFormat(data, 'http', {
+    const unifiedData = this.buildUnifiedDataSet(data, 'http', {
       dataId: config.id,
       dataName: config.id,
       source: (config.endpoints && (config.endpoints.default || Object.values(config.endpoints)[0])) || config.endpoint || 'unknown',
@@ -378,13 +376,10 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     // Use setTimeout for cached data to ensure listeners are registered first
     const emitEvent = () => {
-      eventBus.emitTyped({
-        type: 'data:updated',
-        timestamp: Date.now(),
-        source: this.metadata.id,
+      void this.emitDataUpdated({
         pluginId: config.id,
         data: unifiedData,
-        correlationId: correlationId
+        correlationId
       });
     };
     

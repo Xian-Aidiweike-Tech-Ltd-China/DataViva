@@ -965,14 +965,25 @@ export default class PanelPlugin extends BasePresentationPlugin {
         
         if (childConfig.dataSource) {
           try {
-            const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+            const getDashboardSnapshot = async (): Promise<any | null> => {
+              try {
+                const dashboardStore = await import('@/stores/dashboard');
+                const store = dashboardStore.useDashboardStore();
+                const maybeRef = (store as any).currentDashboard;
+                const dashboard = (maybeRef && typeof maybeRef === 'object' && 'value' in maybeRef)
+                  ? (maybeRef as any).value
+                  : maybeRef;
+                return dashboard || null;
+              } catch {
+                return null;
+              }
+            };
             
             // Resolve data source reference if it's a string
             dataSourceConfig = childConfig.dataSource;
             if (typeof childConfig.dataSource === 'string') {
               // Try to get the dashboard data sources from the global store
-              const dashboardStore = await import('@/stores/dashboard');
-              const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+              const dashboard = await getDashboardSnapshot();
               if (dashboard && (dashboard as any).dataSources) {
                 const dataSources = (dashboard as any).dataSources;
                 if (dataSources[childConfig.dataSource]) {
@@ -1001,7 +1012,21 @@ export default class PanelPlugin extends BasePresentationPlugin {
               const { eventBus } = await import('@/core/event-bus');
               const { DataTransformer } = await import('@/core/data/transformer');
               const handleChildDataUpdate = async (event: any) => {
+                if (event && event.type === 'data:updated') {
+                  console.log('[panel-plugin] child event received', {
+                    childId: childConfig.id,
+                    childPluginId: childConfig.pluginId,
+                    expectedDataSourceId: dataSourceConfig?.id,
+                    eventPluginId: event.pluginId,
+                    hasData: !!event.data
+                  });
+                }
                 if (event.pluginId === dataSourceConfig.id) {
+                  console.log('[panel-plugin] child event matched', {
+                    childId: childConfig.id,
+                    childPluginId: childConfig.pluginId,
+                    dataSourceId: dataSourceConfig.id
+                  });
                   // Check if event.data is already in UnifiedDataSet format
                   // If it has the structure {data: [...], metadata: {...}}, use it directly
                   let unifiedData: UnifiedDataSet;
@@ -1016,7 +1041,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
                         dataId: dataSourceConfig.id,
                         dataName: dataSourceConfig.id,
                         source: dataSourceConfig.endpoint || 'unknown',
-                        version: '0.1.0'
+                        version: '0.1.0',
+                        dataField: (dataSourceConfig as any).dataField
                       });
                     } catch (error) {
                       return; // Skip update if transformation fails
@@ -1032,6 +1058,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
+                    console.log('[panel-plugin] child instance found, updating', {
+                      childId: childConfig.id,
+                      compositePluginId: childInstance.pluginId,
+                      basePluginType: eventPluginType
+                    });
                     // Scheme B: platform applies only dataset-level dataMapping while preserving UnifiedDataSet.
                     // Presentation mapping (dataFormat) is handled inside each child plugin.
                     let transformedData: any = unifiedData;
@@ -1049,6 +1080,18 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     // This ensures the plugin's internal config (with styles) is preserved
                     // The plugin's update() method will preserve styles when no config is provided
                     await renderEngine.update(childInstance.pluginId, transformedData, undefined);
+                    console.log('[panel-plugin] child update dispatched', {
+                      childId: childConfig.id,
+                      compositePluginId: childInstance.pluginId
+                    });
+                  } else {
+                    console.warn('[panel-plugin] child instance not found for event', {
+                      childId: childConfig.id,
+                      eventInstanceId,
+                      eventChildId,
+                      eventPluginType,
+                      childPluginsCount: this.childPlugins.length
+                    });
                   }
                 }
               };
@@ -1056,35 +1099,16 @@ export default class PanelPlugin extends BasePresentationPlugin {
               // Register event listener FIRST (before triggering fetch)
               // This ensures we catch the event even if fetch completes immediately (cached data)
               eventBus.onTyped('data:updated', handleChildDataUpdate);
+              console.log('[panel-plugin] child listener registered', {
+                childId: childConfig.id,
+                childPluginId: childConfig.pluginId,
+                dataSourceId: dataSourceConfig?.id
+              });
               
               // Store cleanup function
               dataSourceCallbackCleanup = () => {
                 eventBus.offTyped('data:updated', handleChildDataUpdate);
               };
-              
-              // Trigger initial fetch immediately AFTER listener is registered.
-              // This ensures the child plugin gets its first data payload ASAP (no intentional delay).
-              // We keep it async and do not block render; events handle updates.
-              try {
-                void (async () => {
-                  try {
-                    const data = await dataSourceManager.fetchData(dataSourceConfig);
-                    // Explicitly emit once to guarantee the initial payload reaches event-driven children
-                    // even if the underlying data-source plugin doesn't emit on non-poll fetch.
-                    await eventBus.emitTyped({
-                      type: 'data:updated',
-                      timestamp: Date.now(),
-                      source: 'panel-plugin',
-                      pluginId: dataSourceConfig.id,
-                      data
-                    } as any);
-                  } catch (e) {
-                    // ignore
-                  }
-                })();
-              } catch (error) {
-                // Failed to trigger initial fetch, continue without data
-              }
             }
           } catch (error) {
             // Continue to render without data
@@ -1155,7 +1179,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
         // Set initial visibility
         const defaultVisible = childConfig.visible !== undefined ? childConfig.visible : true;
-        childContainer.style.display = defaultVisible ? 'block' : 'none';
+        childContainer.style.display = defaultVisible ? 'flex' : 'none';
 
         // Store child plugin instance reference
         // Note: We store compositePluginId for RenderEngine operations (e.g., update, destroy)
@@ -1229,15 +1253,15 @@ export default class PanelPlugin extends BasePresentationPlugin {
    */
   private showChild(childInstance: ChildPluginInstance): void {
     if (!childInstance.container) return;
-    childInstance.container.style.display = 'block';
+    childInstance.container.style.display = 'flex';
     childInstance.visible = true;
     
     // Resize the plugin if it has a resize method
-    if (childInstance.instance && typeof childInstance.instance.resize === 'function') {
+    if (childInstance.instance && childInstance.instance.resize) {
       try {
         childInstance.instance.resize();
       } catch (error) {
-        // Error resizing child plugin, continue with others
+        console.error(`[PanelPlugin] Error resizing child plugin:`, error);
       }
     }
   }

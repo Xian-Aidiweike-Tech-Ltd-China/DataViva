@@ -161,7 +161,7 @@ export interface CustomNavigationButton {
 
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
-  position: 'top-center' | 'left' | 'right' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'left-center' | 'right-center' | UnifiedPosition;
+  position: 'top' | 'bottom' | 'top-center' | 'left' | 'right' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'left-center' | 'right-center' | UnifiedPosition;
   /**
    * Optional default page id. When omitted or empty, the first page is used.
    */
@@ -861,6 +861,7 @@ export interface DataSourceConfig {
   scope?: 'global' | 'page' | 'session';
   endpoint?: string;
   endpoints?: Record<string, string>;
+  dataField?: string;
   authentication?: Record<string, any>;
   enableRefresh?: boolean;
   refreshInterval?: number;
@@ -1006,6 +1007,7 @@ export interface BackgroundConfig {
   type: 'map' | 'image' | 'video' | 'solid' | 'gradient';
   pluginId?: string;
   version?: string;
+  blur?: number;
   config?: Record<string, any>;
   styles?: Record<string, any>;
   decorativePanels?: DecorativePanel[];

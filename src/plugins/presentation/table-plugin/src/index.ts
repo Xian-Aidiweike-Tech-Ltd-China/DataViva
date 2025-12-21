@@ -1,6 +1,7 @@
 import { createApp, reactive, h, watchEffect } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
+import { NConfigProvider } from 'naive-ui';
 
 // Import plugin modules
 import { validateTableConfig } from './schemas';
@@ -75,6 +76,7 @@ export default class TablePlugin extends BasePresentationPlugin {
   };
   private vueApp: any = null;
   private reactiveState: { state: TablePluginState; config: TablePluginConfig } | null = null;
+  private lastDataLogKey: string | null = null;
 
   constructor() {
     super();
@@ -195,26 +197,9 @@ export default class TablePlugin extends BasePresentationPlugin {
     // Set the merged config directly (don't merge with old config to avoid conflicts)
     this.setConfig(finalConfig);
     
-    // DEBUG: Log merged config to verify theme styles are applied
-    console.log(`[TablePlugin] ✅ Merged config for ${this.metadata.id}:`, {
-      hasTheme: !!this.theme,
-      themeCommonStyles: this.theme?.commonStyles?.table ? Object.keys(this.theme.commonStyles.table) : [],
-      finalConfig: {
-        striped: finalConfig.striped,
-        compact: finalConfig.compact,
-        backgroundColor: finalConfig.backgroundColor,
-        hasHeaderStyle: !!finalConfig.headerStyle,
-        headerStyle: finalConfig.headerStyle,
-        hasRowStyle: !!finalConfig.rowStyle,
-        rowStyle: finalConfig.rowStyle,
-        hoverBackgroundColor: finalConfig.hoverBackgroundColor,
-        stripedBackgroundColor: finalConfig.stripedBackgroundColor,
-        scrollbarThumbColor: finalConfig.scrollbarThumbColor
-      }
-    });
-    
     if (data) {
       this.setData(data);
+      this.logDataReceived('render', data);
     }
 
     try {
@@ -234,18 +219,6 @@ export default class TablePlugin extends BasePresentationPlugin {
         state: { ...this.state },
         config: { ...finalConfig }
       });
-      
-      // DEBUG: Verify reactive state has correct config
-      const reactiveConfig = this.reactiveState.config as any;
-      console.log(`[TablePlugin] ✅ Reactive state created:`, {
-        reactiveConfig: {
-          striped: reactiveConfig.striped,
-          hasHeaderStyle: !!reactiveConfig.headerStyle,
-          headerBg: reactiveConfig.headerStyle?.backgroundColor,
-          hasRowStyle: !!reactiveConfig.rowStyle,
-          rowColor: reactiveConfig.rowStyle?.color
-        }
-      });
 
       // Create Vue app with reactive state
       this.createVueApp();
@@ -255,6 +228,14 @@ export default class TablePlugin extends BasePresentationPlugin {
       console.error(`[TablePlugin] Failed to render table:`, error);
       throw error;
     }
+  }
+
+  async updateData(data: any): Promise<void> {
+    await this.update(data, undefined);
+  }
+
+  async updateConfig(config: any): Promise<void> {
+    await this.update(undefined, config);
   }
 
   async update(data: any, config?: any): Promise<void> {
@@ -278,6 +259,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     // This prevents clearing data during debounced updates
     if (data !== undefined && data !== null) {
       this.setData(data);
+      this.logDataReceived('update', data);
     } else {
       // If no data provided, keep existing data to prevent "No data available" flicker
       // Only process if we have existing data
@@ -668,6 +650,90 @@ export default class TablePlugin extends BasePresentationPlugin {
     return 'left';
   }
 
+  private getByPath(input: any, path: string): any {
+    if (!path || typeof path !== 'string') {
+      return input;
+    }
+
+    const normalized = path
+      .replace(/\[(\d+)\]/g, '.$1')
+      .replace(/^\./, '');
+
+    const segments = normalized.split('.').filter(Boolean);
+    return segments.reduce((acc: any, key: string) => {
+      if (acc === null || acc === undefined) {
+        return undefined;
+      }
+      return (acc as any)[key];
+    }, input);
+  }
+
+  private isUnifiedDataSetLike(value: any): boolean {
+    return !!(
+      value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      typeof (value as any).id === 'string' &&
+      Array.isArray((value as any).data) &&
+      (value as any).schema &&
+      (value as any).metadata
+    );
+  }
+
+  private logDataReceived(phase: 'render' | 'update', payload: any): void {
+    try {
+      if (payload === undefined || payload === null) return;
+
+      const isUDS = this.isUnifiedDataSetLike(payload);
+      const udsId = isUDS ? (payload as any).id : undefined;
+
+      let rowCount: number | undefined;
+      try {
+        const rows = this.extractRowsFromData(payload);
+        if (Array.isArray(rows)) rowCount = rows.length;
+        else if (rows && typeof rows === 'object') rowCount = 1;
+        else rowCount = 0;
+      } catch {
+        rowCount = undefined;
+      }
+
+      const key = `${phase}:${isUDS ? 'uds' : typeof payload}:${udsId || ''}:${rowCount ?? ''}`;
+      if (this.lastDataLogKey === key) return;
+      this.lastDataLogKey = key;
+
+      console.log('[TablePlugin] data received', {
+        phase,
+        pluginId: this.metadata?.id,
+        isUnifiedDataSet: isUDS,
+        dataId: udsId,
+        rowCount,
+        payloadType: Array.isArray(payload) ? 'array' : typeof payload
+      });
+    } catch {
+      return;
+    }
+  }
+
+  private extractRowsFromData(rawData: any): any {
+    const extracted = this.extractData(rawData);
+    const valueField = (this.config as any)?.dataMapping?.valueField;
+
+    if (!valueField) {
+      return extracted;
+    }
+
+    const mapped = this.getByPath(extracted, valueField);
+    if (mapped !== undefined) {
+      return mapped;
+    }
+
+    console.warn('[TablePlugin] dataMapping.valueField did not resolve, falling back to extracted data', {
+      valueField,
+      extractedType: typeof extracted
+    });
+    return extracted;
+  }
+
   private processData(): void {
     let rawData = this.getData() || this.config.data;
     
@@ -695,8 +761,9 @@ export default class TablePlugin extends BasePresentationPlugin {
     else {
       // Scheme B: plugins receive UnifiedDataSet; always use shared extractor.
       // For non-UDS payloads, extractData returns the value as-is.
-      data = this.extractData(rawData);
-      // If extractor returns a single object row, normalize to array of rows.
+      data = this.extractRowsFromData(rawData);
+
+      // If extractor/mapping returns a single object row, normalize to array of rows.
       if (data && typeof data === 'object' && !Array.isArray(data)) {
         data = [data];
       }
@@ -1240,18 +1307,32 @@ export default class TablePlugin extends BasePresentationPlugin {
 
       const reactiveState = this.reactiveState;
 
-      this.vueApp = createApp({
-        setup: () => {
-          // Return reactive component - Vue will track all changes to reactiveState
-          return () => h(DataTable, {
-            config: reactiveState.config,
-            data: reactiveState.state.data,
-            onEvent: (event: string, data: any) => {
-              this.handleTableEvent(event, data);
+          this.vueApp = createApp({
+            setup: () => {
+              // Return reactive component - Vue will track all changes to reactiveState
+              return () => h(
+                NConfigProvider,
+                {
+                  style: {
+                    width: '100%',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    minHeight: '0'
+                  }
+                },
+                {
+                  default: () => h(DataTable, {
+                    config: reactiveState.config,
+                    data: reactiveState.state.data,
+                    onEvent: (event: string, data: any) => {
+                      this.handleTableEvent(event, data);
+                    }
+                  })
+                }
+              );
             }
           });
-        }
-      });
 
       this.vueApp.mount(tableContainer);
     }).catch((error) => {

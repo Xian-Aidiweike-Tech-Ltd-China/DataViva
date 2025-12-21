@@ -64,28 +64,32 @@ onUnmounted(() => {
 // Data source handling
 const dataSourceConfig = ref<DataSourceConfig | null>(null);
 
+const getDashboardSnapshot = async (): Promise<any | null> => {
+  try {
+    const { useDashboardStore } = await import('@/stores/dashboard');
+    const dashboardStore = useDashboardStore();
+    const maybeRef = (dashboardStore as any).currentDashboard;
+    const dashboard = (maybeRef && typeof maybeRef === 'object' && 'value' in maybeRef)
+      ? (maybeRef as any).value
+      : maybeRef;
+    return dashboard || null;
+  } catch {
+    return null;
+  }
+};
+
 // Resolve data source configuration for this plugin
 const resolveDataSourceConfig = async (): Promise<void> => {
   if (!props.config) return;
-  
-  // For Panel plugins, check children for data sources
-  if (props.pluginId === 'panel' && props.config.children) {
-    // Find the first child with a data source
-    const childWithDataSource = props.config.children.find((child: any) => child.dataSource);
-    if (childWithDataSource) {
-      
-      // Resolve the data source reference
-      const resolvedConfig = await resolveDataSourceReference(childWithDataSource.dataSource);
-      dataSourceConfig.value = resolvedConfig;
-      return;
-    }
+  if (props.pluginId === 'panel') {
+    dataSourceConfig.value = null;
+    return;
   }
   
   // Regular data source handling
   const config = props.config.dataSource || null;
   if (config) {
     if (typeof config === 'string') {
-      // Resolve string reference to full configuration
       const resolvedConfig = await resolveDataSourceReference(config);
       dataSourceConfig.value = resolvedConfig;
     } else if (typeof config === 'object') {
@@ -104,12 +108,10 @@ const resolveDataSourceReference = async (dataSourceRef: string | any): Promise<
   
   // Try to get dashboard data sources from the global store
   try {
-    const { useDashboardStore } = await import('@/stores/dashboard');
-    const dashboardStore = useDashboardStore();
-    const dashboard = dashboardStore.currentDashboard;
-    
+    const dashboard = await getDashboardSnapshot();
+
     console.log(`[PluginRenderer] Dashboard store accessed, dashboard exists:`, !!dashboard);
-    
+
     if (dashboard && (dashboard as any).dataSources) {
       const dataSources = (dashboard as any).dataSources;
       console.log(`[PluginRenderer] Dashboard dataSources found, keys:`, Object.keys(dataSources || {}));
@@ -531,6 +533,72 @@ const DATA_UPDATE_DEBOUNCE_MS = 200; // 200ms debounce for smoother updates (red
 let lastGoodTransformedData: any = null;
 let transformationSeq = 0;
 
+const emitInitialDataEvent = async (cfg: DataSourceConfig, data: UnifiedDataSet, source: string): Promise<void> => {
+  if (!cfg?.id) return;
+  try {
+    await eventBus.emitTyped({
+      type: 'data:updated',
+      timestamp: Date.now(),
+      source,
+      pluginId: cfg.id,
+      data
+    } as any);
+  } catch (err) {
+    console.warn('[PluginRenderer] Failed to emit initial data event', { id: cfg?.id, err });
+  }
+};
+
+const prefetchPanelChildDataSources = async (): Promise<void> => {
+  if (props.pluginId !== 'panel') return;
+  const children = (props.config as any)?.children;
+  if (!Array.isArray(children) || children.length === 0) return;
+
+  console.log('[PluginRenderer] panel child prefetch: start', {
+    panelInstance: enginePluginId.value,
+    childCount: children.length
+  });
+
+  const refs = children
+    .map((c: any) => c?.dataSource)
+    .filter((v: any) => typeof v === 'string' || (v && typeof v === 'object'));
+
+  if (refs.length === 0) return;
+
+  const resolved = await Promise.all(refs.map((r: any) => resolveDataSourceReference(r)));
+  const configs = resolved.filter(Boolean) as DataSourceConfig[];
+
+  console.log('[PluginRenderer] panel child prefetch: resolved', {
+    refCount: refs.length,
+    resolvedCount: configs.length,
+    ids: configs.map(c => c?.id).filter(Boolean)
+  });
+
+  const uniqueById = new Map<string, DataSourceConfig>();
+  configs.forEach(cfg => {
+    if (cfg?.id) uniqueById.set(cfg.id, cfg);
+  });
+
+  await Promise.all(
+    Array.from(uniqueById.values()).map(async (cfg) => {
+      try {
+        const unifiedData = await dataSourceManager.fetchData(cfg);
+        await emitInitialDataEvent(cfg, unifiedData, 'plugin-renderer:panel-prefetch');
+        console.log('[PluginRenderer] panel child prefetch: emitted', {
+          id: cfg?.id,
+          dataCount: (unifiedData as any)?.data?.length
+        });
+      } catch (err) {
+        console.warn('[PluginRenderer] Panel child prefetch failed', { id: cfg?.id, err });
+      }
+    })
+  );
+
+  console.log('[PluginRenderer] panel child prefetch: done', {
+    panelInstance: enginePluginId.value,
+    ids: Array.from(uniqueById.keys())
+  });
+};
+
 const isUnifiedDataSet = (value: any): value is UnifiedDataSet => {
   return !!(
     value &&
@@ -638,8 +706,10 @@ onMounted(async () => {
   // Track if initial data was successfully fetched and store it
   let initialDataFetched = false;
   let fetchedInitialData: UnifiedDataSet | null = null;
-  
-  // Initialize data source if configured
+
+  const shouldPrefetchPanelChildrenAfterRender = props.pluginId === 'panel';
+
+  // Initialize data source if configured (non-panel plugins)
   if (resolvedDataSourceConfig) {
     try {
       // Fetch initial data BEFORE plugin initialization
@@ -680,6 +750,7 @@ onMounted(async () => {
       // This ensures we catch any events emitted during plugin initialization (e.g., when polling starts)
       // The handler queues updates if pluginInstance isn't ready yet
       eventBus.onTyped('data:updated', handleDataUpdate);
+      await emitInitialDataEvent(resolvedDataSourceConfig, unifiedData, 'plugin-renderer:initial-fetch');
       
       // Store the handler for cleanup
       (window as any).__pluginDataHandlers = (window as any).__pluginDataHandlers || new Map();
@@ -760,6 +831,13 @@ onMounted(async () => {
     }
     // Pass fetchedInitialData directly to initializePlugin to ensure it's used
     await initializePlugin(fetchedInitialData || undefined);
+
+    if (shouldPrefetchPanelChildrenAfterRender) {
+      console.log('[PluginRenderer] panel rendered, prefetching child dataSources', {
+        panelInstance: enginePluginId.value
+      });
+      await prefetchPanelChildDataSources();
+    }
     
     // Process any data updates that arrived during initialization
     // (e.g., events emitted when polling starts during plugin initialization)

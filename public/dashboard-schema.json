@@ -1293,6 +1293,10 @@
               "format": "uri",
               "description": "Data source endpoint URL"
             },
+            "dataField": {
+              "type": "string",
+              "description": "Optional field path to extract from the response payload before transforming to UnifiedDataSet"
+            },
             "enableRefresh": {
               "type": "boolean",
               "default": false,
