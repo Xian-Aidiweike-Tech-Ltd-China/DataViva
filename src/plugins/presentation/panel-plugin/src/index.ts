@@ -245,6 +245,9 @@ const PanelComponent = {
  * ```
  */
 export default class PanelPlugin extends BasePresentationPlugin {
+  private pendingChildDataBySourceId: Map<string, any> = new Map();
+  private initialChildFetchTriggered: Set<string> = new Set();
+
   readonly metadata = PLUGIN_METADATA;
 
   /**
@@ -1085,6 +1088,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
                       compositePluginId: childInstance.pluginId
                     });
                   } else {
+                    // Child instance not ready yet (race: data arrives before render completes).
+                    // Buffer latest data per dataSourceId and apply it once the child instance is registered.
+                    this.pendingChildDataBySourceId.set(dataSourceConfig.id, unifiedData);
                     console.warn('[panel-plugin] child instance not found for event', {
                       childId: childConfig.id,
                       eventInstanceId,
@@ -1104,7 +1110,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
                 childPluginId: childConfig.pluginId,
                 dataSourceId: dataSourceConfig?.id
               });
-              
+
               // Store cleanup function
               dataSourceCallbackCleanup = () => {
                 eventBus.offTyped('data:updated', handleChildDataUpdate);
@@ -1194,6 +1200,46 @@ export default class PanelPlugin extends BasePresentationPlugin {
           visible: defaultVisible
         };
         this.childPlugins.push(childInstance);
+
+        // If data arrived before the child instance was ready, apply it now.
+        if (dataSourceConfig && dataSourceConfig.id) {
+          const pending = this.pendingChildDataBySourceId.get(dataSourceConfig.id);
+          if (pending) {
+            try {
+              const { renderEngine } = await import('@/core/render-engine');
+              const { transformUnifiedDataSetAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
+              let transformedPending: any = pending;
+              if (childInstance.config.config?.dataMapping) {
+                try {
+                  transformedPending = await transformUnifiedDataSetAsync(pending, {
+                    dataMapping: childInstance.config.config.dataMapping
+                  });
+                } catch {
+                  transformedPending = pending;
+                }
+              }
+              await renderEngine.update(childInstance.pluginId, transformedPending, undefined);
+            } catch {
+              // Ignore buffered update errors; subsequent events will retry.
+            }
+          }
+
+          // Trigger initial fetch AFTER the child is rendered/registered.
+          // This avoids races where data arrives before the table is mounted.
+          if (!this.initialChildFetchTriggered.has(dataSourceConfig.id)) {
+            this.initialChildFetchTriggered.add(dataSourceConfig.id);
+            try {
+              const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+              const configWithDataField = {
+                ...(dataSourceConfig as any),
+                dataField: (dataSourceConfig as any)?.dataField
+              };
+              void dataSourceManager.fetchData(configWithDataField as any);
+            } catch {
+              // Ignore initial fetch errors here; child will remain empty and can recover on later updates.
+            }
+          }
+        }
 
         // Setup visibility event listeners if configured
         if (childConfig.showEvent || childConfig.hideEvent) {
