@@ -1,0 +1,27 @@
+{
+  "id": "page2",
+  "title": "Page 2",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "plugins": [
+    {
+      "id": "card2",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "span": 12
+        },
+        "gridRow": {
+          "start": 1,
+          "span": 4
+        }
+      },
+      "config": {
+        "value": 1
+      }
+    }
+  ]
+}

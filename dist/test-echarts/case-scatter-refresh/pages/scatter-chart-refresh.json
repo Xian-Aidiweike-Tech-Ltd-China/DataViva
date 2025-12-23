@@ -1,0 +1,29 @@
+{
+  "id": "scatter-chart-refresh",
+  "title": "Scatter Chart with Refresh (3s)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "scatter-chart-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "scatter",
+        "tooltip": { "trigger": "item" },
+        "xAxis": { "type": "value" },
+        "yAxis": { "type": "value" },
+        "series": [{ "type": "scatter", "symbolSize": 10, "dataField": "points" }],
+        "dataFormat": { "coordinateFields": ["x", "y"] }
+      },
+      "dataSource": "scatter-chart-refresh"
+    }
+  ]
+}

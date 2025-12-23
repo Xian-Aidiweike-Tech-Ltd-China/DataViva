@@ -1,0 +1,37 @@
+{
+  "id": "line-chart-refresh",
+  "title": "Line Chart with Refresh (3s)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "line-chart-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 2, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "dataFormat": { "xField": "categories", "yField": "values" },
+        "series": [
+          {
+            "type": "line",
+            "dataField": "values",
+            "smooth": true,
+            "showSymbol": false,
+            "areaStyle": { "opacity": 0.15 }
+          }
+        ]
+      },
+      "dataSource": "line-chart-refresh"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import { usePluginCache } from '@/composables/usePluginCache';
 import { dataSourceManager } from '@/core/data-sources/DataSourceManager';
 import { renderEngine } from '@/core/render-engine';
 import { PluginLifecycleState } from '@/core/render-engine/types';
-import { transformUnifiedDataSetAsync } from '@/plugins/presentation/helpers/PluginDataTransformer';
+import { applyDatasetDataMapping } from '@/plugins/presentation/helpers/applyDatasetDataMapping';
 import { pluginInteractionHandler } from '@/core/interaction';
 
 import type { DataSourceConfig } from '@/types/dashboard';
@@ -214,7 +214,16 @@ const updatePluginData = async (data: any): Promise<void> => {
   }
   
   try {
-    const configHasTransform = !!(props.config && props.config.dataMapping);
+    const configHasTransform = !!(
+      props.config && (
+        props.config.transforms ||
+        Array.isArray(props.config.transforms) ||
+        Array.isArray(props.config.config?.transforms) ||
+        props.config.dataMapping ||
+        Array.isArray(props.config.dataMapping) ||
+        Array.isArray(props.config.config?.dataMapping)
+      )
+    );
     const currentSeq = ++transformationSeq;
     let transformedData: any = dataToUpdate;
 
@@ -224,13 +233,7 @@ const updatePluginData = async (data: any): Promise<void> => {
         return;
       }
 
-      try {
-        transformedData = await transformUnifiedDataSetAsync(dataToUpdate, {
-          dataMapping: props.config.dataMapping
-        });
-      } catch (e) {
-        transformedData = null;
-      }
+      transformedData = await applyDatasetDataMapping(dataToUpdate, props.config);
 
       if (!isValidTransformedData(transformedData)) {
         transformedData = lastGoodTransformedData;
@@ -329,18 +332,21 @@ const initializePlugin = async (initialData?: any) => {
       throw new Error(`Data source ${configSnapshot?.id || 'unknown'} configured but failed to fetch initial data`);
     }
     
-    // Scheme B: apply only dataset-level dataMapping on the platform while preserving UnifiedDataSet
-    // Presentation mapping (dataFormat) is handled inside each plugin.
-    const configHasTransform = !!(props.config && props.config.dataMapping);
+    // Scheme B: apply only dataset-level transforms on the platform while preserving UnifiedDataSet
+    // Presentation mapping (fieldMapping) is handled inside each plugin.
+    const configHasTransform = !!(
+      props.config && (
+        props.config.transforms ||
+        Array.isArray(props.config.transforms) ||
+        Array.isArray(props.config.config?.transforms) ||
+        props.config.dataMapping ||
+        Array.isArray(props.config.dataMapping) ||
+        Array.isArray(props.config.config?.dataMapping)
+      )
+    );
     let transformedData: any = dataToRender;
     if (configHasTransform && dataToRender) {
-      try {
-        transformedData = await transformUnifiedDataSetAsync(dataToRender, {
-          dataMapping: props.config.dataMapping
-        });
-      } catch (e) {
-        transformedData = null;
-      }
+      transformedData = await applyDatasetDataMapping(dataToRender, props.config);
 
       if (!isValidTransformedData(transformedData)) {
         transformedData = dataToRender;
@@ -421,14 +427,15 @@ watch(() => props.config, async (newConfig, oldConfig) => {
     
     // Scheme B: only apply dataset-level dataMapping on the platform.
     let transformedData: any = currentData;
-    if (currentData && newConfig && newConfig.dataMapping) {
-      try {
-        transformedData = await transformUnifiedDataSetAsync(currentData, {
-          dataMapping: newConfig.dataMapping
-        });
-      } catch (e) {
-        transformedData = lastGoodTransformedData;
-      }
+    if (currentData && newConfig && (
+      newConfig.transforms ||
+      Array.isArray(newConfig.transforms) ||
+      Array.isArray(newConfig.config?.transforms) ||
+      newConfig.dataMapping ||
+      Array.isArray(newConfig.dataMapping) ||
+      Array.isArray(newConfig.config?.dataMapping)
+    )) {
+      transformedData = await applyDatasetDataMapping(currentData, newConfig);
     }
 
     if (!isValidTransformedData(transformedData)) {

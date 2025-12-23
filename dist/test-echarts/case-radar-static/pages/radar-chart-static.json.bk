@@ -1,0 +1,28 @@
+{
+  "id": "radar-chart-static",
+  "title": "Radar Chart (Static)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "radar-chart-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 2, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "radar",
+        "tooltip": { "trigger": "item" },
+        "radar": { "indicator": [], "indicatorField": "indicators" },
+        "series": [{ "type": "radar", "dataField": "series" }],
+        "dataFormat": { "seriesField": "series" }
+      },
+      "dataSource": "radar-chart-static"
+    }
+  ]
+}

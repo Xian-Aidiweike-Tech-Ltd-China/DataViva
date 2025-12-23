@@ -1,0 +1,5 @@
+{
+  "type": "tabs",
+  "position": "top-center",
+  "defaultPage": "pie-chart-static"
+}

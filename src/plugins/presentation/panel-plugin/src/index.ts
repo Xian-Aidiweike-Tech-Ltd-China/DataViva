@@ -1,10 +1,11 @@
 import { h } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import type { UnifiedDataSet } from '@/types/data-protocol';
+import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normalizePluginNodeConfig';
 // import { NCard, NButton, NSpace, NInput, NSelect } from 'naive-ui';
 
 // Import default configuration
-import { panelDefaults } from './config/defaults';
+import { getDefaultPanelConfig, panelDefaults } from './config/defaults';
 import { PLUGIN_METADATA } from './metadata';
 
 // Panel configuration interfaces
@@ -55,6 +56,7 @@ export interface ChildPluginConfig {
   id: string;
   pluginId: string;
   config?: any;
+  dataMapping?: any[];
   dataSource?: any; // Add dataSource property
   position?: PanelPosition;
   // Simplified grid positioning similar to page layout
@@ -265,7 +267,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
    * @protected
    */
   protected getPluginDefaults(): any {
-    return { ...panelDefaults };
+    return getDefaultPanelConfig();
   }
 
   // Plugin state
@@ -329,7 +331,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
   // Default configuration (kept for backward compatibility, uses panelDefaults)
   defaultConfig() {
-    return { ...panelDefaults };
+    return getDefaultPanelConfig();
   }
 
   // Vue component to render
@@ -1055,7 +1057,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
                   // Use RenderEngine to update the plugin with the composite plugin ID
                   // This ensures we're updating the correct unique instance
                   const { renderEngine } = await import('@/core/render-engine');
-                  const { transformUnifiedDataSetAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
+                  const { applyDatasetDataMapping } = await import('@/plugins/presentation/helpers/applyDatasetDataMapping');
                   const childInstance = this.childPlugins.find(c => 
                     c.instanceId === eventInstanceId || 
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
@@ -1066,18 +1068,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
                       compositePluginId: childInstance.pluginId,
                       basePluginType: eventPluginType
                     });
-                    // Scheme B: platform applies only dataset-level dataMapping while preserving UnifiedDataSet.
-                    // Presentation mapping (dataFormat) is handled inside each child plugin.
+                    // Scheme B: platform applies only dataset-level transforms while preserving UnifiedDataSet.
+                    // Presentation mapping (fieldMapping) is handled inside each child plugin.
                     let transformedData: any = unifiedData;
-                    if (childInstance.config.config?.dataMapping) {
-                      try {
-                        transformedData = await transformUnifiedDataSetAsync(unifiedData, {
-                          dataMapping: childInstance.config.config.dataMapping
-                        });
-                      } catch (e) {
-                        transformedData = unifiedData;
-                      }
-                    }
+                    transformedData = await applyDatasetDataMapping(unifiedData, childInstance.config);
                     
                     // CRITICAL: Only pass data, NOT config, during data-only updates
                     // This ensures the plugin's internal config (with styles) is preserved
@@ -1126,8 +1120,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
         // CRITICAL: Child config should override parent config, so we pass childConfig.config as instance config
         // The child plugin's mergeConfig will handle merging with parent config if needed
         const finalConfig = {
-          ...childConfig.config,
-          dataSource: dataSourceConfig,  // Pass full data source config including dataMapping
+          ...normalizePluginNodeConfig(childConfig, { dataSource: dataSourceConfig }),
           _isChildPlugin: true, // Mark as child plugin to suppress unnecessary warnings
         };
 
@@ -1207,17 +1200,9 @@ export default class PanelPlugin extends BasePresentationPlugin {
           if (pending) {
             try {
               const { renderEngine } = await import('@/core/render-engine');
-              const { transformUnifiedDataSetAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
+              const { applyDatasetDataMapping } = await import('@/plugins/presentation/helpers/applyDatasetDataMapping');
               let transformedPending: any = pending;
-              if (childInstance.config.config?.dataMapping) {
-                try {
-                  transformedPending = await transformUnifiedDataSetAsync(pending, {
-                    dataMapping: childInstance.config.config.dataMapping
-                  });
-                } catch {
-                  transformedPending = pending;
-                }
-              }
+              transformedPending = await applyDatasetDataMapping(pending, childInstance.config);
               await renderEngine.update(childInstance.pluginId, transformedPending, undefined);
             } catch {
               // Ignore buffered update errors; subsequent events will retry.

@@ -1,0 +1,52 @@
+{
+  "id": "radar-chart-static",
+  "title": "Radar Chart (Static)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "radar-chart-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 2, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "radar",
+        "tooltip": { "trigger": "item" },
+        "dataMapping": [
+          {
+            "sourceField": "items",
+            "targetField": "indicators",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": {
+                "expression": "($metrics := $distinct($$.metric); $map($metrics, function($m) { {'name': $m, 'max': $max($$[metric=$m].max)} }))"
+              }
+            }
+          },
+          {
+            "sourceField": "items",
+            "targetField": "data",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": {
+                "expression": "($metrics := $distinct($$.metric); $names := $distinct($$.name); $map($names, function($n) { {'name': $n, 'value': $map($metrics, function($m) { ($$[name=$n and metric=$m].value)[0] })} }))"
+              }
+            }
+          }
+        ],
+        "radar": { "indicatorField": "indicators" },
+        "series": [{ "type": "radar", "dataField": "data" }],
+        "dataFormat": { "seriesField": "data" }
+      },
+      "dataSource": "radar-chart-static"
+    }
+  ]
+}

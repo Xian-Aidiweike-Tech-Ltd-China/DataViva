@@ -9,6 +9,7 @@
  */
 
 import type { PanelConfig } from '../index';
+import { createDefaultsGetter } from '@/utils/config-defaults';
 
 /**
  * Default Panel Plugin configuration
@@ -16,7 +17,7 @@ import type { PanelConfig } from '../index';
  * This provides base configuration values for all Panel plugin properties and styles.
  * These defaults are merged with theme styles and dashboard JSON configuration.
  */
-export const panelDefaults: Partial<PanelConfig> = {
+export const DEFAULT_PANEL_CONFIG: PanelConfig = {
   // Basic configuration
   title: 'Panel',
   showHeader: true,
@@ -68,4 +69,13 @@ export const panelDefaults: Partial<PanelConfig> = {
     color: '#666'
   }
 };
+
+ const _getDefaultPanelConfig = createDefaultsGetter(DEFAULT_PANEL_CONFIG);
+
+ export function getDefaultPanelConfig(overrides?: Partial<PanelConfig>): PanelConfig {
+   return _getDefaultPanelConfig(overrides);
+ }
+
+ // Backward-compatible alias
+ export const panelDefaults: Partial<PanelConfig> = DEFAULT_PANEL_CONFIG;
 

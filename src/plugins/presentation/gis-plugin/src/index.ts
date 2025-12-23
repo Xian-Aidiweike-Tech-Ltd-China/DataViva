@@ -33,7 +33,7 @@ import { UnifiedAnimationManager } from './utils';
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
 // Import default configuration
-import { gisDefaults, DEFAULT_ACCESS_TOKEN } from './config/defaults';
+import { DEFAULT_ACCESS_TOKEN, getDefaultGisConfig } from './config/defaults';
 
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
@@ -53,7 +53,7 @@ export default class GisPlugin extends BasePresentationPlugin {
    * @protected
    */
   protected getPluginDefaults(): any {
-    return { ...gisDefaults };
+    return getDefaultGisConfig();
   }
   
   // Plugin state
@@ -210,7 +210,7 @@ export default class GisPlugin extends BasePresentationPlugin {
    */
   protected mergeGISConfig(config?: any): any {
     // Step 1: Start with default values (lowest priority)
-    let merged: any = { ...gisDefaults };
+    let merged: any = getDefaultGisConfig();
     
     // Step 2: Merge with built-in theme (medium priority)
     // Theme overrides defaults
@@ -237,33 +237,8 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async initialize(_context?: any, config?: any): Promise<void> {
-    // Set default configuration with Xi'an Bell Tower as center
-    const defaultConfig = {
-      initialView: {
-        longitude: 108.94234,
-        latitude: 34.26101,
-        height: 1500,
-        coordinateSystem: 'WGS84'
-      },
-      coordinateSystem: 'WGS84', // Default is WGS84 (no transformation needed)
-      terrain: {
-        provider: 'cesium-world-terrain'
-      },
-      controls: {
-        geocoder: false,
-        homeButton: true,
-        sceneModePicker: true,
-        baseLayerPicker: true,
-        navigationHelpButton: false,
-        animation: false,
-        timeline: false,
-        fullscreenButton: true,
-        vrButton: false
-      },
-      entities: []
-    };
-    
-    this.setConfig({ ...defaultConfig, ...config });
+    // Start from plugin defaults (single source of truth) then apply overrides
+    this.setConfig(getDefaultGisConfig(config));
     
     // Dynamically import Cesium
     try {

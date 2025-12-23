@@ -296,7 +296,7 @@ export class DataPatternDetector {
       case DataPattern.MULTI_SERIES:
         return ['line', 'bar', 'area', 'radar', 'parallel'];
       case DataPattern.KEY_VALUE_OBJECT:
-        return ['pie', 'bar', 'line', 'gauge'];
+        return ['pie', 'donut', 'bar', 'line', 'gauge'];
       case DataPattern.OBJECT_ARRAY:
         return ['table', 'list', 'funnel', 'pie', 'bar', 'line', 'scatter', 'treemap', 'sunburst', 'graph', 'sankey'];
       case DataPattern.COORDINATE_ARRAY:

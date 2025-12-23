@@ -15,7 +15,7 @@
             class="validation-warning-item"
           >
             <span class="validation-warning-path">{{ warning.path || 'root' }}:</span>
-            <span class="validation-warning-message">{{ warning.message }}</span>
+            <span class="validation-warning-message">{{ formatWarningMessage(warning) }}</span>
           </div>
         </div>
       </div>
@@ -171,7 +171,13 @@
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
                     v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
-                    :navigation="(child.config as any) || dashboard.navigation"
+                    :navigation="{
+                      ...(((child.config as any) || dashboard.navigation) as any),
+                      styles: {
+                        ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
+                        ...((child as any)?.styles || {})
+                      }
+                    }"
                     :pages="visiblePages"
                     :current-page-id="currentPageId"
                     :switch-page="switchPage"
@@ -252,7 +258,13 @@
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
                     v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
-                    :navigation="(child.config as any) || dashboard.navigation"
+                    :navigation="{
+                      ...(((child.config as any) || dashboard.navigation) as any),
+                      styles: {
+                        ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
+                        ...((child as any)?.styles || {})
+                      }
+                    }"
                     :pages="visiblePages"
                     :current-page-id="currentPageId"
                     :switch-page="switchPage"
@@ -333,7 +345,13 @@
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
                     v-if="child.pluginId === 'navigation'"
-                :navigation="(child.config as any) || dashboard.navigation"
+                    :navigation="{
+                      ...(((child.config as any) || dashboard.navigation) as any),
+                      styles: {
+                        ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
+                        ...((child as any)?.styles || {})
+                      }
+                    }"
                     :pages="visiblePages"
                     :current-page-id="currentPageId"
                     :switch-page="switchPage"
@@ -648,6 +666,13 @@ const dismissedWarnings = ref<number[]>([]);
 const visibleWarnings = computed(() => {
   return validationWarnings.value.filter((_, index) => !dismissedWarnings.value.includes(index));
 });
+
+function formatWarningMessage(warning: any): string {
+  if (warning?.keyword === 'additionalProperties' && warning?.params?.additionalProperty) {
+    return `${warning.message} (${warning.params.additionalProperty})`;
+  }
+  return warning?.message || '';
+}
 
 function dismissWarnings() {
   // Dismiss all warnings by adding all indices

@@ -9,6 +9,7 @@
  */
 
 import type { ModalConfig } from '../index';
+import { createDefaultsGetter } from '@/utils/config-defaults';
 
 /**
  * Default Modal Plugin configuration
@@ -16,7 +17,7 @@ import type { ModalConfig } from '../index';
  * This provides base configuration values for all Modal plugin properties.
  * These defaults are merged with theme styles and dashboard JSON configuration.
  */
-export const modalDefaults: Required<Pick<ModalConfig,
+export const DEFAULT_MODAL_CONFIG: Required<Pick<ModalConfig,
   'open' | 'showHeader' | 'showCloseButton' | 'mode' | 'backdrop' | 'closeOnEsc' | 'closable' | 'zIndex'>> & Partial<ModalConfig> = {
   open: false,
   showHeader: true,
@@ -45,3 +46,13 @@ export const modalInternalDefaults = {
   /** Default closeOnClick for backdrop */
   backdropCloseOnClick: true,
 } as const;
+
+const _getDefaultModalConfig = createDefaultsGetter(DEFAULT_MODAL_CONFIG as any);
+
+export function getDefaultModalConfig(overrides?: Partial<ModalConfig>): ModalConfig {
+  return _getDefaultModalConfig(overrides) as ModalConfig;
+}
+
+// Backward-compatible alias
+export const modalDefaults: Required<Pick<ModalConfig,
+  'open' | 'showHeader' | 'showCloseButton' | 'mode' | 'backdrop' | 'closeOnEsc' | 'closable' | 'zIndex'>> & Partial<ModalConfig> = DEFAULT_MODAL_CONFIG;

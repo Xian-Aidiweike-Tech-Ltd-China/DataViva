@@ -187,6 +187,14 @@ if [ "$TEST_PANEL" = true ] || [ "$TEST_ALL" = true ]; then
     "Panel container plugin"
 fi
 
+# Card Plugin Tests
+if [ "$TEST_CARD" = true ] || [ "$TEST_ALL" = true ]; then
+  echo -e "${BLUE}🃏 Testing Card Plugin${NC}"
+  test_plugin "Card Plugin" \
+    "src/plugins/presentation/card-plugin/tests/index.test.ts" \
+    "Card visualization plugin"
+fi
+
 # Data Source Plugin Tests
 if [ "$TEST_DATA_SOURCE" = true ] || [ "$TEST_ALL" = true ]; then
   echo -e "${BLUE}🔌 Testing Data Source Plugins${NC}"

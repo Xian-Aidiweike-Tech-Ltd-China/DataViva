@@ -2,8 +2,6 @@
  * View Switcher Plugin Configuration Schema
  */
 
-import type { ViewSwitcherPluginConfig } from '../types';
-
 export const VIEW_SWITCHER_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
@@ -303,32 +301,6 @@ export const VIEW_SWITCHER_PLUGIN_SCHEMA = {
     }
   },
   required: ['views']
-};
-
-export const DEFAULT_VIEW_SWITCHER_CONFIG: ViewSwitcherPluginConfig = {
-  views: [],
-  defaultView: undefined,
-  buttonGroup: {
-    position: 'top',
-    orientation: 'horizontal',
-    alignment: {
-      horizontal: 'center',
-      vertical: 'center'
-    },
-    gap: '8px',
-    spacing: '16px',
-    wrap: false
-  },
-  layout: {
-    type: 'flex',
-    direction: 'column',
-    gap: 16
-  },
-  animation: {
-    type: 'fade',
-    duration: 300,
-    easing: 'ease-in-out'
-  }
 };
 
 /**

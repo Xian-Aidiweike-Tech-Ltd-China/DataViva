@@ -40,6 +40,14 @@ export default class EchartsPlugin extends BasePresentationPlugin {
   /** Plugin metadata */
   readonly metadata = PLUGIN_METADATA;
 
+  isInitialized(): boolean {
+    return super.isInitialized();
+  }
+
+  isRendered(): boolean {
+    return super.isRendered();
+  }
+
   /**
    * Get plugin-specific default values
    * 
@@ -347,22 +355,25 @@ export default class EchartsPlugin extends BasePresentationPlugin {
           
           
           // Process data and merge into chart options BEFORE setting option
-          // Extract chartType from dataFormat.chartType if available, otherwise use config.chartType or default
-          const chartType = mergedConfig?.dataFormat?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
+          // Extract chartType from fieldMapping.chartType if available (new), otherwise fall back to legacy dataFormat
+          const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
+          const chartType = mapping?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
           const adapter = EChartsAdapterRegistry.getAdapterForFormat(chartType);
           
           if (adapter) {
             const adapterOptions = {
               chartType: chartType,
-              ...(mergedConfig?.dataFormat ? {
-                xField: mergedConfig.dataFormat.xField,
-                yField: mergedConfig.dataFormat.yField,
-                nameField: mergedConfig.dataFormat.nameField,
-                valueField: mergedConfig.dataFormat.valueField,
-                ...mergedConfig.dataFormat
+              ...(mapping ? {
+                dataFormat: mapping,
+                xField: mapping.xField,
+                yField: mapping.yField,
+                nameField: mapping.nameField,
+                valueField: mapping.valueField,
+                ...mapping
               } : {}),
               ...(mergedConfig?.radar ? { radar: mergedConfig.radar } : {}),
-              ...(mergedConfig?.dataMapping ? { dataMapping: mergedConfig.dataMapping } : {}),
+              ...((mergedConfig as any)?.transforms ? { dataMapping: (mergedConfig as any).transforms } : {}),
+              ...((mergedConfig as any)?.dataMapping && !(mergedConfig as any)?.transforms ? { dataMapping: (mergedConfig as any).dataMapping } : {}),
               ...(mergedConfig?.validation ? { validation: mergedConfig.validation } : {}),
               ...(mergedConfig?.series ? { series: mergedConfig.series } : {})
             };
@@ -507,7 +518,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             // Fallback: updateChartData will be called after setOption
           }
         } else {
-          const chartType = mergedConfig?.dataFormat?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
+          const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
+          const chartType = mapping?.chartType || mergedConfig?.chartType || (mergedConfig?.series?.[0]?.type) || 'bar';
 
           let didInlineData = false;
           if (initialData && typeof initialData === 'object' && !Array.isArray(initialData)) {
@@ -515,7 +527,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             // Map to standard ECharts radar options.
             if (chartType === 'radar') {
               const indicatorField = (mergedConfig as any)?.radar?.indicatorField as string | undefined;
-              const seriesField = (mergedConfig as any)?.dataFormat?.seriesField || (mergedConfig as any)?.series?.[0]?.dataField;
+              const seriesField = mapping?.seriesField || (mergedConfig as any)?.series?.[0]?.dataField;
 
               // Some APIs return nested payloads like { data: { indicators: [...], data: [...] } }
               // Resolve a "source" object to extract fields from.
@@ -574,8 +586,8 @@ export default class EchartsPlugin extends BasePresentationPlugin {
               return undefined;
             };
 
-            const xKey = mergedConfig?.dataFormat?.xField || mergedConfig?.xAxis?.dataField;
-            const yKey = mergedConfig?.dataFormat?.yField || mergedConfig?.series?.[0]?.dataField;
+            const xKey = mapping?.xField || mergedConfig?.xAxis?.dataField;
+            const yKey = mapping?.yField || mergedConfig?.series?.[0]?.dataField;
             const xValues = resolveArrayField(initialData as any, [xKey, 'xAxis', 'x', 'categories']);
             const yValues = resolveArrayField(initialData as any, [yKey, 'yAxis', 'y', 'values']);
 

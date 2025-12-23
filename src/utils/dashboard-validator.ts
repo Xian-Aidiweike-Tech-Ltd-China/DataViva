@@ -80,6 +80,26 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
   }
 
   const errors: ValidationError[] = [];
+
+  const normalizeInstancePath = (instancePath?: string): string => {
+    if (!instancePath || instancePath === '/') return 'root';
+    const parts = instancePath
+      .split('/')
+      .filter(Boolean)
+      .map(p => p.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+    if (parts.length === 0) return 'root';
+
+    let out = '';
+    for (const part of parts) {
+      if (/^\d+$/.test(part)) {
+        out += `[${part}]`;
+      } else {
+        out += out ? `.${part}` : part;
+      }
+    }
+    return out;
+  };
   
   // First, validate plugin ID uniqueness (custom validation)
   const uniquenessErrors = validatePluginIdUniqueness(dashboard);
@@ -117,9 +137,13 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
     
     if (!isValid && validate.errors) {
       const schemaErrors: ValidationError[] = validate.errors.map(error => ({
-        path: error.instancePath || 'root',
+        path: normalizeInstancePath(error.instancePath),
         message: error.message || 'Unknown validation error',
-        value: (error as any).data
+        value: (error as any).data,
+        keyword: error.keyword,
+        params: (error as any).params,
+        data: (error as any).data,
+        schemaPath: error.schemaPath
       }));
       
       errors.push(...schemaErrors);

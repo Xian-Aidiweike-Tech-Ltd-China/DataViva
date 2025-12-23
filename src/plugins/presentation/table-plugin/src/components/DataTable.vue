@@ -3,29 +3,32 @@
     ref="containerRef"
     class="table-container"
     :class="{ 
-      'has-striped': hasCustomStyling && styles.striped,
+      'has-striped': hasCustomStripedBg && styles.striped === true,
+      'has-custom-header': hasCustomHeaderStyling,
+      'has-custom-pagination': hasCustomPaginationStyling,
       'has-custom-styles': hasCustomStyling,
       'has-custom-scrollbar': hasCustomScrollbar
     }"
-    :style="[containerStyle, hasCustomStyling ? customContainerStyle : undefined]"
+    :style="[containerCardStyle, containerStyle, hasCustomStyling ? customContainerStyle : undefined]"
   >
     <n-data-table
       :key="tableRenderKey"
       :columns="processedColumns"
       :data="processedData"
       :pagination="paginationConfig"
-      :bordered="styles.bordered"
-      :striped="styles.striped"
-      :size="styles.size"
-      :loading="styles.loading"
-      :max-height="styles.maxHeight"
-      :height="styles.height"
+      :bordered="styles.bordered === true"
+      :striped="styles.striped === true"
+      :size="styles.size || undefined"
+      :loading="styles.loading === true"
+      :max-height="tableMaxHeight"
+      :height="tableHeight"
       :row-key="rowKey"
       :scroll-x="scrollX || undefined"
       :row-class-name="getRowClassName"
       :row-props="getRowProps"
       :class-name="tableClassName"
       :style="[hasCustomStyling ? tableStyle : undefined, getAnimationStyle]"
+      :checked-row-keys="checkedRowKeys"
       @update:sorter="handleSort"
       @update:filters="handleFilter"
       @update:page="handlePageChange"
@@ -62,18 +65,46 @@ const currentPage = ref(1);
 const pageSize = ref(props.config.pagination?.pageSize || 10);
 const sortOrder = ref<Array<{ columnKey: string; order: 'ascend' | 'descend' }>>([]);
 const filters = ref<Record<string, any>>({});
+const checkedRowKeys = ref<any[]>([]);
 const selectedRows = ref<any[]>([]);
 const containerRef = ref<HTMLElement | null>(null);
 const containerHeight = ref<number | null>(null);
+const containerWidth = ref<number | null>(null);
 const headerHeight = ref<number | null>(null);
 const paginationBarHeight = ref<number | null>(null);
+const paginationTotalHeight = ref<number | null>(null);
+const horizontalScrollbarHeight = ref<number | null>(null);
 const stableAutoMaxHeight = ref<number | null>(null);
 const lastMeasuredContainerSize = ref<{ w: number; h: number } | null>(null);
 const tableRenderKey = ref(0);
 
+const hasCustomStripedBg = computed(() => {
+  const config = props.config as any;
+  return !!extractStyleValue(config, 'stripedBackgroundColor');
+});
+
+const dataForFilterOptions = computed(() => {
+  const d = (props.data && props.data.length > 0) ? props.data : (props.config.data || []);
+  return Array.isArray(d) ? d : [];
+});
+
+watch(
+  () => [props.config.filtering?.enabled === true, dataForFilterOptions.value.length] as const,
+  ([enabled, len], [prevEnabled, prevLen]) => {
+    if (enabled && (!prevEnabled || prevLen === 0) && len > 0) {
+      // Force remount so Naive UI header picks up newly generated filterOptions
+      tableRenderKey.value += 1;
+    }
+  }
+);
+
 // Computed properties
 const processedColumns = computed(() => {
   const configColumns = Array.isArray(props.config.columns) ? props.config.columns : [];
+  const filteringEnabled = props.config.filtering?.enabled === true;
+  const filterMultiple = props.config.filtering?.multiple !== false;
+  const selectionEnabled = props.config.selection?.enabled === true;
+  const selectionType = props.config.selection?.type || 'checkbox';
   const sourceColumns: any[] = configColumns.length > 0
     ? configColumns
     : (() => {
@@ -90,19 +121,58 @@ const processedColumns = computed(() => {
         }));
       })();
 
-  return sourceColumns.map(column => {
+  const rawData = dataForFilterOptions.value;
+
+  const baseColumns = sourceColumns.map(column => {
     const processed: any = {
       ...column,
       render: column.render ? createRenderFunction(column) : undefined,
       sorter: column.sortable ? createSorterFunction(column) : undefined,
-      filterOptions: column.filterable ? column.filterOptions : undefined
+      filterOptions: undefined
     };
+
+    if (filteringEnabled && column.filterable) {
+      const explicitOptions = column.filterOptions;
+      if (Array.isArray(explicitOptions) && explicitOptions.length > 0) {
+        processed.filterOptions = explicitOptions;
+      } else {
+        // Auto-generate filter options from data for this column.
+        // Naive UI expects: { label, value }
+        const values = Array.isArray(rawData)
+          ? Array.from(new Set(rawData.map((r: any) => r?.[column.key]).filter((v: any) => v !== undefined && v !== null)))
+          : [];
+
+        processed.filterOptions = values.map((v: any) => ({
+          label: String(v),
+          value: v
+        }));
+      }
+
+      processed.filterMultiple = filterMultiple;
+
+      // Naive UI expects a filter function to enable filtering UI interactions.
+      // We do filtering ourselves in processedData based on update:filters, so this is a no-op.
+      processed.filter = () => true;
+    }
+
     // Remove type if it conflicts with Naive UI's column types
     if (processed.type && !['selection', 'expand', 'index'].includes(processed.type)) {
       delete processed.type;
     }
     return processed;
-  }) as any;
+  });
+
+  if (!selectionEnabled) {
+    return baseColumns as any;
+  }
+
+  // Inject selection column as the first column for Naive UI
+  const selectionColumn: any = {
+    type: 'selection',
+    multiple: selectionType !== 'radio'
+  };
+
+  return [selectionColumn, ...baseColumns] as any;
 });
 
 const processedData = computed(() => {
@@ -146,6 +216,52 @@ const paginationConfig = computed(() => {
   };
 });
 
+// Naive UI uses max-height to enable vertical scrolling (sticky header + scrollable body).
+// If user only provides `height`, treat it as `max-height` so the table becomes scrollable.
+const tableMaxHeight = computed(() => {
+  const paginationEnabled = props.config.pagination?.enabled === true;
+  const pH = paginationEnabled ? paginationReservedHeight.value : 0;
+
+  const explicit = styles.value.maxHeight ?? styles.value.height;
+  const cH = containerHeight.value;
+
+  // Source of truth order:
+  // 1) If we can measure real container height (after grid/layout constraints), use it.
+  // 2) Otherwise fallback to explicit config (height/maxHeight).
+  const base = (typeof cH === 'number' && cH > 0)
+    ? (explicit != null ? Math.min(Number(explicit), cH) : cH)
+    : (explicit != null ? Number(explicit) : undefined);
+
+  if (base == null || Number.isNaN(base)) return undefined;
+  return Math.max(50, base - pH);
+});
+
+const paginationFallbackHeight = computed(() => {
+  // Naive UI pagination height fallback (px) when DOM measurement is unavailable or 0.
+  // Values are chosen to match common Naive UI control heights.
+  const size = styles.value.size;
+  if (size === 'small') return 28;
+  if (size === 'large') return 36;
+  return 32;
+});
+
+const paginationReservedHeight = computed(() => {
+  const measured = paginationTotalHeight.value ?? paginationBarHeight.value ?? 0;
+  const gutter = 4;
+  if (measured && measured > 0) return measured + gutter;
+
+  // Fallback also includes a typical margin-top used to separate table and pagination.
+  // If your theme changes this margin, the measured path will take precedence.
+  const marginTopFallback = 8;
+  return paginationFallbackHeight.value + marginTopFallback + gutter;
+});
+
+// Only pass `height` through when maxHeight is explicitly set.
+// Otherwise, passing height may prevent Naive UI from enabling the desired scroll behavior.
+const tableHeight = computed(() => {
+  return styles.value.maxHeight ? styles.value.height : undefined;
+});
+
 const hasCustomStyling = computed(() => {
   const config = props.config as any;
   const baseStyles = config.styles || {};
@@ -173,6 +289,32 @@ const hasCustomStyling = computed(() => {
   return hasAny;
 });
 
+const hasCustomHeaderStyling = computed(() => {
+  const config = props.config as any;
+  const baseStyles = config.styles || {};
+
+  const headerStyle = config.headerStyle || baseStyles.headerStyle;
+  const headerBg = extractStyleValue(config, 'headerBackgroundColor');
+
+  return !!(headerStyle || headerBg);
+});
+
+const hasCustomPaginationStyling = computed(() => {
+  const config = props.config as any;
+  const ps = config.paginationStyles;
+  return !!(ps && (ps.marginTop != null || ps.justify || ps.backgroundColor || ps.padding || ps.borderRadius));
+});
+
+function parsePx(value: any): number {
+  if (value == null) return 0;
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const n = Number.parseFloat(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
 // Normalize styles - handle both top-level and nested styles properties
 // Note: This computed is reactive to both props.config and containerHeight.value
 const styles = computed(() => {
@@ -188,10 +330,8 @@ const styles = computed(() => {
   
   // Map compact to size for Naive UI (compact = small size)
   let size = baseStyles.size || config.size;
-  if (!size && compact) {
+  if (!size && compact === true) {
     size = 'small';
-  } else if (!size) {
-    size = 'medium';
   }
   
   // Calculate maxHeight: use explicit value, or calculate from container height
@@ -206,12 +346,12 @@ const styles = computed(() => {
   
   const result = {
     ...baseStyles,
-    // Ensure boolean values are explicitly boolean (not undefined)
-    striped: striped === true,
-    bordered: bordered === true,
-    compact: compact === true,
+    // Keep booleans undefined unless explicitly set to true/false by config/theme
+    striped: striped,
+    bordered: bordered,
+    compact: compact,
     size,
-    loading: baseStyles.loading !== undefined ? baseStyles.loading : (config.loading === true),
+    loading: baseStyles.loading !== undefined ? baseStyles.loading : config.loading,
     height: baseStyles.height || config.height,
     maxHeight: maxHeight || undefined // Ensure undefined instead of null/0
   };
@@ -232,6 +372,14 @@ const hasCustomScrollbar = computed(() => {
   
   // Return true if at least one scrollbar style is explicitly set
   return !!(scrollbarTrackColor || scrollbarThumbColor || scrollbarThumbHoverColor);
+});
+
+const containerCardStyle = computed(() => {
+  const config = props.config as any;
+  const base = (config.cardStyle && typeof config.cardStyle === 'object') ? config.cardStyle : {};
+  const override = (config.containerStyles && typeof config.containerStyles === 'object') ? config.containerStyles : {};
+  const merged = { ...base, ...override };
+  return Object.keys(merged).length > 0 ? merged : undefined;
 });
 
 // Custom container style with CSS variables - ONLY for things that cannot be done via Naive UI props
@@ -341,13 +489,27 @@ const containerStyle = computed(() => {
     display: 'flex',
     flexDirection: 'column'
   };
-  
-  if (props.config.styles?.height) {
-    style.height = `${props.config.styles.height}px`;
+
+  const config = props.config as any;
+  const ps = config.paginationStyles;
+  if (ps) {
+    if (ps.marginTop != null) {
+      style['--pagination-margin-top'] = typeof ps.marginTop === 'number' ? `${ps.marginTop}px` : ps.marginTop;
+    }
+    if (ps.justify) style['--pagination-justify'] = ps.justify;
+    if (ps.backgroundColor) style['--pagination-bg'] = ps.backgroundColor;
+    if (ps.padding) style['--pagination-padding'] = ps.padding;
+    if (ps.borderRadius) style['--pagination-radius'] = ps.borderRadius;
   }
   
-  if (props.config.styles?.maxHeight) {
-    style.maxHeight = `${props.config.styles.maxHeight}px`;
+  const h = props.config.styles?.height;
+  if (typeof h === 'number') {
+    style.height = `${h}px`;
+  }
+  
+  const mh = props.config.styles?.maxHeight;
+  if (typeof mh === 'number') {
+    style.maxHeight = `${mh}px`;
   }
   
   return style;
@@ -366,7 +528,7 @@ const getRowClassName = computed(() => {
     const classes: string[] = [];
     
     // Apply striped styling - always check for reactivity
-    if (stripedBgColor && striped && index % 2 === 1) {
+    if (stripedBgColor && striped === true && index % 2 === 1) {
       classes.push('custom-striped-row');
     }
     
@@ -412,7 +574,7 @@ const getRowProps = computed(() => {
     
     // Apply striped background if configured (odd rows: index 1, 3, 5, etc.)
     // Note: Naive UI uses 0-based indexing, so index 1 is the second row (first odd row)
-    if (stripedBgColor && striped && index % 2 === 1) {
+    if (stripedBgColor && striped === true && index % 2 === 1) {
       style.backgroundColor = stripedBgColor;
     }
     
@@ -560,6 +722,7 @@ function handlePageSizeChange(size: number) {
 }
 
 function handleSelectionChange(keys: any[]) {
+  checkedRowKeys.value = keys;
   selectedRows.value = processedData.value.filter(row => 
     keys.includes(rowKey.value(row))
   );
@@ -758,6 +921,7 @@ onMounted(() => {
       }
 
       containerHeight.value = h;
+      containerWidth.value = w;
       
       // Measure actual header height from the table
       nextTick(() => {
@@ -771,14 +935,36 @@ onMounted(() => {
 
         // Measure actual pagination bar height (can be 1 or 2 rows depending on width and options)
         if (props.config.pagination?.enabled) {
-          const paginationEl =
+          const paginationWrapper =
             containerRef.value?.querySelector('.n-data-table__pagination') ||
-            containerRef.value?.querySelector('.n-data-table-pagination') ||
-            containerRef.value?.querySelector('.n-pagination');
-          paginationBarHeight.value = paginationEl instanceof HTMLElement ? paginationEl.offsetHeight : 0;
+            containerRef.value?.querySelector('.n-data-table-pagination');
+          const paginationInner = containerRef.value?.querySelector('.n-pagination');
+
+          const el = (paginationWrapper instanceof HTMLElement)
+            ? paginationWrapper
+            : (paginationInner instanceof HTMLElement ? paginationInner : null);
+
+          paginationBarHeight.value = el ? el.offsetHeight : 0;
+
+          if (el) {
+            const cs = window.getComputedStyle(el);
+            const mtOverride = (props.config as any)?.paginationStyles?.marginTop;
+            const mt = mtOverride != null ? parsePx(mtOverride) : (Number.parseFloat(cs.marginTop || '0') || 0);
+            paginationTotalHeight.value = el.offsetHeight + mt;
+          } else {
+            paginationTotalHeight.value = 0;
+          }
         } else {
           paginationBarHeight.value = 0;
+          paginationTotalHeight.value = 0;
         }
+
+        // Measure horizontal scrollbar rail height (present when scroll-x causes overflow)
+        // This helps reserve enough vertical space so the pagination won't overlap the bottom-right.
+        const hRail =
+          containerRef.value?.querySelector('.n-scrollbar-rail--horizontal') ||
+          containerRef.value?.querySelector('.n-data-table-base-table .n-scrollbar-rail--horizontal');
+        horizontalScrollbarHeight.value = hRail instanceof HTMLElement ? hRail.offsetHeight : 0;
 
         // Stable auto maxHeight computation (avoid feedback loop)
         // Only when user didn't explicitly set height/maxHeight.
@@ -799,7 +985,8 @@ onMounted(() => {
 
         const actualHeader = headerHeight.value || 0;
         const actualPagination = paginationBarHeight.value || 0;
-        const candidate = Math.floor(cH - actualHeader - actualPagination);
+        const actualHScrollbar = horizontalScrollbarHeight.value || 0;
+        const candidate = Math.floor(cH - actualHeader - actualPagination - actualHScrollbar);
 
         if (candidate >= 50) {
           const prev = stableAutoMaxHeight.value;
@@ -865,6 +1052,26 @@ watch(() => props.data, () => {
     });
   });
 }, { deep: true });
+
+watch(() => paginationBarHeight.value, (next, prev) => {
+  if (next != null && next > 0 && next !== prev) {
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        tableRenderKey.value += 1;
+      });
+    });
+  }
+});
+
+watch(() => paginationTotalHeight.value, (next, prev) => {
+  if (next != null && next > 0 && next !== prev) {
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        tableRenderKey.value += 1;
+      });
+    });
+  }
+});
 </script>
 
 <style scoped>
@@ -898,7 +1105,7 @@ watch(() => props.data, () => {
 
 /* Fixed header - sticky positioning */
 /* Apply background to the entire header row, not individual cells */
-.table-container.has-custom-styles :deep(.n-data-table .n-data-table-thead) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-thead) {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -906,12 +1113,12 @@ watch(() => props.data, () => {
 }
 
 /* Apply background to header row */
-.table-container.has-custom-styles :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
   background: var(--header-bg, var(--header-bg-color, transparent)) !important;
 }
 
 /* Ensure header stays fixed when scrolling */
-.table-container.has-custom-styles :deep(.n-data-table .n-data-table-base-table-header) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-base-table-header) {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -919,7 +1126,7 @@ watch(() => props.data, () => {
 }
 
 /* Apply background to header row in base table structure */
-.table-container.has-custom-styles :deep(.n-data-table .n-data-table-base-table-header .n-data-table-tr) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-base-table-header .n-data-table-tr) {
   background: var(--header-bg, var(--header-bg-color, transparent)) !important;
 }
 
@@ -929,7 +1136,7 @@ watch(() => props.data, () => {
   text-overflow: ellipsis;
   transition: background-color 0.15s ease-in-out;
   /* Apply row styles from theme - these are set via row-props but CSS ensures they're applied */
-  color: var(--row-text-color, inherit);
+  color: var(--row-text-color, var(--n-td-text-color));
   font-size: var(--row-font-size, inherit);
   /* Use Naive UI's --n-td-color CSS variable (set via tableStyle) as base, fallback to --row-bg-color */
   background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
@@ -955,7 +1162,6 @@ watch(() => props.data, () => {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  /* Remove overflow - Naive UI handles it when scroll-x/scroll-y props are set */
   overflow: visible !important;
 }
 
@@ -966,6 +1172,31 @@ watch(() => props.data, () => {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+.table-container :deep(.n-data-table .n-scrollbar),
+.table-container :deep(.n-data-table .n-scrollbar-container),
+.table-container :deep(.n-data-table .n-data-table-base-table),
+.table-container :deep(.n-data-table .n-data-table-base-table-body) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.table-container :deep(.n-data-table__pagination),
+.table-container :deep(.n-data-table-pagination),
+.table-container :deep(.n-pagination) {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+.table-container.has-custom-pagination :deep(.n-data-table__pagination),
+.table-container.has-custom-pagination :deep(.n-data-table-pagination),
+.table-container.has-custom-pagination :deep(.n-pagination) {
+  margin-top: var(--pagination-margin-top, 8px);
+  justify-content: var(--pagination-justify, flex-end);
+  background-color: var(--pagination-bg, transparent);
+  padding: var(--pagination-padding, 0);
+  border-radius: var(--pagination-radius, 0);
 }
 
 /* Naive UI handles table sizing when scroll-x/scroll-y props are set */
@@ -997,7 +1228,7 @@ watch(() => props.data, () => {
 
 /* Apply all header styles via CSS variables (Naive UI doesn't have header-cell-style prop) */
 /* Note: Background is applied to the header row, not individual cells */
-.table-container.has-custom-styles :deep(.n-data-table .n-data-table-th) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-th) {
   /* Remove individual cell background - background is on the row */
   background: transparent !important;
   /* Text properties */
@@ -1016,7 +1247,7 @@ watch(() => props.data, () => {
 }
 
 /* Apply border to the header row instead of individual cells */
-.table-container :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
+.table-container.has-custom-header :deep(.n-data-table .n-data-table-thead .n-data-table-tr) {
   border-bottom: var(--header-border-bottom, none);
   border-image: var(--header-border-image, none);
 }
@@ -1028,26 +1259,25 @@ watch(() => props.data, () => {
 
 /* 3. Striped row styling - apply via CSS for odd rows when striped is enabled */
 /* Apply to rows with custom-striped-row class (from row-class-name) */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr.custom-striped-row) {
+.table-container.has-striped :deep(.n-data-table .n-data-table-tbody .n-data-table-tr.custom-striped-row) {
   background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
 }
 
 /* Apply striped background using nth-child for even rows (2nd, 4th, 6th = index 1, 3, 5) */
 /* This ensures striped effect works even if row-props doesn't apply it */
 /* Note: CSS nth-child is 1-indexed, so 2nd, 4th, 6th rows (index 1, 3, 5) are even */
-/* Apply when striped-bg-color CSS variable is set (which means striped is enabled) */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even)) {
-  /* Only apply if striped-bg-color is set (checked via CSS variable) */
+/* Apply when striped is enabled */
+.table-container.has-striped :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even)) {
   background-color: var(--striped-bg-color, transparent) !important;
 }
 
 /* Also apply to cells in striped rows for better coverage */
-.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even) .n-data-table-td) {
+.table-container.has-striped :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even) .n-data-table-td) {
   background-color: var(--striped-bg-color, transparent) !important;
 }
 
 /* Apply striped background when Naive UI's striped class is present */
-.table-container :deep(.n-data-table--striped .n-data-table-tbody .n-data-table-tr:nth-child(odd)) {
+.table-container.has-striped :deep(.n-data-table--striped .n-data-table-tbody .n-data-table-tr:nth-child(odd)) {
   background-color: var(--striped-bg-color, rgba(255, 255, 255, 0.05)) !important;
 }
 

@@ -72,7 +72,6 @@ jest.mock('../../event-bus', () => {
 describe('PluginCommunicator', () => {
   let communicator: PluginCommunicator;
   let mockEventBus: typeof eventBus;
-  let unhandledRejectionHandler: ((event: PromiseRejectionEvent) => void) | null = null;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -80,23 +79,10 @@ describe('PluginCommunicator', () => {
     // We'll use the exported singleton instance
     communicator = pluginCommunicator;
     mockEventBus = eventBus as any;
-    
-    // Set up global error handler to catch unhandled rejections from clearPendingRequests
-    unhandledRejectionHandler = (event: PromiseRejectionEvent) => {
-      // Suppress "Request cancelled" errors from clearPendingRequests
-      if (event.reason && event.reason.message === 'Request cancelled') {
-        event.preventDefault();
-      }
-    };
-    process.on('unhandledRejection', unhandledRejectionHandler);
   });
 
   afterEach(() => {
-    // Remove error handler
-    if (unhandledRejectionHandler) {
-      process.removeListener('unhandledRejection', unhandledRejectionHandler);
-      unhandledRejectionHandler = null;
-    }
+    // No global process handlers in this test suite.
   });
 
   describe('Singleton Pattern', () => {
@@ -153,7 +139,7 @@ describe('PluginCommunicator', () => {
     it('should handle request timeout', async () => {
       jest.useFakeTimers();
       
-      const targetPluginId = 'slow-plugin';
+      const targetPluginId = 'timeout-plugin';
       const method = 'slowMethod';
       const timeout = 1000;
 
@@ -164,7 +150,10 @@ describe('PluginCommunicator', () => {
         { timeout }
       );
 
-      // Fast-forward time to trigger timeout
+      // Attach a handler immediately to avoid strict unhandled rejection crashes
+      requestPromise.catch(() => undefined);
+
+      // Advance time to trigger timeout
       jest.advanceTimersByTime(timeout + 100);
 
       await expect(requestPromise).rejects.toThrow(
@@ -209,6 +198,9 @@ describe('PluginCommunicator', () => {
 
       const requestPromise = communicator.request('test-plugin', 'method');
 
+      // Attach a handler immediately to avoid strict unhandled rejection crashes
+      requestPromise.catch(() => undefined);
+
       // Default timeout is 5000ms
       jest.advanceTimersByTime(5000 + 100);
 
@@ -223,7 +215,8 @@ describe('PluginCommunicator', () => {
 
       communicator.request(targetPluginId, method, [], { priority: 'high' });
 
-      const requestEvent = (mockEventBus.emit as jest.Mock).mock.calls.find(
+      // request() uses emitSync
+      const requestEvent = (mockEventBus.emitSync as jest.Mock).mock.calls.find(
         call => call[0] === 'plugin:request'
       )?.[1] as PluginRequest;
 
@@ -273,7 +266,8 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload);
 
-      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
+      // broadcast() uses eventBus.emit (async), not emitSync
+      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -290,7 +284,7 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload, { scope: 'page' });
 
-      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -307,7 +301,7 @@ describe('PluginCommunicator', () => {
         ttl: 30000
       });
 
-      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -322,7 +316,7 @@ describe('PluginCommunicator', () => {
 
       communicator.broadcast(topic, payload);
 
-      const emitCalls = (mockEventBus.emitSync as jest.Mock).mock.calls;
+      const emitCalls = (mockEventBus.emit as jest.Mock).mock.calls;
       const broadcastCall = emitCalls.find(call => call[0] === 'plugin:broadcast');
       
       expect(broadcastCall).toBeDefined();
@@ -426,6 +420,10 @@ describe('PluginCommunicator', () => {
       const request1 = communicator.request('plugin1', 'method1');
       const request2 = communicator.request('plugin2', 'method2');
 
+      // Attach handlers immediately to avoid strict unhandled rejection crashes
+      request1.catch(() => undefined);
+      request2.catch(() => undefined);
+
       // Should have initialCount + 2 pending requests
       expect(communicator.getPendingRequestsCount()).toBe(initialCount + 2);
 
@@ -452,6 +450,10 @@ describe('PluginCommunicator', () => {
       const request1 = communicator.request('plugin1', 'method1');
       const request2 = communicator.request('plugin2', 'method2');
 
+      // Attach handlers immediately to avoid strict unhandled rejection crashes
+      request1.catch(() => undefined);
+      request2.catch(() => undefined);
+
       // Should have initialCount + 2 pending requests
       expect(communicator.getPendingRequestsCount()).toBe(initialCount + 2);
 
@@ -460,6 +462,9 @@ describe('PluginCommunicator', () => {
       
       // Clear pending requests - this will reject the promises
       communicator.clearPendingRequests();
+
+      // clearPendingRequests() defers rejections via nextTick; flush ticks under fake timers
+      jest.runAllTicks();
 
       expect(communicator.getPendingRequestsCount()).toBe(0);
 
@@ -597,18 +602,6 @@ describe('PluginCommunicator', () => {
 
   describe('Integration Tests', () => {
     it('should handle complete request/response cycle', async () => {
-      // Clear any pending requests from previous tests (suppress rejections)
-      const pendingCount = communicator.getPendingRequestsCount();
-      if (pendingCount > 0) {
-        // Suppress unhandled rejections from clearPendingRequests
-        const originalConsoleError = console.error;
-        console.error = jest.fn();
-        communicator.clearPendingRequests();
-        // Give a moment for rejections to be handled
-        await new Promise(resolve => setTimeout(resolve, 10));
-        console.error = originalConsoleError;
-      }
-      
       const targetPluginId = 'integration-plugin';
       const method = 'processData';
       const parameters = [{ id: 1, value: 'test' }];
@@ -618,7 +611,8 @@ describe('PluginCommunicator', () => {
       const requestPromise = communicator.request(targetPluginId, method, parameters);
 
       // Verify request was sent
-      const requestEvent = (mockEventBus.emit as jest.Mock).mock.calls.find(
+      // request() uses emitSync
+      const requestEvent = (mockEventBus.emitSync as jest.Mock).mock.calls.find(
         call => call[0] === 'plugin:request'
       )?.[1] as PluginRequest;
 

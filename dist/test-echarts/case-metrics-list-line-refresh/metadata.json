@@ -1,0 +1,5 @@
+{
+  "title": "ECharts Case - Metrics List Line Refresh",
+  "description": "Line chart test case backed by /api/echarts/metrics-list (single metric formats)",
+  "createdAt": "2025-12-19T00:00:00.000Z"
+}

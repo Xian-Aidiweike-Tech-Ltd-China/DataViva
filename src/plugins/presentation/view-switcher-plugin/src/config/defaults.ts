@@ -9,6 +9,7 @@
  */
 
 import type { ViewSwitcherPluginConfig } from '../types';
+import { createDefaultsGetter } from '@/utils/config-defaults';
 
 /**
  * Default View Switcher Plugin configuration
@@ -16,7 +17,7 @@ import type { ViewSwitcherPluginConfig } from '../types';
  * This provides base configuration values for all View Switcher plugin properties.
  * These defaults are merged with theme styles and dashboard JSON configuration.
  */
-export const viewSwitcherDefaults: ViewSwitcherPluginConfig = {
+export const DEFAULT_VIEW_SWITCHER_CONFIG: ViewSwitcherPluginConfig = {
   views: [],
   defaultView: undefined,
   buttonGroup: {
@@ -41,6 +42,17 @@ export const viewSwitcherDefaults: ViewSwitcherPluginConfig = {
     easing: 'ease-in-out'
   }
 };
+
+ const _getDefaultViewSwitcherConfig = createDefaultsGetter(DEFAULT_VIEW_SWITCHER_CONFIG);
+
+ export function getDefaultViewSwitcherConfig(
+   overrides?: Partial<ViewSwitcherPluginConfig>
+ ): ViewSwitcherPluginConfig {
+   return _getDefaultViewSwitcherConfig(overrides);
+ }
+
+ // Backward-compatible alias
+ export const viewSwitcherDefaults: ViewSwitcherPluginConfig = DEFAULT_VIEW_SWITCHER_CONFIG;
 
 /**
  * Additional view switcher internal default values

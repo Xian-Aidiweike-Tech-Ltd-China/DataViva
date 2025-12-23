@@ -658,6 +658,14 @@
         },
         "position": {
           "$ref": "#/definitions/UnifiedPosition",
+          "default": {
+            "type": "absolute",
+            "top": 0,
+            "left": 0,
+            "width": "100%",
+            "height": 80,
+            "zIndex": 20
+          },
           "description": "Position configuration for the entire header container. Can use grid positioning or absolute positioning to place the header precisely on the page."
         },
         "titlePosition": {
@@ -1640,6 +1648,30 @@
         "zIndex": {
           "type": "integer",
           "description": "Plugin z-index for layering. Can be configured here, in styles, or in position. This takes precedence over position.zIndex."
+        },
+        "fieldMapping": {
+          "type": "object",
+          "description": "Plugin field pointers/encoding (preferred name). Placed at plugin node level (outside config) for consistency across plugins.",
+          "additionalProperties": true
+        },
+        "dataFormat": {
+          "type": "object",
+          "description": "Plugin data format pointers (e.g. rowsField/xField/yField). Placed at plugin node level (outside config) for consistency across plugins.",
+          "additionalProperties": true
+        },
+        "transforms": {
+          "type": "array",
+          "description": "Dataset-level transforms (preferred name). Applied by the platform while preserving UnifiedDataSet, before plugin-specific config mapping.",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        },
+        "dataMapping": {
+          "type": "array",
+          "description": "Dataset-level data transforms (Scheme B). Applied by the platform while preserving UnifiedDataSet, before plugin-specific config mapping.",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
         },
         "config": {
           "type": "object",

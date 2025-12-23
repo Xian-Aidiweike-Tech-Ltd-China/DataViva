@@ -13,7 +13,7 @@
     >
       <plugin-renderer
         :plugin-id="plugin.pluginId"
-        :config="plugin.config"
+        :config="normalizePluginNodeConfig(plugin)"
         :data-binding="plugin.dataBinding"
         :theme="theme"
         :allow-pointer-events="true"
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normalizePluginNodeConfig';
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { eventBus } from '@/core/event-bus';
 import { layoutManager } from '@/core/layout';

@@ -47,6 +47,7 @@ export class PluginCommunicator {
     resolve: (value: any) => void;
     reject: (reason: any) => void;
     timeout: NodeJS.Timeout;
+    promise: Promise<any>;
   }> = new Map();
   
   private constructor() {
@@ -92,19 +93,31 @@ export class PluginCommunicator {
     
     // Set up the response promise before emitting the request
     // This ensures the response handler is ready when the response arrives
+    let resolveFn: ((value: T) => void) | undefined;
+    let rejectFn: ((reason: any) => void) | undefined;
+
     const responsePromise = new Promise<T>((resolve, reject) => {
-      // Set up timeout
-      const timeoutHandle = setTimeout(() => {
-        this.pendingRequests.delete(correlationId);
-        reject(new Error(`Request to ${targetPluginId}.${method} timed out after ${timeout}ms`));
-      }, timeout);
-      
-      // Store pending request
-      this.pendingRequests.set(correlationId, {
-        resolve,
-        reject,
-        timeout: timeoutHandle
-      });
+      resolveFn = resolve;
+      rejectFn = reject;
+    });
+
+    // Attach an internal catch handler immediately to avoid unhandledRejection crashes
+    // (e.g., when clearPendingRequests rejects before external code awaits/catches).
+    // We intentionally swallow here; callers can still catch/await the returned promise.
+    responsePromise.catch(() => undefined);
+
+    // Set up timeout
+    const timeoutHandle = setTimeout(() => {
+      this.pendingRequests.delete(correlationId);
+      rejectFn?.(new Error(`Request to ${targetPluginId}.${method} timed out after ${timeout}ms`));
+    }, timeout);
+
+    // Store pending request (after responsePromise is initialized)
+    this.pendingRequests.set(correlationId, {
+      resolve: resolveFn as (value: any) => void,
+      reject: rejectFn as (reason: any) => void,
+      timeout: timeoutHandle,
+      promise: responsePromise as unknown as Promise<any>
     });
     
     // Emit request event - handlers will process it asynchronously
@@ -113,7 +126,7 @@ export class PluginCommunicator {
     // This ensures handlers execute even when called from Promise constructor
     // Note: async handlers will execute asynchronously but we don't await them here
     eventBus.emitSync('plugin:request', request);
-    
+
     return responsePromise;
   }
   
@@ -241,9 +254,24 @@ export class PluginCommunicator {
    * Clear all pending requests
    */
   clearPendingRequests(): void {
-    this.pendingRequests.forEach(({ timeout, reject }) => {
+    this.pendingRequests.forEach(({ timeout, reject, promise }) => {
       clearTimeout(timeout);
-      reject(new Error('Request cancelled'));
+
+      // If callers have lost the promise reference (e.g. previous tests), rejecting would become an
+      // unhandled rejection under strict Jest/Node settings. Attach a no-op catch first.
+      try {
+        promise?.catch(() => undefined);
+      } catch {
+        // ignore
+      }
+
+      const doReject = () => reject(new Error('Request cancelled'));
+      // Defer rejection to avoid unhandledRejection warnings/crashes in tests
+      if (typeof process !== 'undefined' && typeof process.nextTick === 'function') {
+        process.nextTick(doReject);
+      } else {
+        setTimeout(doReject, 0);
+      }
     });
     this.pendingRequests.clear();
   }

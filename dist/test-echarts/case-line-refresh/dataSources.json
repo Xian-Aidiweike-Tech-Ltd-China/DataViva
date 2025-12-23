@@ -1,0 +1,9 @@
+{
+  "line-chart-refresh": {
+    "id": "line-chart-refresh",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/echarts/line",
+    "enableRefresh": true,
+    "refreshInterval": 10000
+  }
+}

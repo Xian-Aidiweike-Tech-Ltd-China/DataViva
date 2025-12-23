@@ -1,0 +1,43 @@
+{
+  "type": "buttons",
+  "position": "left",
+  "defaultPage": "page1",
+  "width": "200px",
+  "height": "100%",
+  "background": {
+    "gradient": {
+      "type": "linear",
+      "colors": ["#001529", "#002140"],
+      "angle": 180
+    }
+  },
+  "padding": "20px 12px",
+  "alignment": {
+    "horizontal": "stretch",
+    "vertical": "center",
+    "gap": "12px"
+  },
+  "buttonStyle": {
+    "size": "medium",
+    "type": "default",
+    "variant": "text",
+    "shape": "square",
+    "color": "transparent",
+    "activeColor": "#1890ff",
+    "textColor": "#ffffff",
+    "activeTextColor": "#ffffff",
+    "borderColor": "transparent",
+    "activeBorderColor": "#1890ff",
+    "padding": "12px 16px",
+    "fontSize": "14px",
+    "fontWeight": 500,
+    "borderRadius": "4px",
+    "boxShadow": "none",
+    "activeBoxShadow": "none",
+    "hover": {
+      "backgroundColor": "rgba(255,255,255,0.1)",
+      "textColor": "#ffffff",
+      "borderColor": "transparent"
+    }
+  }
+}

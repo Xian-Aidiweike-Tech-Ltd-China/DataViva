@@ -1,0 +1,7 @@
+{
+  "multi-line-chart-static": {
+    "id": "multi-line-chart-static",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/echarts/multi-line"
+  }
+}

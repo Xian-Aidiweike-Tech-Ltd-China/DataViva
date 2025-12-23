@@ -211,26 +211,36 @@ export function createStyleFunctions(
     if (position?.gridColumn || position?.gridRow) {
       // Use CSS Grid positioning
       if (position.gridColumn) {
-        if (position.gridColumn.start) {
-          baseStyle['grid-column-start'] = position.gridColumn.start;
-        }
-        if (position.gridColumn.end) {
-          baseStyle['grid-column-end'] = position.gridColumn.end;
-        }
-        if (position.gridColumn.span) {
-          baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+        // If both start and span are provided, use shorthand to avoid overriding grid-column-start
+        if (position.gridColumn.start !== undefined && position.gridColumn.span !== undefined) {
+          baseStyle['grid-column'] = `${position.gridColumn.start} / span ${position.gridColumn.span}`;
+        } else {
+          if (position.gridColumn.start !== undefined) {
+            baseStyle['grid-column-start'] = position.gridColumn.start;
+          }
+          if (position.gridColumn.end !== undefined) {
+            baseStyle['grid-column-end'] = position.gridColumn.end;
+          }
+          if (position.gridColumn.span !== undefined) {
+            baseStyle['grid-column'] = `span ${position.gridColumn.span}`;
+          }
         }
       }
       
       if (position.gridRow) {
-        if (position.gridRow.start) {
-          baseStyle['grid-row-start'] = position.gridRow.start;
-        }
-        if (position.gridRow.end) {
-          baseStyle['grid-row-end'] = position.gridRow.end;
-        }
-        if (position.gridRow.span) {
-          baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+        // If both start and span are provided, use shorthand to avoid overriding grid-row-start
+        if (position.gridRow.start !== undefined && position.gridRow.span !== undefined) {
+          baseStyle['grid-row'] = `${position.gridRow.start} / span ${position.gridRow.span}`;
+        } else {
+          if (position.gridRow.start !== undefined) {
+            baseStyle['grid-row-start'] = position.gridRow.start;
+          }
+          if (position.gridRow.end !== undefined) {
+            baseStyle['grid-row-end'] = position.gridRow.end;
+          }
+          if (position.gridRow.span !== undefined) {
+            baseStyle['grid-row'] = `span ${position.gridRow.span}`;
+          }
         }
       }
       

@@ -39,6 +39,17 @@ export interface TablePagination {
 }
 
 /**
+ * Pagination UI styling options (applied to Naive UI pagination area)
+ */
+export interface TablePaginationStyles {
+  marginTop?: number | string;
+  justify?: 'flex-start' | 'center' | 'flex-end' | 'space-between';
+  backgroundColor?: string;
+  padding?: string;
+  borderRadius?: string;
+}
+
+/**
  * Table sorting configuration interface
  */
 export interface TableSorting {
@@ -97,13 +108,25 @@ export interface TableExport {
 export interface TablePluginConfig {
   data: any[];
   columns: TableColumn[];
+  fieldMapping?: {
+    rowsField?: string;
+    valueField?: string;
+    [key: string]: any;
+  };
+  dataFormat?: {
+    rowsField?: string;
+    valueField?: string;
+    [key: string]: any;
+  };
   pagination?: TablePagination;
+  paginationStyles?: TablePaginationStyles;
   sorting?: TableSorting;
   filtering?: TableFiltering;
   selection?: TableSelection;
   styles?: TableStyles;
   export?: TableExport;
   events?: Record<string, string>;
+  containerStyles?: Record<string, any>;
   // Additional styling properties aligned with Naive UI DataTable props
   headerStyle?: {
     color?: string;

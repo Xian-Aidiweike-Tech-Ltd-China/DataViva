@@ -57,10 +57,60 @@ const props = defineProps<{ config: CardConfig; parent?: any; data?: any; }>();
 import { getNestedValue } from '../../../helpers/DataAccessUtils';
 // Import value formatter
 import { formatValue } from '../utils/valueFormatter';
+import {
+  DEFAULT_CARD_BACKGROUND_POSITION,
+  DEFAULT_CARD_BACKGROUND_REPEAT,
+  DEFAULT_CARD_BACKGROUND_SIZE,
+  getDefaultDescriptionStyle,
+  getDefaultIconStyle,
+  getDefaultSubtitleStyle,
+  getDefaultTitleStyle,
+  getDefaultValueStyle
+} from '../config/defaults';
 
 // CRITICAL: Store a persistent copy of cardStyle to prevent it from being lost
 // This acts as a fallback if props.config.cardStyle is temporarily empty
 const persistentCardStyle = ref<Record<string, any>>({});
+
+const svgToDataUri = (svg: string): string => {
+  const normalized = svg
+    .replace(/\r\n/g, '\n')
+    .replace(/\t/g, ' ')
+    .trim();
+  return `data:image/svg+xml;utf8,${encodeURIComponent(normalized)}`;
+};
+
+const getBackgroundStyle = computed(() => {
+  const bg = props.config.background;
+  if (!bg || !bg.type) return {};
+
+  const size = bg.size ?? DEFAULT_CARD_BACKGROUND_SIZE;
+  const position = bg.position ?? DEFAULT_CARD_BACKGROUND_POSITION;
+  const repeat = bg.repeat ?? DEFAULT_CARD_BACKGROUND_REPEAT;
+
+  if (bg.type === 'image') {
+    if (!bg.src) return {};
+    return {
+      backgroundImage: `url("${bg.src}")`,
+      backgroundSize: size,
+      backgroundPosition: position,
+      backgroundRepeat: repeat
+    };
+  }
+
+  if (bg.type === 'svg') {
+    const src = bg.svg ? svgToDataUri(bg.svg) : bg.src;
+    if (!src) return {};
+    return {
+      backgroundImage: `url("${src}")`,
+      backgroundSize: size,
+      backgroundPosition: position,
+      backgroundRepeat: repeat
+    };
+  }
+
+  return {};
+});
 
 // Watch for cardStyle changes and preserve it
 watch(() => props.config.cardStyle, (newCardStyle) => {
@@ -217,8 +267,7 @@ const checkTruncation = () => {
 // If target is 'value' and tooltip config exists, auto-enable if not explicitly disabled
 const tooltipConfig = computed(() => {
   const config = props.config.tooltip || {};
-  // If target is 'value' and tooltip config is provided, enable by default
-  if (config.target === 'value' && config.enabled === undefined) {
+  if (config.enabled === undefined) {
     return { ...config, enabled: true };
   }
   return { enabled: false, ...config };
@@ -804,6 +853,7 @@ const getCardStyle = computed(() => {
   // This ensures user-defined styles (borderRadius, padding, etc.) always take precedence
   return {
     ...containerStyle,
+    ...getBackgroundStyle.value,
     ...cardStyle 
   };
 });
@@ -911,34 +961,6 @@ const getAlignmentStyle = (alignment: string | undefined): any => {
   
   return style;
 };
-
-// Default styles for elements (without margins - handled by layout)
-const getDefaultIconStyle = () => ({
-  fontSize: '32px'
-});
-
-const getDefaultTitleStyle = () => ({
-  fontSize: '18px',
-  fontWeight: '600',
-  color: 'white'
-});
-
-const getDefaultSubtitleStyle = () => ({
-  fontSize: '14px',
-  fontWeight: '500',
-  color: '#666'
-});
-
-const getDefaultValueStyle = () => ({
-  fontSize: '42px',
-  fontWeight: '700',
-  color: '#1a73e8'
-});
-
-const getDefaultDescriptionStyle = () => ({
-  fontSize: '12px',
-  color: '#888'
-});
 
 // Icon alignment - Converted to computed property for Vue reactivity
 const getIconStyle = computed(() => {

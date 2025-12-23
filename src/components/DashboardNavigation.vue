@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { NButton, NTabs, NTabPane } from 'naive-ui';
 import type { NavigationConfig, PageConfig } from '@/types/dashboard';
 import { getTransitionStyles, getTabAnimationStyles } from '@/utils/animation';

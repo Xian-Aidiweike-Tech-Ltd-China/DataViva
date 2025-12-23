@@ -1,0 +1,45 @@
+{
+  "id": "heatmap-chart-refresh",
+  "title": "Heatmap Chart with Refresh (5s)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "heatmap-chart-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "heatmap",
+        "tooltip": { "position": "top" },
+        "grid": { "height": "70%", "top": "10%" },
+        "xAxis": { "type": "category", "dataField": "xCategories", "splitArea": { "show": true } },
+        "yAxis": { "type": "category", "dataField": "yCategories", "splitArea": { "show": true } },
+        "visualMap": {
+          "min": 0,
+          "max": 100,
+          "calculable": true,
+          "orient": "horizontal",
+          "left": "center",
+          "bottom": "5%"
+        },
+        "series": [
+          {
+            "type": "heatmap",
+            "dataField": "data",
+            "label": { "show": false },
+            "emphasis": { "itemStyle": { "shadowBlur": 10, "shadowColor": "rgba(0, 0, 0, 0.5)" } }
+          }
+        ],
+        "dataFormat": { "xField": "xCategories", "yField": "yCategories" }
+      },
+      "dataSource": "heatmap-chart-refresh"
+    }
+  ]
+}

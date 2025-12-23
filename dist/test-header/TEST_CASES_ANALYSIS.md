@@ -117,11 +117,14 @@ This directory contains 20 test cases covering all aspects of header configurati
 ### Styling Tests (4 cases)
 
 #### 15. test-header-styles-split
-**Purpose**: Test various header styles
+**Purpose**: Test header styling configuration and `header.styles` override priority
 - **Structure**: Sections with styling
 - **Content**: Title, description, logo
 - **Layout**: Default sections
-- **Key Feature**: Background, border, shadow, borderRadius, backdropFilter
+- **Key Feature**:
+  - Use semantic fields for base styles (`background`, `border`, `padding`, etc.)
+  - Use `header.styles` for additional/override styles (e.g. `backgroundColor`, `color`, `borderBottom`, `padding`, `letterSpacing`)
+  - Validate that `styles` can override base style fields
 
 #### 16. test-header-background-complex-split
 **Purpose**: Test complex background configurations

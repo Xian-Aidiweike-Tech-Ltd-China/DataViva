@@ -1,0 +1,26 @@
+{
+  "type": "tabs",
+  "position": "top",
+  "defaultPage": "page1",
+  "background": "#f5f5f5",
+  "padding": "16px",
+  "alignment": {
+    "horizontal": "left",
+    "vertical": "center",
+    "gap": "0px"
+  },
+  "tabStyle": {
+    "type": "card",
+    "size": "medium",
+    "color": "#ffffff",
+    "activeColor": "#1890ff",
+    "textColor": "#666666",
+    "activeTextColor": "#1890ff",
+    "borderColor": "#e8e8e8",
+    "activeBorderColor": "#1890ff",
+    "padding": "12px 24px",
+    "fontSize": "14px",
+    "fontWeight": 500,
+    "borderRadius": "8px 8px 0 0"
+  }
+}

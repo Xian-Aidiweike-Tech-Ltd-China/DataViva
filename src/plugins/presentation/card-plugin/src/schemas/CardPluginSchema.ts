@@ -10,8 +10,20 @@ export const CardPluginSchema = {
     value: { description: 'Card value (number or string)' },
     description: { type: 'string' },
     icon: { type: 'string' },
+    background: {
+      type: 'object',
+      properties: {
+        type: { type: 'string', enum: ['image', 'svg'] },
+        src: { type: 'string' },
+        svg: { type: 'string' },
+        size: { type: 'string' },
+        position: { type: 'string' },
+        repeat: { type: 'string', enum: ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'] }
+      }
+    },
     layout: { type: 'string', enum: ['vertical', 'horizontal', 'centered', 'custom'] },
     alignment: { type: 'object' },
+    styles: { type: 'object' },
     cardStyle: { type: 'object' },
     titleStyle: { type: 'object' },
     subtitleStyle: { type: 'object' },

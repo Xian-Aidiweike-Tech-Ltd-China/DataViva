@@ -864,13 +864,16 @@ describe('Dashboard Pages', () => {
         }
       };
       const dashboard = computed(() => createMockDashboard([page]));
-      const { getPageGridStyle, currentPage } = useDashboardPages(dashboard);
+      const { getPageGridStyle, getGridNetStyle, currentPage } = useDashboardPages(dashboard);
 
       if (currentPage.value) {
         const style = getPageGridStyle(currentPage.value);
         expect(style.display).toBe('grid');
-        // When showGrid is true, background styles should be added
-        expect(style).toHaveProperty('backgroundImage');
+
+        // When showGrid is true, grid net overlay styles should be returned
+        const gridNetStyle = getGridNetStyle(currentPage.value);
+        expect(gridNetStyle).toBeTruthy();
+        expect(gridNetStyle as any).toHaveProperty('backgroundImage');
       }
     });
 

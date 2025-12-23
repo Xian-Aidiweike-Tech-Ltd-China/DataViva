@@ -31,7 +31,7 @@
       >
         <plugin-renderer
           :plugin-id="plugin.pluginId"
-          :config="{ ...plugin.config, id: plugin.id, dataSource: resolveDataSource(plugin.dataSource) }"
+          :config="normalizePluginNodeConfig(plugin, { dataSource: resolveDataSource(plugin.dataSource) })"
           :theme="theme"
           :allow-pointer-events="isActive"
           :key="`${plugin.pluginId}-${plugin.id}`"
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normalizePluginNodeConfig';
 import { computed } from 'vue';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import type { PageConfig } from '@/types/dashboard';
@@ -219,6 +220,25 @@ const getFirstPluginStyle = (pluginIndex: number) => {
   /* Note: display, gap, and other grid properties are set via :style binding */
   /* Do not override these properties here to ensure inline styles take precedence */
 }
+
+ .page-grid .grid-item {
+   height: 100%;
+   width: 100%;
+   min-height: 0;
+   min-width: 0;
+   display: flex;
+   flex-direction: column;
+   overflow: hidden;
+   box-sizing: border-box;
+ }
+
+ .page-grid .grid-item .plugin-renderer {
+   flex: 1 1 0%;
+   min-height: 0;
+   min-width: 0;
+   height: 100%;
+   width: 100%;
+ }
 
 .page-grid .grid-item:not(:empty) {
   pointer-events: auto;

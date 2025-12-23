@@ -1,0 +1,10 @@
+{
+  "id": "page1",
+  "title": "Page 1",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12
+  },
+  "plugins": []
+}
+

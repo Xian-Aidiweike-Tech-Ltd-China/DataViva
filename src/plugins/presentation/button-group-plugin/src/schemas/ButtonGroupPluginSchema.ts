@@ -166,27 +166,6 @@ export const BUTTON_GROUP_PLUGIN_SCHEMA = {
   required: ['buttons']
 };
 
-export const DEFAULT_BUTTON_GROUP_CONFIG = {
-  buttons: [],
-  layout: {
-    type: 'horizontal' as const,
-    direction: 'row' as const,
-    wrap: false,
-    gap: '8px'
-  },
-  alignment: {
-    horizontal: 'left' as const,
-    vertical: 'top' as const
-  },
-  containerStyle: {
-    padding: '0',
-    margin: '0',
-    backgroundColor: 'transparent'
-  },
-  enableActiveState: false,
-  activeButtonId: ''
-};
-
 export function validateButtonGroupConfig(config: any): { isValid: boolean; errors?: string[] } {
   if (!config) {
     return { isValid: false, errors: ['Configuration is required'] };

@@ -1,0 +1,9 @@
+{
+  "metrics-list-raw": {
+    "id": "metrics-list-raw",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/echarts/metrics-list",
+    "enableRefresh": true,
+    "refreshInterval": 3000
+  }
+}

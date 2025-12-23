@@ -16,8 +16,12 @@ import type {
   ViewConfig,
   ChildPluginConfig
 } from './types';
-import { DEFAULT_VIEW_SWITCHER_CONFIG, validateViewSwitcherConfig } from './schemas';
-import { viewSwitcherInternalDefaults } from './config/defaults';
+import { validateViewSwitcherConfig } from './schemas';
+import {
+  DEFAULT_VIEW_SWITCHER_CONFIG,
+  getDefaultViewSwitcherConfig,
+  viewSwitcherInternalDefaults
+} from './config/defaults';
 import {
   getLayoutStyles,
   getAnimationStyles
@@ -138,7 +142,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
       throw new Error(`Invalid configuration: ${validation.errors?.join(', ')}`);
     }
 
-    this.currentConfig = { ...DEFAULT_VIEW_SWITCHER_CONFIG, ...config };
+    this.currentConfig = getDefaultViewSwitcherConfig(config);
     
     // Set default active view
     const currentConfig = this.currentConfig;
@@ -1407,7 +1411,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Get the plugin's default configuration
    */
   getDefaultConfig(): ViewSwitcherPluginConfig {
-    return DEFAULT_VIEW_SWITCHER_CONFIG as ViewSwitcherPluginConfig;
+    return getDefaultViewSwitcherConfig();
   }
 
   /**

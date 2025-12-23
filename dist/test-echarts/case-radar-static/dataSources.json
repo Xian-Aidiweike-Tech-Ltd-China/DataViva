@@ -1,0 +1,7 @@
+{
+  "radar-chart-static": {
+    "id": "radar-chart-static",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/echarts/radar"
+  }
+}

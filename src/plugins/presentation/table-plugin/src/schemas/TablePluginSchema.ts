@@ -16,6 +16,83 @@ export const TABLE_PLUGIN_SCHEMA = {
         additionalProperties: true
       }
     },
+    paginationStyles: {
+      type: 'object',
+      description: 'Optional styles for pagination area',
+      properties: {
+        marginTop: {
+          type: 'string',
+          description: 'CSS margin-top for pagination area'
+        },
+        padding: {
+          type: 'string',
+          description: 'CSS padding for pagination area'
+        },
+        backgroundColor: {
+          type: 'string',
+          description: 'CSS background-color for pagination area'
+        },
+        borderRadius: {
+          type: 'string',
+          description: 'CSS border-radius for pagination area'
+        }
+      },
+      additionalProperties: true
+    },
+    fieldMapping: {
+      type: 'object',
+      description: 'Field pointers for table plugin (preferred name). Configured at plugin-node level (outside config) for consistency across plugins.',
+      properties: {
+        rowsField: {
+          type: 'string',
+          description: 'Field path in extracted value to use as table rows (e.g. "rows", "result.items", "data[0].rows")'
+        },
+        valueField: {
+          type: 'string',
+          description: 'Alias of rowsField for compatibility'
+        }
+      },
+      additionalProperties: true
+    },
+    dataFormat: {
+      type: 'object',
+      description: 'Legacy name: field pointers for table plugin (e.g. rowsField). Configured at plugin-node level (outside config).',
+      properties: {
+        rowsField: {
+          type: 'string',
+          description: 'Field path in extracted value to use as table rows (e.g. "rows", "result.items", "data[0].rows")'
+        },
+        valueField: {
+          type: 'string',
+          description: 'Alias of rowsField for compatibility'
+        }
+      },
+      additionalProperties: true
+    },
+    transforms: {
+      type: 'array',
+      description: 'Dataset transforms pipeline (preferred name). Each item maps sourceField -> targetField with optional transformation.',
+      items: { type: 'object', additionalProperties: true }
+    },
+    dataMapping: {
+      description: 'Legacy name: dataset transforms (array) OR legacy table row extraction config (object with valueField)',
+      oneOf: [
+        {
+          type: 'array',
+          items: { type: 'object', additionalProperties: true }
+        },
+        {
+          type: 'object',
+          properties: {
+            valueField: {
+              type: 'string',
+              description: 'Legacy: Field path in extracted value to use as table rows'
+            }
+          },
+          additionalProperties: true
+        }
+      ]
+    },
     columns: {
       type: 'array',
       description: 'Column definitions',
@@ -219,7 +296,6 @@ export const TABLE_PLUGIN_SCHEMA = {
         type: {
           type: 'string',
           enum: ['checkbox', 'radio'],
-          description: 'Selection type',
           default: 'checkbox'
         }
       }
@@ -272,34 +348,9 @@ export const TABLE_PLUGIN_SCHEMA = {
       },
       additionalProperties: true
     },
-    // Additional styling properties
-    headerStyle: {
+    containerStyles: {
       type: 'object',
-      description: 'Header cell styling configuration',
-      properties: {
-        color: { type: 'string', description: 'Text color' },
-        backgroundColor: { type: 'string', description: 'Background color' },
-        background: { type: 'string', description: 'Background (supports gradients)' },
-        padding: { type: 'string', description: 'Padding' },
-        fontSize: { type: 'string', description: 'Font size' },
-        fontWeight: { oneOf: [{ type: 'string' }, { type: 'number' }], description: 'Font weight' },
-        textAlign: { type: 'string', enum: ['left', 'center', 'right'], description: 'Text alignment' },
-        letterSpacing: { type: 'string', description: 'Letter spacing' },
-        borderBottom: { type: 'string', description: 'Bottom border' },
-        borderImage: { type: 'string', description: 'Border image' },
-        borderRadius: { type: 'string', description: 'Border radius' },
-        textShadow: { type: 'string', description: 'Text shadow' }
-      },
-      additionalProperties: true
-    },
-    rowStyle: {
-      type: 'object',
-      description: 'Row styling configuration',
-      properties: {
-        color: { type: 'string', description: 'Text color' },
-        backgroundColor: { type: 'string', description: 'Background color' },
-        fontSize: { type: 'string', description: 'Font size' }
-      },
+      description: 'Unified container CSS styles for the table plugin (applied to outer container). Overrides cardStyle when both are provided.',
       additionalProperties: true
     },
     cardStyle: {
@@ -491,6 +542,7 @@ export function validateTableConfig(config: any): { isValid: boolean; errors?: s
 export const DEFAULT_TABLE_CONFIG = {
   data: [],
   columns: [],
+  dataMapping: {},
   pagination: {
     enabled: true,
     pageSize: 10,

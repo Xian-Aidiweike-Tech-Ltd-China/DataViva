@@ -1,0 +1,104 @@
+{
+  "id": "metrics-list-line-refresh",
+  "title": "Metrics List -> Line (Refresh 3s)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "metrics-pressure-line",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 3, "end": 10 }
+      },
+      "config": {
+        "title": "pressure",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "dataMapping": [
+          {
+            "sourceField": "list",
+            "targetField": "categories",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.type" }
+            }
+          },
+          {
+            "sourceField": "list",
+            "targetField": "values",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.metrics.pressure" }
+            }
+          }
+        ],
+        "series": [
+          {
+            "type": "line",
+            "dataField": "values",
+            "smooth": true,
+            "showSymbol": false
+          }
+        ],
+        "dataFormat": { 
+          "xField": "categories", 
+          "yField": "values" 
+        }
+      },
+      "dataSource": "metrics-list-raw"
+    },
+    {
+      "id": "metrics-quantity-line",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 10, "end": 16 }
+      },
+      "config": {
+        "title": "quantity",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "dataMapping": [
+          {
+            "sourceField": "list",
+            "targetField": "categories",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.type" }
+            }
+          },
+          {
+            "sourceField": "list",
+            "targetField": "values",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.metrics.quantity" }
+            }
+          }
+        ],
+        "series": [
+          {
+            "type": "line",
+            "dataField": "values",
+            "smooth": true,
+            "showSymbol": false
+          }
+        ],
+        "dataFormat": { "xField": "categories", "yField": "values" }
+      },
+      "dataSource": "metrics-list-raw"
+    }
+  ]
+}

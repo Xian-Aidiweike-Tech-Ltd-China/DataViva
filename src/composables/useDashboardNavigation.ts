@@ -449,19 +449,19 @@ export function useDashboardNavigation(
         baseStyle.top = '0';
         baseStyle.left = '50%';
         baseStyle.transform = 'translateX(-50%)';
-        baseStyle.width = merged.width || 'auto';
-        baseStyle.height = merged.height || 'auto';
+        baseStyle.width = (merged.width !== undefined ? (toPx(merged.width) ?? merged.width) : 'auto');
+        baseStyle.height = (merged.height !== undefined ? (toPx(merged.height) ?? merged.height) : 'auto');
       } else if (position === 'bottom') {
         // Bottom: Position at the bottom, center horizontally
         baseStyle.bottom = '0';
         baseStyle.left = '50%';
         baseStyle.transform = 'translateX(-50%)';
-        baseStyle.width = merged.width || 'auto';
-        baseStyle.height = merged.height || 'auto';
+        baseStyle.width = (merged.width !== undefined ? (toPx(merged.width) ?? merged.width) : 'auto');
+        baseStyle.height = (merged.height !== undefined ? (toPx(merged.height) ?? merged.height) : 'auto');
       } else if (position === 'left') {
         // Left sidebar: Position on the left side
         baseStyle.left = '0';
-        baseStyle.width = merged.width || '200px'; // Default width
+        baseStyle.width = (merged.width !== undefined ? (toPx(merged.width) ?? merged.width) : '200px'); // Default width
         
         // Height: use configured height if provided, otherwise default to auto
         if (merged.height !== undefined) {
@@ -484,7 +484,7 @@ export function useDashboardNavigation(
       } else if (position === 'right') {
         // Right sidebar: Position on the right side, aligned to right edge
         baseStyle.right = '0';
-        baseStyle.width = merged.width || '200px'; // Default width
+        baseStyle.width = (merged.width !== undefined ? (toPx(merged.width) ?? merged.width) : '200px'); // Default width
         
         // Height: use configured height if provided, otherwise default to auto
         if (merged.height !== undefined) {

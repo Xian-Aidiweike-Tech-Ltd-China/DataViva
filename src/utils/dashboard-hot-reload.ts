@@ -161,7 +161,14 @@ export class DashboardHotReloader {
           const themeFiles = Array.isArray(manifest.files.theme)
             ? manifest.files.theme
             : [manifest.files.theme];
-          filesToWatch.push(...themeFiles.map((f: string) => this.resolvePath(f, baseUrl)));
+
+          // Theme in manifest supports multiple input types (string paths, arrays, or inline objects).
+          // Hot reload can only watch actual file URLs.
+          filesToWatch.push(
+            ...themeFiles
+              .filter((f: unknown): f is string => typeof f === 'string' && f.length > 0)
+              .map((f: string) => this.resolvePath(f, baseUrl))
+          );
         }
         if (manifest.files.navigation) {
           filesToWatch.push(this.resolvePath(manifest.files.navigation, baseUrl));

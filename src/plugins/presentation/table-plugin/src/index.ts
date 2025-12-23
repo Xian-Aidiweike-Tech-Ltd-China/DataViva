@@ -7,7 +7,7 @@ import { NConfigProvider } from 'naive-ui';
 import { validateTableConfig } from './schemas';
 
 // Import default configuration
-import { tableDefaults } from './config/defaults';
+import { getDefaultTableConfig } from './config/defaults';
 import {
   sortData,
   filterData,
@@ -38,27 +38,12 @@ export default class TablePlugin extends BasePresentationPlugin {
    * @protected
    */
   protected getPluginDefaults(): any {
-    return { ...tableDefaults };
+    return getDefaultTableConfig();
   }
 
   // Plugin state
   protected container: HTMLElement | undefined = undefined;
-  private config: TablePluginConfig = {
-    ...tableDefaults,
-    selection: {
-      enabled: false,
-      multiple: true,
-      type: 'checkbox' as const
-        },
-        styles: {
-      ...tableDefaults.styles,
-      size: 'medium' as const
-    },
-    export: {
-      ...tableDefaults.export,
-      formats: ['csv', 'excel'] as ('csv' | 'excel' | 'pdf' | 'json')[]
-    }
-  } as TablePluginConfig;
+  private config: TablePluginConfig = getDefaultTableConfig();
   private state: TablePluginState = {
     data: [],
     columns: [],
@@ -77,87 +62,25 @@ export default class TablePlugin extends BasePresentationPlugin {
   private vueApp: any = null;
   private reactiveState: { state: TablePluginState; config: TablePluginConfig } | null = null;
   private lastDataLogKey: string | null = null;
+  private naiveThemeOverrides = reactive<{ value: any }>({ value: undefined });
 
   constructor() {
     super();
   }
 
-  /**
-   * Deep merge helper for nested objects
-   * @private
-   */
-  private deepMergeTableObjects(target: any, source: any): any {
-    if (!source || typeof source !== 'object' || Array.isArray(source)) {
-      return source !== undefined ? source : target;
+  private normalizeConfig(config: any): any {
+    const cfg = { ...(config || {}) };
+    const cardStyle = (cfg.cardStyle && typeof cfg.cardStyle === 'object') ? cfg.cardStyle : {};
+    const containerStyles = (cfg.containerStyles && typeof cfg.containerStyles === 'object') ? cfg.containerStyles : {};
+    if (Object.keys(cardStyle).length > 0 || Object.keys(containerStyles).length > 0) {
+      cfg.containerStyles = { ...cardStyle, ...containerStyles };
     }
-    
-    if (!target || typeof target !== 'object' || Array.isArray(target)) {
-      return { ...source };
-    }
-    
-    const result = { ...target };
-    
-    Object.keys(source).forEach(key => {
-      if (source[key] !== undefined && source[key] !== null) {
-        if (
-          typeof source[key] === 'object' &&
-          !Array.isArray(source[key]) &&
-          typeof target[key] === 'object' &&
-          !Array.isArray(target[key]) &&
-          target[key] !== null
-        ) {
-          // Recursively merge nested objects
-          result[key] = this.deepMergeTableObjects(target[key], source[key]);
-        } else {
-          // Override with source value
-          result[key] = source[key];
-        }
-      }
-    });
-    
-    return result;
-  }
-
-  /**
-   * Merge Table configuration with proper priority:
-   * 1. Default values (tableDefaults) - lowest priority
-   * 2. Built-in theme (theme.commonStyles.table) - medium priority
-   * 3. Dashboard JSON schema (config) - highest priority
-   * 
-   * This ensures that dashboard JSON schema overrides built-in theme and default values,
-   * and built-in theme overrides default values.
-   * 
-   * @param config - Dashboard JSON schema configuration (highest priority)
-   * @returns Merged configuration with proper priority applied
-   * @protected
-   */
-  protected mergeTableConfig(config?: any): any {
-    // Step 1: Start with default values (lowest priority)
-    let merged: any = { ...tableDefaults };
-    
-    // Step 2: Merge with built-in theme (medium priority)
-    // Theme overrides defaults
-    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
-      const themeTable = (this.theme as any).commonStyles?.table;
-      if (themeTable && typeof themeTable === 'object') {
-        // Deep merge theme properties
-        merged = this.deepMergeTableObjects(merged, themeTable);
-      }
-    }
-    
-    // Step 3: Merge with dashboard JSON schema (highest priority)
-    // Dashboard JSON overrides both theme and defaults
-    if (config && typeof config === 'object') {
-      merged = this.deepMergeTableObjects(merged, config);
-    }
-    
-    return merged;
+    return cfg;
   }
 
   async initialize(config?: any): Promise<void> {
-    // Merge config with proper priority: defaults < theme < dashboard JSON
-    const mergedConfig = this.mergeTableConfig(config);
-    this.config = mergedConfig as TablePluginConfig;
+    const mergedConfig = this.mergeConfig(config);
+    this.config = this.normalizeConfig(mergedConfig) as TablePluginConfig;
     
     // Validate configuration
     const validation = validateTableConfig(this.config);
@@ -190,11 +113,8 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     this.container = container;
     
-    // Merge config with proper priority: defaults < theme < dashboard JSON
-    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
-    const mergedWithDataSourceDefaults = this.mergeConfig(config);
-    const finalConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
-    // Set the merged config directly (don't merge with old config to avoid conflicts)
+    const mergedConfig = this.mergeConfig(config);
+    const finalConfig = this.normalizeConfig(mergedConfig);
     this.setConfig(finalConfig);
     
     if (data) {
@@ -248,10 +168,8 @@ export default class TablePlugin extends BasePresentationPlugin {
 
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes
     if (!this.shouldPreserveConfig(config)) {
-      // Merge config with proper priority: defaults < theme < dashboard JSON
-      const mergedWithDataSourceDefaults = this.mergeConfig(config);
-      const finalConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
-      // Set the merged config directly (don't merge with old config to avoid conflicts)
+      const mergedConfig = this.mergeConfig(config);
+      const finalConfig = this.normalizeConfig(mergedConfig);
       this.setConfig(finalConfig);
     }
     
@@ -328,14 +246,25 @@ export default class TablePlugin extends BasePresentationPlugin {
   setTheme(theme: string | object): void {
     // Store theme in base class
     this.theme = theme;
+
+    const vars = (this.theme as any)?.variables || {};
+    const baseText = vars.textColorBase || vars.textColor;
+    const secondaryText = vars.textColor2 || vars.textColorSecondary;
+    const tertiaryText = vars.textColor3 || vars.textColorTertiary;
+
+    this.naiveThemeOverrides.value = (!baseText && !secondaryText && !tertiaryText)
+      ? undefined
+      : {
+          common: {
+            ...(baseText ? { textColorBase: baseText, textColor1: baseText } : {}),
+            ...(secondaryText ? { textColor2: secondaryText } : {}),
+            ...(tertiaryText ? { textColor3: tertiaryText } : {})
+          }
+        };
     
     // If already rendered, update the reactive state with merged theme config
     if (this.reactiveState && this.config) {
-      // Merge config with proper priority: defaults < theme < dashboard JSON
-      const mergedWithDataSourceDefaults = this.mergeConfig(this.config);
-      const mergedConfig = this.mergeTableConfig(mergedWithDataSourceDefaults);
-      
-      // Update reactive state - Vue will reactively update the component
+      const mergedConfig = this.normalizeConfig(this.mergeConfig(this.config));
       this.reactiveState.config = { ...mergedConfig };
     }
   }
@@ -716,7 +645,18 @@ export default class TablePlugin extends BasePresentationPlugin {
 
   private extractRowsFromData(rawData: any): any {
     const extracted = this.extractData(rawData);
-    const valueField = (this.config as any)?.dataMapping?.valueField;
+    const fieldMapping = (this.config as any)?.fieldMapping;
+    const legacyDataFormat = (this.config as any)?.dataFormat;
+    const mapping = (fieldMapping && typeof fieldMapping === 'object')
+      ? fieldMapping
+      : ((legacyDataFormat && typeof legacyDataFormat === 'object') ? legacyDataFormat : undefined);
+    const rowsField = (mapping && typeof mapping === 'object')
+      ? (mapping.rowsField || mapping.valueField)
+      : undefined;
+    const legacyValueField = (!Array.isArray((this.config as any)?.dataMapping) && (this.config as any)?.dataMapping)
+      ? (this.config as any)?.dataMapping?.valueField
+      : undefined;
+    const valueField = rowsField || legacyValueField;
 
     if (!valueField) {
       return extracted;
@@ -1306,6 +1246,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       this.container.appendChild(tableContainer);
 
       const reactiveState = this.reactiveState;
+      const pluginInstance = this;
 
           this.vueApp = createApp({
             setup: () => {
@@ -1313,6 +1254,7 @@ export default class TablePlugin extends BasePresentationPlugin {
               return () => h(
                 NConfigProvider,
                 {
+                  themeOverrides: pluginInstance.naiveThemeOverrides.value,
                   style: {
                     width: '100%',
                     height: '100%',
@@ -1324,7 +1266,13 @@ export default class TablePlugin extends BasePresentationPlugin {
                 {
                   default: () => h(DataTable, {
                     config: reactiveState.config,
-                    data: reactiveState.state.data,
+                    data: (
+                      (reactiveState.state.sortedData && reactiveState.state.sortedData.length > 0)
+                        ? reactiveState.state.sortedData
+                        : ((reactiveState.state.filteredData && reactiveState.state.filteredData.length > 0)
+                          ? reactiveState.state.filteredData
+                          : reactiveState.state.data)
+                    ),
                     onEvent: (event: string, data: any) => {
                       this.handleTableEvent(event, data);
                     }

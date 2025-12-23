@@ -1,5 +1,5 @@
 <template>
-  <n-config-provider>
+  <n-config-provider :theme-overrides="naiveThemeOverrides">
   <div id="app">
     <main class="app-main">
       <dashboard-viewer />
@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { NConfigProvider } from 'naive-ui';
 import DashboardViewer from './components/DashboardViewer.vue';
 import { useDashboardStore } from '@/stores/dashboard';
@@ -19,6 +19,23 @@ import { corePlatform } from '@/core/platform/CorePlatform';
 import { dashboardHotReloader } from '@/utils/dashboard-hot-reload';
 
 const dashboardStore = useDashboardStore();
+
+const naiveThemeOverrides = computed(() => {
+  const vars = dashboardStore.currentDashboard?.theme?.variables || {};
+  const baseText = (vars as any).textColorBase || (vars as any).textColor;
+  const secondaryText = (vars as any).textColor2 || (vars as any).textColorSecondary;
+  const tertiaryText = (vars as any).textColor3 || (vars as any).textColorTertiary;
+
+  if (!baseText && !secondaryText && !tertiaryText) return undefined;
+
+  return {
+    common: {
+      ...(baseText ? { textColorBase: baseText, textColor1: baseText } : {}),
+      ...(secondaryText ? { textColor2: secondaryText } : {}),
+      ...(tertiaryText ? { textColor3: tertiaryText } : {})
+    }
+  };
+});
 
 // Theme application function
 const applyTheme = (themeVariables: Record<string, any>) => {

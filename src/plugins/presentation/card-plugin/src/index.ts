@@ -3,6 +3,7 @@ import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import Card from './components/Card.vue';
 import type { CardConfig } from './types';
 import { PLUGIN_METADATA } from './metadata';
+import { getDefaultCardConfig } from './config/defaults';
 
 export default class CardPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
@@ -18,18 +19,42 @@ export default class CardPlugin extends BasePresentationPlugin {
     subtitle?: string;
   } = {};
 
-  defaultConfig(): CardConfig {
-    return {
-      title: 'Card Title',
-      value: '0',
-      // CRITICAL: Do NOT set backgroundColor in defaultConfig - let theme provide it
-      // This ensures theme's transparent background for factory-dark can take effect
-      cardStyle: { padding: '20px' }
+  protected getPluginDefaults(): any {
+    return getDefaultCardConfig();
+  }
+
+  protected mergeConfig(config?: any): any {
+    const styles = config?.styles;
+    if (!styles) {
+      return super.mergeConfig(config);
+    }
+
+    const mergeStyleObjects = (base: any, override: any) => {
+      if (!base || typeof base !== 'object') return (override && typeof override === 'object') ? { ...override } : {};
+      if (!override || typeof override !== 'object') return { ...base };
+      return { ...base, ...override };
     };
+
+    const normalizedConfig = {
+      ...config,
+      cardStyle: mergeStyleObjects(styles.card, config?.cardStyle),
+      titleStyle: mergeStyleObjects(styles.title, config?.titleStyle),
+      titleWrapperStyle: mergeStyleObjects(styles.titleWrapper, config?.titleWrapperStyle),
+      subtitleStyle: mergeStyleObjects(styles.subtitle, config?.subtitleStyle),
+      valueStyle: mergeStyleObjects(styles.value, config?.valueStyle),
+      descriptionStyle: mergeStyleObjects(styles.description, config?.descriptionStyle),
+      iconStyle: mergeStyleObjects(styles.icon, config?.iconStyle)
+    };
+
+    return super.mergeConfig(normalizedConfig);
+  }
+
+  defaultConfig(): CardConfig {
+    return getDefaultCardConfig();
   }
 
   async initialize(_context?: any, config?: CardConfig): Promise<void> {
-    this.currentConfig = { ...this.defaultConfig(), ...config };
+    this.currentConfig = getDefaultCardConfig(config);
   }
 
   async render(container: HTMLElement, data: any, config?: CardConfig): Promise<void> {

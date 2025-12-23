@@ -117,11 +117,14 @@
 ### 样式测试（4 个用例）
 
 #### 15. test-header-styles-split
-**目的**：测试各种 header 样式
+**目的**：测试 header 样式配置及 `header.styles` 覆盖优先级
 - **结构**：带样式的 sections
 - **内容**：标题、描述、Logo
 - **布局**：默认 sections
-- **关键特性**：背景、边框、阴影、borderRadius、backdropFilter
+- **关键特性**：
+  - 使用语义字段配置基础样式（`background`、`border`、`padding` 等）
+  - 通过 `header.styles` 指定补充/覆盖样式（如 `backgroundColor`、`color`、`borderBottom`、`padding`、`letterSpacing`）
+  - 验证 `styles` 对基础字段的覆盖优先级
 
 #### 16. test-header-background-complex-split
 **目的**：测试复杂背景配置

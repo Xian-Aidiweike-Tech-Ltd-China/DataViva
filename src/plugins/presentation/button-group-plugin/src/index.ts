@@ -1,7 +1,8 @@
 import { createApp, h, Fragment, reactive } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
-import { validateButtonGroupConfig, DEFAULT_BUTTON_GROUP_CONFIG } from './schemas';
+import { validateButtonGroupConfig } from './schemas';
+import { getDefaultButtonGroupConfig } from './config/defaults';
 import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
 
 type ResolvedButtonStyle = ButtonStyle & {
@@ -36,7 +37,7 @@ const DEFAULT_BUTTON_STYLE: ResolvedButtonStyle = {
 export default class ButtonGroupPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
 
-  private config: ButtonGroupConfig = { ...DEFAULT_BUTTON_GROUP_CONFIG };
+  private config: ButtonGroupConfig = getDefaultButtonGroupConfig();
   protected container: HTMLElement | undefined = undefined;
   private vueApp: any = null;
   private activeButtonId: string = '';
@@ -49,7 +50,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   async initialize(config?: any): Promise<void> {
-    this.config = { ...DEFAULT_BUTTON_GROUP_CONFIG, ...config };
+    this.config = getDefaultButtonGroupConfig(config);
     
     // Validate configuration
     const validation = validateButtonGroupConfig(this.config);

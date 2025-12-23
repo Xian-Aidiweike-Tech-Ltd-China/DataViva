@@ -722,6 +722,19 @@ export interface PluginInstanceConfig {
    * Priority: root level > styles > position
    */
   zIndex?: number;
+  /**
+   * Plugin field pointers/encoding (preferred name, placed at plugin node level, outside config).
+   * Examples: echarts { xField, yField, seriesField }, table { rowsField }.
+   */
+  fieldMapping?: Record<string, any>;
+  /** Dataset-level transforms (preferred name) at plugin node level */
+  transforms?: any[];
+  /**
+   * Legacy name: plugin data format pointers.
+   */
+  dataFormat?: Record<string, any>;
+  /** Legacy name: dataset-level transforms (mapping pipeline) at plugin node level */
+  dataMapping?: any[];
   dataBinding?: DataBindingConfig;
   dataSource?: DataSourceConfig;
   config?: Record<string, any>;

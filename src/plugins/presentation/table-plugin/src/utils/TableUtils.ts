@@ -57,6 +57,13 @@ export function filterData(data: any[], filters: Record<string, any>): any[] {
       if (filterValue === null || filterValue === undefined || filterValue === '') {
         return true;
       }
+
+      // Naive UI can return an array of selected filter values when filterMultiple is enabled.
+      // Treat empty array as no filter.
+      if (Array.isArray(filterValue)) {
+        if (filterValue.length === 0) return true;
+        return filterValue.includes(item[columnKey]);
+      }
       
       const cellValue = item[columnKey];
       if (typeof cellValue === 'string') {

@@ -9,6 +9,7 @@
  */
 
 import type { TablePluginConfig } from '../types';
+import { createDefaultsGetter } from '@/utils/config-defaults';
 
 /**
  * Default Table Plugin configuration
@@ -16,7 +17,7 @@ import type { TablePluginConfig } from '../types';
  * This provides base configuration values for all Table plugin properties and styles.
  * These defaults are merged with theme styles and dashboard JSON configuration.
  */
-export const tableDefaults: Partial<TablePluginConfig> = {
+export const DEFAULT_TABLE_CONFIG: TablePluginConfig = {
   // Data and columns
   data: [],
   columns: [],
@@ -50,8 +51,8 @@ export const tableDefaults: Partial<TablePluginConfig> = {
     multiple: true,
     type: 'checkbox' as const
   },
-  
-  // Styles configuration
+
+  // Styling defaults
   styles: {
     size: 'medium' as const,
     bordered: false,
@@ -71,4 +72,13 @@ export const tableDefaults: Partial<TablePluginConfig> = {
   // Events
   events: {}
 };
+
+ const _getDefaultTableConfig = createDefaultsGetter(DEFAULT_TABLE_CONFIG);
+
+ export function getDefaultTableConfig(overrides?: Partial<TablePluginConfig>): TablePluginConfig {
+   return _getDefaultTableConfig(overrides);
+ }
+
+ // Backward-compatible alias
+ export const tableDefaults: Partial<TablePluginConfig> = DEFAULT_TABLE_CONFIG;
 

@@ -1,0 +1,28 @@
+{
+  "type": "buttons",
+  "position": "right",
+  "defaultPage": "page1",
+  "background": "#ffffff",
+  "padding": "16px 24px",
+  "alignment": {
+    "horizontal": "right",
+    "vertical": "center",
+    "gap": "12px"
+  },
+  "buttonStyle": {
+    "size": "medium",
+    "type": "default",
+    "variant": "default",
+    "shape": "square",
+    "color": "#ffffff",
+    "activeColor": "#1890ff",
+    "textColor": "#333333",
+    "activeTextColor": "#ffffff",
+    "borderColor": "#d9d9d9",
+    "activeBorderColor": "#1890ff",
+    "padding": "8px 20px",
+    "fontSize": "14px",
+    "fontWeight": 500,
+    "borderRadius": "4px"
+  }
+}

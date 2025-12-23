@@ -14,6 +14,11 @@ export const headerDefaults: HeaderConfig = {
   showDescription: true,
   showLogo: true,
   position: {
+    type: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: 80,
     zIndex: 20,
   },
   gridColumns: 12,

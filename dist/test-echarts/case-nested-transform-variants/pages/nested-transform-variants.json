@@ -1,0 +1,91 @@
+{
+  "id": "nested-transform-variants",
+  "title": "Nested Data -> Multiple Transformed Outputs",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "nested-water-line",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 7 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "dataMapping": [
+          {
+            "sourceField": "data",
+            "targetField": "categories",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.day" }
+            }
+          },
+          {
+            "sourceField": "data",
+            "targetField": "values",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.values.water" }
+            }
+          }
+        ],
+        "series": [{ "type": "line", "dataField": "values", "smooth": true }],
+        "dataFormat": { "xField": "categories", "yField": "values" }
+      },
+      "dataSource": "nested-raw"
+    },
+    {
+      "id": "nested-multi-line",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 7, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "legend": { "top": 30 },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "dataMapping": [
+          {
+            "sourceField": "data",
+            "targetField": "categories",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "$.day" }
+            }
+          },
+          {
+            "sourceField": "data",
+            "targetField": "series",
+            "transformation": {
+              "type": "custom",
+              "id": "expression",
+              "config": { "expression": "[{'name':'water','data':$.values.water},{'name':'gas','data':$.values.gas}]" }
+            }
+          }
+        ],
+        "series": [
+          { "name": "water", "type": "bar", "dataField": "series[0].data" },
+          { "name": "gas", "type": "line", "dataField": "series[1].data", "smooth": true }
+        ],
+        "dataFormat": { "xField": "categories", "seriesField": "series" }
+      },
+      "dataSource": "nested-raw"
+    }
+  ]
+}

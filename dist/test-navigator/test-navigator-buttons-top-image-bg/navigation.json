@@ -1,0 +1,45 @@
+{
+  "type": "buttons",
+  "position": "top",
+  "defaultPage": "page1",
+  "background": {
+    "image": {
+      "url": "https://images.unsplash.com/photo-1557683316-973673baf926?w=800",
+      "size": "cover",
+      "position": "center",
+      "repeat": "no-repeat"
+    },
+    "opacity": 0.9
+  },
+  "padding": "20px",
+  "alignment": {
+    "horizontal": "center",
+    "vertical": "center",
+    "gap": "16px"
+  },
+  "buttonStyle": {
+    "size": "medium",
+    "type": "primary",
+    "variant": "default",
+    "shape": "round",
+    "color": "rgba(255, 255, 255, 0.9)",
+    "activeColor": "#1890ff",
+    "textColor": "#333333",
+    "activeTextColor": "#ffffff",
+    "borderColor": "rgba(255, 255, 255, 0.5)",
+    "activeBorderColor": "#1890ff",
+    "padding": "10px 24px",
+    "fontSize": "15px",
+    "fontWeight": 600,
+    "borderRadius": "8px",
+    "boxShadow": "0 4px 12px rgba(0,0,0,0.15)",
+    "activeBoxShadow": "0 6px 16px rgba(24,144,255,0.4)",
+    "hover": {
+      "backgroundColor": "rgba(255, 255, 255, 1)",
+      "textColor": "#1890ff",
+      "borderColor": "#1890ff",
+      "transform": "translateY(-3px)",
+      "boxShadow": "0 6px 16px rgba(0,0,0,0.2)"
+    }
+  }
+}

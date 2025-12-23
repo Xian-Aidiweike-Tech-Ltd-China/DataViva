@@ -1,0 +1,7 @@
+{
+  "bar-chart-static": {
+    "id": "bar-chart-static",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/echarts/bar"
+  }
+}

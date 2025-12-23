@@ -16,7 +16,8 @@ export interface EChartsPluginConfig {
   responsive?: boolean;
   width?: number;
   height?: number;
-  events?: Record<string, string>;
+  events?: Record<string, string | ((params: any) => void)>;
+  animation?: boolean | Record<string, any>;
   notMerge?: boolean;
   lazyUpdate?: boolean;
 }

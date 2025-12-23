@@ -75,6 +75,7 @@ function validateDashboard(dashboard: any): boolean {
   if (typeof dashboard.metadata.title !== 'string') return false;
   if (typeof dashboard.navigation !== 'object') return false;
   if (!Array.isArray(dashboard.pages)) return false;
+  if (dashboard.pages.length === 0) return false;
   
   // Navigation validation
   const nav = dashboard.navigation;
@@ -84,9 +85,6 @@ function validateDashboard(dashboard: any): boolean {
   if (!validNavTypes.includes(nav.type)) return false;
   if (!validNavPositions.includes(nav.position)) return false;
   if (typeof nav.defaultPage !== 'string') return false;
-  
-  // Pages validation - pages array can be empty
-  // No minimum length requirement
   
   for (const page of dashboard.pages) {
     if (typeof page.id !== 'string') return false;

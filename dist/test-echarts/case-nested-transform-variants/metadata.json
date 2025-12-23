@@ -1,0 +1,5 @@
+{
+  "title": "ECharts Case - Nested Transform Variants",
+  "description": "Same base nested data source exposed as different transformed outputs via query params",
+  "createdAt": "2025-12-18T00:00:00.000Z"
+}

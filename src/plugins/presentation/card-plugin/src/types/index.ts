@@ -9,6 +9,15 @@ export interface CardConfig {
   value?: string | number;
   description?: string;
   icon?: string;
+
+  background?: {
+    type: 'image' | 'svg';
+    src?: string;
+    svg?: string;
+    size?: 'cover' | 'contain' | 'auto' | string;
+    position?: string;
+    repeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+  };
   
   // Layout
   layout?: 'vertical' | 'horizontal' | 'centered' | 'custom';
@@ -32,6 +41,16 @@ export interface CardConfig {
   descriptionWidth?: string;
   
   // Styling
+  styles?: {
+    card?: Record<string, any>;
+    title?: Record<string, any>;
+    titleWrapper?: Record<string, any>;
+    subtitle?: Record<string, any>;
+    value?: Record<string, any>;
+    description?: Record<string, any>;
+    icon?: Record<string, any>;
+  };
+
   cardStyle?: {
     backgroundColor?: string;
     borderRadius?: string;

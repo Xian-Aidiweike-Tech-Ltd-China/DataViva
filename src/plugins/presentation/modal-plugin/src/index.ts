@@ -1,6 +1,6 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
-import { modalDefaults, modalInternalDefaults } from './config/defaults';
+import { getDefaultModalConfig, modalInternalDefaults } from './config/defaults';
 
 type CssLength = string | number;
 
@@ -136,7 +136,7 @@ export interface ModalConfig {
 }
 
 // Use defaults from config/defaults.ts
-const DEFAULT_CONFIG = modalDefaults;
+const DEFAULT_CONFIG = getDefaultModalConfig();
 
 function toPx(val?: CssLength): string | undefined {
   if (val === undefined) return undefined;
@@ -170,7 +170,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private lastOpenEventName: string | null = null;
 
   async initialize(config?: any): Promise<void> {
-    this.config = { ...(this.config || {}), ...DEFAULT_CONFIG, ...config };
+    // Rebuild defaults each time to avoid accidental shared references
+    this.config = { ...(this.config || {}), ...getDefaultModalConfig(), ...config };
     // Don't set up event subscriptions here - let render() handle it
     // This prevents duplicate subscriptions if initialize() and render() are both called
   }

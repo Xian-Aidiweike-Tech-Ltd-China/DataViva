@@ -1,0 +1,80 @@
+{
+  "id": "all-4-refresh",
+  "title": "Line/Bar/Pie/Gauge (Refresh)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "line-refresh",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 7 },
+        "gridRow": { "start": 1, "end": 7 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "series": [{ "type": "line", "dataField": "values" }],
+        "dataFormat": { "xField": "categories", "yField": "values" }
+      },
+      "dataSource": "line-chart-refresh"
+    },
+    {
+      "id": "bar-refresh",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 7, "end": 13 },
+        "gridRow": { "start": 1, "end": 7 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "bar",
+        "tooltip": { "trigger": "axis" },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "series": [{ "type": "bar", "dataField": "values" }],
+        "dataFormat": { "xField": "categories", "yField": "values" }
+      },
+      "dataSource": "bar-chart-refresh"
+    },
+    {
+      "id": "pie-refresh",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 7 },
+        "gridRow": { "start": 7, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "pie",
+        "tooltip": { "trigger": "item" },
+        "dataFormat": { "nameField": "name", "valueField": "value" },
+        "series": [{ "type": "pie", "radius": "55%" }],
+        "dataFormat": { "nameField": "name", "valueField": "value" }
+      },
+      "dataSource": "pie-chart-refresh"
+    },
+    {
+      "id": "gauge-refresh",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 7, "end": 13 },
+        "gridRow": { "start": 7, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "gauge",
+        "dataFormat": { "valueField": "value" },
+        "series": [{ "type": "gauge", "dataField": "value" }],
+        "dataFormat": { "valueField": "value" }
+      },
+      "dataSource": "gauge-chart-refresh"
+    }
+  ]
+}

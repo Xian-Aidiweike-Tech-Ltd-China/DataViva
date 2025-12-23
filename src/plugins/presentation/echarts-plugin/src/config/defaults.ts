@@ -10,6 +10,7 @@
  */
 
 import type * as echarts from 'echarts';
+import { createDefaultsGetter } from '@/utils/config-defaults';
 
 /**
  * Default ECharts options configuration
@@ -217,6 +218,8 @@ export const DEFAULT_PLUGIN_CONFIG = {
   height: undefined as number | undefined
 };
 
+const _getDefaultPluginConfig = createDefaultsGetter(DEFAULT_PLUGIN_CONFIG);
+
 /**
  * Default styles for the chart container
  */
@@ -242,7 +245,7 @@ export function getDefaultOptions(): Partial<echarts.EChartsOption> {
  * Get default plugin config
  */
 export function getDefaultPluginConfig() {
-  return { ...DEFAULT_PLUGIN_CONFIG };
+  return _getDefaultPluginConfig();
 }
 
 /**

@@ -1,0 +1,31 @@
+{
+  "type": "tabs",
+  "position": "top",
+  "defaultPage": "page1",
+  "background": "#ffffff",
+  "padding": "0 16px",
+  "border": {
+    "width": "1px",
+    "color": "#e8e8e8",
+    "radius": 0
+  },
+  "alignment": {
+    "horizontal": "left",
+    "vertical": "center",
+    "gap": "0px"
+  },
+  "tabStyle": {
+    "type": "line",
+    "size": "large",
+    "color": "#ffffff",
+    "activeColor": "#ffff00",
+    "textColor": "#666669",
+    "activeTextColor": "#1890ff",
+    "borderColor": "#e8e8e8",
+    "activeBorderColor": "#ff0000",
+    "padding": "10px 10px",
+    "fontSize": "15px",
+    "fontWeight": 500,
+    "borderRadius": "0px"
+  }
+}

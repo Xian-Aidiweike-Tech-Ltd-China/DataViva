@@ -56,6 +56,23 @@ export abstract class BaseDataAdapter implements DataAdapter {
     
     return result;
   }
+
+  // Backward-compatible helper methods
+  // These were previously used by adapters and some unit tests.
+  // Plugins may implement richer conversions in their own adapter layer.
+  protected toKeyValuePairs(data: any[], keyField: string, valueField: string): Array<[any, any]> {
+    const keys = this.extractFieldValues(data, keyField);
+    const values = this.extractFieldValues(data, valueField);
+    return keys.map((k, idx) => [k, values[idx]]);
+  }
+
+  protected toEChartsSeriesData(data: any[], valueField: string): any[] {
+    return this.extractFieldValues(data, valueField);
+  }
+
+  protected toEChartsCategoryData(data: any[], categoryField: string): any[] {
+    return this.extractFieldValues(data, categoryField);
+  }
 }
 
 // Legacy type alias for backward compatibility (deprecated)

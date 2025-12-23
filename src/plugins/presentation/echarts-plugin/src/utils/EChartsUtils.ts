@@ -320,17 +320,19 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
     
     if (adapter) {
       // Pass data format hints from config to adapter
+      const mapping = (config as any)?.fieldMapping || (config as any)?.dataFormat;
+      const transforms = (config as any)?.transforms || (config as any)?.dataMapping;
       const adapterOptions = {
         chartType: chartType,
-        ...(config?.dataFormat ? { dataFormat: config.dataFormat } : {}),
-        ...(config?.dataFormat ? {
-          xField: config.dataFormat.xField,
-          yField: config.dataFormat.yField,
-          nameField: config.dataFormat.nameField,
-          valueField: config.dataFormat.valueField,
-          ...config.dataFormat
+        ...(mapping ? { dataFormat: mapping } : {}),
+        ...(mapping ? {
+          xField: mapping.xField,
+          yField: mapping.yField,
+          nameField: mapping.nameField,
+          valueField: mapping.valueField,
+          ...mapping
         } : {}),
-        ...(config?.dataMapping ? { dataMapping: config.dataMapping } : {}),
+        ...(transforms ? { dataMapping: transforms } : {}),
         ...(config?.validation ? { validation: config.validation } : {}),
         ...(config?.series ? { series: config.series } : {}),
         ...(config?.xAxis ? { xAxis: config.xAxis } : {}),

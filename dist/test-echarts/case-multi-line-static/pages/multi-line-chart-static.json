@@ -1,0 +1,34 @@
+{
+  "id": "multi-line-chart-static",
+  "title": "Multi-Line Chart (Static)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "multi-line-1",
+      "pluginId": "echarts",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "config": {
+        "title": "",
+        "chartType": "line",
+        "tooltip": { "trigger": "axis" },
+        "legend": { "top": 30 },
+        "xAxis": { "type": "category", "dataField": "categories" },
+        "yAxis": { "type": "value" },
+        "series": [
+          { "name": "S1", "type": "line", "dataField": "series[0].data" },
+          { "name": "S2", "type": "line", "dataField": "series[1].data" },
+          { "name": "S3", "type": "line", "dataField": "series[2].data" }
+        ],
+        "dataFormat": { "xField": "categories", "seriesField": "series"}
+      },
+      "dataSource": "multi-line-chart-static"
+    }
+  ]
+}

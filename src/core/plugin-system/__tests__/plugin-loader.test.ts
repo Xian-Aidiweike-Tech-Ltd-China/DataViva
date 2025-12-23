@@ -66,7 +66,7 @@ describe('PluginLoader', () => {
 
     it('should throw error when plugin not found', async () => {
       await expect(loader.loadPlugin('non-existent-plugin')).rejects.toThrow(
-        'Plugin not found: non-existent-plugin'
+        'Plugin "non-existent-plugin" not found. Ensure the plugin has a plugin-list.ts file in its directory.'
       );
     });
 
