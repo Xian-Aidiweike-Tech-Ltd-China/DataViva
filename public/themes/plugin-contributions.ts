@@ -8,6 +8,11 @@
 
 type PluginThemeModule = () => Promise<{ default?: Record<string, any> } | Record<string, any>>;
 
+const THEME_KEY_ALIASES: Record<string, string> = {
+  echarts: 'chart',
+  'panel-plugin': 'panel'
+};
+
 // Discover all plugin theme contribution files (excluding templates/examples)
 // Support both JSON and TypeScript files for theme-specific contributions
 // In Jest/test environments, import.meta.glob may not be available, so we provide a fallback
@@ -43,6 +48,70 @@ if (import.meta.env.DEV) {
 }
 
 const contributionsCache = new Map<string, Record<string, any>>();
+
+function getThemeKeyForPluginId(pluginId: string): string {
+  return THEME_KEY_ALIASES[pluginId] || pluginId;
+}
+
+function extractPluginDirFromPath(path: string): string | null {
+  const normalized = path.replace(/\\/g, '/');
+  // Example: ../plugins/presentation/echarts-plugin/themes/factory-dark.json
+  const match = normalized.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
+  return match ? match[1] : null;
+}
+
+async function buildDirectoryToPluginIdMap(): Promise<Map<string, string>> {
+  // In Jest/test environments, import.meta.glob may not be available
+  if (typeof import.meta === 'undefined' || typeof import.meta.glob !== 'function') {
+    return new Map();
+  }
+
+  const pluginListModules = import.meta.glob(
+    [
+      '../plugins/**/plugin-list.ts',
+      '!../plugins/templates/**/plugin-list.ts',
+      '!../plugins/examples/**/plugin-list.ts'
+    ],
+    { eager: true }
+  ) as Record<string, { pluginList?: { id: string } }>;
+
+  const directoryToPluginId = new Map<string, string>();
+  for (const [path, module] of Object.entries(pluginListModules)) {
+    const pluginId = (module as any)?.pluginList?.id;
+    if (!pluginId) continue;
+    const pluginDir = extractPluginDirFromPath(path);
+    if (pluginDir) {
+      directoryToPluginId.set(pluginDir, pluginId);
+    }
+  }
+
+  return directoryToPluginId;
+}
+
+function sandboxContribution(pluginId: string, raw: Record<string, any>, sourcePath: string): Record<string, any> {
+  const themeKey = getThemeKeyForPluginId(pluginId);
+
+  // Allow either:
+  // - A namespaced export: { [themeKey]: { cardStyle: ... } }
+  // - A direct style export: { cardStyle: ..., titleStyle: ... }
+  const hasNamespacedKey = raw && typeof raw === 'object' && themeKey in raw;
+  const payload = hasNamespacedKey ? (raw as any)[themeKey] : raw;
+
+  // If the file exports multiple top-level keys and one of them is themeKey, ignore others.
+  if (import.meta.env.DEV && raw && typeof raw === 'object' && Object.keys(raw).length > 1 && hasNamespacedKey) {
+    const extraKeys = Object.keys(raw).filter(k => k !== themeKey);
+    if (extraKeys.length > 0) {
+      console.warn('[PluginThemeContributions] Ignoring out-of-scope theme keys from plugin contribution', {
+        sourcePath,
+        pluginId,
+        themeKey,
+        ignoredKeys: extraKeys
+      });
+    }
+  }
+
+  return { [themeKey]: payload };
+}
 
 /**
  * Clear the contributions cache (useful for development/hot reload)
@@ -89,6 +158,8 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
 
   const mergedContributions: Record<string, any> = {};
 
+  const directoryToPluginId = await buildDirectoryToPluginIdMap();
+
   const matchingModules = Object.entries(pluginThemeModules).filter(([path]) => {
     // Match paths ending with /{themeId}.json or /{themeId}.ts
     // Handle both relative paths like ../plugins/.../themes/factory-dark.json
@@ -116,7 +187,11 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
       if (import.meta.env.DEV) {
         console.log(`[PluginThemeContributions] Loading contribution from ${path}:`, contribution);
       }
-      deepMerge(mergedContributions, contribution);
+
+      const pluginDir = extractPluginDirFromPath(path);
+      const pluginId = (pluginDir && directoryToPluginId.get(pluginDir)) || pluginDir || 'unknown-plugin';
+      const sandboxed = sandboxContribution(pluginId, contribution || {}, path);
+      deepMerge(mergedContributions, sandboxed);
     } catch (error) {
       console.warn('[PluginThemeContributions] Failed to load ' + path + ':', error);
     }

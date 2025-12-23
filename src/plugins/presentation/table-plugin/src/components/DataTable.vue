@@ -305,6 +305,55 @@ const hasCustomPaginationStyling = computed(() => {
   return !!(ps && (ps.marginTop != null || ps.justify || ps.backgroundColor || ps.padding || ps.borderRadius));
 });
 
+function toPx(value: any): any {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
+function normalizeStyleObject(style: any): any {
+  if (!style || typeof style !== 'object' || Array.isArray(style)) return style;
+  const pxKeys = new Set([
+    'borderRadius',
+    'borderWidth',
+    'borderTopWidth',
+    'borderRightWidth',
+    'borderBottomWidth',
+    'borderLeftWidth',
+    'padding',
+    'paddingTop',
+    'paddingRight',
+    'paddingBottom',
+    'paddingLeft',
+    'margin',
+    'marginTop',
+    'marginRight',
+    'marginBottom',
+    'marginLeft',
+    'width',
+    'minWidth',
+    'maxWidth',
+    'height',
+    'minHeight',
+    'maxHeight',
+    'fontSize',
+    'lineHeight',
+    'letterSpacing',
+    'gap',
+    'columnGap',
+    'rowGap',
+    'top',
+    'right',
+    'bottom',
+    'left'
+  ]);
+
+  const out: Record<string, any> = { ...style };
+  Object.keys(out).forEach((k) => {
+    if (!pxKeys.has(k)) return;
+    out[k] = toPx(out[k]);
+  });
+  return out;
+}
+
 function parsePx(value: any): number {
   if (value == null) return 0;
   if (typeof value === 'number') return value;
@@ -432,19 +481,19 @@ const customContainerStyle = computed(() => {
     style['--header-text-color'] = headerStyle.color;
   }
   if (headerStyle.fontSize) {
-    style['--header-font-size'] = headerStyle.fontSize;
+    style['--header-font-size'] = toPx(headerStyle.fontSize);
   }
   if (headerStyle.fontWeight !== undefined) {
     style['--header-font-weight'] = headerStyle.fontWeight;
   }
   if (headerStyle.padding) {
-    style['--header-padding'] = headerStyle.padding;
+    style['--header-padding'] = toPx(headerStyle.padding);
   }
   if (headerStyle.textAlign) {
     style['--header-text-align'] = headerStyle.textAlign;
   }
   if (headerStyle.letterSpacing) {
-    style['--header-letter-spacing'] = headerStyle.letterSpacing;
+    style['--header-letter-spacing'] = toPx(headerStyle.letterSpacing);
   }
   if (headerStyle.borderBottom) {
     style['--header-border-bottom'] = headerStyle.borderBottom;
@@ -453,7 +502,7 @@ const customContainerStyle = computed(() => {
     style['--header-border-image'] = headerStyle.borderImage;
   }
   if (headerStyle.borderRadius) {
-    style['--header-border-radius'] = headerStyle.borderRadius;
+    style['--header-border-radius'] = toPx(headerStyle.borderRadius);
   }
   if (headerStyle.textShadow) {
     style['--header-text-shadow'] = headerStyle.textShadow;
@@ -471,7 +520,10 @@ const customContainerStyle = computed(() => {
     style['--row-text-color'] = rowStyle.color;
   }
   if (rowStyle.fontSize) {
-    style['--row-font-size'] = rowStyle.fontSize;
+    style['--row-font-size'] = toPx(rowStyle.fontSize);
+  }
+  if ((rowStyle as any).lineHeight) {
+    style['--row-line-height'] = toPx((rowStyle as any).lineHeight);
   }
   if (rowStyle.backgroundColor) {
     style['--row-bg-color'] = rowStyle.backgroundColor;
@@ -498,22 +550,22 @@ const containerStyle = computed(() => {
   const ps = config.paginationStyles;
   if (ps) {
     if (ps.marginTop != null) {
-      style['--pagination-margin-top'] = typeof ps.marginTop === 'number' ? `${ps.marginTop}px` : ps.marginTop;
+      style['--pagination-margin-top'] = toPx(ps.marginTop);
     }
     if (ps.justify) style['--pagination-justify'] = ps.justify;
     if (ps.backgroundColor) style['--pagination-bg'] = ps.backgroundColor;
-    if (ps.padding) style['--pagination-padding'] = ps.padding;
-    if (ps.borderRadius) style['--pagination-radius'] = ps.borderRadius;
+    if (ps.padding) style['--pagination-padding'] = toPx(ps.padding);
+    if (ps.borderRadius) style['--pagination-radius'] = toPx(ps.borderRadius);
   }
   
   const h = props.config.styles?.height;
   if (typeof h === 'number') {
-    style.height = `${h}px`;
+    style.height = toPx(h);
   }
   
   const mh = props.config.styles?.maxHeight;
   if (typeof mh === 'number') {
-    style.maxHeight = `${mh}px`;
+    style.maxHeight = toPx(mh);
   }
   
   return style;
@@ -564,16 +616,20 @@ const getRowProps = computed(() => {
   // Return a function that Naive UI will call
   return (_row: any, index: number) => {
     const style: Record<string, any> = {};
+    const normalizedRowStyle = normalizeStyleObject(rowStyle);
     
     // Apply row style properties using Naive UI's native prop
-    if (rowStyle.color) {
-      style.color = rowStyle.color;
+    if (normalizedRowStyle.color) {
+      style.color = normalizedRowStyle.color;
     }
-    if (rowStyle.fontSize) {
-      style.fontSize = rowStyle.fontSize;
+    if (normalizedRowStyle.fontSize) {
+      style.fontSize = normalizedRowStyle.fontSize;
     }
-    if (rowStyle.backgroundColor) {
-      style.backgroundColor = rowStyle.backgroundColor;
+    if ((normalizedRowStyle as any).lineHeight) {
+      style.lineHeight = (normalizedRowStyle as any).lineHeight;
+    }
+    if (normalizedRowStyle.backgroundColor) {
+      style.backgroundColor = normalizedRowStyle.backgroundColor;
     }
     
     // Apply striped background if configured (odd rows: index 1, 3, 5, etc.)
@@ -1142,6 +1198,17 @@ watch(() => paginationTotalHeight.value, (next, prev) => {
   /* Apply row styles from theme - these are set via row-props but CSS ensures they're applied */
   color: var(--row-text-color, var(--n-td-text-color));
   font-size: var(--row-font-size, inherit);
+  line-height: var(--row-line-height, inherit);
+  /* Use Naive UI's --n-td-color CSS variable (set via tableStyle) as base, fallback to --row-bg-color */
+  background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
+}
+
+.table-container.has-custom-styles :deep(.n-data-table-tbody .n-data-table-tr) {
+  transition: background-color 0.15s ease-in-out;
+  /* Apply row styles from theme - these are set via row-props but CSS ensures they're applied */
+  color: var(--row-text-color, var(--n-td-text-color));
+  font-size: var(--row-font-size, inherit);
+  line-height: var(--row-line-height, inherit);
   /* Use Naive UI's --n-td-color CSS variable (set via tableStyle) as base, fallback to --row-bg-color */
   background-color: var(--n-td-color, var(--row-bg-color, transparent)) !important;
 }

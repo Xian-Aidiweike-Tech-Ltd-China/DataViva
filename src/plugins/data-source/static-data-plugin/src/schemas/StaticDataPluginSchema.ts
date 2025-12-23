@@ -2,13 +2,16 @@
  * Static Data Plugin Configuration Schema
  */
 
+import { extractSchemaDefaults } from '@/utils/schema-defaults';
+
 export const STATIC_DATA_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
     data: {
       type: 'array',
       description: 'Static data array',
-      items: { type: 'object' }
+      items: { type: 'object' },
+      default: []
     },
     schema: {
       type: 'object',
@@ -57,7 +60,6 @@ export function validateStaticDataConfig(config: any): { isValid: boolean; error
 }
 
 export const DEFAULT_STATIC_DATA_CONFIG = {
-  data: [],
-  refreshInterval: 0
+  ...(extractSchemaDefaults(STATIC_DATA_PLUGIN_SCHEMA) ?? {})
 };
 

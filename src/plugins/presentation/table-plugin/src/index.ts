@@ -24,6 +24,10 @@ import type { TablePluginConfig, TablePluginState } from './types';
 export default class TablePlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
 
+  private toPx(value: any): any {
+    return typeof value === 'number' ? `${value}px` : value;
+  }
+
   /**
    * Get plugin-specific default values
    * 
@@ -130,7 +134,11 @@ export default class TablePlugin extends BasePresentationPlugin {
       // CRITICAL: Use finalConfig directly, not this.config (which might be stale)
       this.reactiveState = reactive({
         state: { ...this.state },
-        config: { ...finalConfig }
+        config: {
+          ...finalConfig,
+          data: (finalConfig as any)?.data || [],
+          columns: (finalConfig as any)?.columns || []
+        }
       });
 
       // Create Vue app with reactive state
@@ -259,7 +267,11 @@ export default class TablePlugin extends BasePresentationPlugin {
     // If already rendered, update the reactive state with merged theme config
     if (this.reactiveState && this.config) {
       const mergedConfig = normalizeTableConfig(this.mergeConfig(normalizeTableConfig(this.config)));
-      this.reactiveState.config = { ...mergedConfig };
+      this.reactiveState.config = {
+        ...mergedConfig,
+        data: (mergedConfig as any)?.data || [],
+        columns: (mergedConfig as any)?.columns || []
+      };
     }
   }
 
@@ -560,7 +572,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     const maxWidth = 300;
     const calculatedWidth = Math.max(minWidth, Math.min(maxWidth, maxLength * 8));
     
-    return `${calculatedWidth}px`;
+    return this.toPx(calculatedWidth);
   }
 
   private inferColumnAlignment(value: any): string {
@@ -822,8 +834,8 @@ export default class TablePlugin extends BasePresentationPlugin {
       'display: flex',
       'flex-direction: column',
       (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
-      styles.height ? `height: ${styles.height}px; max-height: ${styles.height}px` : '',
-      styles.maxHeight ? `max-height: ${styles.maxHeight}px` : ''
+      styles.height ? `height: ${this.toPx(styles.height)}; max-height: ${this.toPx(styles.height)}` : '',
+      styles.maxHeight ? `max-height: ${this.toPx(styles.maxHeight)}` : ''
     ].filter(Boolean).join('; ');
     
     // Build table styles
@@ -860,8 +872,8 @@ export default class TablePlugin extends BasePresentationPlugin {
     const headerRowStyles = [
       headerStyle.backgroundColor ? `background-color: ${headerStyle.backgroundColor}` : '#f5f5f5',
       headerStyle.color ? `color: ${headerStyle.color}` : '',
-      headerStyle.padding ? `padding: ${headerStyle.padding}` : 'padding: 8px',
-      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.padding ? `padding: ${this.toPx(headerStyle.padding)}` : 'padding: 8px',
+      headerStyle.fontSize ? `font-size: ${this.toPx(headerStyle.fontSize)}` : '',
       headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : '',
       headerStyle.textAlign ? `text-align: ${headerStyle.textAlign}` : 'text-align: left'
     ].filter(Boolean).join('; ');
@@ -872,7 +884,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       'text-align: left',
       'border-bottom: 1px solid #ddd',
       headerStyle.color ? `color: ${headerStyle.color}` : '',
-      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontSize ? `font-size: ${this.toPx(headerStyle.fontSize)}` : '',
       headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : ''
     ].filter(Boolean).join('; ');
     
@@ -880,7 +892,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     const baseRowStyles = [
       rowStyle.color ? `color: ${rowStyle.color}` : '',
       rowStyle.backgroundColor ? `background-color: ${rowStyle.backgroundColor}` : '',
-      rowStyle.fontSize ? `font-size: ${rowStyle.fontSize}` : ''
+      rowStyle.fontSize ? `font-size: ${this.toPx(rowStyle.fontSize)}` : ''
     ].filter(Boolean).join('; ');
     
     // Build cell styles
@@ -888,7 +900,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       'padding: 8px',
       'border-bottom: 1px solid #ddd',
       rowStyle.color ? `color: ${rowStyle.color}` : '',
-      rowStyle.fontSize ? `font-size: ${rowStyle.fontSize}` : ''
+      rowStyle.fontSize ? `font-size: ${this.toPx(rowStyle.fontSize)}` : ''
     ].filter(Boolean).join('; ');
     
     let html = `
@@ -900,9 +912,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Add column headers
     columns.forEach(column => {
-      const columnWidth = column.width ? 
-        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
-        'auto';
+      const columnWidth = column.width ? (this.toPx(column.width) as any) : 'auto';
       
       const headerTitle = this.formatCellValue(column.title);
       html += `<th style="${headerCellStyles}; width: ${columnWidth};">${headerTitle}</th>`;
@@ -919,9 +929,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Add column width definitions for tbody table
     columns.forEach(column => {
-      const columnWidth = column.width ? 
-        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
-        'auto';
+      const columnWidth = column.width ? (this.toPx(column.width) as any) : 'auto';
       html += `<col style="width: ${columnWidth};" />`;
     });
     
@@ -947,9 +955,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       columns.forEach(column => {
         const rawValue = row[column.key];
         const value = this.formatCellValue(rawValue);
-        const columnWidth = column.width ? 
-          (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
-          'auto';
+        const columnWidth = column.width ? (this.toPx(column.width) as any) : 'auto';
         
         html += `<td style="${cellStyles}; width: ${columnWidth};">${value}</td>`;
       });
@@ -1072,8 +1078,8 @@ export default class TablePlugin extends BasePresentationPlugin {
       'display: flex',
       'flex-direction: column',
       (this.config as any).backgroundColor ? `background-color: ${(this.config as any).backgroundColor}` : '',
-      styles.height ? `height: ${styles.height}px; max-height: ${styles.height}px` : '',
-      styles.maxHeight ? `max-height: ${styles.maxHeight}px` : ''
+      styles.height ? `height: ${this.toPx(styles.height)}; max-height: ${this.toPx(styles.height)}` : '',
+      styles.maxHeight ? `max-height: ${this.toPx(styles.maxHeight)}` : ''
     ].filter(Boolean).join('; ');
     
     // @ts-ignore - Table styles calculated but not used in this method
@@ -1087,8 +1093,8 @@ export default class TablePlugin extends BasePresentationPlugin {
     const headerRowStyles = [
       headerStyle.backgroundColor ? `background-color: ${headerStyle.backgroundColor}` : '#f5f5f5',
       headerStyle.color ? `color: ${headerStyle.color}` : '',
-      headerStyle.padding ? `padding: ${headerStyle.padding}` : 'padding: 8px',
-      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.padding ? `padding: ${this.toPx(headerStyle.padding)}` : 'padding: 8px',
+      headerStyle.fontSize ? `font-size: ${this.toPx(headerStyle.fontSize)}` : '',
       headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : '',
       headerStyle.textAlign ? `text-align: ${headerStyle.textAlign}` : 'text-align: left'
     ].filter(Boolean).join('; ');
@@ -1098,7 +1104,7 @@ export default class TablePlugin extends BasePresentationPlugin {
       'text-align: left',
       'border-bottom: 1px solid #ddd',
       headerStyle.color ? `color: ${headerStyle.color}` : '',
-      headerStyle.fontSize ? `font-size: ${headerStyle.fontSize}` : '',
+      headerStyle.fontSize ? `font-size: ${this.toPx(headerStyle.fontSize)}` : '',
       headerStyle.fontWeight ? `font-weight: ${headerStyle.fontWeight}` : ''
     ].filter(Boolean).join('; ');
     
@@ -1138,9 +1144,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Add column headers
     this.state.columns.forEach(column => {
-      const columnWidth = column.width ? 
-        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
-        'auto';
+      const columnWidth = column.width ? (this.toPx(column.width) as any) : 'auto';
       
       const headerTitle = this.formatCellValue(column.title);
       html += `<th style="${headerCellStyles}; width: ${columnWidth};">${headerTitle}</th>`;
@@ -1157,9 +1161,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // Add column width definitions
     this.state.columns.forEach(column => {
-      const columnWidth = column.width ? 
-        (typeof column.width === 'string' ? column.width : `${column.width}px`) : 
-        'auto';
+      const columnWidth = column.width ? (this.toPx(column.width) as any) : 'auto';
       html += `<col style="width: ${columnWidth};" />`;
     });
     

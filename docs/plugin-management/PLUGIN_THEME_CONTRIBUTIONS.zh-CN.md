@@ -23,9 +23,21 @@
 4. 仪表板 JSON 仍可以覆盖所有内容
 
 这意味着：
-- 插件提供合理的默认值
-- 主题可以覆盖插件默认值
-- 仪表板作者拥有完全控制权
+- 内置主题提供基础样式
+- 插件可以在内置主题之上提供“插件自有”的默认样式/覆盖
+- 仪表板作者依然拥有完全控制权
+
+## 贡献隔离（Sandbox 模式）
+
+插件主题贡献是隔离的：
+
+- 插件只能写入自己的 `theme.commonStyles[themeKey]`
+- `commonStyles` 下任何越界 key 都会被忽略，并在开发环境发出警告
+
+`themeKey` 一般等于插件 ID，并有少量别名用于兼容：
+
+- `echarts` -> `chart`
+- `panel-plugin` -> `panel`
 
 ## 创建插件主题贡献
 
@@ -65,7 +77,26 @@ export default myPluginThemeContribution;
 - 可以使用导入和逻辑
 - 易于维护
 
-### 方法 2：使用 `theme/` 目录
+### 方法 2：通过 `themes/{themeId}.json|ts` 做“主题特定”贡献
+
+如果你只想对某个内置主题（例如 `factory-dark`）贡献样式，可以在插件目录下为该主题增加一个文件：
+
+```
+my-plugin/
+  ├── themes/
+  │   ├── factory-dark.json
+  │   └── factory-dark.ts
+  └── ...
+```
+
+文件内容可以是：
+
+- 带命名空间：`{ [themeKey]: { ... } }`
+- 或不带命名空间：`{ ... }`（会被视为该插件自己的样式片段）
+
+两种写法最终都会合并到 `theme.commonStyles[themeKey]`。
+
+### 方法 3：使用 `theme/` 目录（Legacy / 可选）
 
 在插件中创建 `theme/` 目录，包含 JSON 文件：
 
@@ -100,12 +131,10 @@ my-plugin/
 
 ## 主题贡献中的插件 ID
 
-插件的主题贡献会自动与插件 ID 关联。插件 ID 从文件路径中提取：
+插件的主题贡献会自动与插件 ID 关联：
 
-- `src/plugins/presentation/echarts-plugin/theme-contribution.ts` → 插件 ID: `echarts-plugin`
-- `src/plugins/presentation/my-plugin/theme/theme-common-styles.json` → 插件 ID: `my-plugin`
-
-确保插件 ID 与目录名称匹配！
+- 权威插件 ID 来自插件自己的 `plugin-list.ts`
+- 文件夹目录名只作为 fallback
 
 ## 示例：ECharts 插件
 
@@ -154,8 +183,7 @@ const echartsThemeContribution: Partial<ThemeConfig> = {
     [pluginId]: {             // 使用插件 ID 作为键
       // 插件的样式
     },
-    echarts?: { ... },        // 或贡献给其他插件
-    panel?: { ... }           // 或贡献给核心组件
+    // 注意：贡献是隔离的，插件只能写自己的 key
   },
   backgrounds?: { ... }       // 背景配置
 }
@@ -285,7 +313,7 @@ const myPluginThemeContribution: Partial<ThemeConfig> = {
 
 ### 多个插件贡献到同一个键？
 
-如果多个插件贡献到同一个 `commonStyles` 键（例如，都贡献到 `echarts`），它们按发现顺序合并。最后一个插件的贡献将覆盖早期插件的冲突属性。
+如果多个贡献目标是同一个 `themeKey`（例如同一插件多个文件、或多个合并阶段），它们会按发现顺序合并；后者覆盖前者的冲突属性。
 
 ## 示例
 

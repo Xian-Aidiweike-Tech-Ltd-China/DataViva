@@ -1,5 +1,4 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import { ConfigManager } from '../../helpers/ConfigManager';
 import { PLUGIN_METADATA } from './metadata';
 
 // Import ECharts types
@@ -7,6 +6,7 @@ import type * as echarts from 'echarts';
 
 // Import plugin modules
 import { validateEChartsConfig, DEFAULT_ECHARTS_CONFIG } from './schemas';
+import { getDefaultPluginConfig } from './config/defaults';
 import {
   convertConfigToOptions,
   applyFunctionFormatters,
@@ -63,8 +63,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
    * @protected
    */
   protected getPluginDefaults(): any {
-    // Import defaults from plugin's config directory
-    const { getDefaultPluginConfig } = require('./config/defaults');
     return getDefaultPluginConfig();
   }
 
@@ -1087,90 +1085,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     setupEventHandlers(this.chart, events, (eventName: string, data: any) => {
       this.emit(eventName, data);
     });
-  }
-
-  /**
-   * Override mergeConfig to ensure ECharts theme styles are merged into options property
-   * Theme styles from theme.commonStyles.chart need to be in config.options, not at root level
-   */
-  protected mergeConfig(config?: any): any {
-    // First, merge with data source defaults (but skip theme merging from base class)
-    const mergedWithDefaults = ConfigManager.mergeWithDataSourceDefaults(config || {});
-    
-    // Extract ECharts-specific theme styles from theme.commonStyles.chart
-    let echartsOptionsFromTheme: any = {};
-    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
-      const themeKey = 'chart'; // Use 'chart' key (alias handles 'echarts' -> 'chart')
-      const themeStyles = (this.theme as any).commonStyles?.[themeKey];
-      
-      if (themeStyles && typeof themeStyles === 'object' && Object.keys(themeStyles).length > 0) {
-        // Extract all ECharts options from theme styles
-        Object.keys(themeStyles).forEach(key => {
-          const value = themeStyles[key];
-          // Include all object properties (ECharts options are objects)
-          if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-            echartsOptionsFromTheme[key] = value;
-          } else if (Array.isArray(value) || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-            // Also include arrays (like color palette) and primitives
-            echartsOptionsFromTheme[key] = value;
-          }
-        });
-      }
-    }
-    
-    // Start with merged config
-    const result = { ...mergedWithDefaults };
-    
-    // Merge theme options into config.options (highest priority after dashboard config)
-    if (Object.keys(echartsOptionsFromTheme).length > 0) {
-      if (!result.options) {
-        result.options = {};
-      }
-      
-      // Deep merge theme options into existing options (theme as base, dashboard config overrides)
-      result.options = this.deepMergeOptions(echartsOptionsFromTheme, result.options);
-      
-      // Also merge at root level for convertConfigToOptions compatibility
-      // But dashboard config at root level takes precedence
-      Object.keys(echartsOptionsFromTheme).forEach(key => {
-        if (result[key] === undefined) {
-          result[key] = echartsOptionsFromTheme[key];
-        } else if (typeof result[key] === 'object' && typeof echartsOptionsFromTheme[key] === 'object' && 
-                   !Array.isArray(result[key]) && !Array.isArray(echartsOptionsFromTheme[key])) {
-          // Deep merge at root level too
-          result[key] = this.deepMergeOptions(echartsOptionsFromTheme[key], result[key]);
-        }
-      });
-    }
-    
-    return result;
-  }
-  
-  /**
-   * Deep merge ECharts options, preserving nested structures
-   */
-  private deepMergeOptions(target: any, source: any): any {
-    const result = { ...target };
-    
-    Object.keys(source).forEach(key => {
-      const sourceValue = source[key];
-      const targetValue = target[key];
-      
-      if (sourceValue === null || sourceValue === undefined) {
-        return;
-      }
-      
-      // Deep merge objects (but not arrays)
-      if (typeof sourceValue === 'object' && !Array.isArray(sourceValue) &&
-          typeof targetValue === 'object' && !Array.isArray(targetValue) && targetValue !== null) {
-        result[key] = this.deepMergeOptions(targetValue, sourceValue);
-      } else {
-        // Source takes precedence
-        result[key] = sourceValue;
-      }
-    });
-    
-    return result;
   }
 
   // NOTE: mergeWithDataSourceDefaults is now handled by BasePresentationPlugin.mergeConfig()

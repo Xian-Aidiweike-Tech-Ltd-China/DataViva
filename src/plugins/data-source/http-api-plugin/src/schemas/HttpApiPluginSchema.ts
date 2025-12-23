@@ -2,6 +2,8 @@
  * HTTP API Plugin Configuration Schema
  */
 
+import { extractSchemaDefaults } from '@/utils/schema-defaults';
+
 export const HTTP_API_PLUGIN_SCHEMA = {
   type: 'object',
   properties: {
@@ -12,7 +14,8 @@ export const HTTP_API_PLUGIN_SCHEMA = {
     endpoints: {
       type: 'object',
       description: 'API endpoints configuration',
-      additionalProperties: { type: 'string' }
+      additionalProperties: { type: 'string' },
+      default: {}
     },
     cacheTTL: {
       type: 'number',
@@ -37,7 +40,8 @@ export const HTTP_API_PLUGIN_SCHEMA = {
     headers: {
       type: 'object',
       description: 'Default request headers',
-      additionalProperties: { type: 'string' }
+      additionalProperties: { type: 'string' },
+      default: {}
     }
   },
   required: []
@@ -66,11 +70,6 @@ export function validateHttpApiConfig(config: any): { isValid: boolean; errors?:
 }
 
 export const DEFAULT_HTTP_API_CONFIG = {
-  endpoints: {},
-  cacheTTL: 300000,
-  pollingInterval: 0,
-  timeout: 10000,
-  retries: 3,
-  headers: {}
+  ...(extractSchemaDefaults(HTTP_API_PLUGIN_SCHEMA) ?? {})
 };
 

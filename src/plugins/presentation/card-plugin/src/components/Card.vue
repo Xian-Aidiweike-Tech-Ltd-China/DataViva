@@ -442,8 +442,8 @@ const getTooltipPosition = (targetElement: HTMLElement): { top: string; left: st
   }
   
   return { 
-    top: `${top - (cardRect?.top || 0)}px`, 
-    left: `${left - (cardRect?.left || 0)}px`,
+    top: toPx(top - (cardRect?.top || 0)),
+    left: toPx(left - (cardRect?.left || 0)),
     arrowPosition: arrowPos
   };
 };
@@ -776,20 +776,77 @@ const handleValueBlur = () => {
   }
 };
 
+function toPx(value: any): any {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
+function normalizeStyleObject(style: any): any {
+  if (!style || typeof style !== 'object' || Array.isArray(style)) return style;
+  const pxKeys = new Set([
+    'borderRadius',
+    'borderTopLeftRadius',
+    'borderTopRightRadius',
+    'borderBottomLeftRadius',
+    'borderBottomRightRadius',
+    'borderWidth',
+    'borderTopWidth',
+    'borderRightWidth',
+    'borderBottomWidth',
+    'borderLeftWidth',
+    'outlineWidth',
+    'outlineOffset',
+    'textIndent',
+    'padding',
+    'paddingTop',
+    'paddingRight',
+    'paddingBottom',
+    'paddingLeft',
+    'margin',
+    'marginTop',
+    'marginRight',
+    'marginBottom',
+    'marginLeft',
+    'width',
+    'minWidth',
+    'maxWidth',
+    'height',
+    'minHeight',
+    'maxHeight',
+    'fontSize',
+    'lineHeight',
+    'letterSpacing',
+    'wordSpacing',
+    'gap',
+    'columnGap',
+    'rowGap',
+    'top',
+    'right',
+    'bottom',
+    'left'
+  ]);
+
+  const out: Record<string, any> = { ...style };
+  Object.keys(out).forEach((k) => {
+    if (!pxKeys.has(k)) return;
+    out[k] = toPx(out[k]);
+  });
+  return out;
+}
+
 // Get tooltip style - Converted to computed property for Vue reactivity
 const getTooltipStyle = computed(() => {
   const style = tooltipConfig.value.style || {};
   return {
     backgroundColor: style.backgroundColor || '#333',
     color: style.color || '#fff',
-    fontSize: style.fontSize || '12px',
+    fontSize: toPx(style.fontSize) || '12px',
     fontWeight: style.fontWeight || 'normal',
-    padding: style.padding || '8px 12px',
-    borderRadius: style.borderRadius || '4px',
+    padding: toPx(style.padding) || '8px 12px',
+    borderRadius: toPx(style.borderRadius) || '4px',
     border: style.border || 'none',
     boxShadow: style.boxShadow || '0 2px 8px rgba(0,0,0,0.15)',
-    maxWidth: style.maxWidth || '300px',
-    maxHeight: style.maxHeight || '200px',
+    maxWidth: toPx(style.maxWidth) || '300px',
+    maxHeight: toPx(style.maxHeight) || '200px',
     zIndex: style.zIndex || 10000,
   };
 });
@@ -809,34 +866,34 @@ const getArrowStyle = (position: string) => {
   
   if (position === 'top') {
     styles.borderTopColor = color;
-    styles.borderTopWidth = `${size}px`;
-    styles.borderLeft = `${size}px solid transparent`;
-    styles.borderRight = `${size}px solid transparent`;
-    styles.bottom = `-${size}px`;
+    styles.borderTopWidth = toPx(size);
+    styles.borderLeft = `${toPx(size)} solid transparent`;
+    styles.borderRight = `${toPx(size)} solid transparent`;
+    styles.bottom = `-${toPx(size)}`;
     styles.left = '50%';
     styles.transform = 'translateX(-50%)';
   } else if (position === 'bottom') {
     styles.borderBottomColor = color;
-    styles.borderBottomWidth = `${size}px`;
-    styles.borderLeft = `${size}px solid transparent`;
-    styles.borderRight = `${size}px solid transparent`;
-    styles.top = `-${size}px`;
+    styles.borderBottomWidth = toPx(size);
+    styles.borderLeft = `${toPx(size)} solid transparent`;
+    styles.borderRight = `${toPx(size)} solid transparent`;
+    styles.top = `-${toPx(size)}`;
     styles.left = '50%';
     styles.transform = 'translateX(-50%)';
   } else if (position === 'left') {
     styles.borderLeftColor = color;
-    styles.borderLeftWidth = `${size}px`;
-    styles.borderTop = `${size}px solid transparent`;
-    styles.borderBottom = `${size}px solid transparent`;
-    styles.right = `-${size}px`;
+    styles.borderLeftWidth = toPx(size);
+    styles.borderTop = `${toPx(size)} solid transparent`;
+    styles.borderBottom = `${toPx(size)} solid transparent`;
+    styles.right = `-${toPx(size)}`;
     styles.top = '50%';
     styles.transform = 'translateY(-50%)';
   } else if (position === 'right') {
     styles.borderRightColor = color;
-    styles.borderRightWidth = `${size}px`;
-    styles.borderTop = `${size}px solid transparent`;
-    styles.borderBottom = `${size}px solid transparent`;
-    styles.left = `-${size}px`;
+    styles.borderRightWidth = toPx(size);
+    styles.borderTop = `${toPx(size)} solid transparent`;
+    styles.borderBottom = `${toPx(size)} solid transparent`;
+    styles.left = `-${toPx(size)}`;
     styles.top = '50%';
     styles.transform = 'translateY(-50%)';
   }
@@ -938,9 +995,9 @@ const getCardStyle = computed(() => {
   // CRITICAL: cardStyle must come last to override any defaults
   // This ensures user-defined styles (borderRadius, padding, etc.) always take precedence
   return {
-    ...containerStyle,
-    ...getBackgroundStyle.value,
-    ...cardStyle 
+    ...normalizeStyleObject(containerStyle),
+    ...normalizeStyleObject(getBackgroundStyle.value),
+    ...normalizeStyleObject(cardStyle)
   };
 });
 
@@ -1055,10 +1112,10 @@ const getIconStyle = computed(() => {
   const alignmentStyle = getAlignmentStyle(props.config.iconAlignment);
   const configWidth = props.config.iconWidth || configStyle.width;
   return {
-    ...defaultStyle,
-    ...configStyle,
-    ...(configWidth && { width: configWidth }),
-    ...alignmentStyle
+    ...normalizeStyleObject(defaultStyle),
+    ...normalizeStyleObject(configStyle),
+    ...(configWidth && { width: toPx(configWidth) }),
+    ...normalizeStyleObject(alignmentStyle)
   };
 });
 
@@ -1087,12 +1144,11 @@ const getTitleWrapperStyle = computed(() => {
   const wrapperStyle = props.config.titleWrapperStyle || {};
   
   return {
-    ...marginStyle,
-    alignItems,
-    textAlign,
-    ...(configWidth && { width: configWidth }),
-    ...wrapperStyle,
-    ...alignmentStyle
+    ...normalizeStyleObject(marginStyle),
+    ...normalizeStyleObject({ alignItems, textAlign }),
+    ...(configWidth && { width: toPx(configWidth) }),
+    ...normalizeStyleObject(wrapperStyle),
+    ...normalizeStyleObject(alignmentStyle)
   };
 });
 
@@ -1103,10 +1159,10 @@ const getValueStyle = computed(() => {
   const alignmentStyle = getAlignmentStyle(props.config.valueAlignment);
   const configWidth = props.config.valueWidth || configStyle.width;
   return {
-    ...defaultStyle,
-    ...configStyle,
-    ...(configWidth && { width: configWidth }),
-    ...alignmentStyle
+    ...normalizeStyleObject(defaultStyle),
+    ...normalizeStyleObject(configStyle),
+    ...(configWidth && { width: toPx(configWidth) }),
+    ...normalizeStyleObject(alignmentStyle)
   };
 });
 
@@ -1115,8 +1171,8 @@ const getTitleStyle = computed(() => {
   const defaultStyle = getDefaultTitleStyle();
   const configStyle = props.config.titleStyle || {};
   return {
-    ...defaultStyle,
-    ...configStyle
+    ...normalizeStyleObject(defaultStyle),
+    ...normalizeStyleObject(configStyle)
   };
 });
 
@@ -1125,8 +1181,8 @@ const getSubtitleStyle = computed(() => {
   const defaultStyle = getDefaultSubtitleStyle();
   const configStyle = props.config.subtitleStyle || {};
   return {
-    ...defaultStyle,
-    ...configStyle
+    ...normalizeStyleObject(defaultStyle),
+    ...normalizeStyleObject(configStyle)
   };
 });
 
@@ -1136,9 +1192,9 @@ const getDescriptionStyle = computed(() => {
   const configStyle = props.config.descriptionStyle || {};
   const configWidth = props.config.descriptionWidth || configStyle.width;
   return {
-    ...defaultStyle,
-    ...configStyle,
-    ...(configWidth && { width: configWidth })
+    ...normalizeStyleObject(defaultStyle),
+    ...normalizeStyleObject(configStyle),
+    ...(configWidth && { width: toPx(configWidth) })
   };
 });
 </script>

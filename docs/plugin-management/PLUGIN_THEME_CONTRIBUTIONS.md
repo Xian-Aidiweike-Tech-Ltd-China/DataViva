@@ -23,9 +23,21 @@ When a theme is applied to a dashboard:
 4. Dashboard JSON can still override everything
 
 This means:
-- Plugins provide sensible defaults
-- Themes can override plugin defaults
-- Dashboard authors have full control
+- Built-in themes provide the baseline
+- Plugins can extend/override the built-in theme with plugin-owned defaults
+- Dashboard authors still have full control
+
+## Contribution Isolation (Sandbox Mode)
+
+Plugin theme contributions are sandboxed:
+
+- A plugin can only contribute to its own `theme.commonStyles[themeKey]`.
+- Any out-of-scope keys under `commonStyles` are ignored and will emit a warning in development builds.
+
+`themeKey` is usually the plugin ID, with aliases for compatibility:
+
+- `echarts` -> `chart`
+- `panel-plugin` -> `panel`
 
 ## Creating Plugin Theme Contributions
 
@@ -65,7 +77,26 @@ export default myPluginThemeContribution;
 - Can use imports and logic
 - Easy to maintain
 
-### Method 2: Using `theme/` Directory
+### Method 2: Theme-specific contributions via `themes/{themeId}.json|ts`
+
+If you want to contribute styles to a specific built-in theme (e.g. `factory-dark`), add one file per theme:
+
+```
+my-plugin/
+  ├── themes/
+  │   ├── factory-dark.json
+  │   └── factory-dark.ts
+  └── ...
+```
+
+The file can export either:
+
+- A namespaced object: `{ [themeKey]: { ... } }`
+- Or a direct object: `{ ... }` (treated as the plugin's own styles)
+
+Both end up merged into `theme.commonStyles[themeKey]`.
+
+### Method 3: Using `theme/` Directory (Legacy / optional)
 
 Create a `theme/` directory in your plugin with JSON files:
 
@@ -100,12 +131,10 @@ my-plugin/
 
 ## Plugin ID in Theme Contributions
 
-Your plugin's theme contributions are automatically associated with your plugin ID. The plugin ID is extracted from the file path:
+Your plugin's theme contributions are automatically associated with your plugin ID.
 
-- `src/plugins/presentation/echarts-plugin/theme-contribution.ts` → plugin ID: `echarts-plugin`
-- `src/plugins/presentation/my-plugin/theme/theme-common-styles.json` → plugin ID: `my-plugin`
-
-Make sure your plugin ID matches the directory name!
+- The authoritative plugin ID is read from your plugin's `plugin-list.ts`.
+- The filesystem directory name is only used as a fallback.
 
 ## Example: ECharts Plugin
 
@@ -154,8 +183,7 @@ Plugin theme contributions follow the same structure as regular themes:
     [pluginId]: {             // Use your plugin ID as the key
       // Your plugin's styles
     },
-    echarts?: { ... },        // Or contribute to other plugins
-    panel?: { ... }           // Or contribute to core components
+    // Note: contributions are sandboxed; a plugin can only write to its own key.
   },
   backgrounds?: { ... }       // Background configurations
 }
@@ -285,7 +313,7 @@ If dashboard JSON has styles, they will override your contributions. This is by 
 
 ### Multiple plugins contributing to the same key?
 
-If multiple plugins contribute to the same `commonStyles` key (e.g., both contribute to `echarts`), they are merged in discovery order. The last plugin's contributions will override earlier ones for conflicting properties.
+If multiple contributions target the same `themeKey` (e.g. multiple files under the same plugin, or multiple merge stages), they are merged in discovery order. Later values override earlier ones for conflicting properties.
 
 ## Examples
 

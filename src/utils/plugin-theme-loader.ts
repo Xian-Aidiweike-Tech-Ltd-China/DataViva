@@ -26,6 +26,40 @@ export interface PluginThemeContribution {
   isFunction?: boolean;
 }
 
+const THEME_KEY_ALIASES: Record<string, string> = {
+  echarts: 'chart',
+  'panel-plugin': 'panel'
+};
+
+function getThemeKeyForPluginId(pluginId: string): string {
+  return THEME_KEY_ALIASES[pluginId] || pluginId;
+}
+
+function sandboxCommonStyles(pluginId: string, commonStyles: any, sourcePath?: string): any {
+  if (!commonStyles || typeof commonStyles !== 'object') {
+    return commonStyles;
+  }
+
+  const themeKey = getThemeKeyForPluginId(pluginId);
+
+  // If already namespaced, only keep own key.
+  if (themeKey in commonStyles) {
+    const extraKeys = Object.keys(commonStyles).filter(k => k !== themeKey);
+    if (import.meta.env.DEV && extraKeys.length > 0) {
+      console.warn('[PluginThemeLoader] Ignoring out-of-scope commonStyles keys from theme contribution', {
+        pluginId,
+        themeKey,
+        sourcePath,
+        ignoredKeys: extraKeys
+      });
+    }
+    return { [themeKey]: (commonStyles as any)[themeKey] };
+  }
+
+  // If not namespaced, treat the whole object as the plugin's own styles.
+  return { [themeKey]: commonStyles };
+}
+
 /**
  * Deep merge two objects
  */
@@ -277,6 +311,11 @@ export function mergePluginThemeContributions(
       const themeConfig = typeof theme === 'function' ? theme((merged as any).id || 'default') : theme;
       if (!themeConfig || typeof themeConfig !== 'object') {
         continue;
+      }
+
+      // Sandbox: a plugin can only contribute to its own commonStyles namespace.
+      if ((themeConfig as any).commonStyles) {
+        (themeConfig as any).commonStyles = sandboxCommonStyles(pluginId, (themeConfig as any).commonStyles);
       }
       
       // Merge name (last plugin wins, but usually plugins don't override name)

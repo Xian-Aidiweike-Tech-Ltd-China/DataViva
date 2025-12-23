@@ -1,6 +1,8 @@
 import { BasePlugin } from '../base/BasePlugin';
 import { ConfigManager } from '../presentation/helpers/ConfigManager';
 import { DataTransformer } from '@/core/data/transformer';
+import { extractSchemaDefaults, createSchemaDefaultsGetter } from '@/utils/schema-defaults';
+import { mergeConfigs } from '@/utils/config-defaults';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
 /**
@@ -39,25 +41,10 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
     }
     
     // Step 1: Extract defaults from configSchema
-    const defaults = this.extractSchemaDefaults();
-    
-    // Step 2: Merge defaults with instance config (instance config takes precedence)
-    const merged = {
-      ...defaults,
-      ...config
-    };
-    
-    // Step 3: Deep merge nested objects (e.g., polling, cache, retry, etc.)
-    const nestedKeys = ['polling', 'cache', 'retry', 'authentication', 'headers', 'endpoints'];
-    nestedKeys.forEach(key => {
-      if (config[key] && typeof config[key] === 'object' && defaults[key] && typeof defaults[key] === 'object') {
-        merged[key] = {
-          ...defaults[key],
-          ...config[key]
-        };
-      }
-    });
-    
+    const schema = (this.metadata as any)?.configSchema;
+    const getDefaults = schema ? createSchemaDefaultsGetter<any>(schema) : (_overrides?: any) => ({}) as any;
+    const merged = getDefaults(config);
+
     // Step 4: Normalize config structure (plugin-specific normalization)
     return this.normalizeConfig(merged);
   }
@@ -71,27 +58,8 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
    * @protected
    */
   protected extractSchemaDefaults(): any {
-    const defaults: any = {};
-    const schema = this.metadata.configSchema;
-    
-    if (!schema || typeof schema !== 'object' || !('properties' in schema)) {
-      return defaults;
-    }
-    
-    const properties = (schema as any).properties;
-    if (!properties || typeof properties !== 'object') {
-      return defaults;
-    }
-    
-    // Extract defaults from schema properties
-    Object.keys(properties).forEach(key => {
-      const prop = properties[key];
-      if (prop && typeof prop === 'object' && 'default' in prop) {
-        defaults[key] = prop.default;
-      }
-    });
-    
-    return defaults;
+    const schema = (this.metadata as any)?.configSchema;
+    return extractSchemaDefaults(schema) ?? {};
   }
   
   /**
@@ -158,17 +126,14 @@ export abstract class BaseDataSourcePlugin extends BasePlugin {
     nestedKeys: string[] = ['polling', 'cache', 'retry', 'authentication', 'headers']
   ): any {
     const merged = { ...baseConfig, ...newConfig };
-    
+
     // Deep merge nested objects
     nestedKeys.forEach(key => {
       if (newConfig[key] && typeof newConfig[key] === 'object' && baseConfig[key] && typeof baseConfig[key] === 'object') {
-        merged[key] = {
-          ...baseConfig[key],
-          ...newConfig[key]
-        };
+        merged[key] = mergeConfigs<any>(baseConfig[key], newConfig[key]);
       }
     });
-    
+
     // Normalize after merging
     return this.normalizeConfig(merged);
   }

@@ -10,6 +10,8 @@
  */
 
 import { UnifiedDataSet, DataValidationResult } from '@/types/data-protocol';
+import { createSchemaDefaultsGetter, extractSchemaDefaults } from '@/utils/schema-defaults';
+import { mergeConfigs } from '@/utils/config-defaults';
 
 /**
  * Configuration for data preparation plugins
@@ -68,6 +70,7 @@ export abstract class BaseDataPreparationPlugin {
     version: string;
     description: string;
     category: 'cleaning' | 'transformation' | 'aggregation' | 'validation' | 'caching' | 'other';
+    configSchema?: any;
   };
   
   /** Default configuration */
@@ -116,17 +119,23 @@ export abstract class BaseDataPreparationPlugin {
    * Get default configuration
    */
   getDefaultConfig(): DataPreparationConfig {
-    return { ...this.defaultConfig };
+    const schema = (this.metadata as any)?.configSchema;
+    const schemaDefaults = schema ? (extractSchemaDefaults(schema) ?? {}) : {};
+    return mergeConfigs<DataPreparationConfig>(schemaDefaults, this.defaultConfig);
   }
   
   /**
    * Merge configuration with defaults
    */
   protected mergeConfig(config?: DataPreparationConfig): DataPreparationConfig {
-    return {
-      ...this.defaultConfig,
-      ...config
-    };
+    const schema = (this.metadata as any)?.configSchema;
+    if (schema) {
+      const getDefaults = createSchemaDefaultsGetter<DataPreparationConfig>(schema);
+      const mergedSchema = getDefaults(this.defaultConfig);
+      return mergeConfigs<DataPreparationConfig>(mergedSchema, config);
+    }
+
+    return mergeConfigs<DataPreparationConfig>(this.defaultConfig, config);
   }
   
   /**
