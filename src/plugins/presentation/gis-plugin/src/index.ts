@@ -35,6 +35,11 @@ import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 // Import default configuration
 import { getDefaultGisConfig } from './config/defaults';
 
+import { themeRegistry } from '@/utils/theme-registry';
+import getGisThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getGisThemeContribution);
+
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
 

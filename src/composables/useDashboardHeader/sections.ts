@@ -579,9 +579,12 @@ export function createSectionFunctions(
     const shouldShowTitle = headerConfig.showTitle !== false && titleSection === 'center';
     const shouldShowDescription = headerConfig.showDescription !== false && descriptionSection === 'center';
     
-    // Check if title/description metadata actually exists
-    const hasTitleMetadata = !!dashboard.value?.metadata?.title;
-    const hasDescriptionMetadata = !!dashboard.value?.metadata?.description;
+    // Check if effective title/description actually exists
+    // Priority: header override > dashboard metadata
+    const effectiveTitle = headerConfig.title ?? dashboard.value?.metadata?.title;
+    const effectiveDescription = headerConfig.description ?? dashboard.value?.metadata?.description;
+    const hasTitleMetadata = !!effectiveTitle;
+    const hasDescriptionMetadata = !!effectiveDescription;
     
     // Check if title/description are not in children (if using sections)
     const hasTitleInChildren = headerConfig.sections?.center?.children?.some(c => c.id === 'header-title');
@@ -615,14 +618,17 @@ export function createSectionFunctions(
     // Check if title or description should be displayed in left section
     const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
     const descriptionSection = headerConfig.descriptionSection ?? 'center'; // Default: center
+
+    const effectiveTitle = headerConfig.title ?? dashboard.value?.metadata?.title;
+    const effectiveDescription = headerConfig.description ?? dashboard.value?.metadata?.description;
     
     const shouldShowTitleInLeft = titleSection === 'left' && 
                                   headerConfig.showTitle !== false &&
-                                  !!dashboard.value?.metadata?.title &&
+                                  !!effectiveTitle &&
                                   !headerConfig.sections?.left?.children?.some(c => c.id === 'header-title');
     const shouldShowDescriptionInLeft = descriptionSection === 'left' && 
                                         headerConfig.showDescription !== false &&
-                                        !!dashboard.value?.metadata?.description &&
+                                        !!effectiveDescription &&
                                         !headerConfig.sections?.left?.children?.some(c => c.id === 'header-description');
     
     return hasContent || shouldShowLogo || shouldShowTitleInLeft || shouldShowDescriptionInLeft;
@@ -658,14 +664,17 @@ export function createSectionFunctions(
     // Check if title or description should be displayed in right section
     const titleSection = headerConfig.titleSection ?? 'center'; // Default: center
     const descriptionSection = headerConfig.descriptionSection ?? 'center'; // Default: center
+
+    const effectiveTitle = headerConfig.title ?? dashboard.value?.metadata?.title;
+    const effectiveDescription = headerConfig.description ?? dashboard.value?.metadata?.description;
     
     const shouldShowTitleInRight = titleSection === 'right' && 
                                    headerConfig.showTitle !== false &&
-                                   !!dashboard.value?.metadata?.title &&
+                                   !!effectiveTitle &&
                                    !headerConfig.sections?.right?.children?.some(c => c.id === 'header-title');
     const shouldShowDescriptionInRight = descriptionSection === 'right' && 
                                          headerConfig.showDescription !== false &&
-                                         !!dashboard.value?.metadata?.description &&
+                                         !!effectiveDescription &&
                                          !headerConfig.sections?.right?.children?.some(c => c.id === 'header-description');
     
     return hasContent || shouldShowLogo || shouldShowTitleInRight || shouldShowDescriptionInRight;

@@ -6,6 +6,11 @@ import { getDefaultButtonGroupConfig } from './config/defaults';
 import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
 import { normalizeButtonGroupConfig } from './utils';
 
+import { themeRegistry } from '@/utils/theme-registry';
+import getButtonGroupThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getButtonGroupThemeContribution);
+
 type ResolvedButtonStyle = ButtonStyle & {
   padding: string;
   fontSize: string;

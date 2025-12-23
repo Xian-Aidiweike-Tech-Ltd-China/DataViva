@@ -17,10 +17,10 @@ const THEME_KEY_ALIASES: Record<string, string> = {
 // Support both JSON and TypeScript files for theme-specific contributions
 // In Jest/test environments, import.meta.glob may not be available, so we provide a fallback
 const discoveredThemeJsonModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
-  ? import.meta.glob('../plugins/**/themes/*.json') as Record<string, PluginThemeModule>
+  ? import.meta.glob('../../plugins/**/themes/*.json') as Record<string, PluginThemeModule>
   : {};
 const discoveredThemeTsModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
-  ? import.meta.glob('../plugins/**/themes/*.ts') as Record<string, PluginThemeModule>
+  ? import.meta.glob('../../plugins/**/themes/*.ts') as Record<string, PluginThemeModule>
   : {};
 
 // Combine both JSON and TypeScript theme contribution files
@@ -55,7 +55,7 @@ function getThemeKeyForPluginId(pluginId: string): string {
 
 function extractPluginDirFromPath(path: string): string | null {
   const normalized = path.replace(/\\/g, '/');
-  // Example: ../plugins/presentation/echarts-plugin/themes/factory-dark.json
+  // Example: ../../plugins/presentation/echarts-plugin/themes/factory-dark.json
   const match = normalized.match(/(?:\.\.\/)?plugins\/(?:[^/]+\/)*([^/]+)\//);
   return match ? match[1] : null;
 }
@@ -68,9 +68,9 @@ async function buildDirectoryToPluginIdMap(): Promise<Map<string, string>> {
 
   const pluginListModules = import.meta.glob(
     [
-      '../plugins/**/plugin-list.ts',
-      '!../plugins/templates/**/plugin-list.ts',
-      '!../plugins/examples/**/plugin-list.ts'
+      '../../plugins/**/plugin-list.ts',
+      '!../../plugins/templates/**/plugin-list.ts',
+      '!../../plugins/examples/**/plugin-list.ts'
     ],
     { eager: true }
   ) as Record<string, { pluginList?: { id: string } }>;

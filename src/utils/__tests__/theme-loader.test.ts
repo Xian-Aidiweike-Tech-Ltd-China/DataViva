@@ -2,6 +2,11 @@ jest.mock('@/config/themes/plugin-contributions', () => ({
   loadPluginThemeContributions: jest.fn().mockResolvedValue({})
 }));
 
+jest.mock('@/utils/plugin-theme-loader', () => ({
+  discoverPluginThemeContributions: jest.fn().mockResolvedValue([]),
+  mergePluginThemeContributions: (baseTheme: any) => baseTheme
+}));
+
 import { loadThemeWithInheritance, resolveThemeConfigInput } from '@/utils/theme-loader';
 import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
 

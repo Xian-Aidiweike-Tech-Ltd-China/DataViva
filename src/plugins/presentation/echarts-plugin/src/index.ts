@@ -17,6 +17,10 @@ import {
 } from './utils';
 import { EChartsAdapterRegistry } from './adapters';
 import type { EChartsPluginConfig } from './types';
+import { themeRegistry } from '@/utils/theme-registry';
+import getEchartsThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getEchartsThemeContribution);
 
 /**
  * ECharts visualization plugin

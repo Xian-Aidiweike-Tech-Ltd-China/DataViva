@@ -47,28 +47,27 @@ describe('PanelPlugin', () => {
 
   it('should execute with provided data', async () => {
     await plugin.initialize(mockContext);
-    // PanelPlugin doesn't have execute method, it uses render/update instead
     const result = await plugin.execute({ content: 'Test Content' });
-    // execute may return data or undefined
-    expect(result !== undefined || result === undefined).toBe(true);
+    // BasePlugin.execute() returns the input data by default
+    expect(result).toEqual({ content: 'Test Content' });
   });
 
   it('should execute with default content when no data provided', async () => {
     await plugin.initialize(mockContext);
     const result = await plugin.execute();
-    // execute may return data or undefined
-    expect(result !== undefined || result === undefined).toBe(true);
+    expect(result).toBeUndefined();
   });
 
-  it('should initialize and terminate', async () => {
+  it('should initialize and destroy', async () => {
     await plugin.initialize(mockContext);
-    // PanelPlugin doesn't log on initialize, just sets config
     expect(plugin.getConfig()).toBeDefined();
 
-    // PanelPlugin uses destroy() not terminate()
+    const container = document.createElement('div');
+    await plugin.render(container, {}, { ...plugin.defaultConfig(), showHeader: false, children: [] });
+    expect(container.querySelector('.panel-container')).toBeTruthy();
+
     await plugin.destroy();
-    // Verify destroy doesn't throw
-    expect(true).toBe(true);
+    expect(container.innerHTML).toBe('');
   });
 
   it('should render component with default props', () => {
@@ -80,14 +79,38 @@ describe('PanelPlugin', () => {
     // This test verifies the component method returns a valid component
   });
 
+  it('should render header when showHeader is true', async () => {
+    const mockContainer = document.createElement('div');
+    const config = { ...plugin.defaultConfig(), showHeader: true, title: 'Hello', children: [] };
+
+    await plugin.initialize(mockContext, config);
+    await plugin.render(mockContainer, {}, config);
+
+    const header = mockContainer.querySelector('.panel-header');
+    expect(header).toBeTruthy();
+    expect(header?.textContent).toBe('Hello');
+  });
+
+  it('should render empty state when no children configured', async () => {
+    const mockContainer = document.createElement('div');
+    const config = { ...plugin.defaultConfig(), children: [] };
+
+    await plugin.initialize(mockContext, config);
+    await plugin.render(mockContainer, {}, config);
+
+    const content = mockContainer.querySelector('.panel-content');
+    expect(content).toBeTruthy();
+    expect(content?.textContent).toContain('No child plugins configured');
+  });
+
   it('should not render header when showHeader is false', async () => {
     const mockContainer = document.createElement('div');
     const config = { ...plugin.defaultConfig(), showHeader: false };
-    
+     
     await plugin.initialize(mockContext, config);
     // Pass config to render to ensure showHeader: false is preserved
     await plugin.render(mockContainer, {}, config);
-    
+     
     // Verify header is not rendered
     const header = mockContainer.querySelector('.panel-header');
     expect(header).toBeNull();

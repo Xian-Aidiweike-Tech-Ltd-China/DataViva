@@ -24,6 +24,11 @@ import {
   getAnimationStyles
 } from './utils';
 
+import { themeRegistry } from '@/utils/theme-registry';
+import getViewSwitcherThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getViewSwitcherThemeContribution);
+
 type ResolvedSwitcherButtonStyle = NonNullable<ViewSwitcherButtonGroupConfig['buttonStyle']> & {
   padding: string;
   fontSize: string;

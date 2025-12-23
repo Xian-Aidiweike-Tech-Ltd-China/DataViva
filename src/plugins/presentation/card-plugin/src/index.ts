@@ -6,6 +6,10 @@ import type { CardConfig } from './types';
 import { PLUGIN_METADATA } from './metadata';
 import { getDefaultCardConfig } from './config/defaults';
 import { normalizeCardConfig } from './utils';
+import { themeRegistry } from '@/utils/theme-registry';
+import getCardThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getCardThemeContribution);
 
 export default class CardPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;

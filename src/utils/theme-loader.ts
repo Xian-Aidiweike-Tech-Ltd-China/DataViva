@@ -11,6 +11,7 @@
 import { getBuiltInTheme, isBuiltInTheme, getBuiltInThemeUrls } from '@/config/themes';
 import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
 import { discoverPluginThemeContributions, mergePluginThemeContributions } from '@/utils/plugin-theme-loader';
+import { themeRegistry } from '@/utils/theme-registry';
 import type { ThemeConfig } from '@/types/dashboard';
 
 /**
@@ -76,8 +77,28 @@ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Pr
   // Method 2: Load generic theme-contribution.ts files
   const pluginContributions = await discoverPluginThemeContributions();
   
+  // Method 3: Load registry-based contributions (plugins explicitly register)
+  const registryContributions = themeRegistry.getRegisteredContributions();
+  
   // Merge both types of contributions
   let mergedTheme = theme;
+  
+  // First, apply registry contributions (explicit registration)
+  if (registryContributions.length > 0) {
+    for (const { pluginId, contributor } of registryContributions) {
+      try {
+        const themeConfig = contributor(themeId);
+        if (themeConfig && typeof themeConfig === 'object') {
+          mergedTheme = mergePluginThemeContributions(mergedTheme, [{
+            pluginId,
+            theme: themeConfig
+          }]);
+        }
+      } catch (error) {
+        console.warn(`[ThemeLoader] Failed to call registry theme contributor for ${pluginId}:`, error);
+      }
+    }
+  }
   
   // First, apply theme-specific JSON/TS contributions
   if (pluginCommonStyles && Object.keys(pluginCommonStyles).length > 0) {
@@ -119,6 +140,7 @@ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Pr
     console.log(`[ThemeLoader] Plugin contributions for ${themeId}:`, {
       jsonContributions: pluginCommonStyles,
       tsContributions: pluginContributions.length,
+      registryContributions: registryContributions.map(c => c.pluginId),
       panelStyles: mergedTheme.commonStyles?.panel,
       cardStyles: mergedTheme.commonStyles?.card,
       allPluginIds: pluginContributions.map(c => c.pluginId)

@@ -2,10 +2,19 @@
   "chart": {
     "grid": {
       "left": "15%",
-      "right": "10%"
+      "right": "10%",
+      "top": "20%",
+      "bottom": "15%"
     },
     "axisLabel": {
-      "color": "#e2e8f0"
+      "color": "#e2e8f0",
+      "fontSize": 12
+    },
+    "legend": {
+      "textStyle": {
+        "color": "#e2e8f0",
+        "fontSize": 12
+      }
     },
     "splitLine": {
       "show": false
@@ -15,4 +24,3 @@
     }
   }
 }
-

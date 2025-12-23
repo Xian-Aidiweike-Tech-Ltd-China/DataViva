@@ -474,6 +474,8 @@ export interface HeaderSection {
 }
 
 export interface HeaderConfig {
+  title?: string;
+  description?: string;
   showTitle?: boolean;
   showDescription?: boolean;
   showLogo?: boolean;

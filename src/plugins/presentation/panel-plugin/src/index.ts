@@ -8,6 +8,11 @@ import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normal
 import { getDefaultPanelConfig, panelDefaults } from './config/defaults';
 import { PLUGIN_METADATA } from './metadata';
 import { normalizePanelConfig } from './utils';
+import { resolveThemeConfigInput } from '@/utils/theme-loader';
+import { themeRegistry } from '@/utils/theme-registry';
+import getPanelThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor('panel-plugin', getPanelThemeContribution);
 
 // Panel configuration interfaces
 export interface PanelPosition {
@@ -249,7 +254,6 @@ const PanelComponent = {
  *     }
  *   ]
  * }
- * ```
  */
 export default class PanelPlugin extends BasePresentationPlugin {
   private pendingChildDataBySourceId: Map<string, any> = new Map();
@@ -283,6 +287,25 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
   constructor() {
     super();
+  }
+
+  private async ensureResolvedTheme(): Promise<void> {
+    if (!this.theme || typeof this.theme !== 'string') {
+      return;
+    }
+
+    const resolved = await resolveThemeConfigInput(this.theme);
+    if (resolved) {
+      this.theme = resolved;
+
+      if (import.meta.env.DEV) {
+        console.log('[PanelPlugin] Resolved theme id to ThemeConfig', {
+          themeId: (this.theme as any)?.name,
+          commonStylesKeys: Object.keys((this.theme as any)?.commonStyles || {}),
+          panelCommonStyles: (this.theme as any)?.commonStyles?.panel
+        });
+      }
+    }
   }
 
   /**
@@ -355,6 +378,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
     if (!container) {
       throw new Error('Container element is required');
     }
+
+    await this.ensureResolvedTheme();
 
     // Setup container (simplified approach)
     this.setupContainer(container);
@@ -631,20 +656,11 @@ export default class PanelPlugin extends BasePresentationPlugin {
    * Update the panel
    * Uses separated updateData() and updateConfig() methods for better performance
    */
-  async update(data: any, config?: any): Promise<void> {
+  async update(data?: any, config?: any): Promise<void> {
     try {
-      // Check if container is ready
-      if (!this.container) {
-        console.warn('[PanelPlugin] update() called but container is not ready. Skipping update.');
-        return;
-      }
+      await this.ensureResolvedTheme();
 
-      // Update config first if provided (will check for changes internally)
-      if (config !== undefined) {
-        await this.updateConfig(config);
-      }
-      
-      // Update data if provided (will also update child plugins)
+      // Update data if provided
       if (data !== undefined) {
         await this.updateData(data);
       }

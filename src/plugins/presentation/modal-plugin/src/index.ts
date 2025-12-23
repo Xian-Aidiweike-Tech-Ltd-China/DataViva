@@ -2,6 +2,10 @@ import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
 import { getDefaultModalConfig, modalInternalDefaults } from './config/defaults';
 import { normalizeModalConfig } from './utils';
+import { themeRegistry } from '@/utils/theme-registry';
+import getModalThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getModalThemeContribution);
 
 type CssLength = string | number;
 

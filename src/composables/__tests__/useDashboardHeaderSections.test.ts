@@ -217,6 +217,30 @@ describe('Header Sections - Title and Description Support', () => {
       expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
     });
 
+    it('should render center section when header.title overrides empty metadata.title', () => {
+      const dashboard = computed<DashboardConfig | null>(() => ({
+        version: '0.1.0',
+        metadata: {
+          title: '',
+          createdAt: '2024-01-01T00:00:00.000Z'
+        },
+        navigation: {
+          type: 'tabs',
+          position: 'top',
+          defaultPage: 'page-1',
+        },
+        header: {
+          showTitle: true,
+          title: 'Header Override Title'
+        },
+        pages: []
+      }));
+
+      const { shouldRenderCenterSection } = createSectionFunctions(dashboard, getMergedConfig);
+
+      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
+    });
+
     it('should render center section when titleSection is explicitly "center"', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',

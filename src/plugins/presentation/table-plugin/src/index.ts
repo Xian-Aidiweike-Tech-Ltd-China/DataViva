@@ -21,6 +21,11 @@ import {
 } from './utils';
 import type { TablePluginConfig, TablePluginState } from './types';
 
+import { themeRegistry } from '@/utils/theme-registry';
+import getTableThemeContribution from '../theme-contribution';
+
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getTableThemeContribution);
+
 export default class TablePlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
 
