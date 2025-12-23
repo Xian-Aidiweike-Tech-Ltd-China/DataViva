@@ -16,7 +16,8 @@ import {
   exportToJSON,
   generateRowKeys,
   getTableStats,
-  mergeColumnConfigs
+  mergeColumnConfigs,
+  normalizeTableConfig
 } from './utils';
 import type { TablePluginConfig, TablePluginState } from './types';
 
@@ -68,19 +69,10 @@ export default class TablePlugin extends BasePresentationPlugin {
     super();
   }
 
-  private normalizeConfig(config: any): any {
-    const cfg = { ...(config || {}) };
-    const cardStyle = (cfg.cardStyle && typeof cfg.cardStyle === 'object') ? cfg.cardStyle : {};
-    const containerStyles = (cfg.containerStyles && typeof cfg.containerStyles === 'object') ? cfg.containerStyles : {};
-    if (Object.keys(cardStyle).length > 0 || Object.keys(containerStyles).length > 0) {
-      cfg.containerStyles = { ...cardStyle, ...containerStyles };
-    }
-    return cfg;
-  }
-
   async initialize(config?: any): Promise<void> {
-    const mergedConfig = this.mergeConfig(config);
-    this.config = this.normalizeConfig(mergedConfig) as TablePluginConfig;
+    const normalizedInput = normalizeTableConfig(config);
+    const mergedConfig = this.mergeConfig(normalizedInput);
+    this.config = normalizeTableConfig(mergedConfig) as TablePluginConfig;
     
     // Validate configuration
     const validation = validateTableConfig(this.config);
@@ -113,8 +105,9 @@ export default class TablePlugin extends BasePresentationPlugin {
     });
     this.container = container;
     
-    const mergedConfig = this.mergeConfig(config);
-    const finalConfig = this.normalizeConfig(mergedConfig);
+    const normalizedInput = normalizeTableConfig(config);
+    const mergedConfig = this.mergeConfig(normalizedInput);
+    const finalConfig = normalizeTableConfig(mergedConfig);
     this.setConfig(finalConfig);
     
     if (data) {
@@ -168,8 +161,9 @@ export default class TablePlugin extends BasePresentationPlugin {
 
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes
     if (!this.shouldPreserveConfig(config)) {
-      const mergedConfig = this.mergeConfig(config);
-      const finalConfig = this.normalizeConfig(mergedConfig);
+      const normalizedInput = normalizeTableConfig(config);
+      const mergedConfig = this.mergeConfig(normalizedInput);
+      const finalConfig = normalizeTableConfig(mergedConfig);
       this.setConfig(finalConfig);
     }
     
@@ -264,7 +258,7 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     // If already rendered, update the reactive state with merged theme config
     if (this.reactiveState && this.config) {
-      const mergedConfig = this.normalizeConfig(this.mergeConfig(this.config));
+      const mergedConfig = normalizeTableConfig(this.mergeConfig(normalizeTableConfig(this.config)));
       this.reactiveState.config = { ...mergedConfig };
     }
   }

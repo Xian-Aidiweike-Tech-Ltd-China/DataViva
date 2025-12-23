@@ -2,7 +2,8 @@
  * View Switcher Plugin Utilities
  */
 
-import type { ViewSwitcherButtonGroupConfig, ViewSwitcherLayoutConfig } from '../types';
+import type { ViewSwitcherButtonGroupConfig, ViewSwitcherLayoutConfig, ViewSwitcherPluginConfig } from '../types';
+import { createConfigNormalizer } from '@/utils/config-normalize';
 
 /**
  * Get button group container styles
@@ -77,6 +78,19 @@ export function getButtonGroupStyles(config: ViewSwitcherButtonGroupConfig): str
   }
   
   return styles.join(' ');
+}
+
+export function normalizeViewSwitcherConfig(
+  config?: Partial<ViewSwitcherPluginConfig>
+): Partial<ViewSwitcherPluginConfig> {
+  return createConfigNormalizer<ViewSwitcherPluginConfig>(
+    [
+      { from: 'styles.containerStyles', to: 'containerStyle', mode: 'replace' },
+      { from: 'styles.buttonGroupStyles', to: 'buttonGroup.style', mode: 'replace' },
+      { from: 'styles.buttonStyles', to: 'buttonGroup.buttonStyle', mode: 'replace' }
+    ],
+    { bidirectional: true, onlyIfMissing: true }
+  )(config);
 }
 
 /**

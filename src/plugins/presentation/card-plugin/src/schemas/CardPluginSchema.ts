@@ -35,6 +35,10 @@ export const CardPluginSchema = {
     onClick: { type: 'string' },
     onHover: { type: 'string' },
     dataBinding: { type: 'object' },
+    dataFormat: { type: 'object' },
+    dataMapping: { type: 'array' },
+    fieldMapping: { type: 'object' },
+    transforms: { type: 'array' },
     tooltip: {
       type: 'object',
       properties: {

@@ -123,7 +123,15 @@ export interface TablePluginConfig {
   sorting?: TableSorting;
   filtering?: TableFiltering;
   selection?: TableSelection;
-  styles?: TableStyles;
+  styles?: TableStyles & {
+    containerStyles?: Record<string, any>;
+    cardStyles?: Record<string, any>;
+    headerStyles?: Record<string, any>;
+    rowStyles?: Record<string, any>;
+    cellStyles?: Record<string, any>;
+    contentStyles?: Record<string, any>;
+    hoverRowStyles?: Record<string, any>;
+  };
   export?: TableExport;
   events?: Record<string, string>;
   containerStyles?: Record<string, any>;

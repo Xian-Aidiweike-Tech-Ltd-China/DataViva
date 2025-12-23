@@ -245,6 +245,30 @@ const updatePluginData = async (data: any): Promise<void> => {
     }
 
     lastGoodTransformedData = transformedData;
+
+    if (import.meta.env.DEV && props.pluginId === 'card' && (props.config as any)?.id === 'anim-ds-online') {
+      const dsId = (dataSourceConfig.value as any)?.id;
+      const keys = transformedData && typeof transformedData === 'object' ? Object.keys(transformedData) : undefined;
+      const isUds = !!(
+        transformedData &&
+        typeof transformedData === 'object' &&
+        Array.isArray((transformedData as any).data) &&
+        (transformedData as any).schema &&
+        (transformedData as any).metadata
+      );
+      const udsNoise = isUds ? (transformedData as any)?.data?.[0]?.value?.noise?.value : undefined;
+      const udsTemp = isUds ? (transformedData as any)?.data?.[0]?.value?.temperature?.value : undefined;
+      const nextVal = (transformedData as any)?.value;
+
+      console.log('[PluginRenderer][card][anim-ds-online] data update -> renderEngine.update', {
+        dsId,
+        enginePluginId: enginePluginId.value,
+        value: nextVal,
+        udsNoise,
+        udsTemp,
+        keys
+      });
+    }
     
     // CRITICAL: Pass undefined for config during data-only updates to prevent full re-render
     // This ensures the plugin knows it's a data-only update and preserves existing styling

@@ -6,6 +6,10 @@ export interface ButtonGroupConfig {
   buttons: ButtonConfig[];
   layout?: ButtonLayout;
   alignment?: ButtonAlignment;
+  styles?: {
+    containerStyles?: ContainerStyle;
+    buttonStyles?: ButtonStyle;
+  };
   containerStyle?: ContainerStyle;
   buttonStyle?: ButtonStyle;
   enableActiveState?: boolean;

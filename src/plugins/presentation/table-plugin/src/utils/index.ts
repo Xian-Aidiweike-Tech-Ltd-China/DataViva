@@ -16,3 +16,5 @@ export {
   mergeStyleObjects
 } from './TableUtils';
 
+export { normalizeTableConfig } from './normalize';
+

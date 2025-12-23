@@ -153,6 +153,20 @@ export const BUTTON_GROUP_PLUGIN_SCHEMA = {
         alignItems: { type: 'string' }
       }
     },
+    styles: {
+      type: 'object',
+      description: 'Unified styles container',
+      properties: {
+        containerStyles: {
+          type: 'object',
+          description: 'Unified container styles (alias of containerStyle)'
+        },
+        buttonStyles: {
+          type: 'object',
+          description: 'Unified button styles (alias of buttonStyle)'
+        }
+      }
+    },
     enableActiveState: {
       type: 'boolean',
       description: 'Enable active state tracking',

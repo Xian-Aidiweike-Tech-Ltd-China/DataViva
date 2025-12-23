@@ -400,6 +400,10 @@ const customContainerStyle = computed(() => {
   // 1. Hover effects (cannot be set via row-props)
   if (hoverBgColor) {
     style['--hover-bg-color'] = hoverBgColor;
+    // Naive UI DataTable hover variables (ensure hover works even when td background is overridden)
+    style['--n-td-color-hover'] = hoverBgColor;
+    style['--n-td-color-hover-modal'] = hoverBgColor;
+    style['--n-td-color-hover-popover'] = hoverBgColor;
   }
   
   // 2. Scrollbar styling (only if explicitly set - otherwise use Naive UI default)
@@ -1257,6 +1261,10 @@ watch(() => paginationTotalHeight.value, (next, prev) => {
   background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
 }
 
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover .n-data-table-td) {
+  background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
+}
+
 /* 3. Striped row styling - apply via CSS for odd rows when striped is enabled */
 /* Apply to rows with custom-striped-row class (from row-class-name) */
 .table-container.has-striped :deep(.n-data-table .n-data-table-tbody .n-data-table-tr.custom-striped-row) {
@@ -1274,6 +1282,15 @@ watch(() => paginationTotalHeight.value, (next, prev) => {
 /* Also apply to cells in striped rows for better coverage */
 .table-container.has-striped :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:nth-child(even) .n-data-table-td) {
   background-color: var(--striped-bg-color, transparent) !important;
+}
+
+/* Ensure hover always wins over striped / td background overrides */
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover) {
+  background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
+}
+
+.table-container :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover .n-data-table-td) {
+  background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
 }
 
 /* Apply striped background when Naive UI's striped class is present */
@@ -1397,6 +1414,15 @@ watch(() => paginationTotalHeight.value, (next, prev) => {
 :deep(.data-change-highlight) {
   background-color: var(--highlight-color, rgba(59, 130, 246, 0.3)) !important;
   transition: background-color 500ms ease-out;
+}
+
+/* Final hover overrides: ensure hoverBackgroundColor is visible even when td background is forced */
+.table-container.has-custom-styles :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover) {
+  background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
+}
+
+.table-container.has-custom-styles :deep(.n-data-table .n-data-table-tbody .n-data-table-tr:hover .n-data-table-td) {
+  background-color: var(--hover-bg-color, rgba(0, 0, 0, 0.05)) !important;
 }
 </style>
 

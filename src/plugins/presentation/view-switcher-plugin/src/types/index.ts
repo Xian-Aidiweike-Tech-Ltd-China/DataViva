@@ -127,6 +127,11 @@ export interface ViewSwitcherPluginConfig {
   buttonGroup?: ViewSwitcherButtonGroupConfig;
   // Layout configuration for views
   layout?: ViewSwitcherLayoutConfig;
+  styles?: {
+    containerStyles?: Record<string, any>;
+    buttonGroupStyles?: Record<string, any>;
+    buttonStyles?: Record<string, any>;
+  };
   // Container styling
   containerStyle?: {
     backgroundColor?: string;

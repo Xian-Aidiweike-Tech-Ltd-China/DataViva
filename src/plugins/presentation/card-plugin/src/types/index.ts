@@ -43,12 +43,19 @@ export interface CardConfig {
   // Styling
   styles?: {
     card?: Record<string, any>;
+    cardStyles?: Record<string, any>;
     title?: Record<string, any>;
+    titleStyles?: Record<string, any>;
     titleWrapper?: Record<string, any>;
+    titleWrapperStyles?: Record<string, any>;
     subtitle?: Record<string, any>;
+    subtitleStyles?: Record<string, any>;
     value?: Record<string, any>;
+    valueStyles?: Record<string, any>;
     description?: Record<string, any>;
+    descriptionStyles?: Record<string, any>;
     icon?: Record<string, any>;
+    iconStyles?: Record<string, any>;
   };
 
   cardStyle?: {
@@ -92,9 +99,28 @@ export interface CardConfig {
     descriptionField?: string;
     iconField?: string;
   };
+
+  // Preferred name (align with echarts-plugin)
+  fieldMapping?: {
+    nameField?: string;
+    valueField?: string;
+    subtitleField?: string;
+    descriptionField?: string;
+    iconField?: string;
+  };
   
   // Data mapping with transformations (same as echarts plugin)
   dataMapping?: Array<{
+    sourceField: string;
+    targetField: string;
+    transformation?: {
+      type: 'direct' | 'format' | 'custom';
+      config?: any;
+    };
+  }>;
+
+  // Preferred name (align with echarts-plugin)
+  transforms?: Array<{
     sourceField: string;
     targetField: string;
     transformation?: {

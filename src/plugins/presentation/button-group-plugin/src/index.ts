@@ -4,6 +4,7 @@ import { PLUGIN_METADATA } from './metadata';
 import { validateButtonGroupConfig } from './schemas';
 import { getDefaultButtonGroupConfig } from './config/defaults';
 import type { ButtonGroupConfig, ButtonConfig, ButtonStyle } from './types';
+import { normalizeButtonGroupConfig } from './utils';
 
 type ResolvedButtonStyle = ButtonStyle & {
   padding: string;
@@ -50,7 +51,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
   }
 
   async initialize(config?: any): Promise<void> {
-    this.config = getDefaultButtonGroupConfig(config);
+    const normalizedConfig = normalizeButtonGroupConfig(config);
+    this.config = getDefaultButtonGroupConfig(normalizedConfig);
     
     // Validate configuration
     const validation = validateButtonGroupConfig(this.config);
@@ -76,7 +78,8 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     this.container = container;
     
     // Merge config with data source defaults (simplified approach)
-    const mergedConfig = this.mergeConfig(config);
+    const normalizedConfig = normalizeButtonGroupConfig(config);
+    const mergedConfig = this.mergeConfig(normalizedConfig);
     this.setConfig({ ...this.getConfig(), ...mergedConfig });
     
     // Update config if provided
@@ -101,10 +104,11 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       return;
     }
     
+    const normalizedConfig = config ? normalizeButtonGroupConfig(config) : config;
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
-    if (!this.shouldPreserveConfig(config)) {
+    if (!this.shouldPreserveConfig(normalizedConfig)) {
       // Merge config with data source defaults (simplified approach)
-      const mergedConfig = this.mergeConfig(config);
+      const mergedConfig = this.mergeConfig(normalizedConfig);
       this.setConfig({ ...this.getConfig(), ...mergedConfig });
       
       // Merge config
@@ -118,7 +122,7 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
       };
       
       // Update container style if layout/alignment changed
-      if (config.layout || config.alignment || config.containerStyle) {
+      if ((normalizedConfig as any).layout || (normalizedConfig as any).alignment || (normalizedConfig as any).containerStyle || (normalizedConfig as any).styles) {
         this.containerDiv.style.cssText = this.getContainerStyle();
       }
     }

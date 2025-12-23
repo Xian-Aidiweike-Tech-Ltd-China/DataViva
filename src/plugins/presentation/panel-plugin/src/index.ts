@@ -7,6 +7,7 @@ import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normal
 // Import default configuration
 import { getDefaultPanelConfig, panelDefaults } from './config/defaults';
 import { PLUGIN_METADATA } from './metadata';
+import { normalizePanelConfig } from './utils';
 
 // Panel configuration interfaces
 export interface PanelPosition {
@@ -126,6 +127,10 @@ export interface PanelConfig {
     border?: string;
     boxShadow?: string;
     zIndex?: number;
+    // Unified style-object aliases (preferred)
+    cardStyles?: Record<string, any>;
+    headerStyles?: Record<string, any>;
+    contentStyles?: Record<string, any>;
   };
   interactions?: {
     draggable?: boolean;
@@ -341,7 +346,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
   // Initialize the plugin
   async initialize(_context?: any, config?: any): Promise<void> {
-    this.setConfig(config || {});
+    const normalizedConfig = normalizePanelConfig(config || {});
+    this.setConfig(normalizedConfig);
   }
 
   // Render the panel
@@ -356,8 +362,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
     
     // Merge config with proper priority: plugin defaults < data source defaults < theme < dashboard JSON
     // BasePresentationPlugin.mergeConfig() now handles all merging automatically
-    const mergedConfig = this.mergeConfig(config);
-    this.setConfig(mergedConfig);
+    const normalizedInput = normalizePanelConfig(config || {});
+    const mergedConfig = this.mergeConfig(normalizedInput);
+    const finalConfig = normalizePanelConfig(mergedConfig);
+    this.setConfig(finalConfig);
     if (data) {
       this.setData(data);
     }
@@ -366,7 +374,7 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
     // Use mergedConfig which already has correct priority: defaults < theme < dashboard JSON
     // mergedConfig.background already contains the correctly merged background from mergePanelConfig
-    const currentConfig = mergedConfig;
+    const currentConfig = finalConfig;
     const headerStyle = { ...(panelDefaults.headerStyle || {}), ...(currentConfig.headerStyle || {}) };
     const cardStyle = { ...(panelDefaults.cardStyle || {}), ...(currentConfig.cardStyle || {}) };
     const contentStyle = { ...(panelDefaults.contentStyle || {}), ...(currentConfig.contentStyle || {}) };
@@ -577,11 +585,13 @@ export default class PanelPlugin extends BasePresentationPlugin {
 
         // Merge config with proper priority: plugin defaults < data source defaults < theme < dashboard JSON
         // BasePresentationPlugin.mergeConfig() now handles all merging automatically
-        const mergedConfig = this.mergeConfig(config);
+        const normalizedInput = normalizePanelConfig(config);
+        const mergedConfig = this.mergeConfig(normalizedInput);
+        const finalConfig = normalizePanelConfig(mergedConfig);
     
     // Only update if merged config is actually different from current
-    if (!this.deepEqual(mergedConfig, currentConfig)) {
-        this.setConfig(mergedConfig);
+    if (!this.deepEqual(finalConfig, currentConfig)) {
+        this.setConfig(finalConfig);
       }
   }
 

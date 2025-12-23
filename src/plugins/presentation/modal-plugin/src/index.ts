@@ -1,6 +1,7 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
 import { PLUGIN_METADATA } from './metadata';
 import { getDefaultModalConfig, modalInternalDefaults } from './config/defaults';
+import { normalizeModalConfig } from './utils';
 
 type CssLength = string | number;
 
@@ -116,6 +117,20 @@ export interface ModalConfig {
   style?: Record<string, string | number>;
   overlayClassName?: string;
   overlayStyle?: Record<string, string | number>;
+  // Unified styles container (preferred)
+  styles?: {
+    containerStyles?: Record<string, any>;
+    headerStyles?: Record<string, any>;
+    contentStyles?: Record<string, any>;
+    footerStyles?: Record<string, any>;
+    backdropStyles?: Record<string, any>;
+  };
+  // Legacy style fields (kept for backward compatibility + theme contributions)
+  containerStyle?: Record<string, any>;
+  headerStyle?: Record<string, any>;
+  contentStyle?: Record<string, any>;
+  footerStyle?: Record<string, any>;
+  backdropStyle?: Record<string, any>;
   aria?: {
     label?: string;
     labelledby?: string;
@@ -141,6 +156,14 @@ const DEFAULT_CONFIG = getDefaultModalConfig();
 function toPx(val?: CssLength): string | undefined {
   if (val === undefined) return undefined;
   return typeof val === 'number' ? `${val}px` : val;
+}
+
+function applyStyleObject(el: HTMLElement | null, style?: Record<string, any>): void {
+  if (!el || !style) return;
+  Object.entries(style).forEach(([k, v]) => {
+    if (v === undefined || v === null) return;
+    (el.style as any)[k] = String(v);
+  });
 }
 
 // Global registry to track which modals are opening for each event name
@@ -171,7 +194,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
 
   async initialize(config?: any): Promise<void> {
     // Rebuild defaults each time to avoid accidental shared references
-    this.config = { ...(this.config || {}), ...getDefaultModalConfig(), ...config };
+    const normalizedConfig = normalizeModalConfig(config);
+    this.config = normalizeModalConfig({ ...(this.config || {}), ...getDefaultModalConfig(), ...normalizedConfig }) as ModalConfig;
     // Don't set up event subscriptions here - let render() handle it
     // This prevents duplicate subscriptions if initialize() and render() are both called
   }
@@ -181,7 +205,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
     if (config) {
       // Preserve the id from config if it exists (this is the unique instance ID from dashboard JSON)
       const instanceId = (config as any).id;
-      this.config = { ...this.config, ...config };
+      const normalizedConfig = normalizeModalConfig(config);
+      this.config = normalizeModalConfig({ ...this.config, ...normalizedConfig }) as ModalConfig;
       // Ensure id is preserved in config for instance identification
       if (instanceId && !(this.config as any).id) {
         (this.config as any).id = instanceId;
@@ -444,8 +469,9 @@ export default class ModalPlugin extends BasePresentationPlugin {
     const previousChildren = this.config.children ? [...this.config.children] : [];
     if (!this.shouldPreserveConfig(config)) {
       // Merge config with data source defaults (simplified approach)
-      const mergedConfig = this.mergeConfig(config);
-      this.config = { ...this.config, ...mergedConfig };
+      const normalizedInput = normalizeModalConfig(config);
+      const mergedConfig = this.mergeConfig(normalizedInput);
+      this.config = normalizeModalConfig({ ...this.config, ...mergedConfig }) as ModalConfig;
     }
     
     // Check if children changed and re-render if needed
@@ -594,6 +620,9 @@ export default class ModalPlugin extends BasePresentationPlugin {
     if (this.config.overlayStyle) {
       Object.entries(this.config.overlayStyle).forEach(([k, v]) => (this.overlayEl!.style as any)[k] = String(v));
     }
+
+    // Apply unified/legacy backdrop styles
+    applyStyleObject(this.overlayEl, (this.config as any).backdropStyle);
     
     // Check if overlayStyle is set in config or if modal is draggable
     const hasOverlayStyle = this.config.overlayStyle && Object.keys(this.config.overlayStyle).length > 0;
@@ -634,6 +663,14 @@ export default class ModalPlugin extends BasePresentationPlugin {
     Object.entries(style).forEach(([k, v]) => (this.modalEl!.style as any)[k] = String(v));
     // Always ensure modal has pointer-events: all
     this.modalEl.style.pointerEvents = 'all';
+
+    // Apply unified/legacy modal container styles
+    applyStyleObject(this.modalEl, (this.config as any).containerStyle);
+
+    // Apply section styles if present
+    applyStyleObject(this.headerEl, (this.config as any).headerStyle);
+    applyStyleObject(this.bodyEl, (this.config as any).contentStyle);
+    applyStyleObject(this.footerEl, (this.config as any).footerStyle);
 
     const pos = this.config.position || {};
     const vw = window.innerWidth;

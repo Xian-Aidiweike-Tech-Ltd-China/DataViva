@@ -222,10 +222,26 @@ export const PANEL_PLUGIN_SCHEMA = {
           type: 'number',
           description: 'Panel z-index',
           default: 1
+        },
+        cardStyles: {
+          type: 'object',
+          description: 'Unified card styles (alias of cardStyle)',
+          additionalProperties: true
+        },
+        headerStyles: {
+          type: 'object',
+          description: 'Unified header styles (alias of headerStyle)',
+          additionalProperties: true
+        },
+        contentStyles: {
+          type: 'object',
+          description: 'Unified content styles (alias of contentStyle)',
+          additionalProperties: true
         }
       },
       additionalProperties: true
     },
+
     // Additional styling properties
     cardStyle: {
       type: 'object',

@@ -1,9 +1,11 @@
 import { createApp, reactive, computed } from 'vue';
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
+import { transformDataForPlugin } from '../../helpers';
 import Card from './components/Card.vue';
 import type { CardConfig } from './types';
 import { PLUGIN_METADATA } from './metadata';
 import { getDefaultCardConfig } from './config/defaults';
+import { normalizeCardConfig } from './utils';
 
 export default class CardPlugin extends BasePresentationPlugin {
   readonly metadata = PLUGIN_METADATA;
@@ -18,6 +20,70 @@ export default class CardPlugin extends BasePresentationPlugin {
     icon?: string;
     subtitle?: string;
   } = {};
+
+  private extractCardData(rawData: any, config: CardConfig): any {
+    if (!rawData) {
+      return {};
+    }
+
+    const extracted = this.extractData(rawData) || {};
+    const mapping = (config as any)?.fieldMapping || (config as any)?.dataFormat;
+    const transforms = (config as any)?.transforms || (config as any)?.dataMapping;
+
+    if (mapping && typeof mapping === 'object') {
+      return transformDataForPlugin(rawData as any, {
+        dataFormat: mapping,
+        dataMapping: Array.isArray(transforms) ? transforms : undefined
+      });
+    }
+
+    return extracted;
+  }
+
+  // NOTE: RenderEngine's StandardRenderStrategy prefers separated update methods
+  // (updateData/updateConfig) over the unified update(). CardPlugin must override
+  // updateData to ensure polling-driven data refreshes update the Vue reactive state.
+  async updateData(data: any): Promise<void> {
+    const container = this.getContainer();
+    if (!this.app || !this.reactiveState || !container) {
+      return;
+    }
+
+    if (data !== undefined) {
+      this.setData(data);
+    }
+
+    const cardData = data !== undefined ? data : this.getData();
+    const mergedConfig = this.currentConfig;
+    const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
+    const transforms = (mergedConfig as any)?.transforms || (mergedConfig as any)?.dataMapping;
+
+    const cleanedData: any = this.extractCardData(cardData, mergedConfig);
+    if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
+      delete cleanedData.title;
+    }
+    if (mergedConfig.icon !== undefined && mergedConfig.icon !== null) {
+      delete cleanedData.icon;
+    }
+    if (mergedConfig.subtitle !== undefined && mergedConfig.subtitle !== null) {
+      delete cleanedData.subtitle;
+    }
+
+    if (import.meta.env.DEV && mapping && typeof mapping === 'object' && 'valueField' in (mapping as any)) {
+      const prevVal = (this.reactiveState?.data as any)?.value;
+      const nextVal = (cleanedData as any)?.value;
+      console.log('[CardPlugin][updateData] data-only update()', {
+        valueField: (mapping as any).valueField,
+        hasTransforms: Array.isArray(transforms) && transforms.length > 0,
+        prevValue: prevVal,
+        nextValue: nextVal,
+        cleanedKeys: cleanedData && typeof cleanedData === 'object' ? Object.keys(cleanedData) : undefined,
+        dataIsUnifiedDataSet: !!(cardData && typeof cardData === 'object' && Array.isArray((cardData as any).data) && (cardData as any).schema && (cardData as any).metadata)
+      });
+    }
+
+    this.reactiveState.data = cleanedData;
+  }
 
   protected getPluginDefaults(): any {
     return getDefaultCardConfig();
@@ -54,10 +120,12 @@ export default class CardPlugin extends BasePresentationPlugin {
   }
 
   async initialize(_context?: any, config?: CardConfig): Promise<void> {
-    this.currentConfig = getDefaultCardConfig(config);
+    const normalizedConfig = normalizeCardConfig(config);
+    this.currentConfig = getDefaultCardConfig(normalizedConfig);
   }
 
   async render(container: HTMLElement, data: any, config?: CardConfig): Promise<void> {
+    const normalizedConfig = normalizeCardConfig(config);
     // Setup container (handles styling automatically)
     this.setupContainer(container);
     // Container is managed by base class containerManager
@@ -89,29 +157,29 @@ export default class CardPlugin extends BasePresentationPlugin {
     
     // Merge config with data source defaults and theme/parent styles
     // Parent is now separate and only contains style properties, so it won't have title/icon/subtitle
-    const mergedConfigWithDefaults = this.mergeConfig(config);
+    const mergedConfigWithDefaults = this.mergeConfig(normalizedConfig);
     
     // CRITICAL: Remove panel-specific properties from mergedConfigWithDefaults if they came from parent/theme
     // These should ONLY come from the instance config (childConfig.config), never from parent/theme
     panelSpecificKeys.forEach(key => {
       // If the key is in mergedConfigWithDefaults but NOT in the original config, remove it
       // This means it came from parent/theme merge, not from instance config
-      if ((mergedConfigWithDefaults as any)[key] !== undefined && (!config || (config as any)[key] === undefined)) {
+      if ((mergedConfigWithDefaults as any)[key] !== undefined && (!normalizedConfig || (normalizedConfig as any)[key] === undefined)) {
         delete (mergedConfigWithDefaults as any)[key];
       }
     });
     
     // CRITICAL: Ensure instance config title/icon/subtitle are preserved
     // These should NEVER come from parent - parent is separate and only for styles
-    if (config) {
-      if (config.title !== undefined) {
-        (mergedConfigWithDefaults as any).title = config.title;
+    if (normalizedConfig) {
+      if ((normalizedConfig as any).title !== undefined) {
+        (mergedConfigWithDefaults as any).title = (normalizedConfig as any).title;
       }
-      if (config.icon !== undefined) {
-        (mergedConfigWithDefaults as any).icon = config.icon;
+      if ((normalizedConfig as any).icon !== undefined) {
+        (mergedConfigWithDefaults as any).icon = (normalizedConfig as any).icon;
       }
-      if (config.subtitle !== undefined) {
-        (mergedConfigWithDefaults as any).subtitle = config.subtitle;
+      if ((normalizedConfig as any).subtitle !== undefined) {
+        (mergedConfigWithDefaults as any).subtitle = (normalizedConfig as any).subtitle;
       }
     }
     
@@ -140,11 +208,11 @@ export default class CardPlugin extends BasePresentationPlugin {
       }
       
       // Only keep if it's explicitly set in the instance config
-      if (!config || (config as any)[key] === undefined) {
+      if (!normalizedConfig || (normalizedConfig as any)[key] === undefined) {
         delete (mergedConfig as any)[key];
       } else {
         // Explicitly set from instance config - ensure it's preserved
-        (mergedConfig as any)[key] = (config as any)[key];
+        (mergedConfig as any)[key] = (normalizedConfig as any)[key];
       }
     });
     
@@ -153,34 +221,7 @@ export default class CardPlugin extends BasePresentationPlugin {
     this.currentConfig = JSON.parse(JSON.stringify(mergedConfig));
     if (data) this.setData(data);
 
-    const extractedData = this.extractData(data) || {};
-    const cleanedData: any = (() => {
-      const dataFormat = (mergedConfig as any)?.dataFormat;
-      if (!dataFormat || typeof dataFormat !== 'object') {
-        return extractedData;
-      }
-
-      const mapped: any = { ...extractedData };
-
-      const maybeSet = (targetKey: string, sourceField?: string) => {
-        if (!sourceField) return;
-        const v = this.getNestedValue(extractedData, sourceField);
-        if (v !== undefined) {
-          mapped[targetKey] = v;
-        }
-      };
-
-      maybeSet('value', dataFormat.valueField);
-      maybeSet('name', dataFormat.nameField);
-      if (mapped.name !== undefined && mapped.title === undefined) {
-        mapped.title = mapped.name;
-      }
-      maybeSet('subtitle', dataFormat.subtitleField);
-      maybeSet('icon', dataFormat.iconField);
-      maybeSet('description', dataFormat.descriptionField);
-
-      return mapped;
-    })();
+    const cleanedData: any = this.extractCardData(data, mergedConfig);
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
       delete cleanedData.title;
     }
@@ -209,13 +250,13 @@ export default class CardPlugin extends BasePresentationPlugin {
       // CRITICAL: Explicitly set panel-specific properties ONLY from instance config
       // These should NEVER come from mergedConfig (which might have panel title from parent/theme)
       // Store these properties separately so they can be preserved during update() calls
-      if (config) {
+      if (normalizedConfig) {
         panelSpecificKeys.forEach(key => {
-          if ((config as any)[key] !== undefined) {
-            reactiveConfig[key] = (config as any)[key];
+          if ((normalizedConfig as any)[key] !== undefined) {
+            reactiveConfig[key] = (normalizedConfig as any)[key];
             // Store panel-specific properties from instance config
             if (key === 'title' || key === 'icon' || key === 'subtitle') {
-              (this.instanceConfigPanelProperties as any)[key] = (config as any)[key];
+              (this.instanceConfigPanelProperties as any)[key] = (normalizedConfig as any)[key];
             }
           }
           // If not in instance config, don't set it (don't use panel title from mergedConfig)
@@ -403,7 +444,8 @@ export default class CardPlugin extends BasePresentationPlugin {
     
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (same as echarts)
     let mergedConfig: CardConfig;
-    if (!this.shouldPreserveConfig(config)) {
+    const normalizedConfig = normalizeCardConfig(config);
+    if (!this.shouldPreserveConfig(normalizedConfig)) {
       // CRITICAL: Remove panel-specific properties from currentConfig before merging
       // Panel properties should NEVER be inherited by child plugins
       const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
@@ -414,14 +456,14 @@ export default class CardPlugin extends BasePresentationPlugin {
       });
       
       // Merge config with data source defaults (simplified approach)
-      const mergedConfigWithDefaults = this.mergeConfig(config);
+      const mergedConfigWithDefaults = this.mergeConfig(normalizedConfig);
       
       // CRITICAL: Remove panel-specific properties from mergedConfigWithDefaults if they came from parent/theme
       // These should ONLY come from the instance config (childConfig.config), never from parent/theme
       panelSpecificKeys.forEach(key => {
         // If the key is in mergedConfigWithDefaults but NOT in the original config, remove it
         // This means it came from parent/theme merge, not from instance config
-        if ((mergedConfigWithDefaults as any)[key] !== undefined && (!config || (config as any)[key] === undefined)) {
+        if ((mergedConfigWithDefaults as any)[key] !== undefined && (!normalizedConfig || (normalizedConfig as any)[key] === undefined)) {
           delete mergedConfigWithDefaults[key];
         }
       });
@@ -475,11 +517,11 @@ export default class CardPlugin extends BasePresentationPlugin {
       // that title/icon/subtitle only come from instance config
       panelSpecificKeys.forEach(key => {
         // Only keep if it's explicitly set in the instance config
-        if (!config || (config as any)[key] === undefined) {
+        if (!normalizedConfig || (normalizedConfig as any)[key] === undefined) {
           delete (mergedConfig as any)[key];
         } else {
           // Explicitly set from instance config - ensure it's preserved
-          (mergedConfig as any)[key] = (config as any)[key];
+          (mergedConfig as any)[key] = (normalizedConfig as any)[key];
         }
       });
       
@@ -533,31 +575,20 @@ export default class CardPlugin extends BasePresentationPlugin {
     // Use data parameter if provided, otherwise fall back to currentData (same pattern as echarts)
     const cardData = data || this.getData();
     
-    let cleanedData: any = {};
-    if (cardData) {
-      const extracted = this.extractData(cardData) || {};
-      const dataFormat = (mergedConfig as any)?.dataFormat;
-      if (!dataFormat || typeof dataFormat !== 'object') {
-        cleanedData = extracted;
-      } else {
-        cleanedData = { ...extracted };
-        const maybeSet = (targetKey: string, sourceField?: string) => {
-          if (!sourceField) return;
-          const v = this.getNestedValue(extracted, sourceField);
-          if (v !== undefined) {
-            cleanedData[targetKey] = v;
-          }
-        };
+    const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
+    const transforms = (mergedConfig as any)?.transforms || (mergedConfig as any)?.dataMapping;
+    const cleanedData: any = this.extractCardData(cardData, mergedConfig);
 
-        maybeSet('value', dataFormat.valueField);
-        maybeSet('name', dataFormat.nameField);
-        if (cleanedData.name !== undefined && cleanedData.title === undefined) {
-          cleanedData.title = cleanedData.name;
-        }
-        maybeSet('subtitle', dataFormat.subtitleField);
-        maybeSet('icon', dataFormat.iconField);
-        maybeSet('description', dataFormat.descriptionField);
-      }
+    if (import.meta.env.DEV && mapping && typeof mapping === 'object' && 'valueField' in (mapping as any)) {
+      const prevVal = (this.reactiveState?.data as any)?.value;
+      const nextVal = (cleanedData as any)?.value;
+      console.log('[CardPlugin][fieldMapping=noise.value] update()', {
+        hasTransforms: Array.isArray(transforms) && transforms.length > 0,
+        prevValue: prevVal,
+        nextValue: nextVal,
+        cleanedKeys: cleanedData && typeof cleanedData === 'object' ? Object.keys(cleanedData) : undefined,
+        dataIsUnifiedDataSet: !!(cardData && typeof cardData === 'object' && Array.isArray((cardData as any).data) && (cardData as any).schema && (cardData as any).metadata)
+      });
     }
     
     // Remove fields that are explicitly set in config (they take priority)
@@ -575,52 +606,54 @@ export default class CardPlugin extends BasePresentationPlugin {
     // This is the ONLY way to update - no unmounting/remounting
     // CRITICAL: Only update config in reactive state if config was explicitly provided (simplified approach)
     // This preserves styling during data-only refreshes
-    if (!this.shouldPreserveConfig(config)) {
+    if (!this.shouldPreserveConfig(normalizedConfig)) {
       // Config was provided - update reactive state with deep merge to preserve styles
       // CRITICAL: Remove panel-specific properties before updating reactive state
       // Panel properties should NEVER be inherited by child plugins
       const panelSpecificKeys = this.PANEL_SPECIFIC_KEYS;
+      const reactiveState = this.reactiveState;
+      const instanceConfigPanelProperties = this.instanceConfigPanelProperties;
       
       // CRITICAL: Panel-specific properties should ONLY come from instance config (set during render())
       // They should NEVER be updated via update() config parameter - parent and child configs are separate
       // If update() receives panel-specific properties in config, ignore them and use stored instance values
-      if (config) {
+      if (normalizedConfig) {
         panelSpecificKeys.forEach(key => {
           // CRITICAL: Ignore panel-specific properties from update() config
           // These should ONLY come from instance config during render(), never from update()
           // Parent config is separate and doesn't contain these properties
           // If config contains them, it's likely a mistake - use stored instance values instead
-          if ((config as any)[key] !== undefined) {
+          if ((normalizedConfig as any)[key] !== undefined) {
             // Use stored instance config value instead
-            if (this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties] !== undefined && this.reactiveState) {
-              (this.reactiveState.config as any)[key] = this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties];
+            if (instanceConfigPanelProperties[key as keyof typeof instanceConfigPanelProperties] !== undefined && reactiveState) {
+              (reactiveState.config as any)[key] = instanceConfigPanelProperties[key as keyof typeof instanceConfigPanelProperties];
             }
             return; // Skip this property - don't update it from config
           }
         });
         
         // Update non-panel-specific properties from config
-        Object.keys(config).forEach(key => {
-          if (!panelSpecificKeys.includes(key) && this.reactiveState) {
-            (this.reactiveState.config as any)[key] = (config as any)[key];
+        Object.keys(normalizedConfig).forEach(key => {
+          if (!panelSpecificKeys.includes(key) && reactiveState) {
+            (reactiveState.config as any)[key] = (normalizedConfig as any)[key];
           }
         });
       } else {
         // No config provided - ensure panel-specific properties match stored instance config values
         // These should ONLY come from instance config, never from parent or reactive state
         panelSpecificKeys.forEach(key => {
-          if (this.reactiveState) {
-            const storedValue = this.instanceConfigPanelProperties[key as keyof typeof this.instanceConfigPanelProperties];
-            const currentValue = (this.reactiveState.config as any)[key];
+          if (reactiveState) {
+            const storedValue = instanceConfigPanelProperties[key as keyof typeof instanceConfigPanelProperties];
+            const currentValue = (reactiveState.config as any)[key];
             
             if (storedValue !== undefined) {
               // If we have a stored instance value, use it
               if (currentValue !== storedValue) {
-                (this.reactiveState.config as any)[key] = storedValue;
+                (reactiveState.config as any)[key] = storedValue;
               }
             } else if (currentValue !== undefined) {
               // If no stored value but reactive state has one, remove it (it shouldn't be there)
-              delete (this.reactiveState.config as any)[key];
+              delete (reactiveState.config as any)[key];
             }
           }
         });

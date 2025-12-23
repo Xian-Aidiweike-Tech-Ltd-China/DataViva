@@ -16,12 +16,9 @@ import type {
   ViewConfig,
   ChildPluginConfig
 } from './types';
-import { validateViewSwitcherConfig } from './schemas';
-import {
-  DEFAULT_VIEW_SWITCHER_CONFIG,
-  getDefaultViewSwitcherConfig,
-  viewSwitcherInternalDefaults
-} from './config/defaults';
+import { validateViewSwitcherConfig } from './schemas/ViewSwitcherPluginSchema';
+import { getDefaultViewSwitcherConfig, DEFAULT_VIEW_SWITCHER_CONFIG, viewSwitcherInternalDefaults } from './config/defaults';
+import { normalizeViewSwitcherConfig } from './utils';
 import {
   getLayoutStyles,
   getAnimationStyles
@@ -135,14 +132,15 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
    * Initialize the plugin with configuration
    */
   async initialize(config?: ViewSwitcherPluginConfig): Promise<void> {
+    const normalizedConfig = normalizeViewSwitcherConfig(config) as ViewSwitcherPluginConfig;
     
     // Validate configuration
-    const validation = validateViewSwitcherConfig(config || {});
+    const validation = validateViewSwitcherConfig(normalizedConfig || {});
     if (!validation.isValid) {
       throw new Error(`Invalid configuration: ${validation.errors?.join(', ')}`);
     }
 
-    this.currentConfig = getDefaultViewSwitcherConfig(config);
+    this.currentConfig = getDefaultViewSwitcherConfig(normalizedConfig);
     
     // Set default active view
     const currentConfig = this.currentConfig;
@@ -171,7 +169,8 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     // Container is managed by base class containerManager
     
     // Merge config with data source defaults (simplified approach)
-    const mergedConfig = this.mergeConfig(config);
+    const normalizedConfig = normalizeViewSwitcherConfig(config) as ViewSwitcherPluginConfig;
+    const mergedConfig = this.mergeConfig(normalizedConfig);
     this.currentConfig = { ...(this.currentConfig || {}), ...mergedConfig };
 
     // Validate configuration

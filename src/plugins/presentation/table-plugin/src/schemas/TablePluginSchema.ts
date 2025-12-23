@@ -320,10 +320,37 @@ export const TABLE_PLUGIN_SCHEMA = {
           description: 'Alternating row colors',
           default: false
         },
+        stripedBackgroundColor: {
+          type: 'string',
+          description: 'Striped row background color (unified alias of stripedBackgroundColor)'
+        },
         hoverable: {
           type: 'boolean',
           description: 'Row hover effects',
           default: true
+        },
+        hoverBackgroundColor: {
+          type: 'string',
+          description: 'Hover row background color (unified alias of hoverBackgroundColor)'
+        },
+        scrollbarStyles: {
+          type: 'object',
+          description: 'Unified scrollbar styles (alias of scrollbarTrackColor/scrollbarThumbColor/scrollbarThumbHoverColor)',
+          properties: {
+            trackColor: {
+              type: 'string',
+              description: 'Scrollbar track color'
+            },
+            thumbColor: {
+              type: 'string',
+              description: 'Scrollbar thumb color'
+            },
+            thumbHoverColor: {
+              type: 'string',
+              description: 'Scrollbar thumb hover color'
+            }
+          },
+          additionalProperties: true
         },
         compact: {
           type: 'boolean',

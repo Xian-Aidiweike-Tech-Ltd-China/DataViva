@@ -14,6 +14,7 @@
     <!-- Value -->
     <div 
       ref="valueElement"
+      :key="animationKey"
       class="card-value" 
       :class="getAnimationClasses"
       :style="[getValueStyle, getAnimationStyle]"
@@ -24,7 +25,7 @@
       @focus="handleValueFocus"
       @blur="handleValueBlur"
     >
-      {{ formattedValue }}
+      <span class="card-value-text">{{ formattedValue }}</span>
     </div>
     
     <!-- Description -->
@@ -130,11 +131,12 @@ const cardData = computed(() => {
   // If not, we fall back to manual field mapping
   // props.data is a computed ref, so we need to unwrap it
   const rawData = props.data;
-  // Unwrap computed ref - if it's a function, call it; if it has .value, use that; otherwise use directly
+  // Unwrap only REAL Vue refs/computed refs. Do NOT treat a plain data object like { value: 27 }
+  // as a ref, otherwise value extraction + animation detection will break.
   const d = (typeof rawData === 'function')
     ? rawData() || {}
-    : (rawData && typeof rawData === 'object' && 'value' in rawData)
-      ? (rawData.value || {})
+    : (rawData && typeof rawData === 'object' && (rawData as any).__v_isRef)
+      ? ((rawData as any).value || {})
       : (rawData || {});
   
   // Helper function to check if a value is explicitly set in config
@@ -166,20 +168,65 @@ const cardData = computed(() => {
   const hasStaticIcon = isExplicitlySet(props.config.icon);
   const hasStaticSubtitle = isExplicitlySet(props.config.subtitle);
   
-  // For value field: use valueField from dataFormat to extract value from API
+  // For value field: prefer fieldMapping (echarts-aligned), fallback to legacy dataFormat/dataBinding
   // This is the ONLY field that should come from the API
-  const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  const valueField = (props.config as any).fieldMapping?.valueField || props.config.dataFormat?.valueField || props.config.dataBinding?.valueField || 'value';
+  const nameField = (props.config as any).fieldMapping?.nameField || (props.config.dataFormat as any)?.nameField || (props.config.dataBinding as any)?.nameField || 'name';
+  const iconField = (props.config as any).fieldMapping?.iconField || props.config.dataFormat?.iconField || props.config.dataBinding?.iconField || 'icon';
+  const subtitleField = (props.config as any).fieldMapping?.subtitleField || props.config.dataFormat?.subtitleField || props.config.dataBinding?.subtitleField || 'subtitle';
   
-  // Extract the raw value from data
   let extractedValue: any;
-  if (configuredValueField) {
-    extractedValue = getNestedValue(d, configuredValueField);
-    // Fallback to d.value if configuredValueField doesn't exist
+  let extractedName: any;
+  let extractedIcon: any;
+  let extractedSubtitle: any;
+  
+  if (valueField) {
+    extractedValue = getNestedValue(d, valueField);
+    // Fallback to d.value if valueField doesn't exist
     if (extractedValue === undefined || extractedValue === null) {
       extractedValue = d.value;
     }
-  } else {
-    extractedValue = d.value;
+  }
+  
+  if (nameField) {
+    extractedName = getNestedValue(d, nameField);
+    // Fallback to d.name if nameField doesn't exist
+    if (extractedName === undefined || extractedName === null) {
+      extractedName = d.name;
+    }
+  }
+  
+  if (iconField) {
+    extractedIcon = getNestedValue(d, iconField);
+    // Fallback to d.icon if iconField doesn't exist
+    if (extractedIcon === undefined || extractedIcon === null) {
+      extractedIcon = d.icon;
+    }
+  }
+  
+  if (subtitleField) {
+    extractedSubtitle = getNestedValue(d, subtitleField);
+    // Fallback to d.subtitle if subtitleField doesn't exist
+    if (extractedSubtitle === undefined || extractedSubtitle === null) {
+      extractedSubtitle = d.subtitle;
+    }
+  }
+  
+  // Compat: when CardPlugin pre-transforms UnifiedDataSet via transformDataForPlugin,
+  // the payload shape is typically { value, name, icon, subtitle }.
+  // In that case, fieldMapping.valueField may still be a nested path (e.g. noise.value),
+  // so getNestedValue(data, 'noise.value') returns undefined. Fall back to top-level keys.
+  if (extractedValue === undefined && d && typeof d === 'object' && 'value' in (d as any)) {
+    extractedValue = (d as any).value;
+  }
+  if (extractedName === undefined && d && typeof d === 'object' && 'name' in (d as any)) {
+    extractedName = (d as any).name;
+  }
+  if (extractedIcon === undefined && d && typeof d === 'object' && 'icon' in (d as any)) {
+    extractedIcon = (d as any).icon;
+  }
+  if (extractedSubtitle === undefined && d && typeof d === 'object' && 'subtitle' in (d as any)) {
+    extractedSubtitle = (d as any).subtitle;
   }
   
   // Use extracted value if valid, otherwise fall back to last valid value, then config, then 'N/A'
@@ -199,7 +246,10 @@ const cardData = computed(() => {
   }
   
   // Description field can optionally come from API if configured
-  const descriptionField = props.config.dataFormat?.descriptionField || props.config.dataBinding?.descriptionField;
+  const descriptionField =
+    (props.config as any).fieldMapping?.descriptionField ||
+    props.config.dataFormat?.descriptionField ||
+    props.config.dataBinding?.descriptionField;
   
   const result = {
     // Title: ONLY from config, never from API
@@ -212,13 +262,13 @@ const cardData = computed(() => {
     // If not set in config, don't show icon
     icon: hasStaticIcon 
       ? props.config.icon 
-      : undefined,
+      : extractedIcon,
     
     // Subtitle: ONLY from config, never from API
     // If not set in config, don't show subtitle
     subtitle: hasStaticSubtitle 
       ? props.config.subtitle 
-      : undefined,
+      : extractedSubtitle,
     
     // Value: Use displayValue which handles refresh states
     value: displayValue,
@@ -231,6 +281,27 @@ const cardData = computed(() => {
   
   return result;
 });
+
+watch(
+  () => cardData.value.value,
+  (next, prev) => {
+    const valueField = (props.config as any).fieldMapping?.valueField || props.config.dataFormat?.valueField;
+    if (import.meta.env.DEV && valueField === 'noise.value' && next !== prev) {
+      const rawData = props.data as any;
+      const d = (typeof rawData === 'function')
+        ? rawData() || {}
+        : (rawData && typeof rawData === 'object' && (rawData as any).__v_isRef)
+          ? ((rawData as any).value || {})
+          : (rawData || {});
+      const extracted = getNestedValue(d, valueField);
+      console.log('[Card.vue][fieldMapping=noise.value] displayed value changed', {
+        prev,
+        next,
+        extracted
+      });
+    }
+  }
+);
 
 // Format the value using valueFormat configuration if provided
 const formattedValue = computed(() => {
@@ -478,17 +549,12 @@ const getAnimationStyle = computed(() => {
   }
   
   const style: Record<string, string> = {};
-  
-  // For highlight type, use transition
-  if (animationConfig.value.type === 'highlight') {
-    style.transition = `background-color ${animationConfig.value.duration}ms ${animationConfig.value.easing}`;
-    style.backgroundColor = animationConfig.value.highlightColor;
-  } else {
-    // For other animation types (pulse, fade, slide), apply dynamic duration via animation property
-    const animationName = `data-change-${animationConfig.value.type}`;
-    style.animation = `${animationName} ${animationConfig.value.duration}ms ${animationConfig.value.easing}`;
-    style.animationIterationCount = '1';
-  }
+
+  // Use CSS variables to drive animations from classes.
+  // This is more reliable than rewriting inline `animation` repeatedly.
+  style['--dca-duration'] = `${animationConfig.value.duration}ms`;
+  style['--dca-easing'] = animationConfig.value.easing;
+  style['--dca-highlight-color'] = animationConfig.value.highlightColor;
   
   return style;
 });
@@ -502,6 +568,17 @@ const animationKey = ref(0);
 const triggerAnimation = () => {
   if (!animationConfig.value.enabled || animationConfig.value.type === 'none') {
     return;
+  }
+
+  if (import.meta.env.DEV) {
+    console.log('[Card.vue][dataChangeAnimation] triggerAnimation()', {
+      type: animationConfig.value.type,
+      duration: animationConfig.value.duration,
+      easing: animationConfig.value.easing,
+      target: animationConfig.value.target,
+      wasAnimating: isAnimating.value,
+      key: animationKey.value
+    });
   }
   
   // If already animating, restart the animation to show the new change
@@ -589,14 +666,15 @@ watch(() => {
   const rawData = props.data;
   const d = (typeof rawData === 'function')
     ? rawData() || {}
-    : (rawData && typeof rawData === 'object' && 'value' in rawData)
-      ? (rawData.value || {})
+    : (rawData && typeof rawData === 'object' && (rawData as any).__v_isRef)
+      ? ((rawData as any).value || {})
       : (rawData || {});
   
-  const configuredValueField = props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
+  const configuredValueField = (props.config as any).fieldMapping?.valueField || props.config.dataFormat?.valueField || props.config.dataBinding?.valueField;
   let extractedValue: any;
   if (configuredValueField) {
     extractedValue = getNestedValue(d, configuredValueField);
+    // Fallback to d.value if configuredValueField doesn't exist
     if (extractedValue === undefined || extractedValue === null) {
       extractedValue = d.value;
     }
@@ -632,6 +710,14 @@ watch(() => {
     const hasValueChanged = newExtractedValue !== previousExtractedValue.value;
     
     if (hasValueChanged) {
+      if (import.meta.env.DEV) {
+        console.log('[Card.vue][dataChangeAnimation] value changed', {
+          prev: previousExtractedValue.value,
+          next: newExtractedValue,
+          target: animationConfig.value.target,
+          type: animationConfig.value.type
+        });
+      }
       // Only trigger animation if target is 'value' or 'all'
       if (animationConfig.value.target === 'value' || animationConfig.value.target === 'all') {
         triggerAnimation();
@@ -1092,6 +1178,13 @@ const getDescriptionStyle = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  will-change: filter, opacity;
+}
+
+.card-value-text {
+  display: inline-block;
+  transform-origin: center;
+  will-change: transform;
 }
 
 .card-description {
@@ -1137,7 +1230,16 @@ const getDescriptionStyle = computed(() => {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.05);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes data-change-highlight {
+  0% {
+    background-color: var(--dca-highlight-color, rgba(59, 130, 246, 0.30));
+  }
+  100% {
+    background-color: transparent;
   }
 }
 
@@ -1161,24 +1263,24 @@ const getDescriptionStyle = computed(() => {
   }
 }
 
-.data-change-animation-pulse {
-  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
-  /* This allows dynamic duration from config */
+.data-change-animation-pulse .card-value-text {
+  animation: data-change-pulse var(--dca-duration, 500ms) var(--dca-easing, ease-out);
+  animation-iteration-count: 1;
 }
 
 .data-change-animation-fade {
-  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
-  /* This allows dynamic duration from config */
+  animation: data-change-fade var(--dca-duration, 500ms) var(--dca-easing, ease-out);
+  animation-iteration-count: 1;
 }
 
 .data-change-animation-slide {
-  /* Animation duration and easing are applied via inline styles from getAnimationStyle */
-  /* This allows dynamic duration from config */
+  animation: data-change-slide var(--dca-duration, 500ms) var(--dca-easing, ease-out);
+  animation-iteration-count: 1;
 }
 
 .data-change-animation-highlight {
-  /* Highlight animation is handled via inline styles from getAnimationStyle */
-  /* This allows dynamic duration and color from config */
+  animation: data-change-highlight var(--dca-duration, 500ms) var(--dca-easing, ease-out);
+  animation-iteration-count: 1;
 }
 
 </style>
