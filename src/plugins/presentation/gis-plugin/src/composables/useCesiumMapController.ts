@@ -91,7 +91,7 @@ export function useCesiumMapController(
  */
 const getCoordinateSystem = (_coordinate: any): string => {
   // Always use global coordinateSystem from config
-  const globalCoordSystem = (props.config?.options as any)?.coordinateSystem;
+  const globalCoordSystem = (props.config?.options as any)?.coordinateSystem ?? (props.config as any)?.coordinateSystem;
   if (typeof globalCoordSystem === 'string') {
     return globalCoordSystem;
   } else if (globalCoordSystem?.input) {
@@ -1735,6 +1735,10 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                 if (useRealTimeRendering && threeJSIntegrator) {
                   // Use real-time Three.js rendering with camera synchronization
                   try {
+                    console.log('[CesiumMap] Model rendering path: realtime', {
+                      id: entityConfig.id,
+                      scale: entityConfig.scale || 1.0
+                    });
                     // Transform coordinate using global coordinateSystem if needed
                     const position = entityConfig.position || { longitude: 0, latitude: 0, height: 0 };
                     const transformedPosition = transformCoordinate({
@@ -1781,6 +1785,12 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                 }
                 
                 function fallbackToBillboard() {
+                console.log('[CesiumMap] Model rendering path: billboard', {
+                  id: entityConfig.id,
+                  scale: entityConfig.scale || 1.0,
+                  useRealTimeRendering,
+                  hasThreeJSIntegrator: Boolean(threeJSIntegrator)
+                });
                 // Convert Three.js model to Cesium primitive
                 // Pass the user scale for billboard display size
                 const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
