@@ -361,12 +361,15 @@ export default class ButtonGroupPlugin extends BasePresentationPlugin {
     
     // Emit interaction event
     this.handleInteraction('button-click', button.id, { button });
+
+    const effectiveAction = (button as any).action || ((button as any).emitEvent || (button as any).eventName ? 'event' : (button as any).target ? 'navigate' : (button as any).customHandler ? 'custom' : 'callback');
+    const effectiveEventName = (button as any).eventName || (button as any).emitEvent;
     
     // Handle different action types
-    switch (button.action) {
+    switch (effectiveAction) {
       case 'event':
-        if (button.eventName) {
-          this.broadcastToPlugins(button.eventName, {
+        if (effectiveEventName) {
+          this.broadcastToPlugins(effectiveEventName, {
             buttonId: button.id,
             label: button.label,
             timestamp: Date.now(),

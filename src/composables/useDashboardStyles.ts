@@ -223,7 +223,11 @@ export function useDashboardStyles(_dashboard: ComputedRef<DashboardConfig | nul
     }
     
     // Apply horizontal positioning
-    if (horizontal === 'left') {
+    if ((first === 'left' && second === 'center')) {
+      style.left = '0';
+    } else if ((first === 'right' && second === 'center')) {
+      style.right = '0';
+    } else if (horizontal === 'left') {
       style.left = '0';
     } else if (horizontal === 'right') {
       style.right = '0';

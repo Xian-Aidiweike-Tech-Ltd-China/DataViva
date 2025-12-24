@@ -583,15 +583,23 @@
       "type": "object",
       "description": "Dashboard header configuration. Controls the display and styling of the dashboard title, description, logo, and optional sections at the top of the dashboard.",
       "properties": {
+        "title": {
+          "type": "string",
+          "description": "Optional header title override. When provided, this value is displayed instead of metadata.title (unless title is rendered via custom section children)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional header description override. When provided, this value is displayed instead of metadata.description (unless description is rendered via custom section children)."
+        },
         "showTitle": {
           "type": "boolean",
           "default": true,
-          "description": "Whether to display the dashboard title in the header. When true, the title from metadata.title is shown."
+          "description": "Whether to display the title in the header. When true, the displayed title is header.title if provided, otherwise metadata.title."
         },
         "showDescription": {
           "type": "boolean",
           "default": false,
-          "description": "Whether to display the dashboard description in the header. When true, the description from metadata.description is shown below the title."
+          "description": "Whether to display the description in the header. When true, the displayed description is header.description if provided, otherwise metadata.description."
         },
         "showLogo": {
           "type": "boolean",

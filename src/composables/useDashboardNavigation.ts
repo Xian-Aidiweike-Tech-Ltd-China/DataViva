@@ -319,7 +319,7 @@ export function useDashboardNavigation(
     // This is needed to correctly map horizontal/vertical alignment to CSS properties
     let flexDirection: string | undefined;
     if (position && typeof position === 'string') {
-      if (position === 'left' || position === 'right') {
+      if (position === 'left' || position === 'right' || position === 'left-center' || position === 'right-center') {
         flexDirection = 'column'; // Vertical layout for sidebars
       } else if (position === 'top' || position === 'bottom' || 
                  position === 'top-left' || position === 'top-right' ||
@@ -693,7 +693,8 @@ export function useDashboardNavigation(
   const getButtonType = (pageId: string) => {
     if (!currentPageId) return 'default';
     const isActive = currentPageId.value === pageId;
-    const buttonStyle = dashboard.value?.navigation?.buttonStyle;
+    const merged = getMergedConfig(dashboard.value?.navigation);
+    const buttonStyle = merged.buttonStyle;
     
     if (isActive) {
       return buttonStyle?.type || 'primary';
@@ -711,27 +712,75 @@ export function useDashboardNavigation(
   const getButtonStyle = (pageId: string, childConfig?: any) => {
     if (!currentPageId) return {};
     const isActive = currentPageId.value === pageId;
-    const buttonStyle = childConfig?.buttonStyle || dashboard.value?.navigation?.buttonStyle;
+    const merged = getMergedConfig((childConfig as any) ?? dashboard.value?.navigation);
+    const buttonStyle = merged.buttonStyle;
+    const buttonStyleAny = buttonStyle as any;
     
     if (!buttonStyle) return {};
     
     const style: any = {};
     
     // Apply transparent background if specified
-    if (buttonStyle.backgroundColor === 'transparent' || buttonStyle.backgroundColor === '') {
+    if (buttonStyleAny.backgroundColor === 'transparent' || buttonStyleAny.backgroundColor === '') {
       style.backgroundColor = 'transparent';
+    }
+
+    // Background colors (schema-first)
+    // Schema uses: backgroundColor/activeBackgroundColor/hover.backgroundColor.
+    // Older configs may use: color/activeColor/hover.color.
+    const inactiveBg = (buttonStyleAny.backgroundColor ?? buttonStyleAny.color) as any;
+    const activeBg = (buttonStyleAny.activeBackgroundColor ?? buttonStyleAny.activeColor) as any;
+    const hoverBg = (buttonStyleAny.hover?.backgroundColor ?? buttonStyleAny.hover?.color) as any;
+    if (inactiveBg !== undefined) style['--btn-bg-color'] = inactiveBg;
+    if (activeBg !== undefined) style['--btn-active-bg-color'] = activeBg;
+    if (hoverBg !== undefined) style['--btn-hover-bg-color'] = hoverBg;
+
+    // Border colors (for overriding Naive UI default borders)
+    if (buttonStyleAny.borderColor !== undefined) style['--btn-border-color'] = buttonStyleAny.borderColor;
+    if (buttonStyleAny.activeBorderColor !== undefined) style['--btn-active-border-color'] = buttonStyleAny.activeBorderColor;
+    if (buttonStyleAny.hover?.borderColor !== undefined) style['--btn-hover-border-color'] = buttonStyleAny.hover.borderColor;
+
+    // When border is customized (theme or navigation.json), Naive UI's internal border layer
+    // should be transparent to avoid white/default border overlay.
+    const hasCustomBorder =
+      buttonStyleAny.border !== undefined ||
+      buttonStyleAny.borderBottom !== undefined ||
+      buttonStyleAny.borderImage !== undefined ||
+      buttonStyleAny.borderColor !== undefined ||
+      buttonStyleAny.activeBorderColor !== undefined ||
+      buttonStyleAny.hover?.borderColor !== undefined;
+    if (hasCustomBorder) {
+      style['--btn-inner-border-color'] = 'transparent';
+      if (buttonStyleAny.hover?.borderColor !== undefined) {
+        style['--btn-inner-border-hover-color'] = buttonStyleAny.hover.borderColor;
+      }
+      if (buttonStyleAny.activeBorderColor !== undefined) {
+        style['--btn-inner-border-active-color'] = buttonStyleAny.activeBorderColor;
+      }
     }
     
     // Apply border styles if specified
-    if (buttonStyle.border) style.border = buttonStyle.border;
-    if (buttonStyle.borderBottom) style.borderBottom = buttonStyle.borderBottom;
-    if (buttonStyle.borderImage) style.borderImage = buttonStyle.borderImage;
+    if (buttonStyleAny.border) style.border = buttonStyleAny.border;
+    if (buttonStyleAny.borderBottom) style.borderBottom = buttonStyleAny.borderBottom;
+    if (buttonStyleAny.borderImage) style.borderImage = buttonStyleAny.borderImage;
 
     // Apply background image styles (per-button)
     const bgImage = isActive ? (buttonStyle.activeBackgroundImage ?? buttonStyle.backgroundImage) : buttonStyle.backgroundImage;
     const bgSize = isActive ? (buttonStyle.activeBackgroundSize ?? buttonStyle.backgroundSize) : buttonStyle.backgroundSize;
     const bgPosition = isActive ? (buttonStyle.activeBackgroundPosition ?? buttonStyle.backgroundPosition) : buttonStyle.backgroundPosition;
     const bgRepeat = isActive ? (buttonStyle.activeBackgroundRepeat ?? buttonStyle.backgroundRepeat) : buttonStyle.backgroundRepeat;
+    // NOTE: Naive UI buttons may render internal background layers that override inline background-image.
+    // Expose background images via CSS variables so the component can apply them with :deep() + !important.
+    if (buttonStyle.backgroundImage) style['--btn-bg-image'] = buttonStyle.backgroundImage;
+    if (buttonStyle.backgroundSize) style['--btn-bg-size'] = buttonStyle.backgroundSize;
+    if (buttonStyle.backgroundPosition) style['--btn-bg-position'] = buttonStyle.backgroundPosition;
+    if (buttonStyle.backgroundRepeat) style['--btn-bg-repeat'] = buttonStyle.backgroundRepeat;
+    if (buttonStyle.activeBackgroundImage) style['--btn-active-bg-image'] = buttonStyle.activeBackgroundImage;
+    if (buttonStyle.activeBackgroundSize) style['--btn-active-bg-size'] = buttonStyle.activeBackgroundSize;
+    if (buttonStyle.activeBackgroundPosition) style['--btn-active-bg-position'] = buttonStyle.activeBackgroundPosition;
+    if (buttonStyle.activeBackgroundRepeat) style['--btn-active-bg-repeat'] = buttonStyle.activeBackgroundRepeat;
+
+    // Keep inline background props for backward compatibility
     if (bgImage) style.backgroundImage = bgImage;
     if (bgSize) style.backgroundSize = bgSize;
     if (bgPosition) style.backgroundPosition = bgPosition;
@@ -746,15 +795,17 @@ export function useDashboardNavigation(
     }
     
     if (isActive) {
-      if (buttonStyle.activeColor && buttonStyle.backgroundColor !== 'transparent') style.backgroundColor = buttonStyle.activeColor;
-      if (buttonStyle.activeTextColor) style.color = buttonStyle.activeTextColor;
-      if (buttonStyle.activeBorderColor) style.borderColor = buttonStyle.activeBorderColor;
-      if (buttonStyle.activeBoxShadow) style.boxShadow = buttonStyle.activeBoxShadow;
+      const activeColor = (buttonStyleAny.activeBackgroundColor ?? buttonStyleAny.activeColor) as any;
+      if (activeColor && buttonStyleAny.backgroundColor !== 'transparent') style.backgroundColor = activeColor;
+      if (buttonStyleAny.activeTextColor) style.color = buttonStyleAny.activeTextColor;
+      if (buttonStyleAny.activeBorderColor) style.borderColor = buttonStyleAny.activeBorderColor;
+      if (buttonStyleAny.activeBoxShadow) style.boxShadow = buttonStyleAny.activeBoxShadow;
     } else {
-      if (buttonStyle.color && buttonStyle.backgroundColor !== 'transparent') style.backgroundColor = buttonStyle.color;
-      if (buttonStyle.textColor) style.color = buttonStyle.textColor;
-      if (buttonStyle.borderColor) style.borderColor = buttonStyle.borderColor;
-      if (buttonStyle.boxShadow) style.boxShadow = buttonStyle.boxShadow;
+      const color = (buttonStyleAny.backgroundColor ?? buttonStyleAny.color) as any;
+      if (color && buttonStyleAny.backgroundColor !== 'transparent') style.backgroundColor = color;
+      if (buttonStyleAny.textColor) style.color = buttonStyleAny.textColor;
+      if (buttonStyleAny.borderColor) style.borderColor = buttonStyleAny.borderColor;
+      if (buttonStyleAny.boxShadow) style.boxShadow = buttonStyleAny.boxShadow;
     }
     
     if (buttonStyle.padding !== undefined) {

@@ -168,12 +168,16 @@ function handleButtonClick(button: ButtonConfig) {
   
   // Emit button-click event
   emit('button-click', button);
+
+  const anyButton = button as any;
+  const effectiveAction = anyButton.action || (anyButton.emitEvent || anyButton.eventName ? 'event' : anyButton.target ? 'navigate' : anyButton.customHandler ? 'custom' : 'callback');
+  const effectiveEventName = anyButton.eventName || anyButton.emitEvent;
   
   // Handle different action types
-  switch (button.action) {
+  switch (effectiveAction) {
     case 'event':
-      if (button.eventName) {
-        emit('custom-event', button.eventName, {
+      if (effectiveEventName) {
+        emit('custom-event', effectiveEventName, {
           buttonId: button.id,
           label: button.label,
           timestamp: Date.now()

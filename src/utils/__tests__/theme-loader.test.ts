@@ -3,7 +3,6 @@ jest.mock('@/config/themes/plugin-contributions', () => ({
 }));
 
 jest.mock('@/utils/plugin-theme-loader', () => ({
-  discoverPluginThemeContributions: jest.fn().mockResolvedValue([]),
   mergePluginThemeContributions: (baseTheme: any) => baseTheme
 }));
 

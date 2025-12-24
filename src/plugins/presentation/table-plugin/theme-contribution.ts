@@ -14,41 +14,90 @@
 
 import type { ThemeConfig } from '@/types/dashboard';
 
-export default function getTableThemeContribution(__themeId: string): Partial<ThemeConfig> {
-  // Default styles that work well with most themes
+export default function getTableThemeContribution(themeId: string): Partial<ThemeConfig> {
+  if (themeId === 'factory-dark') {
+    return {
+      commonStyles: {
+        table: {
+          // DataTable.vue consumes these keys (either top-level or under styles)
+          styles: {
+            bordered: false,
+            striped: true,
+            size: 'small',
+            loading: false
+          },
+          // Container + table background
+          cardStyle: {
+            backgroundColor: 'rgba(255, 255, 255, 0.06)',
+            borderRadius: '8px',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            overflow: 'hidden'
+          },
+          backgroundColor: 'transparent',
+          stripedBackgroundColor: 'rgba(255, 255, 255, 0.08)',
+          hoverBackgroundColor: 'rgba(255, 255, 255, 0.06)',
+          // Scrollbar CSS variables are only applied when these are present
+          scrollbarTrackColor: 'rgba(255, 255, 255, 0.10)',
+          scrollbarThumbColor: 'rgba(255, 255, 255, 0.28)',
+          scrollbarThumbHoverColor: 'rgba(255, 255, 255, 0.45)',
+          // Header + row styling (used by customContainerStyle)
+          headerStyle: {
+            backgroundColor: 'rgba(255, 255, 255, 0.06)',
+            color: 'rgba(255, 255, 255, 0.92)',
+            fontSize: '14px',
+            fontWeight: '600',
+            padding: '12px 16px',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.12)'
+          },
+          rowStyle: {
+            color: 'rgba(255, 255, 255, 0.86)',
+            fontSize: '13px',
+            backgroundColor: 'transparent'
+          }
+        }
+      }
+    };
+  }
+
   return {
     commonStyles: {
       table: {
+        // DataTable.vue consumes these keys (either top-level or under styles)
+        styles: {
+          bordered: false,
+          striped: true,
+          size: 'small',
+          loading: false
+        },
+        // Container + table background
         cardStyle: {
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backgroundColor: 'rgba(255, 255, 255, 0.06)',
           borderRadius: '8px',
-          border: '1px solid rgba(0, 0, 0, 0.1)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
           overflow: 'hidden'
         },
+        backgroundColor: 'transparent',
+        stripedBackgroundColor: 'rgba(255, 255, 255, 0.08)',
+        hoverBackgroundColor: 'rgba(255, 255, 255, 0.06)',
+        // Scrollbar CSS variables are only applied when these are present
+        scrollbarTrackColor: 'rgba(255, 255, 255, 0.10)',
+        scrollbarThumbColor: 'rgba(255, 255, 255, 0.28)',
+        scrollbarThumbHoverColor: 'rgba(255, 255, 255, 0.45)',
+        // Header + row styling (used by customContainerStyle)
         headerStyle: {
-          backgroundColor: 'rgba(0, 0, 0, 0.05)',
-          color: '#333',
+          backgroundColor: 'rgba(255, 255, 255, 0.06)',
+          color: 'rgba(255, 255, 255, 0.92)',
           fontSize: '14px',
           fontWeight: '600',
           padding: '12px 16px',
-          borderBottom: '2px solid rgba(0, 0, 0, 0.1)'
-        },
-        contentStyle: {
-          backgroundColor: 'transparent'
+          borderBottom: '1px solid rgba(255, 255, 255, 0.12)'
         },
         rowStyle: {
-          borderBottom: '1px solid rgba(0, 0, 0, 0.05)'
-        },
-        cellStyle: {
-          padding: '12px 16px',
-          fontSize: '14px',
-          color: '#666'
-        },
-        hoverRowStyle: {
-          backgroundColor: 'rgba(0, 0, 0, 0.02)'
+          color: 'rgba(255, 255, 255, 0.86)',
+          fontSize: '13px',
+          backgroundColor: 'transparent'
         }
       }
     }
   };
 }
-

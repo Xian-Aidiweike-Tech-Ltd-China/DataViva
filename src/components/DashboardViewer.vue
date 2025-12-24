@@ -1263,6 +1263,7 @@ onUnmounted(() => {
 .dashboard-navigation-right,
 .dashboard-navigation-left-center,
 .dashboard-navigation-right-center {
+  flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   min-height: 0; /* Allow flex shrinking */

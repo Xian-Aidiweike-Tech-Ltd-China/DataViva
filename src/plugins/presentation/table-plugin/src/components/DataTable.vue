@@ -267,6 +267,8 @@ const hasCustomStyling = computed(() => {
   const baseStyles = config.styles || {};
 
   const hasAny = !!(
+    config.cardStyle ||
+    config.containerStyles ||
     config.headerStyle ||
     config.rowStyle ||
     config.backgroundColor ||

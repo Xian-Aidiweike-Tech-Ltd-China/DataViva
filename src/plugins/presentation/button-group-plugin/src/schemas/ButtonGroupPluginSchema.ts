@@ -29,6 +29,10 @@ export const BUTTON_GROUP_PLUGIN_SCHEMA = {
             enum: ['event', 'navigate', 'custom', 'callback'],
             description: 'Button action type'
           },
+          emitEvent: {
+            type: 'string',
+            description: 'Backward-compatible alias for eventName'
+          },
           eventName: {
             type: 'string',
             description: 'Event name to emit (for action: event)'
@@ -96,7 +100,7 @@ export const BUTTON_GROUP_PLUGIN_SCHEMA = {
             }
           }
         },
-        required: ['id', 'label', 'action']
+        required: ['id', 'label']
       }
     },
     layout: {
@@ -199,11 +203,18 @@ export function validateButtonGroupConfig(config: any): { isValid: boolean; erro
       if (!button.label) {
         errors.push(`Button at index ${index} is missing required field: label`);
       }
-      if (!button.action) {
-        errors.push(`Button at index ${index} is missing required field: action`);
-      }
-      if (button.action === 'event' && !button.eventName) {
+
+      const effectiveAction = button.action || (button.emitEvent || button.eventName ? 'event' : button.target ? 'navigate' : button.customHandler ? 'custom' : 'callback');
+      const effectiveEventName = button.eventName || button.emitEvent;
+
+      if (effectiveAction === 'event' && !effectiveEventName) {
         errors.push(`Button at index ${index} with action 'event' requires eventName`);
+      }
+      if (effectiveAction === 'navigate' && !button.target) {
+        errors.push(`Button at index ${index} with action 'navigate' requires target`);
+      }
+      if (effectiveAction === 'custom' && !button.customHandler) {
+        errors.push(`Button at index ${index} with action 'custom' requires customHandler`);
       }
     });
   }

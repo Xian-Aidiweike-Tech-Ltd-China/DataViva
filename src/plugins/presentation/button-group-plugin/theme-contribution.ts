@@ -14,8 +14,42 @@
 
 import type { ThemeConfig } from '@/types/dashboard';
 
-export default function getButtonGroupThemeContribution(__themeId: string): Partial<ThemeConfig> {
-  // Default styles that work well with most themes
+export default function getButtonGroupThemeContribution(themeId: string): Partial<ThemeConfig> {
+  if (themeId === 'factory-dark') {
+    return {
+      commonStyles: {
+        'button-group': {
+          containerStyle: {
+            display: 'flex',
+            gap: '8px',
+            padding: '0',
+            backgroundColor: 'transparent'
+          },
+          buttonStyle: {
+            padding: '12px 24px',
+            fontSize: '16px',
+            fontWeight: '600',
+            letterSpacing: '0.5px',
+            borderRadius: '4px',
+            border: '2px solid transparent',
+            borderImage: 'linear-gradient(90deg, rgba(59, 130, 246, 0.5) 0%, rgba(139, 92, 246, 0.3) 50%, transparent 100%) 1',
+            textColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)',
+            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.12) 40%, rgba(99, 102, 241, 0.08) 70%, transparent 100%)',
+            backdropFilter: 'blur(20px) saturate(200%)',
+            activeColor: 'rgba(59, 130, 246, 0.15)',
+            activeTextColor: '#ffffff',
+            activeBorderColor: 'rgba(59, 130, 246, 0.5)',
+            hoverColor: 'rgba(59, 130, 246, 0.1)',
+            hoverTextColor: '#ffffff',
+            hoverBorderColor: 'rgba(59, 130, 246, 0.8)',
+            transition: 'all 0.2s'
+          }
+        }
+      }
+    };
+  }
+
   return {
     commonStyles: {
       'button-group': {
@@ -53,4 +87,3 @@ export default function getButtonGroupThemeContribution(__themeId: string): Part
     }
   };
 }
-

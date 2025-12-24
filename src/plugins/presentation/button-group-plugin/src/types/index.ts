@@ -20,7 +20,8 @@ export interface ButtonConfig {
   id: string;
   label: string;
   icon?: string;
-  action: 'event' | 'navigate' | 'custom' | 'callback';
+  action?: 'event' | 'navigate' | 'custom' | 'callback';
+  emitEvent?: string;
   eventName?: string;
   eventData?: any; // Custom data to include in event payload
   target?: string;

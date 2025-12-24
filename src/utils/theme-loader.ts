@@ -9,8 +9,7 @@
  */
 
 import { getBuiltInTheme, isBuiltInTheme, getBuiltInThemeUrls } from '@/config/themes';
-import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
-import { discoverPluginThemeContributions, mergePluginThemeContributions } from '@/utils/plugin-theme-loader';
+import { mergePluginThemeContributions } from '@/utils/plugin-theme-loader';
 import { themeRegistry } from '@/utils/theme-registry';
 import type { ThemeConfig } from '@/types/dashboard';
 
@@ -70,20 +69,13 @@ function cloneTheme(theme: ThemeConfig & { backgrounds?: any }): ThemeConfig {
   return JSON.parse(JSON.stringify(theme));
 }
 
-async function applyPluginContributions(theme: ThemeConfig, themeId: string): Promise<ThemeConfig> {
-  // Method 1: Load theme-specific JSON/TS contributions (themes/{themeId}.json or .ts)
-  const pluginCommonStyles = await loadPluginThemeContributions(themeId);
-  
-  // Method 2: Load generic theme-contribution.ts files
-  const pluginContributions = await discoverPluginThemeContributions();
-  
-  // Method 3: Load registry-based contributions (plugins explicitly register)
+ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Promise<ThemeConfig> {
+  // Plugins explicitly register via themeRegistry.registerThemeContributor
   const registryContributions = themeRegistry.getRegisteredContributions();
-  
-  // Merge both types of contributions
+
   let mergedTheme = theme;
-  
-  // First, apply registry contributions (explicit registration)
+
+  // Apply registry contributions (explicit registration)
   if (registryContributions.length > 0) {
     for (const { pluginId, contributor } of registryContributions) {
       try {
@@ -100,50 +92,13 @@ async function applyPluginContributions(theme: ThemeConfig, themeId: string): Pr
     }
   }
   
-  // First, apply theme-specific JSON/TS contributions
-  if (pluginCommonStyles && Object.keys(pluginCommonStyles).length > 0) {
-    const pluginThemeConfig: ThemeConfig = {
-      name: theme.name,
-      commonStyles: pluginCommonStyles
-    };
-    mergedTheme = mergeThemeFiles([mergedTheme, pluginThemeConfig]);
-  }
-  
-  // Then, apply generic theme-contribution.ts contributions
-  if (pluginContributions.length > 0) {
-    // Separate function-based and object-based contributions
-    const functionContributions = pluginContributions.filter(c => c.isFunction && typeof c.theme === 'function');
-    const objectContributions = pluginContributions.filter(c => !c.isFunction && typeof c.theme === 'object');
-    
-    // Apply object contributions first (backwards compatible)
-    if (objectContributions.length > 0) {
-      mergedTheme = mergePluginThemeContributions(mergedTheme, objectContributions);
-    }
-    
-    // Apply function contributions with themeId
-    for (const contribution of functionContributions) {
-      try {
-        const themeConfig = (contribution.theme as (themeId: string) => Partial<ThemeConfig>)(themeId);
-        if (themeConfig && typeof themeConfig === 'object') {
-          mergedTheme = mergePluginThemeContributions(mergedTheme, [{
-            pluginId: contribution.pluginId,
-            theme: themeConfig
-          }]);
-        }
-      } catch (error) {
-        console.warn(`[ThemeLoader] Failed to call theme contribution function for ${contribution.pluginId}:`, error);
-      }
-    }
-  }
-  
   if (import.meta.env.DEV) {
     console.log(`[ThemeLoader] Plugin contributions for ${themeId}:`, {
-      jsonContributions: pluginCommonStyles,
-      tsContributions: pluginContributions.length,
       registryContributions: registryContributions.map(c => c.pluginId),
       panelStyles: mergedTheme.commonStyles?.panel,
       cardStyles: mergedTheme.commonStyles?.card,
-      allPluginIds: pluginContributions.map(c => c.pluginId)
+      tableStyles: mergedTheme.commonStyles?.table,
+      allPluginIds: registryContributions.map(c => c.pluginId)
     });
   }
   

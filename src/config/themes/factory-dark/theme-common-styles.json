@@ -65,7 +65,6 @@
       },
       "alignment": {
         "display": "flex",
-        "flexDirection": "row",
         "horizontal": "center",
         "vertical": "center",
         "gap": "12px"

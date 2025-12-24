@@ -12,7 +12,7 @@ import { resolveThemeConfigInput } from '@/utils/theme-loader';
 import { themeRegistry } from '@/utils/theme-registry';
 import getPanelThemeContribution from '../theme-contribution';
 
-themeRegistry.registerThemeContributor('panel-plugin', getPanelThemeContribution);
+themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getPanelThemeContribution);
 
 // Panel configuration interfaces
 export interface PanelPosition {

@@ -197,6 +197,33 @@ export default class EchartsPlugin extends BasePresentationPlugin {
     return payload;
   }
 
+  private deepMergeOptions(target: any, source: any): any {
+    if (source === null || source === undefined) {
+      return target;
+    }
+    if (target === null || target === undefined) {
+      return source;
+    }
+    if (Array.isArray(source) || Array.isArray(target)) {
+      return source;
+    }
+    if (typeof source !== 'object' || typeof target !== 'object') {
+      return source;
+    }
+
+    const result: any = { ...target };
+    Object.keys(source).forEach((key) => {
+      const sv = source[key];
+      const tv = target[key];
+      if (sv && typeof sv === 'object' && !Array.isArray(sv) && tv && typeof tv === 'object' && !Array.isArray(tv)) {
+        result[key] = this.deepMergeOptions(tv, sv);
+      } else {
+        result[key] = sv;
+      }
+    });
+    return result;
+  }
+
   /**
    * Initialize the plugin with ECharts library
    * 
@@ -382,7 +409,7 @@ export default class EchartsPlugin extends BasePresentationPlugin {
             
             const dataOptions = adapter.adapt(initialData, chartType, adapterOptions);
             // Merge data options into chart options BEFORE setting option
-            chartOptions = { ...chartOptions, ...dataOptions };
+            chartOptions = this.deepMergeOptions(chartOptions, dataOptions);
 
             // Radar: UnifiedDataSet payloads often arrive as tabular points where each point.value is
             // { name: string, value: number[] }. These may not include indicators, so ensure a valid

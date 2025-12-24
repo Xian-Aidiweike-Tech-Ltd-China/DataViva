@@ -213,10 +213,44 @@ const internalPageId = computed({
 /* Buttons hover background images via CSS variables with transition */
 .dashboard-navigation-layout :deep(.nav-button:hover) {
   background-image: var(--btn-hover-bg-image, none) !important;
+  background-color: var(--btn-hover-bg-color, var(--btn-bg-color, transparent)) !important;
+  border-color: var(--btn-hover-border-color, var(--btn-border-color, transparent)) !important;
   background-size: var(--btn-hover-bg-size, auto) !important;
   background-position: var(--btn-hover-bg-position, center) !important;
   background-repeat: var(--btn-hover-bg-repeat, no-repeat) !important;
   transition: var(--btn-hover-transition, var(--transition-props, all 0.3s ease));
+}
+
+/* Buttons normal/active background images via CSS variables */
+.dashboard-navigation-layout :deep(.nav-button) {
+  background-image: var(--btn-bg-image, none) !important;
+  background-color: var(--btn-bg-color, transparent) !important;
+  border-color: var(--btn-border-color, transparent) !important;
+  background-size: var(--btn-bg-size, auto) !important;
+  background-position: var(--btn-bg-position, center) !important;
+  background-repeat: var(--btn-bg-repeat, no-repeat) !important;
+}
+
+/* Naive UI internal border layer (avoid default/white border overlay when using custom borders) */
+.dashboard-navigation-layout :deep(.nav-button .n-button__border) {
+  border-color: var(--btn-inner-border-color, initial) !important;
+}
+
+.dashboard-navigation-layout :deep(.nav-button:hover .n-button__border) {
+  border-color: var(--btn-inner-border-hover-color, var(--btn-inner-border-color, initial)) !important;
+}
+
+.dashboard-navigation-layout :deep(.nav-button.active-button .n-button__border) {
+  border-color: var(--btn-inner-border-active-color, var(--btn-inner-border-color, initial)) !important;
+}
+
+.dashboard-navigation-layout :deep(.nav-button.active-button) {
+  background-image: var(--btn-active-bg-image, var(--btn-bg-image, none)) !important;
+  background-color: var(--btn-active-bg-color, var(--btn-bg-color, transparent)) !important;
+  border-color: var(--btn-active-border-color, var(--btn-border-color, transparent)) !important;
+  background-size: var(--btn-active-bg-size, var(--btn-bg-size, auto)) !important;
+  background-position: var(--btn-active-bg-position, var(--btn-bg-position, center)) !important;
+  background-repeat: var(--btn-active-bg-repeat, var(--btn-bg-repeat, no-repeat)) !important;
 }
 
 /* Active tab text and background colors */
