@@ -129,9 +129,6 @@ export class CesiumThreeJSIntegrator {
   private isInitialized: boolean = false;
   private animationMixers: Set<THREE.AnimationMixer> = new Set(); // Track all animation mixers
   private lastAnimationTime: number = 0; // Track time for delta calculation
-  private renderEventListener: (() => void) | null = null; // Cesium render event listener
-  private needsRender: boolean = true; // Flag to track if rendering is needed
-  private hasActiveAnimations: boolean = false; // Track if there are active animations
 
   /**
    * Constructor
@@ -285,7 +282,6 @@ export class CesiumThreeJSIntegrator {
 
   /**
    * Initialize and start rendering loop
-   * Optimized to only render when Cesium renders, reducing GPU usage
    */
   initialize(): void {
     if (this.isInitialized) {
@@ -295,23 +291,7 @@ export class CesiumThreeJSIntegrator {
     
     this.isInitialized = true;
     this.lastAnimationTime = 0; // Reset animation time
-    this.needsRender = true;
-    this.hasActiveAnimations = false;
-    
-    // Hook into Cesium's render event instead of using a separate loop
-    // NOTE: We must render on every Cesium frame to keep Three.js models pinned
-    // during camera interactions (e.g. dragging/zooming), even when there are
-    // no active animations and no explicit "needsRender" flag set.
-    this.renderEventListener = () => {
-      this.render();
-      // Reset needsRender flag - it will be set to true when something changes
-      this.needsRender = false;
-    };
-    
-    this.viewer.scene.postRender.addEventListener(this.renderEventListener);
-    
-    // Also start a low-frequency check for animations (only if animations exist)
-    this.startAnimationCheckLoop();
+    this.startRenderLoop();
   }
 
   /**
@@ -1000,9 +980,6 @@ export class CesiumThreeJSIntegrator {
 
     console.log(`[CesiumThreeJSIntegrator] Model ${id} added at position:`, position);
     
-    // Mark that rendering is needed
-    this.markNeedsRender();
-    
     // Log material information for debugging
     let materialCount = 0;
     let textureCount = 0;
@@ -1069,9 +1046,6 @@ export class CesiumThreeJSIntegrator {
       });
       this.models.delete(id);
       console.log(`[CesiumThreeJSIntegrator] Model ${id} removed`);
-      
-      // Mark that rendering is needed
-      this.markNeedsRender();
     }
     
     // Remove associated marker
@@ -1144,9 +1118,6 @@ export class CesiumThreeJSIntegrator {
 
     // Update stored position - the matrix will be recalculated in the next render frame
     config.position = { ...position };
-    
-    // Mark that rendering is needed
-    this.markNeedsRender();
   }
 
   /**
@@ -1345,84 +1316,33 @@ export class CesiumThreeJSIntegrator {
       mixer.update(deltaTime);
     });
 
-    // Update bounding boxes only if they're visible
-    if (this.boundingBoxes.size > 0) {
-      this.updateBoundingBoxes();
-    }
+    // Update bounding boxes
+    this.updateBoundingBoxes();
 
     // Render Three.js scene
     this.threeRenderer.render(this.threeScene, this.threeCamera);
-    
-    // Update animation flag - check if we have any active animations
-    // This includes animation mixers or models with simple animations
-    this.hasActiveAnimations = this.animationMixers.size > 0 || 
-      Array.from(this.models.values()).some(model => {
-        const hasSimpleAnimation = model.userData._animationData?.config?.enabled === true;
-        if (hasSimpleAnimation) return true;
-        // Check children
-        let found = false;
-        model.traverse(child => {
-          if (child.userData._animationData?.config?.enabled === true) {
-            found = true;
-          }
-        });
-        return found;
-      });
+
+    // Continue render loop
+    this.animationFrameId = requestAnimationFrame(() => this.render());
   }
 
   /**
-   * Start a low-frequency animation check loop (only runs if animations exist)
-   * This ensures animations continue even when Cesium isn't rendering
+   * Start the render loop
    */
-  private startAnimationCheckLoop(): void {
+  private startRenderLoop(): void {
     if (this.animationFrameId !== null) {
       return; // Already running
     }
-    
-    const checkAnimations = () => {
-      if (!this.isInitialized) {
-        return;
-      }
-      
-      // Only continue loop if we have active animations
-      if (this.hasActiveAnimations || this.animationMixers.size > 0) {
-        // Force a render on next Cesium frame
-        this.needsRender = true;
-        this.animationFrameId = requestAnimationFrame(checkAnimations);
-      } else {
-        // No animations, stop the check loop
-        this.animationFrameId = null;
-      }
-    };
-    
-    // Start with a longer interval to reduce overhead
-    this.animationFrameId = requestAnimationFrame(checkAnimations);
+    this.render();
   }
 
   /**
-   * Stop the render loop and animation check
+   * Stop the render loop
    */
   private stopRenderLoop(): void {
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
-    }
-    
-    // Remove Cesium render event listener
-    if (this.renderEventListener) {
-      this.viewer.scene.postRender.removeEventListener(this.renderEventListener);
-      this.renderEventListener = null;
-    }
-  }
-  
-  /**
-   * Mark that a render is needed (call this when models are added/removed/updated)
-   */
-  private markNeedsRender(): void {
-    this.needsRender = true;
-    // Restart animation check if it stopped
-    if (this.animationFrameId === null && (this.hasActiveAnimations || this.animationMixers.size > 0)) {
-      this.startAnimationCheckLoop();
     }
   }
 

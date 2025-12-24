@@ -107,11 +107,6 @@ export interface CesiumMapProps {
     entityMapping?: Record<string, string>;
     onUpdate?: (viewer: any, data: any) => void;
   };
-  // Event handlers - Vue 3 h() function expects these to match (...args: any[]) => any signature
-  onMapReady?: (...args: any[]) => any;
-  onEntitySelected?: (...args: any[]) => any;
-  onMapClick?: (...args: any[]) => any;
-  onMapError?: (...args: any[]) => any;
 }
 
 export type CesiumMapEmits = {

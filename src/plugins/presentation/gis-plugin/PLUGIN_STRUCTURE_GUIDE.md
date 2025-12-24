@@ -5,7 +5,7 @@
 For plugins with custom components and complex functionality, use this organized structure:
 
 ```
-src/plugins/presentation/your-plugin/
+src/plugins/visualization/your-plugin/
 ├── src/
 │   ├── index.ts                    # Main plugin class (REQUIRED)
 │   ├── components/                 # Vue/React components (OPTIONAL)
@@ -126,7 +126,7 @@ export { YourComponent, helperFunction, PluginConfig, CONFIG_SCHEMA };
 
 ### **Simple Plugin Structure (Recommended for Basic Plugins):**
 ```
-src/plugins/presentation/simple-plugin/
+src/plugins/visualization/simple-plugin/
 ├── src/
 │   └── index.ts                   # Everything in one file
 ├── package.json
@@ -137,32 +137,32 @@ src/plugins/presentation/simple-plugin/
 
 ### **Before (Unorganized):**
 ```
-src/plugins/presentation/your-plugin/src/
+src/plugins/visualization/gis-plugin/src/
 ├── index.ts
-├── YourComponent.vue
-├── Helper1.ts
-├── Helper2.ts
-├── ConfigSchema.ts
-└── ServiceClient.ts
+├── CesiumMap.vue
+├── CoordinateTransformer.ts
+├── CoordinateSystemDetector.ts
+├── GISPluginSchema.ts
+├── HybridModelLoader.ts
+└── ModelFormatRegistry.ts
 ```
 
 ### **After (Organized):**
 ```
-src/plugins/presentation/your-plugin/src/
+src/plugins/visualization/gis-plugin/src/
 ├── index.ts
 ├── components/
 │   ├── index.ts
-│   └── YourComponent.vue
+│   └── CesiumMap.vue
 ├── utils/
 │   ├── index.ts
-│   ├── Helper1.ts
-│   └── Helper2.ts
+│   ├── CoordinateTransformer.ts
+│   └── CoordinateSystemDetector.ts
 ├── schemas/
 │   ├── index.ts
-│   └── ConfigSchema.ts
-└── services/
-    ├── index.ts
-    └── ServiceClient.ts
+│   └── GISPluginSchema.ts
+├── HybridModelLoader.ts
+└── ModelFormatRegistry.ts
 ```
 
 ## ✅ **Best Practices**

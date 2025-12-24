@@ -1,6 +1,6 @@
 {
   "name": "gis-plugin",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "GIS and 3D mapping visualization plugin for DataViva platform",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -10,18 +10,11 @@
     "test": "jest",
     "pack": "npm run build && node scripts/pack.js"
   },
-  "keywords": [
-    "visualization",
-    "gis",
-    "mapping",
-    "3d",
-    "cesium",
-    "plugin"
-  ],
+  "keywords": ["visualization", "gis", "mapping", "3d", "cesium", "plugin"],
   "author": "DataViva Team",
   "license": "MIT",
   "dependencies": {
-    "dataviva": "^0.1.0",
+    "dataviva": "^1.0.0",
     "cesium": "^1.107.0",
     "three": "^0.158.0",
     "@types/three": "^0.158.0"

@@ -44,7 +44,7 @@ import type {
 import { HybridGeometryRenderer } from '../features/geometry';
 import { HybridModelLoader } from '../features/models';
 import { CesiumThreeJSIntegrator } from '../utils';
-import { DEFAULT_ACCESS_TOKEN } from '../config/defaults';
+import { DEFAULT_ACCESS_TOKEN } from '../schemas/GISPluginSchema';
 import type { CesiumMapProps, CesiumMapEmits } from '../types/CesiumMapComponent';
 
 export interface CesiumMapController {
@@ -91,7 +91,7 @@ export function useCesiumMapController(
  */
 const getCoordinateSystem = (_coordinate: any): string => {
   // Always use global coordinateSystem from config
-  const globalCoordSystem = (props.config?.options as any)?.coordinateSystem ?? (props.config as any)?.coordinateSystem;
+  const globalCoordSystem = (props.config?.options as any)?.coordinateSystem;
   if (typeof globalCoordSystem === 'string') {
     return globalCoordSystem;
   } else if (globalCoordSystem?.input) {
@@ -447,10 +447,6 @@ const initViewer = async (container?: HTMLElement | null) => {
     } catch (error) {
       console.error('[CesiumMap] Failed to create Cesium viewer:', error);
       emit('map-error', error);
-      // Call prop callback if provided
-      if (props.onMapError) {
-        props.onMapError(error);
-      }
       return;
     }
     
@@ -1003,20 +999,12 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Emit ready event
     emit('map-ready', viewer.value);
-    // Call prop callback if provided
-    if (props.onMapReady) {
-      await props.onMapReady(viewer.value);
-    }
     setTrackedEntity();
     
   } catch (error) {
     console.error('[CesiumMap] Failed to initialize Cesium viewer:', error);
     // Emit error event
     emit('map-error', error);
-    // Call prop callback if provided
-    if (props.onMapError) {
-      props.onMapError(error);
-    }
   }
 };
 
@@ -1735,10 +1723,6 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                 if (useRealTimeRendering && threeJSIntegrator) {
                   // Use real-time Three.js rendering with camera synchronization
                   try {
-                    console.log('[CesiumMap] Model rendering path: realtime', {
-                      id: entityConfig.id,
-                      scale: entityConfig.scale || 1.0
-                    });
                     // Transform coordinate using global coordinateSystem if needed
                     const position = entityConfig.position || { longitude: 0, latitude: 0, height: 0 };
                     const transformedPosition = transformCoordinate({
@@ -1785,12 +1769,6 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
                 }
                 
                 function fallbackToBillboard() {
-                console.log('[CesiumMap] Model rendering path: billboard', {
-                  id: entityConfig.id,
-                  scale: entityConfig.scale || 1.0,
-                  useRealTimeRendering,
-                  hasThreeJSIntegrator: Boolean(threeJSIntegrator)
-                });
                 // Convert Three.js model to Cesium primitive
                 // Pass the user scale for billboard display size
                 const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
@@ -2076,10 +2054,6 @@ const setupEventHandlers = () => {
     if (entity) {
       console.log('[CesiumMap] Entity clicked:', entity.id || entity);
       emit('entity-selected', entity);
-      // Call prop callback if provided
-      if (props.onEntitySelected) {
-        props.onEntitySelected(entity);
-      }
     } else {
       const cartesian = viewer.value?.camera.pickEllipsoid(
         movement.position,
@@ -2091,10 +2065,6 @@ const setupEventHandlers = () => {
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
         if (isPointInsideMaskVisibleArea(lng, lat)) {
           emit('map-click', { lng, lat, position: cartesian });
-          // Call prop callback if provided
-          if (props.onMapClick) {
-            props.onMapClick({ lng, lat, position: cartesian });
-          }
         } else {
           console.log('[CesiumMap] Map click ignored because it is outside the mask hole');
         }

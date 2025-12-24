@@ -8,8 +8,6 @@
  * 3. Default values (lowest priority, this file)
  */
 
- import { createDefaultsGetter } from '@/utils/config-defaults';
-
 /**
  * Default Cesium Ion access token
  */
@@ -21,7 +19,7 @@ export const DEFAULT_ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdG
  * This provides base configuration values for all GIS plugin properties and styles.
  * These defaults are merged with theme styles and dashboard JSON configuration.
  */
-export const DEFAULT_GIS_CONFIG = {
+export const gisDefaults = {
   // Cesium Ion access token
   accessToken: DEFAULT_ACCESS_TOKEN,
   
@@ -174,13 +172,3 @@ export const DEFAULT_GIS_CONFIG = {
     "sea", "wrl", "x3d", "ifc"
   ]
 };
-
- const _getDefaultGisConfig = createDefaultsGetter(DEFAULT_GIS_CONFIG);
-
- export function getDefaultGisConfig(overrides?: Partial<typeof DEFAULT_GIS_CONFIG>) {
-   return _getDefaultGisConfig(overrides);
- }
-
- // Backward-compatible alias
- export const gisDefaults = DEFAULT_GIS_CONFIG;
-

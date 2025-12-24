@@ -1,5 +1,6 @@
 import { BasePresentationPlugin } from '../../BasePresentationPlugin';
-import { PLUGIN_METADATA } from './metadata';
+import type { PluginMetadata } from '@/types/plugin';
+import type { PluginType } from '@/types/dashboard';
 // import type { ValidationResult } from '@/types/data-protocol';
 
 // Import Cesium types
@@ -26,40 +27,24 @@ import type { MaskingConfig } from './utils';
 // Import data sanitizer to prevent DataCloneError
 import { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from './utils';
 
-// Import unified animation manager
-import { UnifiedAnimationManager } from './utils';
-
 // Import enhanced schema
 import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 
 // Import default configuration
-import { getDefaultGisConfig } from './config/defaults';
-
-import { themeRegistry } from '@/utils/theme-registry';
-import getGisThemeContribution from '../theme-contribution';
-
-themeRegistry.registerThemeContributor(PLUGIN_METADATA.id, getGisThemeContribution);
+import { gisDefaults, DEFAULT_ACCESS_TOKEN } from './config/defaults';
 
 export default class GisPlugin extends BasePresentationPlugin {
-  readonly metadata = PLUGIN_METADATA;
-
-  /**
-   * Get plugin-specific default values
-   * 
-   * Returns default configuration values for the GIS plugin.
-   * These defaults are the base layer that everything else builds upon.
-   * 
-   * Priority order:
-   * 1. Dashboard JSON schema (highest priority)
-   * 2. Built-in theme (theme.commonStyles.gis)
-   * 3. Plugin defaults (lowest priority, this method)
-   * 
-   * @returns Default GIS plugin configuration
-   * @protected
-   */
-  protected getPluginDefaults(): any {
-    return getDefaultGisConfig();
-  }
+  readonly metadata: PluginMetadata = {
+    id: 'gis',
+    name: 'GIS Plugin',
+    version: '1.0.0',
+    type: 'map' as PluginType,
+    description: '3D GIS visualization plugin using Cesium with Three.js integration for extended 3D model support',
+    author: 'DataViva Team',
+    capabilities: ['render', 'update', 'resize', 'interactive', '3d', 'gis', 'hybrid-models'],
+    category: 'presentation',
+    configSchema: GIS_PLUGIN_SCHEMA
+  };
   
   // Plugin state
   private viewer: Cesium.Viewer | null = null;
@@ -73,13 +58,9 @@ export default class GisPlugin extends BasePresentationPlugin {
   private coordinateManager: CoordinateManager | null = null;
   private cameraManager: CameraManager | null = null;
   private entityVisibilityController: EntityVisibilityController | null = null;
-  private animationManager: UnifiedAnimationManager | null = null;
   
   // Event unsubscribers for cleanup
   private eventUnsubscribers: (() => void)[] = [];
-
-  // Event queue for events received before viewer is ready
-  private eventQueue: Array<{ eventName: string; payload: any }> = [];
 
   // Data source management
   private dataSourceConfig: any = null;
@@ -164,9 +145,111 @@ export default class GisPlugin extends BasePresentationPlugin {
     // The loading animation will be replaced when the map is rendered
   }
 
+  /**
+   * Deep merge helper for nested objects
+   * @private
+   */
+  private deepMergeGISObjects(target: any, source: any): any {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      return source !== undefined ? source : target;
+    }
+    
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return { ...source };
+    }
+    
+    const result = { ...target };
+    
+    Object.keys(source).forEach(key => {
+      if (source[key] !== undefined && source[key] !== null) {
+        if (
+          typeof source[key] === 'object' &&
+          !Array.isArray(source[key]) &&
+          typeof target[key] === 'object' &&
+          !Array.isArray(target[key]) &&
+          target[key] !== null
+        ) {
+          // Recursively merge nested objects
+          result[key] = this.deepMergeGISObjects(target[key], source[key]);
+        } else {
+          // Override with source value
+          result[key] = source[key];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  /**
+   * Merge GIS configuration with proper priority:
+   * 1. Default values (gisDefaults) - lowest priority
+   * 2. Built-in theme (theme.commonStyles.gis) - medium priority
+   * 3. Dashboard JSON schema (config) - highest priority
+   * 
+   * This ensures that dashboard JSON schema overrides built-in theme and default values,
+   * and built-in theme overrides default values.
+   * 
+   * @param config - Dashboard JSON schema configuration (highest priority)
+   * @returns Merged configuration with proper priority applied
+   * @protected
+   */
+  protected mergeGISConfig(config?: any): any {
+    // Step 1: Start with default values (lowest priority)
+    let merged: any = { ...gisDefaults };
+    
+    // Step 2: Merge with built-in theme (medium priority)
+    // Theme overrides defaults
+    if (this.theme && typeof this.theme === 'object' && 'commonStyles' in this.theme) {
+      const themeGIS = (this.theme as any).commonStyles?.gis;
+      if (themeGIS && typeof themeGIS === 'object') {
+        // Deep merge theme properties
+        merged = this.deepMergeGISObjects(merged, themeGIS);
+      }
+    }
+    
+    // Step 3: Merge with dashboard JSON schema (highest priority)
+    // Dashboard JSON overrides both theme and defaults
+    if (config && typeof config === 'object') {
+      merged = this.deepMergeGISObjects(merged, config);
+    }
+    
+    // Ensure accessToken is set (use default if not provided or explicitly undefined)
+    if (!merged.accessToken) {
+      merged.accessToken = DEFAULT_ACCESS_TOKEN;
+    }
+    
+    return merged;
+  }
+
   async initialize(_context?: any, config?: any): Promise<void> {
-    // Start from plugin defaults (single source of truth) then apply overrides
-    this.setConfig(getDefaultGisConfig(config));
+    // Set default configuration with Xi'an Bell Tower as center
+    const defaultConfig = {
+      initialView: {
+        longitude: 108.94234,
+        latitude: 34.26101,
+        height: 1500,
+        coordinateSystem: 'WGS84'
+      },
+      coordinateSystem: 'WGS84', // Default is WGS84 (no transformation needed)
+      terrain: {
+        provider: 'cesium-world-terrain'
+      },
+      controls: {
+        geocoder: false,
+        homeButton: true,
+        sceneModePicker: true,
+        baseLayerPicker: true,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: true,
+        vrButton: false
+      },
+      entities: []
+    };
+    
+    this.setConfig({ ...defaultConfig, ...config });
     
     // Dynamically import Cesium
     try {
@@ -185,9 +268,6 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Initialize coordinate manager (will be updated when config is set)
     this.coordinateManager = new CoordinateManager();
     
-    // Set up event listeners early (before viewer is ready)
-    // This ensures events from button-group are captured even if viewer isn't ready yet
-    this.setupViewSwitchingListeners();
   }
 
   async render(container: HTMLElement, data: any, config?: any): Promise<void> {
@@ -233,12 +313,13 @@ export default class GisPlugin extends BasePresentationPlugin {
     const { createApp, h } = await import('vue');
     const CesiumMap = await import('./components/CesiumMap.vue');
     
-    // Merge config with proper priority:
-    // Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON
-    const mergedConfig = this.mergeConfig(config);
+    // Merge config with proper priority: defaults < theme < dashboard JSON
+    // First merge with data source defaults (via mergeConfig), then merge with plugin defaults and theme
+    const mergedWithDataSourceDefaults = this.mergeConfig(config);
+    const mergedConfig = this.mergeGISConfig(mergedWithDataSourceDefaults);
     
     // Prepare terrain provider
-    let terrainProvider: Cesium.TerrainProvider | undefined = undefined;
+    let terrainProvider = undefined;
     if (mergedConfig.terrain?.provider === 'cesium-world-terrain') {
       try {
         terrainProvider = await this.cesium!.createWorldTerrainAsync({
@@ -364,35 +445,17 @@ export default class GisPlugin extends BasePresentationPlugin {
               self.handleDataUpdate(data);
             }
           },
-          onMapReady: async (...args: any[]) => {
-            const viewer = args[0] as Cesium.Viewer | null;
-            if (!viewer) return;
+          onMapReady: async (viewer: any) => {
             self.viewer = viewer;
             // Initialize camera manager
             if (self.cesium) {
               self.cameraManager = new CameraManager(viewer, self.cesium);
-            }
-            // Initialize unified animation manager
-            if (self.cesium && self.container) {
-              const { CesiumThreeJSIntegrator } = await import('./utils/CesiumThreeJSIntegrator');
-              const threejsIntegrator = new CesiumThreeJSIntegrator(self.cesium, viewer, self.container);
-              threejsIntegrator.initialize();
-              self.animationManager = new UnifiedAnimationManager(viewer, self.cesium, threejsIntegrator);
-              
-              // Initialize global animations from config
-              const config = self.getConfig();
-              if (config?.animations && Array.isArray(config.animations)) {
-                await self.animationManager.initializeAnimations(config.animations);
-              }
             }
             // Enable collision detection to prevent camera from going underground
             viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
             viewer.scene.screenSpaceCameraController.minimumZoomDistance = 1.0;
             try {
               self.setupEventHandlers();
-              
-              // Process queued events now that viewer is ready
-              self.processEventQueue();
               
               // If we have stored entities from data source that was stored before viewer was ready, add them now
               if (self.storedEntities && self.storedEntities.length > 0) {
@@ -413,8 +476,7 @@ export default class GisPlugin extends BasePresentationPlugin {
               self.emit('map-error', { error });
             }
           },
-          onEntitySelected: (...args: any[]) => {
-            const entity = args[0] as Cesium.Entity;
+          onEntitySelected: (entity: any) => {
             // Emit standard entity-selected event (internal event)
             self.emit('entity-selected', { entity });
             
@@ -447,12 +509,10 @@ export default class GisPlugin extends BasePresentationPlugin {
               }, { scope: 'dashboard' });
             }
           },
-          onMapClick: (...args: any[]) => {
-            const payload = args[0] as { lng: number; lat: number; position: Cesium.Cartesian3 };
-            self.emit('map-click', { position: payload.position });
+          onMapClick: (position: any) => {
+            self.emit('map-click', { position });
           },
-          onMapError: (...args: any[]) => {
-            const error = args[0] as unknown;
+          onMapError: (error: any) => {
             console.error('[GisPlugin] Map error:', error);
             console.error(`[${self.metadata.id}] GIS map error:`, error);
             self.emit('map-error', { error });
@@ -482,9 +542,9 @@ export default class GisPlugin extends BasePresentationPlugin {
     // Only update config if explicitly provided - preserve existing styling during data-only refreshes (simplified approach)
     let mergedConfig = this.getConfig();
     if (!this.shouldPreserveConfig(config) && config) {
-      // Merge config with proper priority:
-      // Plugin Defaults < Data Source Defaults < Built-in Theme < Dashboard JSON
-      mergedConfig = this.mergeConfig(config);
+      // Merge config with proper priority: defaults < theme < dashboard JSON
+      const mergedWithDataSourceDefaults = this.mergeConfig(config);
+      mergedConfig = this.mergeGISConfig(mergedWithDataSourceDefaults);
       this.setConfig(mergedConfig);
     }
     
@@ -554,12 +614,6 @@ export default class GisPlugin extends BasePresentationPlugin {
   }
 
   async destroy(): Promise<void> {
-    // Cleanup animation manager
-    if (this.animationManager) {
-      this.animationManager.destroy();
-      this.animationManager = null;
-    }
-    
     // Cleanup data source callback
     if (this.dataSourceCallbackCleanup) {
       this.dataSourceCallbackCleanup();
@@ -749,20 +803,10 @@ export default class GisPlugin extends BasePresentationPlugin {
     this.viewer.screenSpaceEventHandler.setInputAction((movement: any) => {
       const pickedObject = this.viewer?.scene.pick(movement.position);
       if (pickedObject && pickedObject.id) {
-        const entityId = pickedObject.id.id || pickedObject.id;
         this.emit('entity-clicked', {
           entity: pickedObject.id,
           position: movement.position
         });
-        
-        // Forward to animation manager for event-driven animations
-        if (this.animationManager) {
-          this.animationManager.handleEvent('gis:entity:click', {
-            entityId,
-            entity: pickedObject.id,
-            position: movement.position
-          });
-        }
       }
     }, this.cesium!.ScreenSpaceEventType.LEFT_CLICK);
     
@@ -773,115 +817,35 @@ export default class GisPlugin extends BasePresentationPlugin {
       });
     });
     
-    // Note: setupViewSwitchingListeners() is already called in initialize()
-    // to ensure events are captured even before viewer is ready
+    // Set up event listeners for view switching from button group
+    this.setupViewSwitchingListeners();
   }
 
   /**
    * Set up event listeners for view switching
    * Listens to events from button-group-plugin to switch camera views
-   * This is called early in initialization to capture events even before viewer is ready
    */
   private setupViewSwitchingListeners(): void {
     // Listen for camera view switching events
     const unsubscribe1 = this.subscribeToBroadcasts('gis:camera:flyTo', (payload: any) => {
-      if (this.viewer && this.cameraManager) {
-        // Viewer is ready, handle immediately
-        this.handleCameraFlyTo(payload);
-      } else {
-        // Viewer not ready yet, queue the event
-        this.eventQueue.push({ eventName: 'gis:camera:flyTo', payload });
-        console.log('[GisPlugin] Viewer not ready, queued flyTo event');
-      }
+      this.handleCameraFlyTo(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe1);
 
     const unsubscribe2 = this.subscribeToBroadcasts('gis:camera:setView', (payload: any) => {
-      if (this.viewer && this.cameraManager) {
-        this.handleCameraSetView(payload);
-      } else {
-        this.eventQueue.push({ eventName: 'gis:camera:setView', payload });
-        console.log('[GisPlugin] Viewer not ready, queued setView event');
-      }
+      this.handleCameraSetView(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe2);
 
     const unsubscribe3 = this.subscribeToBroadcasts('gis:camera:lookAt', (payload: any) => {
-      if (this.viewer && this.cesium) {
-        // Viewer is ready, handle immediately
-        this.handleCameraLookAt(payload);
-      } else {
-        // Viewer not ready yet, queue the event
-        this.eventQueue.push({ eventName: 'gis:camera:lookAt', payload });
-        console.log('[GisPlugin] Viewer not ready, queued lookAt event');
-      }
+      this.handleCameraLookAt(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe3);
 
     const unsubscribe4 = this.subscribeToBroadcasts('gis:view:switch', (payload: any) => {
-      if (this.viewer && this.cameraManager) {
-        this.handleViewSwitch(payload);
-      } else {
-        this.eventQueue.push({ eventName: 'gis:view:switch', payload });
-        console.log('[GisPlugin] Viewer not ready, queued view:switch event');
-      }
+      this.handleViewSwitch(payload);
     }, { scope: 'dashboard' });
     this.eventUnsubscribers.push(unsubscribe4);
-    
-    // Listen for button click events for animation triggers
-    const unsubscribe5 = this.subscribeToBroadcasts('button:click', (payload: any) => {
-      if (this.animationManager && payload?.buttonId) {
-        this.animationManager.handleEvent(`button:click:${payload.buttonId}`, payload);
-      }
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribe5);
-    
-    // Listen for generic events from ANY plugin that might trigger animations
-    // This wildcard listener forwards all dashboard-scope events to the animation manager
-    // Examples: 'button:click', 'data:updated', 'chart:point:click', 'table:row:select', etc.
-    const unsubscribe6 = this.subscribeToBroadcasts('*', (payload: any, topic: string) => {
-      if (this.animationManager) {
-        // Forward all events to animation manager for potential triggers
-        // Animation triggers can listen to any event name from any plugin
-        this.animationManager.handleEvent(topic, payload);
-      }
-    }, { scope: 'dashboard' });
-    this.eventUnsubscribers.push(unsubscribe6);
-  }
-
-  /**
-   * Process queued events now that viewer is ready
-   */
-  private processEventQueue(): void {
-    if (this.eventQueue.length === 0) return;
-    
-    console.log(`[GisPlugin] Processing ${this.eventQueue.length} queued events`);
-    
-    // Process all queued events
-    while (this.eventQueue.length > 0) {
-      const { eventName, payload } = this.eventQueue.shift()!;
-      
-      try {
-        switch (eventName) {
-          case 'gis:camera:flyTo':
-            this.handleCameraFlyTo(payload);
-            break;
-          case 'gis:camera:setView':
-            this.handleCameraSetView(payload);
-            break;
-          case 'gis:camera:lookAt':
-            this.handleCameraLookAt(payload);
-            break;
-          case 'gis:view:switch':
-            this.handleViewSwitch(payload);
-            break;
-          default:
-            console.warn(`[GisPlugin] Unknown queued event: ${eventName}`);
-        }
-      } catch (error) {
-        console.error(`[GisPlugin] Error processing queued event ${eventName}:`, error);
-      }
-    }
   }
 
   /**
@@ -1177,7 +1141,7 @@ export default class GisPlugin extends BasePresentationPlugin {
                 dataId: dataSourceConfig.id,
                 dataName: dataSourceConfig.id,
                 source: dataSourceConfig.endpoint || 'unknown',
-                version: '0.1.0'
+                version: '1.0.0'
               });
             } catch (error) {
               console.error(`[${this.metadata.id}] Failed to transform event data:`, error);
@@ -1515,16 +1479,6 @@ export default class GisPlugin extends BasePresentationPlugin {
         const sanitizedConfig = sanitizeEntityConfig(entityConfig);
         const entity = await this.createEntity(sanitizedConfig);
         this.viewer?.entities.add(entity);
-        
-        // Register entity with animation manager
-        if (this.animationManager && sanitizedConfig.id) {
-          this.animationManager.registerEntity(sanitizedConfig.id, entity);
-        }
-        
-        // Initialize animations for this entity if configured
-        if (this.animationManager && sanitizedConfig.animations && Array.isArray(sanitizedConfig.animations)) {
-          await this.animationManager.initializeAnimations(sanitizedConfig.animations, sanitizedConfig.id);
-        }
       } catch (error) {
         console.error(`[${this.metadata.id}] Failed to create entity ${entityConfig?.id || 'unknown'}:`, error);
       }

@@ -58,8 +58,4 @@ export { CesiumThreeJSIntegrator } from './CesiumThreeJSIntegrator';
 export type { ThreeJSModelConfig } from './CesiumThreeJSIntegrator';
 export { CesiumManualAnimationUtils } from './CesiumManualAnimationUtils';
 export type { ManualAnimationConfig, AnimationController } from './CesiumManualAnimationUtils';
-export { UnifiedAnimationManager } from './UnifiedAnimationManager';
-export type { UnifiedAnimationConfig, AnimationState } from './UnifiedAnimationManager';
-export { ProceduralAnimationUtils } from './ProceduralAnimationUtils';
-export type { ProceduralAnimationConfig, ProceduralAnimationState } from './ProceduralAnimationUtils';
 export { sanitizeEntityConfig, sanitizeEntityArray, sanitizeCesiumData } from './CesiumDataSanitizer';
