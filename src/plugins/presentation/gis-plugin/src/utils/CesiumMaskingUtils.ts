@@ -48,6 +48,8 @@ export interface MaskingConfig {
      * Values > 1 tighten movement; default 1.7 to keep the polygon centered.
      */
     movementScale?: number;
+
+    restrictMovement?: boolean;
   };
 }
 
@@ -479,9 +481,11 @@ function applyZoomRestriction(
     minLat: centerLat - shrunkLatSpan / 2,
     maxLat: centerLat + shrunkLatSpan / 2
   };
-  
-  // Apply camera movement restrictions to keep polygon visible (using smaller bounds)
-  applyCameraMovementRestrictions(cesium, viewer, movementBounds);
+
+  if (cameraConstraints?.restrictMovement === true) {
+    // Apply camera movement restrictions to keep polygon visible (using smaller bounds)
+    applyCameraMovementRestrictions(cesium, viewer, movementBounds);
+  }
   
   console.log('[CesiumMaskingUtils] ✅ Zoom restriction applied:', {
     minHeight,
