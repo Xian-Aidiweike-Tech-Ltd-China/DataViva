@@ -481,6 +481,13 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     const orientation = buttonGroupConfig?.orientation || 'horizontal';
     const flexDirection = orientation === 'horizontal' ? 'row' : 'column';
     const isColumn = flexDirection === 'column';
+    const rawGap = buttonGroupConfig?.gap;
+    const resolvedGap =
+      rawGap === 0
+        ? '0px'
+        : typeof rawGap === 'number'
+          ? `${rawGap}px`
+          : (rawGap ?? '8px');
     
     // Map alignment values (same as button-group-plugin)
     const mapAlignmentValue = (value: string | undefined, defaultVal: string): string => {
@@ -508,7 +515,7 @@ export default class ViewSwitcherPlugin extends BasePresentationPlugin {
     const style: any = {
       display: 'flex',
       flexDirection: flexDirection,
-      gap: buttonGroupConfig?.gap || '8px',
+      gap: resolvedGap,
       flexWrap: buttonGroupConfig?.wrap ? 'wrap' : 'nowrap',
       justifyContent: isColumn ? verticalAlign : horizontalAlign,
       alignItems: isColumn ? horizontalAlign : verticalAlign,

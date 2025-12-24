@@ -31,9 +31,9 @@
       @click="handleCustomNavClick"
     ></div>
 
-    <!-- Buttons navigation -->
     <template v-else>
-      <n-button
+      <!-- Buttons navigation -->
+      <DvNavButton
         v-for="page in pages"
         :key="page.id"
         @click="switchPage(page.id)"
@@ -51,9 +51,9 @@
           <span class="nav-button-icon">{{ page.icon }}</span>
         </template>
         {{ page.title || page.id }}
-      </n-button>
+      </DvNavButton>
 
-      <n-button
+      <DvNavButton
         v-for="btn in nav.customButtons || []"
         :key="btn.id"
         @click="handleCustomButton(btn)"
@@ -70,14 +70,15 @@
           <span class="nav-button-icon">{{ btn.icon }}</span>
         </template>
         {{ btn.label }}
-      </n-button>
+      </DvNavButton>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { NButton, NTabs, NTabPane } from 'naive-ui';
+import { NTabs, NTabPane } from 'naive-ui';
+import DvNavButton from './DvNavButton.vue';
 import type { NavigationConfig, PageConfig } from '@/types/dashboard';
 import { getTransitionStyles, getTabAnimationStyles } from '@/utils/animation';
 

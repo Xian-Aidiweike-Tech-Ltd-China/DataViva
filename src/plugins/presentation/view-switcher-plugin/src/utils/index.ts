@@ -41,7 +41,7 @@ export function getButtonGroupStyles(config: ViewSwitcherButtonGroupConfig): str
     styles.push(`align-items: ${alignMap[config.alignment.vertical] || config.alignment.vertical};`);
   }
   
-  if (config.gap) {
+  if (config.gap !== undefined && config.gap !== null) {
     styles.push(`gap: ${typeof config.gap === 'number' ? config.gap + 'px' : config.gap};`);
   }
   
@@ -107,7 +107,7 @@ export function getLayoutStyles(config: ViewSwitcherLayoutConfig): string {
     if (config.gridRows) {
       styles.push(`grid-template-rows: repeat(${config.gridRows}, 1fr);`);
     }
-    if (config.gap) {
+    if (config.gap !== undefined && config.gap !== null) {
       styles.push(`gap: ${typeof config.gap === 'number' ? config.gap + 'px' : config.gap};`);
     }
   } else if (config.type === 'flex') {
@@ -121,7 +121,7 @@ export function getLayoutStyles(config: ViewSwitcherLayoutConfig): string {
     if (config.alignItems) {
       styles.push(`align-items: ${config.alignItems};`);
     }
-    if (config.gap) {
+    if (config.gap !== undefined && config.gap !== null) {
       styles.push(`gap: ${typeof config.gap === 'number' ? config.gap + 'px' : config.gap};`);
     }
   } else if (config.type === 'absolute') {

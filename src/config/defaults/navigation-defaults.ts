@@ -1,5 +1,20 @@
 import type { NavigationConfig } from '@/types/dashboard';
 
+export const navigationDefaultPaddingByPosition: Record<string, string> = {
+  top: '8px',
+  bottom: '8px',
+  'top-center': '8px',
+  'bottom-center': '8px',
+  'top-left': '8px',
+  'top-right': '8px',
+  'bottom-left': '8px',
+  'bottom-right': '8px',
+  left: '12px',
+  right: '12px',
+  'left-center': '12px',
+  'right-center': '12px',
+};
+
 /**
  * Default navigation configuration values
  * 

@@ -54,10 +54,18 @@ const visibleButtons = computed(() => {
 
 // Container style computation
 const containerStyleComputed = computed(() => {
+  const rawGap = props.config.layout?.gap;
+  const resolvedGap =
+    rawGap === 0
+      ? '0px'
+      : typeof rawGap === 'number'
+        ? `${rawGap}px`
+        : (rawGap ?? '8px');
+
   const style: any = {
     display: 'flex',
     flexDirection: props.config.layout?.direction || 'row',
-    gap: props.config.layout?.gap || '8px',
+    gap: resolvedGap,
     flexWrap: props.config.layout?.wrap ? 'wrap' : 'nowrap',
     justifyContent: props.config.alignment?.horizontal || 'flex-start',
     alignItems: props.config.alignment?.vertical || 'center',

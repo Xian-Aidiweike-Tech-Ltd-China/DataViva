@@ -2,7 +2,7 @@ import type { ComputedRef, Ref } from 'vue';
 import type { DashboardConfig, NavigationConfig, BackgroundConfig } from '@/types/dashboard';
 import { useDashboardStyles } from './useDashboardStyles';
 import { toPx } from './useDashboardHeader/helpers';
-import { navigationDefaults } from '@/config/defaults/navigation-defaults';
+import { navigationDefaults, navigationDefaultPaddingByPosition } from '@/config/defaults/navigation-defaults';
 import { eventBus } from '@/core/event-bus';
 
 /**
@@ -679,6 +679,44 @@ export function useDashboardNavigation(
     // Apply padding from merged config (already has priority applied)
     if (merged.padding !== undefined) {
       baseStyle.padding = toPx(merged.padding);
+    } else if (typeof position === 'string') {
+      baseStyle.padding = navigationDefaultPaddingByPosition[position] ?? '8px';
+    } else if (position && typeof position === 'object') {
+      // UnifiedPosition: infer sidebar vs top/bottom based on position hints
+      const gridColumns = (dashboard.value as any)?.layout?.grid?.columns;
+      const resolvedGridColumns = typeof gridColumns === 'number' ? gridColumns : 12;
+
+      const posAny = position as any;
+      const col = posAny.gridColumn;
+      const row = posAny.gridRow;
+
+      const rowSpan =
+        typeof row?.span === 'number'
+          ? row.span
+          : typeof row?.start === 'number' && typeof row?.end === 'number'
+            ? Math.max(0, row.end - row.start)
+            : undefined;
+
+      const isMultiRow = typeof rowSpan === 'number' ? rowSpan > 1 : false;
+
+      const colStart = col?.start;
+      const colEnd = col?.end;
+      const colSpan = col?.span;
+      const colLast =
+        typeof colStart === 'number' && typeof colSpan === 'number' ? colStart + colSpan - 1 : undefined;
+
+      const pinnedLeft = posAny.left !== undefined || (isMultiRow && colStart === 1);
+      const pinnedRight =
+        posAny.right !== undefined ||
+        (isMultiRow && (colEnd === resolvedGridColumns || colLast === resolvedGridColumns));
+
+      if (pinnedLeft || pinnedRight) {
+        baseStyle.padding = '12px';
+      } else {
+        baseStyle.padding = '8px';
+      }
+    } else {
+      baseStyle.padding = '8px';
     }
     
     return baseStyle;
@@ -751,12 +789,8 @@ export function useDashboardNavigation(
       buttonStyleAny.hover?.borderColor !== undefined;
     if (hasCustomBorder) {
       style['--btn-inner-border-color'] = 'transparent';
-      if (buttonStyleAny.hover?.borderColor !== undefined) {
-        style['--btn-inner-border-hover-color'] = buttonStyleAny.hover.borderColor;
-      }
-      if (buttonStyleAny.activeBorderColor !== undefined) {
-        style['--btn-inner-border-active-color'] = buttonStyleAny.activeBorderColor;
-      }
+      style['--btn-inner-border-hover-color'] = 'transparent';
+      style['--btn-inner-border-active-color'] = 'transparent';
     }
     
     // Apply border styles if specified
