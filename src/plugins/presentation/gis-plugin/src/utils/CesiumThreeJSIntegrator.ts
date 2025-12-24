@@ -299,13 +299,13 @@ export class CesiumThreeJSIntegrator {
     this.hasActiveAnimations = false;
     
     // Hook into Cesium's render event instead of using a separate loop
-    // This ensures we only render when Cesium renders, reducing GPU usage
+    // NOTE: We must render on every Cesium frame to keep Three.js models pinned
+    // during camera interactions (e.g. dragging/zooming), even when there are
+    // no active animations and no explicit "needsRender" flag set.
     this.renderEventListener = () => {
-      if (this.needsRender || this.hasActiveAnimations) {
-        this.render();
-        // Reset needsRender flag - it will be set to true when something changes
-        this.needsRender = false;
-      }
+      this.render();
+      // Reset needsRender flag - it will be set to true when something changes
+      this.needsRender = false;
     };
     
     this.viewer.scene.postRender.addEventListener(this.renderEventListener);
