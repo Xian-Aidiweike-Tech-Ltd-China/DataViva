@@ -17,6 +17,9 @@
 import * as THREE from 'three';
 import { collectAnimationMixers, updateSimpleAnimation } from '../../utils/threejs/objects';
 import type * as Cesium from 'cesium';
+import { syncThreeCameraFromCesium } from './threejs-integrator/cameraSync';
+import { updatePinnedModelMatrix } from './threejs-integrator/modelPinning';
+import { createManagedScene, disposeManagedScene, updateManagedScene } from './threejs-integrator/sceneManager';
 
 /**
  * Configuration for a single 3D model
@@ -306,128 +309,7 @@ export class CesiumThreeJSIntegrator {
       this.removeScene(config.id);
     }
 
-    // Create a new Three.js scene
-    const scene = new THREE.Scene();
-    
-    // Set background if specified
-    if (config.background !== undefined) {
-      if (typeof config.background === 'string' || typeof config.background === 'number') {
-        scene.background = new THREE.Color(config.background);
-      } else {
-        scene.background = config.background;
-      }
-    }
-    
-    // Create root group for models in this scene
-    const group = new THREE.Group();
-    scene.add(group);
-    
-    // Setup lighting
-    const lights: THREE.Light[] = [];
-    if (config.lighting) {
-      // Ambient light
-      if (config.lighting.ambientLight) {
-        const ambient = new THREE.AmbientLight(
-          this.parseColor(config.lighting.ambientLight.color || 0xffffff),
-          config.lighting.ambientLight.intensity || 1.0
-        );
-        scene.add(ambient);
-        lights.push(ambient);
-      }
-      
-      // Directional lights
-      if (config.lighting.directionalLights) {
-        config.lighting.directionalLights.forEach(lightConfig => {
-          const light = new THREE.DirectionalLight(
-            this.parseColor(lightConfig.color || 0xffffff),
-            lightConfig.intensity || 1.0
-          );
-          if (lightConfig.position) {
-            light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
-          }
-          light.castShadow = lightConfig.castShadow || false;
-          scene.add(light);
-          lights.push(light);
-        });
-      }
-      
-      // Point lights
-      if (config.lighting.pointLights) {
-        config.lighting.pointLights.forEach(lightConfig => {
-          const light = new THREE.PointLight(
-            this.parseColor(lightConfig.color || 0xffffff),
-            lightConfig.intensity || 1.0,
-            lightConfig.distance,
-            lightConfig.decay
-          );
-          light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
-          scene.add(light);
-          lights.push(light);
-        });
-      }
-      
-      // Spot lights
-      if (config.lighting.spotLights) {
-        config.lighting.spotLights.forEach(lightConfig => {
-          const light = new THREE.SpotLight(
-            this.parseColor(lightConfig.color || 0xffffff),
-            lightConfig.intensity || 1.0,
-            lightConfig.distance,
-            lightConfig.angle || Math.PI / 3,
-            lightConfig.penumbra || 0,
-            lightConfig.decay || 1
-          );
-          light.position.set(lightConfig.position.x, lightConfig.position.y, lightConfig.position.z);
-          light.target.position.set(lightConfig.target.x, lightConfig.target.y, lightConfig.target.z);
-          scene.add(light);
-          scene.add(light.target);
-          lights.push(light);
-        });
-      }
-    } else {
-      // Default lighting if none specified
-      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
-      const directional = new THREE.DirectionalLight(0xffffff, 0.8);
-      directional.position.set(1, 1, 1);
-      scene.add(ambient);
-      scene.add(directional);
-      lights.push(ambient, directional);
-    }
-    
-    // Setup fog
-    let fog: THREE.Fog | THREE.FogExp2 | null = null;
-    if (config.fog && config.fog.type !== 'none') {
-      const fogColor = this.parseColor(config.fog.color || 0xffffff);
-      if (config.fog.type === 'linear') {
-        fog = new THREE.Fog(fogColor, config.fog.near || 1, config.fog.far || 1000);
-      } else if (config.fog.type === 'exponential') {
-        fog = new THREE.FogExp2(fogColor, config.fog.density || 0.00025);
-      } else if (config.fog.type === 'exponential-squared') {
-        fog = new THREE.FogExp2(fogColor, config.fog.density || 0.00025);
-      }
-      if (fog) {
-        scene.fog = fog;
-      }
-    }
-    
-    // Set visibility
-    group.visible = config.visible !== false;
-    
-    // Store scene data
-    const sceneData: SceneData = {
-      scene,
-      group,
-      config: { ...config },
-      lights,
-      fog,
-      models: new Set()
-    };
-    
-    this.scenes.set(config.id, sceneData);
-    
-    // Add scene group to main scene for rendering
-    // All scenes are rendered together, but each has its own lighting/effects
-    this.threeScene.add(scene);
+    createManagedScene(this.threeScene, config as any, this.scenes as any);
     
     console.log(`[CesiumThreeJSIntegrator] Scene ${config.id} created at:`, config.position);
     return config.id;
@@ -455,33 +337,8 @@ export class CesiumThreeJSIntegrator {
     modelIds.forEach(modelId => {
       this.removeModel(modelId);
     });
-    
-    // Dispose of lights
-    sceneData.lights.forEach(light => {
-      sceneData.scene.remove(light);
-      if (light instanceof THREE.SpotLight) {
-        sceneData.scene.remove(light.target);
-      }
-      light.dispose();
-    });
-    
-    // Remove scene from main scene
-    this.threeScene.remove(sceneData.scene);
-    
-    // Dispose of scene
-    sceneData.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        if (object.geometry) object.geometry.dispose();
-        if (object.material) {
-          if (Array.isArray(object.material)) {
-            object.material.forEach(mat => mat.dispose());
-          } else {
-            object.material.dispose();
-          }
-        }
-      }
-    });
-    
+
+    disposeManagedScene(this.threeScene, sceneData as any);
     this.scenes.delete(sceneId);
     console.log(`[CesiumThreeJSIntegrator] Scene ${sceneId} removed`);
   }
@@ -518,57 +375,9 @@ export class CesiumThreeJSIntegrator {
       console.warn(`[CesiumThreeJSIntegrator] Scene ${sceneId} not found`);
       return;
     }
-    
-    // Update visibility
-    if (updates.visible !== undefined) {
-      sceneData.group.visible = updates.visible;
-    }
-    
-    // Update background
-    if (updates.background !== undefined) {
-      if (typeof updates.background === 'string' || typeof updates.background === 'number') {
-        sceneData.scene.background = new THREE.Color(updates.background);
-      } else {
-        sceneData.scene.background = updates.background;
-      }
-    }
-    
-    // Update fog
-    if (updates.fog) {
-      if (updates.fog.type === 'none') {
-        sceneData.scene.fog = null;
-        sceneData.fog = null;
-      } else {
-        const fogColor = this.parseColor(updates.fog.color || 0xffffff);
-        if (updates.fog.type === 'linear') {
-          sceneData.fog = new THREE.Fog(fogColor, updates.fog.near || 1, updates.fog.far || 1000);
-        } else {
-          sceneData.fog = new THREE.FogExp2(fogColor, updates.fog.density || 0.00025);
-        }
-        sceneData.scene.fog = sceneData.fog;
-      }
-    }
-    
-    // Merge config updates
-    sceneData.config = { ...sceneData.config, ...updates };
-    
-    console.log(`[CesiumThreeJSIntegrator] Scene ${sceneId} updated`);
-  }
 
-  /**
-   * Helper to parse color from various formats
-   * 
-   * @param color - Color value (number, string, or THREE.Color)
-   * @returns THREE.Color instance
-   */
-  private parseColor(color: number | string | THREE.Color): THREE.Color {
-    if (color instanceof THREE.Color) {
-      return color;
-    }
-    if (typeof color === 'string') {
-      return new THREE.Color(color);
-    }
-    return new THREE.Color(color);
+    updateManagedScene(sceneData as any, updates as any);
+    console.log(`[CesiumThreeJSIntegrator] Scene ${sceneId} updated`);
   }
 
   /**
@@ -602,12 +411,7 @@ export class CesiumThreeJSIntegrator {
     // Cesium uses column-major, Three.js uses row-major
     const cesiumMatrix = this.cesium.Matrix4.toArray(enuFrame);
     const threeMatrix = new THREE.Matrix4();
-    threeMatrix.set(
-      cesiumMatrix[0], cesiumMatrix[4], cesiumMatrix[8], cesiumMatrix[12],
-      cesiumMatrix[1], cesiumMatrix[5], cesiumMatrix[9], cesiumMatrix[13],
-      cesiumMatrix[2], cesiumMatrix[6], cesiumMatrix[10], cesiumMatrix[14],
-      cesiumMatrix[3], cesiumMatrix[7], cesiumMatrix[11], cesiumMatrix[15]
-    );
+    threeMatrix.fromArray(cesiumMatrix as any);
     
     // Apply the transformation matrix
     // The ENU frame matrix already contains the position in the translation part
@@ -760,12 +564,7 @@ export class CesiumThreeJSIntegrator {
     // Convert Cesium matrix (column-major) to Three.js matrix (row-major)
     const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
     const threeMatrix = new THREE.Matrix4();
-    threeMatrix.set(
-      enuMatrix[0], enuMatrix[4], enuMatrix[8], enuMatrix[12],
-      enuMatrix[1], enuMatrix[5], enuMatrix[9], enuMatrix[13],
-      enuMatrix[2], enuMatrix[6], enuMatrix[10], enuMatrix[14],
-      enuMatrix[3], enuMatrix[7], enuMatrix[11], enuMatrix[15]
-    );
+    threeMatrix.fromArray(enuMatrix as any);
     
     // Step 5: Apply coordinate system correction
     // Three.js: X=right, Y=up, Z=forward
@@ -1131,66 +930,12 @@ export class CesiumThreeJSIntegrator {
       return;
     }
 
-    // Get Cesium's camera view matrix (transforms from world to view space)
-    // Cesium uses column-major, Three.js uses row-major
-    const cvm = this.viewer.camera.viewMatrix;
-
-    // Convert Cesium's column-major view matrix to Three.js row-major format
-    // The view matrix transforms from world to view space, so we need to invert it
-    // to get the camera's world transformation matrix
-    // Set matrixWorldInverse directly (this is the view matrix)
-    this.threeCamera.matrixWorldInverse.set(
-      cvm[0], cvm[4], cvm[8], cvm[12],
-      cvm[1], cvm[5], cvm[9], cvm[13],
-      cvm[2], cvm[6], cvm[10], cvm[14],
-      cvm[3], cvm[7], cvm[11], cvm[15]
+    syncThreeCameraFromCesium(
+      this.cesium,
+      this.viewer,
+      this.threeCamera,
+      this.threeCanvas
     );
-
-    // Invert to get the camera's world matrix (transforms from world to camera space)
-    this.threeCamera.matrixWorld.copy(this.threeCamera.matrixWorldInverse).invert();
-    
-    // For proper rendering, we need to update the camera's local matrix
-    // Since the camera has no parent, matrixWorld = matrix
-    // But we still need to decompose to update position/quaternion for Three.js internals
-    this.threeCamera.matrix.copy(this.threeCamera.matrixWorld);
-    
-    // Decompose to update camera's position and quaternion (needed for Three.js rendering)
-    this.threeCamera.matrix.decompose(
-      this.threeCamera.position,
-      this.threeCamera.quaternion,
-      this.threeCamera.scale
-    );
-
-    // Update camera projection matrix to match Cesium's exactly
-    // Use Cesium's projection matrix directly to ensure perfect match
-    const cesiumProjectionMatrix = this.viewer.camera.frustum.projectionMatrix;
-    
-    // Convert Cesium's column-major projection matrix to Three.js row-major format
-    // Three.js expects the projection matrix in a specific format
-    const projArray = this.cesium.Matrix4.toArray(cesiumProjectionMatrix);
-    this.threeCamera.projectionMatrix.set(
-      projArray[0], projArray[4], projArray[8], projArray[12],
-      projArray[1], projArray[5], projArray[9], projArray[13],
-      projArray[2], projArray[6], projArray[10], projArray[14],
-      projArray[3], projArray[7], projArray[11], projArray[15]
-    );
-    
-    // Invert to get the inverse projection matrix (needed for Three.js)
-    this.threeCamera.projectionMatrixInverse.copy(this.threeCamera.projectionMatrix).invert();
-    
-    // Also update the camera's internal projection parameters for consistency
-    // (though we're using the matrix directly)
-    const width = this.threeCanvas.clientWidth;
-    const height = this.threeCanvas.clientHeight;
-    this.threeCamera.aspect = width / height;
-    
-    if (this.viewer.camera.frustum instanceof this.cesium.PerspectiveFrustum) {
-      const cesiumFov = this.viewer.camera.frustum.fov;
-      this.threeCamera.fov = cesiumFov !== undefined ? this.cesium.Math.toDegrees(cesiumFov) : 60;
-    }
-    
-    this.threeCamera.near = this.viewer.camera.frustum.near;
-    this.threeCamera.far = this.viewer.camera.frustum.far;
   }
 
   /**
@@ -1221,60 +966,13 @@ export class CesiumThreeJSIntegrator {
       return;
     }
 
-    // Recalculate ENU frame every frame to ensure models stay pinned
-    const modelWorldPosition = this.cesium.Cartesian3.fromDegrees(
-      config.position.longitude,
-      config.position.latitude,
-      config.position.height
-    );
-    
-    const enuFrame = this.cesium.Transforms.eastNorthUpToFixedFrame(modelWorldPosition);
-    const enuMatrix = this.cesium.Matrix4.toArray(enuFrame);
-    
-    // Convert ENU matrix to Three.js format
-    const threeMatrix = new THREE.Matrix4();
-    threeMatrix.set(
-      enuMatrix[0], enuMatrix[4], enuMatrix[8], enuMatrix[12],
-      enuMatrix[1], enuMatrix[5], enuMatrix[9], enuMatrix[13],
-      enuMatrix[2], enuMatrix[6], enuMatrix[10], enuMatrix[14],
-      enuMatrix[3], enuMatrix[7], enuMatrix[11], enuMatrix[15]
-    );
-    
-    // Apply scale transformation
-    const scaleMatrix = new THREE.Matrix4().makeScale(config.scale, config.scale, config.scale);
-    
-    // Apply user rotation if provided
-    let rotationMatrix = new THREE.Matrix4();
-    if (config.rotation) {
-      const euler = new THREE.Euler(
-        config.rotation.x !== undefined ? THREE.MathUtils.degToRad(config.rotation.x) : 0,
-        config.rotation.y !== undefined ? THREE.MathUtils.degToRad(config.rotation.y) : 0,
-        config.rotation.z !== undefined ? THREE.MathUtils.degToRad(config.rotation.z) : 0,
-        'XYZ'
-      );
-      rotationMatrix.makeRotationFromEuler(euler);
-    }
-    
-    // Height offset (identity - center at geographic position)
-    const heightOffsetMatrix = new THREE.Matrix4();
-    
-    // Center offset matrix
-    const centerOffsetMatrix = config.centerOffset.lengthSq() > 0.0001
-      ? new THREE.Matrix4().makeTranslation(config.centerOffset.x, config.centerOffset.y, config.centerOffset.z)
-      : new THREE.Matrix4();
-    
-    // Combine transformations in correct order
-    // Order: ENU * coordinateCorrection * rotation * scale * heightOffset * centerOffset
-    const finalMatrix = new THREE.Matrix4()
-      .copy(threeMatrix)
-      .multiply(config.coordinateCorrection)
-      .multiply(rotationMatrix)
-      .multiply(scaleMatrix)
-      .multiply(heightOffsetMatrix)
-      .multiply(centerOffsetMatrix);
-    
-    // Update model's local matrix
-    model.matrix.copy(finalMatrix);
+    updatePinnedModelMatrix(this.cesium, model, {
+      position: config.position,
+      scale: config.scale,
+      rotation: config.rotation,
+      centerOffset: config.centerOffset,
+      coordinateCorrection: config.coordinateCorrection
+    });
   }
 
   private render(): void {

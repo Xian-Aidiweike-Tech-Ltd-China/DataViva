@@ -327,7 +327,11 @@ export async function buildThreeJSObject(json: ThreeJSObjectJSON): Promise<THREE
   }
 
   // Build geometry and material
-  const geometry = buildGeometry(json.geometry);
+  const geometryDef: any = json.geometry ? { ...(json.geometry as any) } : undefined;
+  if (geometryDef && !geometryDef.type && typeof json.type === 'string') {
+    geometryDef.type = json.type;
+  }
+  const geometry = buildGeometry(geometryDef);
   const material = await buildMaterial(json.material);
 
   // Create object based on type
