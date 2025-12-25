@@ -218,12 +218,141 @@ export function registerBuiltInTransformations(): void {
       const field = config?.field || 'value';
       return value.reduce((max: number, item: any) => {
         const fieldValue = typeof item === 'object' && item !== null ? item[field] : item;
-        return typeof fieldValue === 'number' && fieldValue > max ? fieldValue : max;
+        return Math.max(max, typeof fieldValue === 'number' ? fieldValue : -Infinity);
       }, -Infinity);
     },
     {
       name: 'Array Max',
       description: 'Finds the maximum value in an array',
+      version: '0.1.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'runway-ab-width-to-corners',
+    (value: any, config?: {
+      from?: string;
+      runwayPath?: string;
+      A?: string;
+      B?: string;
+      widthMeters?: string;
+      slopeDeg?: string;
+      heightA?: string;
+      heightB?: string;
+    }) => {
+      const getByPath = (obj: any, path?: string): any => {
+        if (!path) return undefined;
+        if (typeof path !== 'string') return undefined;
+        const trimmed = path.trim();
+        if (!trimmed.startsWith('$.')) return (obj as any)?.[trimmed];
+        const parts = trimmed.slice(2).split('.').filter(Boolean);
+        let cur: any = obj;
+        for (const part of parts) {
+          if (cur === null || cur === undefined) return undefined;
+          const match = /^(.+?)\[(\d+)\]$/.exec(part);
+          if (match) {
+            const key = match[1];
+            const idx = Number(match[2]);
+            cur = (cur as any)[key];
+            if (!Array.isArray(cur) || idx < 0 || idx >= cur.length) return undefined;
+            cur = cur[idx];
+          } else {
+            cur = (cur as any)[part];
+          }
+        }
+        return cur;
+      };
+
+      const root0 = value && typeof value === 'object' ? value : {};
+      const root = config?.from ? (getByPath(root0, config.from) ?? root0) : root0;
+      const runwayRoot = config?.runwayPath
+        ? (getByPath(root, config.runwayPath) ?? root)
+        : ((root as any).runway || (root as any).runwayParams || (root as any).path || root);
+
+      const A = config?.A ? getByPath(runwayRoot, config.A) : (runwayRoot?.A || runwayRoot?.a || runwayRoot?.start || runwayRoot?.from);
+      const B = config?.B ? getByPath(runwayRoot, config.B) : (runwayRoot?.B || runwayRoot?.b || runwayRoot?.end || runwayRoot?.to);
+
+      const normalizePos = (p: any) => {
+        if (!p || typeof p !== 'object') return undefined;
+        const longitude = p.longitude ?? p.lon ?? p.lng;
+        const latitude = p.latitude ?? p.lat;
+        const height = p.height ?? p.alt ?? p.elevation;
+        if (typeof longitude !== 'number' || typeof latitude !== 'number') return undefined;
+        return { longitude, latitude, height: typeof height === 'number' ? height : undefined };
+      };
+
+      const Aw = normalizePos(A);
+      const Bw = normalizePos(B);
+      if (!Aw || !Bw) return undefined;
+
+      const widthMetersRaw = config?.widthMeters ? getByPath(runwayRoot, config.widthMeters) : (runwayRoot?.widthMeters ?? runwayRoot?.width ?? runwayRoot?.w);
+      const widthMeters = typeof widthMetersRaw === 'number' ? widthMetersRaw : undefined;
+      if (typeof widthMeters !== 'number') return undefined;
+
+      const slopeDegRaw = config?.slopeDeg ? getByPath(runwayRoot, config.slopeDeg) : (runwayRoot?.slopeDeg ?? runwayRoot?.glideSlopeDeg ?? runwayRoot?.pitchDeg);
+      const slopeDeg = typeof slopeDegRaw === 'number' ? slopeDegRaw : undefined;
+      const heightARaw = config?.heightA ? getByPath(runwayRoot, config.heightA) : runwayRoot?.heightA;
+      const heightBRaw = config?.heightB ? getByPath(runwayRoot, config.heightB) : runwayRoot?.heightB;
+      const heightA = typeof heightARaw === 'number' ? heightARaw : undefined;
+      const heightB = typeof heightBRaw === 'number' ? heightBRaw : undefined;
+
+      const R = 6378137;
+      const toRad = (deg: number) => (deg * Math.PI) / 180;
+      const toDeg = (rad: number) => (rad * 180) / Math.PI;
+
+      const lat1 = toRad(Aw.latitude);
+      const lat2 = toRad(Bw.latitude);
+      const dLat = toRad(Bw.latitude - Aw.latitude);
+      const dLon = toRad(Bw.longitude - Aw.longitude);
+
+      const sinDLat = Math.sin(dLat / 2);
+      const sinDLon = Math.sin(dLon / 2);
+      const hav = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
+      const c = 2 * Math.atan2(Math.sqrt(hav), Math.sqrt(1 - hav));
+      const distanceMeters = R * c;
+
+      const y = Math.sin(dLon) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+      const bearing = Math.atan2(y, x);
+
+      const aH = typeof heightA === 'number' ? heightA : (typeof Aw.height === 'number' ? Aw.height : 0);
+      let bH: number;
+      if (typeof heightB === 'number') {
+        bH = heightB;
+      } else if (typeof Bw.height === 'number') {
+        bH = Bw.height;
+      } else if (typeof slopeDeg === 'number') {
+        bH = aH + Math.tan((slopeDeg * Math.PI) / 180) * distanceMeters;
+      } else {
+        bH = aH;
+      }
+
+      const halfW = widthMeters / 2;
+      const sinB = Math.sin(bearing);
+      const cosB = Math.cos(bearing);
+
+      const offsetFromA = (alongMeters: number, sideMeters: number, height: number) => {
+        const east = sinB * alongMeters + cosB * sideMeters;
+        const north = cosB * alongMeters - sinB * sideMeters;
+        const dLatRad = north / R;
+        const dLonRad = east / (R * Math.cos(lat1));
+        return {
+          longitude: Aw.longitude + toDeg(dLonRad),
+          latitude: Aw.latitude + toDeg(dLatRad),
+          height,
+        };
+      };
+
+      return [
+        offsetFromA(0, halfW, aH),
+        offsetFromA(0, -halfW, aH),
+        offsetFromA(distanceMeters, -halfW, bH),
+        offsetFromA(distanceMeters, halfW, bH),
+      ];
+    },
+    {
+      name: 'Runway AB Width To Corners',
+      description: 'Computes 4 polygon corners with per-point heights from runway A/B/width/slope inputs',
       version: '0.1.0'
     }
   );

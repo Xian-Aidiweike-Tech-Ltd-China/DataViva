@@ -367,12 +367,32 @@ export default class HttpApiPlugin extends BaseDataSourcePlugin {
     
     const correlationId = `${source}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-    const unifiedData = this.buildUnifiedDataSet(data, 'http', {
+    let unifiedData: any = this.buildUnifiedDataSet(data, 'http', {
       dataId: config.id,
       dataName: config.id,
       source: (config.endpoints && (config.endpoints.default || Object.values(config.endpoints)[0])) || config.endpoint || 'unknown',
       version: '0.1.0'
     });
+
+    try {
+      const { dataPreparationManager } = await import('@/core/data-preparation');
+      const steps = Array.isArray((config as any)?.dataPreparations)
+        ? (config as any).dataPreparations
+            .filter(Boolean)
+            .map((s: any) => ({
+              pluginId: String(s.pluginId ?? s.plugin ?? ''),
+              config: s.config,
+              enabled: s.enabled
+            }))
+            .filter((s: any) => typeof s.pluginId === 'string' && s.pluginId.length > 0)
+        : [];
+
+      unifiedData = steps.length > 0
+        ? await dataPreparationManager.prepareDataWithSteps(unifiedData, steps)
+        : await dataPreparationManager.prepareData(unifiedData);
+    } catch (error) {
+      console.warn(`[${this.metadata.id}] Data preparation failed for ${config.id}, emitting original data:`, error);
+    }
     
     // Use setTimeout for cached data to ensure listeners are registered first
     const emitEvent = () => {

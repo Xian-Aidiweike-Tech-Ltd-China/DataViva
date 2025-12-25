@@ -156,44 +156,40 @@ export class CameraManager {
     if (!this.viewer || !this.cesium) return;
     
     try {
-      const targetPoint = {
-        lng: target.longitude,
-        lat: target.latitude,
-        height: target.height
-      };
-      
-      const orientation = {
-        heading: options?.heading || 0,
-        pitch: options?.pitch || -45,
-        range: options?.range || 1000,
-        roll: options?.roll || 0
-      };
-      
-      // Use setCameraToLookAtTarget for immediate positioning, or flyTo for animation
+      const Cesium = this.cesium;
+
+      const destination = Cesium.Cartesian3.fromDegrees(
+        target.longitude,
+        target.latitude,
+        target.height
+      );
+
+      const heading = options?.heading;
+      const pitch = options?.pitch;
+      const roll = options?.roll;
+
+      const orientation = (heading !== undefined || pitch !== undefined || roll !== undefined)
+        ? {
+            heading: heading !== undefined ? Cesium.Math.toRadians(heading) : undefined,
+            pitch: pitch !== undefined ? Cesium.Math.toRadians(pitch) : undefined,
+            roll: roll !== undefined ? Cesium.Math.toRadians(roll) : undefined
+          }
+        : undefined;
+
+      // NOTE: Do not compute any offset (HeadingPitchRange/targetOffset). Fly directly to destination.
       if (options?.duration && options.duration > 0) {
-        // Calculate camera position from target and range
-        // targetCartesian is calculated but not used directly - camera positioning is handled by flyTo
-        // const targetCartesian = this.cesium.Cartesian3.fromDegrees(
-        //   target.longitude,
-        //   target.latitude,
-        //   target.height
-        // );
-        
-        // For flyTo, we need to calculate the camera destination
-        // This is a simplified approach - for more accurate results, use CesiumCameraUtils
-        CesiumCameraUtils.setCameraToLookAtTarget(
-          this.viewer,
-          targetPoint,
-          orientation
-        );
-      } else {
-        // Immediate positioning
-        CesiumCameraUtils.setCameraToLookAtTarget(
-          this.viewer,
-          targetPoint,
-          orientation
-        );
+        this.viewer.camera.flyTo({
+          destination,
+          orientation,
+          duration: options.duration
+        });
+        return;
       }
+
+      this.viewer.camera.setView({
+        destination,
+        orientation
+      });
     } catch (error) {
       console.error('[CameraManager] Error flying to look at target:', error);
     }

@@ -1359,6 +1359,32 @@
               "$ref": "#/definitions/DataSourceMapping",
               "description": "Data mapping configuration for field mapping and transformations"
             },
+            "dataPreparations": {
+              "type": "array",
+              "description": "Optional data-preparation pipeline steps applied to this data source output",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pluginId": {
+                    "type": "string",
+                    "description": "Data-preparation plugin id"
+                  },
+                  "plugin": {
+                    "type": "string",
+                    "description": "Alias for pluginId"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "config": {
+                    "type": "object",
+                    "description": "Plugin-specific configuration"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
             "validation": {
               "type": "object",
               "description": "Validation rules"

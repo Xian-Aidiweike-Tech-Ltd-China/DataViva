@@ -66,6 +66,13 @@ export async function handleModelEntity(params: {
       maximumScale
     };
 
+    if (typeof entityConfig.heightReference === 'string' && entityConfig.heightReference) {
+      const hrKey = entityConfig.heightReference as keyof typeof Cesium.HeightReference;
+      if ((Cesium.HeightReference as any)[hrKey] !== undefined) {
+        (entityOptions.model as any).heightReference = (Cesium.HeightReference as any)[hrKey];
+      }
+    }
+
     // Apply static rotation for Cesium-native models
     // Cesium expects orientation (quaternion). Map JSON rotation {x,y,z} (degrees) -> HPR (radians).
     // Convention used here: heading=z, pitch=y, roll=x.

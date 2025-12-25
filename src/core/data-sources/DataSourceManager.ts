@@ -285,6 +285,10 @@ export class DataSourceManager {
     if (config.authentication) {
       pluginConfig.authentication = config.authentication;
     }
+
+    if (Array.isArray((config as any).dataPreparations)) {
+      pluginConfig.dataPreparations = (config as any).dataPreparations;
+    }
     
     // Apply cache defaults from schema
     // cache.enabled defaults to false if not specified
@@ -304,6 +308,20 @@ export class DataSourceManager {
     
     
     return pluginConfig;
+  }
+
+  private normalizeDataPreparations(
+    dataPreparations: any
+  ): Array<{ pluginId: string; config?: any; enabled?: boolean }> {
+    const steps = Array.isArray(dataPreparations) ? dataPreparations : [];
+    return steps
+      .filter(Boolean)
+      .map((s: any) => ({
+        pluginId: String(s.pluginId ?? s.plugin ?? ''),
+        config: s.config,
+        enabled: s.enabled
+      }))
+      .filter(s => typeof s.pluginId === 'string' && s.pluginId.length > 0);
   }
 
   /**
@@ -424,7 +442,10 @@ export class DataSourceManager {
         let preparedData = unifiedData;
         try {
           const { dataPreparationManager } = await import('../data-preparation/DataPreparationManager');
-          preparedData = await dataPreparationManager.prepareData(unifiedData);
+          const steps = this.normalizeDataPreparations((config as any).dataPreparations);
+          preparedData = steps.length > 0
+            ? await dataPreparationManager.prepareDataWithSteps(unifiedData, steps)
+            : await dataPreparationManager.prepareData(unifiedData);
         } catch (error) {
           // If data preparation fails, use original data
           console.warn(`[DataSourceManager] Data preparation failed for ${config.id}, using original data:`, error);
@@ -518,10 +539,22 @@ export class DataSourceManager {
         if (!validation.isValid) {
           console.warn(`[DataSourceManager] Data validation warnings for ${config.id}:`, validation.warnings);
         }
-        
-        // Call the callback with unified data (direct data flow)
+
+        // Apply data preparation (per-dataSource steps if configured)
+        let preparedData = unifiedData;
+        try {
+          const { dataPreparationManager } = await import('../data-preparation/DataPreparationManager');
+          const steps = this.normalizeDataPreparations((config as any).dataPreparations);
+          preparedData = steps.length > 0
+            ? await dataPreparationManager.prepareDataWithSteps(unifiedData, steps)
+            : await dataPreparationManager.prepareData(unifiedData);
+        } catch (error) {
+          console.warn(`[DataSourceManager] Data preparation failed for ${config.id}, using original data:`, error);
+        }
+
+        // Call the callback with prepared data (direct data flow)
         // Note: Events are emitted by the data source plugin itself (see HttpApiPlugin)
-        callback(unifiedData);
+        callback(preparedData);
       } catch (error) {
         console.error(`[DataSourceManager] Error transforming data for ${config.id}:`, error);
       }

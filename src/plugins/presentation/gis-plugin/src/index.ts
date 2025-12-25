@@ -33,6 +33,8 @@ import { GIS_PLUGIN_SCHEMA, validateGISConfig } from './schemas';
 // Import default configuration
 import { gisDefaults, DEFAULT_ACCESS_TOKEN } from './config/defaults';
 
+import { TransformationRegistry } from '@/core/data/transformation-registry';
+
 export default class GisPlugin extends BasePresentationPlugin {
   readonly metadata: PluginMetadata = {
     id: 'gis',
@@ -67,8 +69,152 @@ export default class GisPlugin extends BasePresentationPlugin {
   private dataSourceCallbackCleanup: (() => void) | undefined = undefined;
   private storedEntities: any[] = []; // Store entities separately since UnifiedDataSet doesn't support entities property
 
+  private boundEntities: Array<
+    | {
+        id: string;
+        baseConfig: any;
+        dataSourceId: string;
+        mode: 'bindings';
+        bindings: Record<string, any>;
+      }
+    | {
+        id: string;
+        baseConfig: any;
+        dataSourceId: string;
+        mode: 'transforms';
+        transforms: any[];
+        mapToEntity: Record<string, any>;
+      }
+  > = [];
+
+  private subscribedDataSourceConfigs: Map<string, any> = new Map();
+
   constructor() {
     super();
+  }
+
+  private getValueByPath(obj: any, path: any): any {
+    if (path === undefined || path === null) return undefined;
+    if (typeof path !== 'string') return path;
+    const trimmed = path.trim();
+    if (!trimmed.startsWith('$.')) return undefined;
+    const parts = trimmed.slice(2).split('.').filter(Boolean);
+    let cur: any = obj;
+    for (const part of parts) {
+      if (cur === null || cur === undefined) return undefined;
+      const match = /^(.+?)\[(\d+)\]$/.exec(part);
+      if (match) {
+        const key = match[1];
+        const idx = Number(match[2]);
+        cur = (cur as any)[key];
+        if (!Array.isArray(cur) || idx < 0 || idx >= cur.length) return undefined;
+        cur = cur[idx];
+      } else {
+        cur = (cur as any)[part];
+      }
+    }
+    return cur;
+  }
+
+  private setValueByPath(obj: any, path: string, value: any): void {
+    const parts = path.split('.').filter(Boolean);
+    if (parts.length === 0) return;
+    let cur: any = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const key = parts[i];
+      if (cur[key] === undefined || cur[key] === null || typeof cur[key] !== 'object') {
+        cur[key] = {};
+      }
+      cur = cur[key];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  private runTransformsPipeline(input: any, transforms: any[]): any {
+    let cur = input;
+    const pipeline = Array.isArray(transforms) ? transforms : [];
+    for (const step of pipeline) {
+      if (!step || typeof step !== 'object') continue;
+      const type = step.type;
+      if (type === 'pick') {
+        const from = step.from;
+        cur = this.getValueByPath(cur, from);
+        continue;
+      }
+
+      if (type === 'custom') {
+        const id = step.id;
+        const from = step.from;
+        const value = from ? this.getValueByPath(cur, from) : cur;
+        cur = this.runBindingTransform(id, value, step.config);
+        continue;
+      }
+    }
+    return cur;
+  }
+
+  private applyMapToEntity(entityBase: any, mapToEntity: Record<string, any>, pipelineResult: any): any {
+    const next = JSON.parse(JSON.stringify(entityBase));
+    const mapper = mapToEntity && typeof mapToEntity === 'object' ? mapToEntity : {};
+    for (const [targetPath, sourceSpec] of Object.entries(mapper)) {
+      // '$' means the whole pipeline output
+      if (sourceSpec === '$') {
+        this.setValueByPath(next, targetPath, pipelineResult);
+        continue;
+      }
+
+      if (typeof sourceSpec === 'string') {
+        if (sourceSpec === '$') {
+          this.setValueByPath(next, targetPath, pipelineResult);
+        } else if (sourceSpec.startsWith('$.')) {
+          const v = this.getValueByPath(pipelineResult, sourceSpec);
+          if (v !== undefined) this.setValueByPath(next, targetPath, v);
+        } else {
+          // treat as a direct key on result
+          const v = (pipelineResult as any)?.[sourceSpec];
+          if (v !== undefined) this.setValueByPath(next, targetPath, v);
+        }
+        continue;
+      }
+
+      // object spec: { from: '$.x.y', default: ... }
+      if (sourceSpec && typeof sourceSpec === 'object') {
+        const from = (sourceSpec as any).from;
+        let v = from === '$' ? pipelineResult : this.getValueByPath(pipelineResult, from);
+        if (v === undefined && 'default' in (sourceSpec as any)) v = (sourceSpec as any).default;
+        if (v !== undefined) this.setValueByPath(next, targetPath, v);
+      }
+    }
+    return next;
+  }
+
+  private applyBindings(entityBase: any, bindings: Record<string, any>, data: any): any {
+    const next = JSON.parse(JSON.stringify(entityBase));
+    for (const [targetPath, specRaw] of Object.entries(bindings || {})) {
+      const spec: any = typeof specRaw === 'string' ? { from: specRaw } : (specRaw || {});
+      let value: any;
+
+      if (spec.transform) {
+        const t = typeof spec.transform === 'string' ? { id: spec.transform } : spec.transform;
+        const input = t?.from ? this.getValueByPath(data, t.from) : (spec.from ? this.getValueByPath(data, spec.from) : data);
+        value = this.runBindingTransform(t?.id, input, t?.config);
+      } else if (spec.from) {
+        value = this.getValueByPath(data, spec.from);
+      }
+
+      if (value === undefined && 'default' in spec) {
+        value = spec.default;
+      }
+      if (value === undefined) continue;
+
+      this.setValueByPath(next, targetPath, value);
+    }
+    return next;
+  }
+
+  private runBindingTransform(id: string, value: any, config?: any): any {
+    if (!id) return undefined;
+    return TransformationRegistry.apply(id, value, config);
   }
 
   /**
@@ -1138,6 +1284,11 @@ export default class GisPlugin extends BasePresentationPlugin {
       return true;
     }
 
+    const allowDirectDataDrivenPolygon = (this.config as any)?.allowDirectDataDrivenPolygon === true;
+    if (!allowDirectDataDrivenPolygon) {
+      return false;
+    }
+
     const Cesium = this.cesium;
     const { A, B, widthMeters, slopeDeg, heightA, heightB } = this.parseRunwayParamsFromData(data);
     if (!A || !B || typeof widthMeters !== 'number') {
@@ -1260,10 +1411,22 @@ export default class GisPlugin extends BasePresentationPlugin {
       this.dataSourceCallbackCleanup();
       this.dataSourceCallbackCleanup = undefined;
     }
-    
-    // Check if data source is configured
-    const dataSourceRef = config.dataSource;
-    if (!dataSourceRef) {
+
+    this.subscribedDataSourceConfigs.clear();
+    this.boundEntities = [];
+
+    const dataSourceRefs: any[] = [];
+    if (config.dataSource) dataSourceRefs.push(config.dataSource);
+
+    const entitiesFromConfig: any[] = Array.isArray(config.entities) ? config.entities : [];
+    for (const e of entitiesFromConfig) {
+      if (e && typeof e === 'object' && (e.bindings || (Array.isArray(e.transforms) && e.mapToEntity))) {
+        const ds = e.dataSource || config.dataSource;
+        if (ds) dataSourceRefs.push(ds);
+      }
+    }
+
+    if (dataSourceRefs.length === 0) {
       this.dataSourceConfig = null;
       return;
     }
@@ -1271,28 +1434,63 @@ export default class GisPlugin extends BasePresentationPlugin {
     try {
       const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
       
-      // Resolve data source reference if it's a string
-      let dataSourceConfig = dataSourceRef;
-      if (typeof dataSourceRef === 'string') {
-        const dashboardStore = await import('@/stores/dashboard');
-        const dashboard = dashboardStore.useDashboardStore().currentDashboard;
-        if (dashboard && (dashboard as any).dataSources) {
-          const dataSources = (dashboard as any).dataSources;
-          if (dataSources[dataSourceRef]) {
-            dataSourceConfig = dataSources[dataSourceRef];
-          } else {
-            console.warn(`[${this.metadata.id}] Data source ${dataSourceRef} not found in dashboard dataSources`);
-            this.dataSourceConfig = null;
-            return;
-          }
-        } else {
-          console.warn(`[${this.metadata.id}] Dashboard dataSources not available`);
-          this.dataSourceConfig = null;
-          return;
+      const dashboardStore = await import('@/stores/dashboard');
+      const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+      const dashboardDataSources = dashboard && (dashboard as any).dataSources ? (dashboard as any).dataSources : undefined;
+
+      const resolveDataSourceConfig = (ref: any): any | null => {
+        if (!ref) return null;
+        if (typeof ref === 'string') {
+          if (!dashboardDataSources) return null;
+          return dashboardDataSources[ref] || null;
+        }
+        if (typeof ref === 'object') return ref;
+        return null;
+      };
+
+      // Resolve and dedupe data source configs
+      for (const ref of dataSourceRefs) {
+        const dsConfig = resolveDataSourceConfig(ref);
+        if (!dsConfig || !dsConfig.id) continue;
+        if (!this.subscribedDataSourceConfigs.has(dsConfig.id)) {
+          this.subscribedDataSourceConfigs.set(dsConfig.id, dsConfig);
         }
       }
-      
-      this.dataSourceConfig = dataSourceConfig;
+
+      // Keep backward-compatible plugin-level dataSourceConfig
+      const primaryRef = config.dataSource;
+      const primaryConfig = resolveDataSourceConfig(primaryRef);
+      this.dataSourceConfig = primaryConfig;
+
+      // Build bound entity registry (entities with bindings or transforms)
+      for (const e of entitiesFromConfig) {
+        if (!e || typeof e !== 'object' || !e.id) continue;
+        const hasBindings = Boolean((e as any).bindings);
+        const hasTransforms = Array.isArray((e as any).transforms) && Boolean((e as any).mapToEntity);
+        if (!hasBindings && !hasTransforms) continue;
+
+        const ds = e.dataSource || (primaryConfig && primaryConfig.id) || (typeof primaryRef === 'string' ? primaryRef : undefined);
+        if (!ds || typeof ds !== 'string') continue;
+
+        const baseConfig = { ...e };
+        delete (baseConfig as any).dataSource;
+
+        if (hasTransforms) {
+          delete (baseConfig as any).transforms;
+          delete (baseConfig as any).mapToEntity;
+          this.boundEntities.push({
+            id: e.id,
+            baseConfig,
+            dataSourceId: ds,
+            mode: 'transforms',
+            transforms: (e as any).transforms,
+            mapToEntity: (e as any).mapToEntity,
+          });
+        } else if (hasBindings) {
+          delete (baseConfig as any).bindings;
+          this.boundEntities.push({ id: e.id, baseConfig, dataSourceId: ds, mode: 'bindings', bindings: (e as any).bindings });
+        }
+      }
       
       // FULLY EVENT-DRIVEN: Set up event listener FIRST (before triggering initial fetch)
       // Both initial fetch and periodic updates use the same event-driven mechanism
@@ -1301,19 +1499,53 @@ export default class GisPlugin extends BasePresentationPlugin {
       const { DataTransformer } = await import('@/core/data/transformer');
       
       const handleDataUpdateEvent = async (event: any) => {
-        if (event.pluginId === dataSourceConfig.id) {
-          console.log(`[${this.metadata.id}] 📥 Received data update event from data source ${dataSourceConfig.id}`);
+        const sourceId = event?.pluginId;
+        if (!sourceId || !this.subscribedDataSourceConfigs.has(sourceId)) return;
+
+        const rawPayload =
+          event?.data &&
+          typeof event.data === 'object' &&
+          Array.isArray((event.data as any).data) &&
+          (event.data as any).data.length > 0
+            ? (event.data as any).data[0]?.value
+            : event?.data;
+
+        console.log(`[${this.metadata.id}] 📥 Received data update event from data source ${sourceId}`);
+
+        const boundForSource = this.boundEntities.filter(b => b.dataSourceId === sourceId);
+        if (boundForSource.length > 0) {
+          for (const bound of boundForSource) {
+            try {
+              if (bound.mode === 'bindings') {
+                const updatedConfig = this.applyBindings(bound.baseConfig, bound.bindings, rawPayload);
+                await this.addEntities([updatedConfig]);
+              } else {
+                const pipelineResult = this.runTransformsPipeline(rawPayload, bound.transforms);
+                const updatedConfig = this.applyMapToEntity(bound.baseConfig, bound.mapToEntity, pipelineResult);
+                await this.addEntities([updatedConfig]);
+              }
+            } catch (error) {
+              console.error(`[${this.metadata.id}] Failed to apply bindings for entity ${bound.id}:`, error);
+            }
+          }
+          return;
+        }
+
+        const dataSourceConfig = this.subscribedDataSourceConfigs.get(sourceId);
+        if (!dataSourceConfig) return;
 
           // 1) Try to drive dynamic runway polygon update from RAW event data first.
           // This supports payloads like: { runway: { A, B, widthMeters, slopeDeg, ... } }
           // and avoids forcing everything into point-entity transformation.
-          try {
-            const updated = await this.handleDataUpdateAsync(event.data);
-            if (updated) {
-              return;
+          if ((this.config as any)?.allowDirectDataDrivenPolygon === true) {
+            try {
+              const updated = await this.handleDataUpdateAsync(rawPayload);
+              if (updated) {
+                return;
+              }
+            } catch (error) {
+              console.error(`[${this.metadata.id}] Failed to apply runway polygon update from raw data:`, error);
             }
-          } catch (error) {
-            console.error(`[${this.metadata.id}] Failed to apply runway polygon update from raw data:`, error);
           }
           
           // Transform event data to UnifiedDataSet if needed
@@ -1345,7 +1577,6 @@ export default class GisPlugin extends BasePresentationPlugin {
             // Viewer not ready yet, store entities to be added when viewer is ready
             this.storedEntities = entities;
           }
-        }
       };
       
       // Register event listener FIRST (before triggering fetch)
@@ -1360,14 +1591,17 @@ export default class GisPlugin extends BasePresentationPlugin {
       // Trigger initial fetch AFTER listener is registered
       // Use setTimeout to defer fetch to next tick, ensuring listener is fully registered
       // This prevents race condition where fetch completes before listener is ready
-      console.log(`[${this.metadata.id}] 📡 Triggering initial data fetch for data source ${dataSourceConfig.id}`);
+      const ids = Array.from(this.subscribedDataSourceConfigs.keys());
+      console.log(`[${this.metadata.id}] 📡 Triggering initial data fetch for data sources`, ids);
       
       // Defer fetch to next event loop tick to ensure listener is registered
       setTimeout(async () => {
         try {
           // Call fetchData - it will emit an event that our listener will catch
           // Even if it returns immediately (cached), the event will be emitted asynchronously
-          await dataSourceManager.fetchData(dataSourceConfig);
+          for (const dsConfig of this.subscribedDataSourceConfigs.values()) {
+            await dataSourceManager.fetchData(dsConfig);
+          }
           // Note: We don't use the return value - events handle all updates for consistency
         } catch (error) {
           console.error(`[${this.metadata.id}] Failed to trigger initial fetch:`, error);
@@ -1662,6 +1896,13 @@ export default class GisPlugin extends BasePresentationPlugin {
     
     for (const entityConfig of sanitizedEntities) {
       try {
+        const id = entityConfig?.id;
+        if (id) {
+          const existing = this.viewer.entities.getById(id);
+          if (existing) {
+            this.viewer.entities.remove(existing);
+          }
+        }
         // Sanitize individual entity config before creating
         const sanitizedConfig = sanitizeEntityConfig(entityConfig);
         const entity = await this.createEntity(sanitizedConfig);
@@ -2383,11 +2624,11 @@ export default class GisPlugin extends BasePresentationPlugin {
       const globalCoordSystem = typeof this.config.coordinateSystem === 'string' 
         ? this.config.coordinateSystem 
         : (this.config.coordinateSystem?.input || 'WGS84');
-      
+
       // CoordinateTransformer is a static utility class
-      // Pass viewer and globalCoordinateSystem for background masking support
-      updateMasking(this.cesium, this.viewer, this.viewer.scene, config, CoordinateTransformer, globalCoordSystem);
-      
+      // Pass viewer for background masking support
+      applyMasking(this.cesium, this.viewer, this.viewer.scene, config, CoordinateTransformer, globalCoordSystem);
+
       // Update config
       this.config.masking = config;
     } catch (error) {

@@ -877,6 +877,14 @@ export interface DataSourceConfig {
   endpoint?: string;
   endpoints?: Record<string, string>;
   dataField?: string;
+  /** Optional data-preparation steps applied to this data source output */
+  dataPreparations?: Array<{
+    pluginId?: string;
+    /** Alias for pluginId for backward/looser JSON authoring */
+    plugin?: string;
+    enabled?: boolean;
+    config?: any;
+  }>;
   authentication?: Record<string, any>;
   enableRefresh?: boolean;
   refreshInterval?: number;

@@ -10,6 +10,12 @@ import { DataPreparationPipeline, PipelineConfig } from './pipeline/DataPreparat
 import { BaseDataPreparationPlugin } from './base/BaseDataPreparationPlugin';
 import { DataPreparationRegistry } from './registry';
 
+ export type DataPreparationStepConfig = {
+   pluginId: string;
+   config?: any;
+   enabled?: boolean;
+ };
+
 /**
  * Configuration for data preparation
  */
@@ -130,6 +136,52 @@ export class DataPreparationManager {
       return data;
     }
     
+    return result.data;
+  }
+
+  /**
+   * Prepare data using an ad-hoc steps list (typically from dashboard JSON).
+   * This does NOT mutate the manager's global pipeline.
+   */
+  async prepareDataWithSteps(
+    data: UnifiedDataSet,
+    steps: Array<DataPreparationStepConfig> | undefined,
+    pipelineConfig?: PipelineConfig
+  ): Promise<UnifiedDataSet> {
+    if (!this.config.enabled) {
+      return data;
+    }
+
+    const normalizedSteps = Array.isArray(steps) ? steps.filter(Boolean) : [];
+    if (normalizedSteps.length === 0) {
+      return data;
+    }
+
+    if (!this.initialized) {
+      await this.initialize();
+    }
+
+    const pipeline = new DataPreparationPipeline(pipelineConfig);
+
+    for (const step of normalizedSteps) {
+      const enabled = step.enabled !== false;
+      if (!enabled) continue;
+
+      const plugin = DataPreparationRegistry.getPlugin(step.pluginId);
+      if (!plugin) {
+        console.warn(`[DataPreparationManager] Plugin not found for step: ${step.pluginId}`);
+        continue;
+      }
+
+      pipeline.addPlugin(plugin, step.config);
+    }
+
+    const result = await pipeline.execute(data);
+    if (!result.success && result.error) {
+      console.warn('[DataPreparationManager] Steps pipeline execution failed:', result.error);
+      return data;
+    }
+
     return result.data;
   }
   
