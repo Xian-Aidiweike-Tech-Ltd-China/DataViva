@@ -1,0 +1,80 @@
+日期：2025-12-24
+
+近日完成
+
+零、主题与基础交互测试
+1. 完成 theme 测试
+完成 test-theme 相关用例验证，确认主题切换与样式覆盖符合预期
+
+2. 测试 button group 与 modal
+完成 button group 触发事件链路验证
+完成 modal 打开、关闭、遮罩点击关闭等交互验证
+
+一、GIS 插件与场景联调
+1. 完成 Cesium 后处理工具拆分重构
+保持 CesiumPostProcessingUtils 对外 API 不变
+将配置类型、各效果工厂、注册分发逻辑拆分为独立模块，降低耦合并便于后续扩展
+完成相关清理与编译通过处理
+
+2. 完成模型加载链路梳理与验证思路
+明确 dashboard JSON 中 modelUrl 的来源与配置位置
+确认 HybridModelLoader 的格式判定逻辑：glb/gltf 走 Cesium 原生，obj 等走 Three.js 或 billboard fallback
+梳理 useCesiumMapController 与 gis 插件入口中 model entity 的创建路径与差异点
+
+二、HTTP 数据驱动 GIS billboard 能力
+1. 实现 dataSourceEntities 映射能力
+支持通过 dashboard JSON 配置，将 HTTP 数据源返回的数组数据映射为实体列表
+支持映射字段：id/name/longitude/latitude/height、descriptionField
+支持生成 billboard、label，并支持 imageField、label textField 等配置
+更新机制从清空全量实体改为仅替换动态实体，避免误删静态 entities
+
+2. 新增单测覆盖
+新增 dataSourceEntities billboard 映射测试用例
+验证生成结果包含：id、position、billboard.image、label.text、description，并确保映射 label 不被默认逻辑覆盖
+已执行测试并通过
+
+3. 新增 test-gis 用例与 mock-api 支持
+在 dashboard-test-json/test-gis 新增 case-gis-http-billboards 用例
+在 mock-api 新增 /api/gis/billboards 接口，提供用于 billboard 渲染的示例数据并支持刷新
+
+三、开始盲降设备（ILS）相关工作
+1. 新增 ILS 测试用例
+在 dashboard-test-json/test-gis 新增 case-gis-ils-antenna 用例
+将模型资源切换为 /models/ILS/antenna.glb
+按要求将 entities 配置对齐基础场景（与 case-gis-basic-entities 相同的实体分布与交互结构），仅替换模型资源为 ILS 的 glb
+
+2. 盲降设备模型随相机距离缩放能力接入与问题修正
+识别到页面渲染 GLB/GLTF 的主路径在 useCesiumMapController 中，原逻辑对 minimumPixelSize、maximumScale 写死且未透传 scaleByDistance
+补齐 useCesiumMapController 对 model.minimumPixelSize、model.maximumScale、model.scaleByDistance 的解析与透传
+针对缩放不生效、看不出变化、模型不可见等现象，进行参数与默认策略调整
+
+3. 更新本地环境配置
+更新 .env.local，补充两个可选用例入口，便于快速切换验证
+case-gis-http-billboards
+case-gis-ils-antenna
+
+四、当前状态与已知待验证点
+1. ILS 用例模型已恢复可见，并具备可配置的随相机距离缩放参数
+2. 仍需在页面实际运行环境下确认最终观感与参数区间是否符合预期
+3. 仍需完成 test-gis/case-gis-threejs-scenes 与模型加载相关场景回归验证（避免 marker/交互回归）
+
+明日计划：盲降设备
+
+1. 完成 ILS 场景联调与参数定稿
+确认 antenna.glb 的真实尺寸基准与推荐 scale
+定稿 scaleByDistance 的 near/far 区间与倍率，确保覆盖常用相机高度范围
+如需兼顾远距离可见性，补充 minimumPixelSize 与 maximumScale 的推荐组合
+
+2. 完成 ILS 设备展示效果验收
+验证多实体同时加载的性能与稳定性
+验证点击选中、弹窗展示等交互链路正常
+确认与 masking、terrain、坐标系转换等配置组合下不出现异常
+
+3. 盲降设备数据接入方案准备
+明确盲降设备数据字段规范（id、名称、经纬度、高度、状态、告警、说明等）
+如需动态展示，规划 HTTP 数据源到实体的映射字段与刷新策略
+准备后续扩展：状态驱动颜色、图标、label 文案更新等
+
+4. 整理 ILS 相关交付物
+整理 ILS 测试用例说明与使用方式（如何切换 env、如何验证、如何调整参数）
+确认提交前的回归清单与风险点（模型加载、缩放、事件、性能）
