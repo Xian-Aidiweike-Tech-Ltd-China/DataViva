@@ -1058,14 +1058,37 @@ export default class ModalPlugin extends BasePresentationPlugin {
     }
     
     const { renderEngine } = await import('@/core/render-engine');
+
+    const { normalizePluginNodeConfig } = await import('@/plugins/presentation/helpers/normalizePluginNodeConfig');
+    const { transformDataForPluginAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
     
     for (const childInstance of this.childPlugins) {
       if (childInstance.instance) {
         try {
-          // Pass entity data to child plugin's update method
-          // Only pass data, not config, to preserve existing styles
-          // Use instanceId to update the specific instance
-          await renderEngine.update(childInstance.instanceId, entityData, undefined);
+          const normalizedChildConfig = normalizePluginNodeConfig(childInstance.config);
+          const hasTransforms = Array.isArray(normalizedChildConfig.transforms) && normalizedChildConfig.transforms.length > 0;
+
+          // If the child has transforms configured, we must pre-transform here because
+          // many presentation plugins don't apply dataset-level transforms internally.
+          if (hasTransforms) {
+            const transformed = await transformDataForPluginAsync(entityData, {
+              dataFormat: normalizedChildConfig.fieldMapping,
+              dataMapping: normalizedChildConfig.transforms
+            });
+
+            // Only pass data, not config, to preserve existing styles
+            await renderEngine.update(childInstance.pluginId, transformed, undefined);
+          } else {
+            // If there are no transforms, pass raw data and let the child plugin apply
+            // its own fieldMapping/dataFormat logic. This avoids double-transforming
+            // (e.g., CardPlugin would otherwise map twice and fall back to default value).
+            const callbackConfig = {
+              ...(childInstance.config.config || {}),
+              fieldMapping: normalizedChildConfig.fieldMapping,
+              transforms: normalizedChildConfig.transforms
+            };
+            await renderEngine.update(childInstance.pluginId, entityData, callbackConfig);
+          }
         } catch (error) {
           console.error(`[ModalPlugin] Failed to update child plugin ${childInstance.config.id}:`, error);
         }
@@ -1209,6 +1232,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
 
     // Import RenderEngine
     const { renderEngine } = await import('@/core/render-engine');
+    const { normalizePluginNodeConfig } = await import('@/plugins/presentation/helpers/normalizePluginNodeConfig');
 
     // Get layout configuration
     const layout = this.config.layout || { type: 'flex', direction: 'column', gap: 16 };
@@ -1370,6 +1394,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
     for (let i = 0; i < this.config.children.length; i++) {
       const childConfig = this.config.children[i];
       try {
+        const normalizedChildNodeConfig = normalizePluginNodeConfig(childConfig);
+
         // Generate unique instance ID
         const uniqueInstanceId = childConfig.id || `${this.metadata.id}-child-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         const pluginType = childConfig.pluginId;
@@ -1581,7 +1607,12 @@ export default class ModalPlugin extends BasePresentationPlugin {
                 (c.config.id === callbackChildId && c.config.pluginId === callbackPluginType)
               );
               if (childInstance) {
-                await renderEngine.update(childInstance.pluginId, extractedData, childConfig.config);
+                const callbackConfig = {
+                  ...(childConfig.config || {}),
+                  fieldMapping: normalizedChildNodeConfig.fieldMapping,
+                  transforms: normalizedChildNodeConfig.transforms
+                };
+                await renderEngine.update(childInstance.pluginId, extractedData, callbackConfig);
               }
             });
           } catch (error) {
@@ -1607,6 +1638,8 @@ export default class ModalPlugin extends BasePresentationPlugin {
         const finalConfig = {
           ...childConfig.config,
           dataSource: dataSourceConfig,
+          fieldMapping: normalizedChildNodeConfig.fieldMapping,
+          transforms: normalizedChildNodeConfig.transforms,
         };
         
         // For table plugins, always ensure data is in config (even if empty array)

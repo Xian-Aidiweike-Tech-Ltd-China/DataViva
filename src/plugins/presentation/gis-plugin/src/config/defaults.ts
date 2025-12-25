@@ -46,6 +46,11 @@ export const gisDefaults = {
       receiveShadow: false
     }
   },
+
+  model: {
+    minimumPixelSize: 64,
+    maximumScale: 20000
+  },
   
   // Geometry renderer configuration
   geometryRenderer: {

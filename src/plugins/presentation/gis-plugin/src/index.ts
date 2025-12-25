@@ -1068,11 +1068,186 @@ export default class GisPlugin extends BasePresentationPlugin {
 
   private handleDataUpdate(data: any): void {
     // Handle data updates from the Vue component
-    if (data && Array.isArray(data)) {
-      this.addEntities(data);
-    } else if (data && data.entities && Array.isArray(data.entities)) {
-      this.addEntities(data.entities);
+    // Note: called from Vue dataBinding.onUpdate; must not throw.
+    this.handleDataUpdateSafe(data);
+  }
+
+  private handleDataUpdateSafe(data: any): void {
+    try {
+      void this.handleDataUpdateAsync(data);
+    } catch (error) {
+      console.error('[GisPlugin] handleDataUpdateSafe failed:', error);
     }
+  }
+
+  private resolveGlobalCoordinateSystem(): string {
+    const csRaw = (this.config as any)?.coordinateSystem;
+    if (typeof csRaw === 'string') return csRaw;
+    if (csRaw && typeof csRaw === 'object' && typeof (csRaw as any).input === 'string') return (csRaw as any).input;
+    return 'WGS84';
+  }
+
+  private parseRunwayParamsFromData(data: any): {
+    A?: { longitude: number; latitude: number; height?: number };
+    B?: { longitude: number; latitude: number; height?: number };
+    widthMeters?: number;
+    slopeDeg?: number;
+    heightA?: number;
+    heightB?: number;
+  } {
+    const root = data && typeof data === 'object' ? data : {};
+    const runway = (root.runway || root.runwayParams || root.path || root) as any;
+
+    const A = runway.A || runway.a || runway.start || runway.from;
+    const B = runway.B || runway.b || runway.end || runway.to;
+
+    const normalizePos = (p: any) => {
+      if (!p || typeof p !== 'object') return undefined;
+      const longitude = p.longitude ?? p.lon ?? p.lng;
+      const latitude = p.latitude ?? p.lat;
+      const height = p.height ?? p.alt ?? p.elevation;
+      if (typeof longitude !== 'number' || typeof latitude !== 'number') return undefined;
+      return { longitude, latitude, height: typeof height === 'number' ? height : undefined };
+    };
+
+    const widthMeters = runway.widthMeters ?? runway.width ?? runway.w;
+    const slopeDeg = runway.slopeDeg ?? runway.glideSlopeDeg ?? runway.pitchDeg;
+    const heightA = runway.heightA;
+    const heightB = runway.heightB;
+
+    return {
+      A: normalizePos(A),
+      B: normalizePos(B),
+      widthMeters: typeof widthMeters === 'number' ? widthMeters : undefined,
+      slopeDeg: typeof slopeDeg === 'number' ? slopeDeg : undefined,
+      heightA: typeof heightA === 'number' ? heightA : undefined,
+      heightB: typeof heightB === 'number' ? heightB : undefined,
+    };
+  }
+
+  private async handleDataUpdateAsync(data: any): Promise<boolean> {
+    if (!this.viewer || !this.cesium) return false;
+
+    // Backward compatible behavior: accept entity array pushes
+    if (data && Array.isArray(data)) {
+      await this.addEntities(data);
+      return true;
+    }
+    if (data && data.entities && Array.isArray(data.entities)) {
+      await this.addEntities(data.entities);
+      return true;
+    }
+
+    const Cesium = this.cesium;
+    const { A, B, widthMeters, slopeDeg, heightA, heightB } = this.parseRunwayParamsFromData(data);
+    if (!A || !B || typeof widthMeters !== 'number') {
+      console.warn('[GisPlugin] Runway polygon update skipped: missing A/B/widthMeters', {
+        hasA: Boolean(A),
+        hasB: Boolean(B),
+        widthMeters,
+        data,
+      });
+      return false;
+    }
+
+    const globalCS = this.resolveGlobalCoordinateSystem();
+    const transformToWgs84 = (pos: { longitude: number; latitude: number; height?: number }) => {
+      if (globalCS && globalCS !== 'WGS84') {
+        const transformed = CoordinateTransformer.transform(
+          { longitude: pos.longitude, latitude: pos.latitude },
+          globalCS as any,
+          'WGS84'
+        );
+        return { longitude: transformed.longitude, latitude: transformed.latitude, height: pos.height };
+      }
+      return pos;
+    };
+
+    const Aw = transformToWgs84(A);
+    const Bw = transformToWgs84(B);
+
+    const cartA = Cesium.Cartesian3.fromDegrees(Aw.longitude, Aw.latitude, 0);
+    const cartB = Cesium.Cartesian3.fromDegrees(Bw.longitude, Bw.latitude, 0);
+    const geodesic = new Cesium.EllipsoidGeodesic(
+      Cesium.Cartographic.fromDegrees(Aw.longitude, Aw.latitude),
+      Cesium.Cartographic.fromDegrees(Bw.longitude, Bw.latitude)
+    );
+    const distanceMeters = geodesic.surfaceDistance;
+
+    const aH = typeof heightA === 'number' ? heightA : (typeof Aw.height === 'number' ? Aw.height : 0);
+    let bH: number;
+    if (typeof heightB === 'number') {
+      bH = heightB;
+    } else if (typeof Bw.height === 'number') {
+      bH = Bw.height;
+    } else if (typeof slopeDeg === 'number') {
+      bH = aH + Math.tan((slopeDeg * Math.PI) / 180) * distanceMeters;
+    } else {
+      bH = aH;
+    }
+
+    const halfW = widthMeters / 2;
+    const enu = Cesium.Transforms.eastNorthUpToFixedFrame(cartA);
+    const invEnu = Cesium.Matrix4.inverse(enu, new Cesium.Matrix4());
+    const vABFixed = Cesium.Cartesian3.subtract(cartB, cartA, new Cesium.Cartesian3());
+    const vABEnu = Cesium.Matrix4.multiplyByPointAsVector(invEnu, vABFixed, new Cesium.Cartesian3());
+
+    const east = vABEnu.x;
+    const north = vABEnu.y;
+    const heading = Math.atan2(east, north);
+    const leftEast = Math.cos(heading);
+    const leftNorth = -Math.sin(heading);
+
+    const makeCorner = (alongMeters: number, sideMeters: number, heightMeters: number) => {
+      const offsetEnu = new Cesium.Cartesian3(
+        Math.sin(heading) * alongMeters + leftEast * sideMeters,
+        Math.cos(heading) * alongMeters + leftNorth * sideMeters,
+        0
+      );
+      const cornerFixed = Cesium.Matrix4.multiplyByPoint(enu, offsetEnu, new Cesium.Cartesian3());
+      const carto = Cesium.Cartographic.fromCartesian(cornerFixed);
+      return Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, heightMeters);
+    };
+
+    // Corners order: A-left, A-right, B-right, B-left
+    const corners = [
+      makeCorner(0, halfW, aH),
+      makeCorner(0, -halfW, aH),
+      makeCorner(distanceMeters, -halfW, bH),
+      makeCorner(distanceMeters, halfW, bH),
+    ];
+
+    const polygonId = 'runway-poly-dynamic';
+    let entity = this.viewer.entities.getById(polygonId);
+    if (!entity) {
+      entity = this.viewer.entities.add({ id: polygonId } as any);
+    }
+
+    (entity as any).polygon = {
+      hierarchy: new Cesium.PolygonHierarchy(corners),
+      material: Cesium.Color.RED.withAlpha(0.7),
+      outline: true,
+      outlineColor: Cesium.Color.WHITE,
+      perPositionHeight: true,
+      heightReference: Cesium.HeightReference.NONE,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    } as any;
+
+    console.log('[GisPlugin] ✅ Updated sloped runway polygon from data:', {
+      coordinateSystem: globalCS,
+      A,
+      B,
+      Aw,
+      Bw,
+      widthMeters,
+      slopeDeg,
+      heightA: aH,
+      heightB: bH,
+      distanceMeters,
+      polygonId,
+    });
+
+    return true;
   }
   
   /**
@@ -1128,6 +1303,18 @@ export default class GisPlugin extends BasePresentationPlugin {
       const handleDataUpdateEvent = async (event: any) => {
         if (event.pluginId === dataSourceConfig.id) {
           console.log(`[${this.metadata.id}] 📥 Received data update event from data source ${dataSourceConfig.id}`);
+
+          // 1) Try to drive dynamic runway polygon update from RAW event data first.
+          // This supports payloads like: { runway: { A, B, widthMeters, slopeDeg, ... } }
+          // and avoids forcing everything into point-entity transformation.
+          try {
+            const updated = await this.handleDataUpdateAsync(event.data);
+            if (updated) {
+              return;
+            }
+          } catch (error) {
+            console.error(`[${this.metadata.id}] Failed to apply runway polygon update from raw data:`, error);
+          }
           
           // Transform event data to UnifiedDataSet if needed
           let unifiedData: any;
@@ -1151,8 +1338,8 @@ export default class GisPlugin extends BasePresentationPlugin {
           
           const entities = this.transformUnifiedDataToEntities(unifiedData, config);
           if (entities && entities.length > 0 && this.viewer) {
-            // Clear existing entities and add new ones
-            this.viewer.entities.removeAll();
+            // Add/update entities from datasource without clearing the whole scene
+            // (clearing would remove static scene entities and the dynamic runway polygon)
             await this.addEntities(entities);
           } else if (entities && entities.length > 0) {
             // Viewer not ready yet, store entities to be added when viewer is ready

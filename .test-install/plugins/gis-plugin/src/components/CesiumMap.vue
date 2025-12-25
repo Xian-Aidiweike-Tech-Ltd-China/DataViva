@@ -141,6 +141,7 @@ const props = defineProps<{
       };
       showInitialViewMarker?: boolean;
       showLookAtMarker?: boolean;
+      threejsScenes?: any[];
     };
   };
   dataBinding?: {

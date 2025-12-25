@@ -44,6 +44,10 @@ import type {
 import { HybridGeometryRenderer } from '../features/geometry';
 import { HybridModelLoader } from '../features/models';
 import { CesiumThreeJSIntegrator } from '../utils';
+import { handleModelEntity } from './handlers/modelEntityHandler';
+import { handleBillboardEntity } from './handlers/billboardEntityHandler';
+import { handlePolylineVolumeEntity } from './handlers/polylineVolumeEntityHandler';
+import { handlePolygonEntity } from './handlers/polygonEntityHandler';
 import { DEFAULT_ACCESS_TOKEN } from '../schemas/GISPluginSchema';
 import type { CesiumMapProps, CesiumMapEmits } from '../types/CesiumMapComponent';
 
@@ -654,12 +658,112 @@ const initViewer = async (container?: HTMLElement | null) => {
     if (props.config?.options?.dataSources && Array.isArray(props.config.options.dataSources)) {
       props.config.options.dataSources.forEach(async (dataSourceConfig: DataSourceConfig & { id?: string }) => {
         try {
-          // Pass viewer for CZML clock configuration
-          const ds = await CesiumDataSourcesUtils.loadDataSource(dataSourceConfig, viewer.value || undefined);
-          viewer.value?.dataSources.add(ds);
-          if (dataSourceConfig.id) {
-            dataSources.set(dataSourceConfig.id, ds);
+          const coordinateSystemRaw =
+            (props.config as any)?.options?.coordinateSystem ?? (props.config as any)?.coordinateSystem;
+          const globalCoordinateSystem =
+            (typeof coordinateSystemRaw === 'string'
+              ? coordinateSystemRaw
+              : (coordinateSystemRaw && typeof coordinateSystemRaw === 'object' ? coordinateSystemRaw.input : undefined)) ||
+            'WGS84';
+          let normalizedDataSourceConfig: DataSourceConfig & { id?: string } = dataSourceConfig;
+
+          console.log('[CesiumMap] Resolved coordinate system for dataSources:', {
+            coordinateSystemRaw,
+            globalCoordinateSystem,
+          });
+
+          console.log('[CesiumMap] Loading data source:', {
+            id: dataSourceConfig.id,
+            type: dataSourceConfig.type,
+            name: (dataSourceConfig as any).name,
+            hasUrl: Boolean((dataSourceConfig as any).url),
+            hasInlineData: Boolean((dataSourceConfig as any).data),
+            globalCoordinateSystem,
+          });
+
+          if (
+            dataSourceConfig.type === 'czml' &&
+            globalCoordinateSystem !== 'WGS84' &&
+            (dataSourceConfig as any).data
+          ) {
+            const cloned = JSON.parse(JSON.stringify(dataSourceConfig)) as DataSourceConfig & { id?: string };
+
+            console.log('[CesiumMap] CZML inline data detected; transforming cartographicDegrees to WGS84', {
+              id: dataSourceConfig.id,
+              from: globalCoordinateSystem,
+              to: 'WGS84',
+            });
+
+            const transformCartographicDegrees = (arr: any[]) => {
+              if (!Array.isArray(arr) || arr.length < 2) return;
+              const stride = arr.length % 3 === 0 ? 3 : 2;
+
+              for (let i = 0; i + 1 < arr.length; i += stride) {
+                const lon = arr[i];
+                const lat = arr[i + 1];
+                if (typeof lon !== 'number' || typeof lat !== 'number') continue;
+
+                try {
+                  const before = { lon, lat };
+                  const transformed = CoordinateTransformer.transform(
+                    { longitude: lon, latitude: lat },
+                    globalCoordinateSystem,
+                    'WGS84'
+                  );
+                  arr[i] = transformed.longitude;
+                  arr[i + 1] = transformed.latitude;
+
+                  if (i === 0) {
+                    console.log('[CesiumMap] CZML cartographicDegrees sample transform:', {
+                      before,
+                      after: { lon: transformed.longitude, lat: transformed.latitude },
+                      stride,
+                    });
+                  }
+                } catch (error) {
+                  if (i === 0) {
+                    console.warn('[CesiumMap] CZML coordinate transform failed (sample):', error);
+                  }
+                }
+              }
+            };
+
+            const walk = (value: any) => {
+              if (!value) return;
+              if (Array.isArray(value)) {
+                value.forEach(walk);
+                return;
+              }
+              if (typeof value !== 'object') return;
+
+              for (const key of Object.keys(value)) {
+                const v = (value as any)[key];
+                if (key === 'cartographicDegrees' && Array.isArray(v)) {
+                  transformCartographicDegrees(v);
+                } else {
+                  walk(v);
+                }
+              }
+            };
+
+            walk((cloned as any).data);
+            normalizedDataSourceConfig = cloned;
           }
+
+          // Pass viewer for CZML clock configuration
+          const ds = await CesiumDataSourcesUtils.loadDataSource(normalizedDataSourceConfig, viewer.value || undefined);
+          viewer.value?.dataSources.add(ds);
+          if (normalizedDataSourceConfig.id) {
+            dataSources.set(normalizedDataSourceConfig.id, ds);
+          }
+
+          console.log('[CesiumMap] Data source loaded and added:', {
+            id: normalizedDataSourceConfig.id,
+            type: normalizedDataSourceConfig.type,
+            name: (normalizedDataSourceConfig as any).name,
+            dsName: (ds as any)?.name,
+          });
+
           setTrackedEntity();
           
           // Apply clustering if configured
@@ -668,7 +772,12 @@ const initViewer = async (container?: HTMLElement | null) => {
           }
           
         } catch (error) {
-          console.error('[CesiumMap] Failed to load data source:', error);
+          console.error('[CesiumMap] Failed to load data source:', {
+            id: (dataSourceConfig as any)?.id,
+            type: (dataSourceConfig as any)?.type,
+            name: (dataSourceConfig as any)?.name,
+            error,
+          });
         }
       });
     }
@@ -1512,313 +1621,51 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
       break;
 
     case 'billboard':
-      if (entityConfig.position) {
-        // Transform coordinate using global coordinateSystem if needed
-        const transformed = transformCoordinate(entityConfig.position);
-        const position = Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
-        
-        entityOptions.position = position;
-        entityOptions.billboard = {
-          image: entityConfig.billboard?.image || entityConfig.billboard?.imageUrl || '',
-          scale: entityConfig.billboard?.scale || 1.0,
-          rotation: entityConfig.billboard?.rotation 
-            ? Cesium.Math.toRadians(entityConfig.billboard.rotation)
-            : 0,
-          alignedAxis: entityConfig.billboard?.alignedAxis 
-            ? new Cesium.Cartesian3(
-                entityConfig.billboard.alignedAxis.x || 0,
-                entityConfig.billboard.alignedAxis.y || 0,
-                entityConfig.billboard.alignedAxis.z || 0
-              )
-            : undefined,
-          width: entityConfig.billboard?.width,
-          height: entityConfig.billboard?.height,
-          color: entityConfig.billboard?.color 
-            ? Cesium.Color.fromCssColorString(entityConfig.billboard.color)
-            : Cesium.Color.WHITE,
-          verticalOrigin: entityConfig.billboard?.verticalOrigin 
-            ? Cesium.VerticalOrigin[entityConfig.billboard.verticalOrigin as keyof typeof Cesium.VerticalOrigin]
-            : Cesium.VerticalOrigin.CENTER,
-          horizontalOrigin: entityConfig.billboard?.horizontalOrigin 
-            ? Cesium.HorizontalOrigin[entityConfig.billboard.horizontalOrigin as keyof typeof Cesium.HorizontalOrigin]
-            : Cesium.HorizontalOrigin.CENTER,
-          pixelOffset: entityConfig.billboard?.pixelOffset 
-            ? new Cesium.Cartesian2(entityConfig.billboard.pixelOffset.x || 0, entityConfig.billboard.pixelOffset.y || 0)
-            : new Cesium.Cartesian2(0, 0),
-          heightReference: entityConfig.heightReference 
-            ? Cesium.HeightReference[entityConfig.heightReference as keyof typeof Cesium.HeightReference]
-            : Cesium.HeightReference.NONE
-        };
-      }
+      await handleBillboardEntity({
+        Cesium,
+        entityConfig,
+        entityOptions,
+        transformCoordinate
+      });
       break;
 
     case 'polylineVolume':
-      if (entityConfig.positions && Array.isArray(entityConfig.positions) && entityConfig.polylineVolume) {
-        
-        // Transform all positions using global coordinateSystem if needed
-        const transformedPositions = entityConfig.positions.map((pos: any) => {
-          const transformed = transformCoordinate(pos);
-          return Cesium.Cartesian3.fromDegrees(transformed.longitude, transformed.latitude, transformed.height || 0);
-        });
-        
-        const shape = entityConfig.polylineVolume.shape || [
-          new Cesium.Cartesian2(-50, -50),
-          new Cesium.Cartesian2(50, -50),
-          new Cesium.Cartesian2(50, 50),
-          new Cesium.Cartesian2(-50, 50)
-        ];
-        
-        let volumeColor = entityConfig.material?.color 
-          ? Cesium.Color.fromCssColorString(entityConfig.material.color) 
-          : Cesium.Color.BLUE;
-        const opacity = entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7;
-        volumeColor = volumeColor.withAlpha(opacity);
-        
-        entityOptions.polylineVolume = {
-          positions: transformedPositions,
-          shape: shape.map((pt: any) => 
-            pt instanceof Cesium.Cartesian2 
-              ? pt 
-              : new Cesium.Cartesian2(pt.x || 0, pt.y || 0)
-          ),
-          material: volumeColor,
-          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
-          outlineColor: entityConfig.style?.outlineColor 
-            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
-            : Cesium.Color.BLACK
-        };
-      }
+      await handlePolylineVolumeEntity({
+        Cesium,
+        entityConfig,
+        entityOptions,
+        transformCoordinate
+      });
       break;
 
     case 'polygon':
-      if (entityConfig.positions && Array.isArray(entityConfig.positions)) {
-        
-        // Transform all positions using global coordinateSystem if needed
-        const transformedPositions = entityConfig.positions.map((pos: any) => {
-          const transformed = transformCoordinate(pos);
-          return { longitude: transformed.longitude, latitude: transformed.latitude, height: transformed.height || 0 };
+      {
+        const polygonEntity = await handlePolygonEntity({
+          Cesium,
+          entityConfig,
+          entityOptions,
+          transformCoordinate,
+          geometryRenderer,
+          getDefaultHeightReference
         });
-        
-        // Check if we should use Three.js renderer
-        const useThreeJS = geometryRenderer?.shouldUseThreeJS('polygon', entityConfig) || false;
-
-        if (useThreeJS && geometryRenderer) {
-          // Use Three.js for complex polygons
-          try {
-            const geometry = geometryRenderer.createPolygonGeometry(transformedPositions);
-            
-            const renderOptions = {
-              color: entityConfig.material?.color || entityConfig.style?.color || '#00ff00',
-              opacity: entityConfig.style?.opacity !== undefined ? entityConfig.style.opacity : 0.7,
-              height: entityConfig.height || 0,
-              extrudedHeight: entityConfig.extrudedHeight,
-              material: entityConfig.material || entityConfig.style?.material
-            };
-
-            // Get center position
-            const centerPos = entityConfig.position || {
-              longitude: transformedPositions.reduce((sum: number, p: any) => sum + p.longitude, 0) / transformedPositions.length,
-              latitude: transformedPositions.reduce((sum: number, p: any) => sum + p.latitude, 0) / transformedPositions.length,
-              height: transformedPositions[0]?.height || 0
-            };
-
-            const cesiumEntity = geometryRenderer.renderGeometryToCesium(
-              geometry,
-              renderOptions,
-              centerPos
-            );
-            return cesiumEntity;
-          } catch (error) {
-            console.error('[CesiumMap] Three.js rendering failed, falling back to Cesium:', error);
-            // Fall through to Cesium rendering
-          }
+        if (polygonEntity) {
+          return polygonEntity;
         }
-
-        // Use Cesium for simple polygons (default)
-        // Following Cesium Sandcastle patterns: convert positions to Cartesian3
-        const positions = transformedPositions.map((pos: any) =>
-          Cesium.Cartesian3.fromDegrees(pos.longitude, pos.latitude, pos.height || 0)
-        );
-        
-        // Following Cesium API: PolygonHierarchy automatically closes the polygon
-        // Don't manually close - PolygonHierarchy handles it
-        const hierarchy = new Cesium.PolygonHierarchy(positions);
-        
-        let polygonColor = entityConfig.material?.color ? 
-          Cesium.Color.fromCssColorString(entityConfig.material.color) : 
-          Cesium.Color.BLUE;
-        
-        // Apply opacity from style if provided
-        const opacity = entityConfig.style?.opacity !== undefined 
-          ? entityConfig.style.opacity 
-          : 0.7;
-        polygonColor = polygonColor.withAlpha(opacity);
-        
-        // Apply time-varying material if configured
-        let finalPolygonMaterial: Cesium.Color | Cesium.Property = polygonColor;
-        if (entityOptions._timeVaryingMaterial && entityOptions._timeVaryingMaterialProperty === 'color') {
-          finalPolygonMaterial = entityOptions._timeVaryingMaterial;
-        }
-        
-        // Following Cesium Sandcastle patterns for polygon entity creation
-        entityOptions.polygon = {
-          hierarchy: hierarchy,
-          material: finalPolygonMaterial,
-          outline: entityConfig.style?.outline !== undefined ? entityConfig.style.outline : true,
-          outlineColor: entityConfig.style?.outlineColor 
-            ? Cesium.Color.fromCssColorString(entityConfig.style.outlineColor)
-            : Cesium.Color.BLACK,
-          height: entityConfig.height || 0,
-          extrudedHeight: entityConfig.extrudedHeight,
-          perPositionHeight: entityConfig.perPositionHeight || false,
-          heightReference: getDefaultHeightReference(entityConfig.heightReference)
-        };
-      } else {
-        console.warn('[CesiumMap] Polygon entity missing positions:', entityConfig.id);
       }
       break;
 
     case 'model':
-      if (entityConfig.modelUrl) {
-        // Use hybrid model loader for all formats
-        if (modelLoader) {
-          // Load model asynchronously - this will be handled by the async wrapper
-          // For now, we'll create a placeholder and load it asynchronously
-          const extension = entityConfig.modelUrl.split('.').pop()?.toLowerCase();
-          const cesiumFormats = ['gltf', 'glb'];
-          
-          if (extension && cesiumFormats.includes(extension)) {
-            // Use Cesium's native model loading
-            entityOptions.model = {
-              uri: entityConfig.modelUrl,
-              scale: sampledScaleProperty || (typeof entityConfig.scale === 'number' ? entityConfig.scale : 1.0),
-              minimumPixelSize: 64,
-              maximumScale: 20000
-            };
-          } else {
-            // For Three.js formats, we need to load asynchronously
-            // Create a placeholder point first, then replace with model
-            entityOptions.point = {
-              pixelSize: 10,
-              color: Cesium.Color.YELLOW,
-              outlineColor: Cesium.Color.WHITE,
-              outlineWidth: 2
-            };
-            
-            // Load model asynchronously
-            // Note: Don't pass geographic position (longitude/latitude/height) to Three.js loader
-            // Geographic position is only used when creating the Cesium primitive
-            console.log('[CesiumMap] Loading model from URL:', entityConfig.modelUrl);
-            modelLoader.loadModel(entityConfig.modelUrl, {
-              scale: entityConfig.scale || 1.0,
-              // position: entityConfig.position, // Geographic position not applicable to Three.js local space
-              rotation: entityConfig.rotation,
-              ...(props.config?.options as any)?.modelLoader?.threejsOptions
-            }).then((modelResult) => {
-              console.log('[CesiumMap] Model load result:', modelResult);
-              if (modelResult.success && modelResult.model) {
-                // Check if we should use real-time Three.js rendering or billboard
-                const useRealTimeRendering = (props.config?.options as any)?.modelLoader?.useRealTimeRendering !== false;
-                
-                if (useRealTimeRendering && threeJSIntegrator) {
-                  // Use real-time Three.js rendering with camera synchronization
-                  try {
-                    // Transform coordinate using global coordinateSystem if needed
-                    const position = entityConfig.position || { longitude: 0, latitude: 0, height: 0 };
-                    const transformedPosition = transformCoordinate({
-                      longitude: position.longitude,
-                      latitude: position.latitude,
-                      height: position.height ?? 0
-                    }) as { longitude: number; latitude: number; height: number };
-                    
-                    // Get animation configuration from entity config or model type settings
-                    const animationConfig = entityConfig.modelTypeSettings?.animation || {};
-                    const animationsEnabled = animationConfig.enabled !== false; // Default to true for GLTF/GLB
-                    
-                    threeJSIntegrator.addModel(entityConfig.id, {
-                      model: modelResult.model,
-                      position: transformedPosition,
-                      scale: entityConfig.scale || 1.0,
-                      rotation: entityConfig.rotation,
-                      showBoundingBox: entityConfig.showBoundingBox || false,
-                      animations: modelResult.animations, // Pass extracted animations
-                      animationConfig: animationsEnabled ? {
-                        enabled: true,
-                        loop: animationConfig.loop !== false,
-                        timeScale: animationConfig.speed || 1.0,
-                        clipIndex: 0 // Play first animation by default
-                      } : { enabled: false }
-                    });
-                    
-                    // Remove the placeholder point
-                    if (dataSource) {
-                      const entity = dataSource.entities.getById(entityConfig.id);
-                      if (entity) {
-                        entity.point = undefined;
-                        console.log('[CesiumMap] Model loaded successfully with real-time Three.js rendering');
-                      }
-                    }
-                  } catch (error) {
-                    console.error('[CesiumMap] Failed to add model to Three.js integrator:', error);
-                    // Fallback to billboard approach
-                    fallbackToBillboard();
-                  }
-                } else {
-                  // Use billboard approach (render to texture)
-                  fallbackToBillboard();
-                }
-                
-                function fallbackToBillboard() {
-                // Convert Three.js model to Cesium primitive
-                // Pass the user scale for billboard display size
-                const cesiumPrimitive = modelLoader!.createCesiumPrimitiveFromThreeJS(
-                  modelResult.model,
-                  Cesium,
-                  entityConfig.position || { longitude: 0, latitude: 0, height: 0 },
-                  { scale: entityConfig.scale || 1.0 }
-                );
-                
-                // Find and update the entity
-                if (dataSource) {
-                  const entity = dataSource.entities.getById(entityConfig.id);
-                  if (entity) {
-                    // Remove the placeholder point
-                    entity.point = undefined;
-                    // Add the model as a billboard or entity
-                    if (cesiumPrimitive instanceof Cesium.Entity) {
-                      // Copy properties from the primitive to the existing entity
-                      if (cesiumPrimitive.billboard) {
-                        entity.billboard = cesiumPrimitive.billboard;
-                        console.log('[CesiumMap] Model loaded successfully as billboard');
-                      } else if (cesiumPrimitive.point) {
-                        entity.point = cesiumPrimitive.point;
-                        console.log('[CesiumMap] Model loaded successfully as point');
-                      }
-                    }
-                  } else {
-                    console.warn('[CesiumMap] Entity not found after model load:', entityConfig.id);
-                    }
-                  }
-                }
-              } else {
-                console.error('[CesiumMap] Failed to load model:', modelResult.error);
-              }
-            }).catch((error) => {
-              console.error('[CesiumMap] Error loading model:', error);
-            });
-          }
-        } else {
-          console.warn('[CesiumMap] Model loader not available');
-          entityOptions.point = {
-            pixelSize: 15,
-            color: Cesium.Color.ORANGE,
-            outlineColor: Cesium.Color.WHITE,
-            outlineWidth: 2
-          };
-        }
-      } else {
-        console.warn('[CesiumMap] Model entity missing modelUrl:', entityConfig);
-      }
+      await handleModelEntity({
+        Cesium,
+        entityConfig,
+        entityOptions,
+        modelLoader,
+        dataSource,
+        threeJSIntegrator,
+        transformCoordinate,
+        propsConfigOptions: props.config?.options,
+        sampledScaleProperty
+      });
       break;
 
     default:
@@ -1836,8 +1683,9 @@ const createEntityFromConfig = async (entityConfig: any): Promise<Cesium.Entity 
  * @param position - Screen position (Cesium.Cartesian2)
  * @returns The picked entity or null
  */
-const pickEntity = async (position: Cesium.Cartesian2): Promise<Cesium.Entity | null> => {
+const pickEntity = async (position?: Cesium.Cartesian2): Promise<Cesium.Entity | null> => {
   if (!viewer.value) return null;
+  if (!position) return null;
 
   // First, try Cesium's native picking (works for Cesium-rendered models like GLTF/GLB)
   const pickedObject = viewer.value.scene.pick(position);
@@ -2141,11 +1989,11 @@ const setupEventHandlers = () => {
 
   // Handle mouse wheel
   handler.setInputAction(async (movement: any) => {
-    const entity = await pickEntity(movement.position);
+    const entity = await pickEntity(movement.position || movement.endPosition);
     if (entity) {
       emit('entity-wheel', {
         entity,
-        position: movement.position,
+        position: movement.position || movement.endPosition,
         delta: movement.delta
       });
     }

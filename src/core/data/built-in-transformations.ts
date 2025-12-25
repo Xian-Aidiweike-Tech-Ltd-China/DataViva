@@ -377,7 +377,66 @@ export function registerBuiltInTransformations(): void {
     },
     {
       name: 'To String',
-      description: 'Converts a value to string',
+      description: 'Converts any value to string',
+      version: '0.1.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'object-to-kv-rows',
+    (value: any, config?: { stringifyObjects?: boolean }) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+
+      const stringifyObjects = config?.stringifyObjects !== false;
+      const safeStringify = (v: any): string => {
+        try {
+          if (typeof v === 'string') return v;
+          return JSON.stringify(v);
+        } catch {
+          return String(v);
+        }
+      };
+
+      return Object.entries(value).map(([key, v]) => ({
+        key,
+        value: (stringifyObjects && v !== null && typeof v === 'object') ? safeStringify(v) : v
+      }));
+    },
+    {
+      name: 'Object To Key/Value Rows',
+      description: 'Converts a plain object into an array of {key,value} rows for table display',
+      version: '0.1.0'
+    }
+  );
+
+  TransformationRegistry.register(
+    'kv-rows-stringify-values',
+    (value: any, config?: { stringifyObjects?: boolean }) => {
+      if (!Array.isArray(value)) return value;
+
+      const stringifyObjects = config?.stringifyObjects !== false;
+      const safeStringify = (v: any): string => {
+        try {
+          if (typeof v === 'string') return v;
+          return JSON.stringify(v);
+        } catch {
+          return String(v);
+        }
+      };
+
+      return value.map((row: any) => {
+        if (!row || typeof row !== 'object') return row;
+        const v = (row as any).value;
+        if (!stringifyObjects) return row;
+        if (v !== null && typeof v === 'object') {
+          return { ...(row as any), value: safeStringify(v) };
+        }
+        return row;
+      });
+    },
+    {
+      name: 'KV Rows Stringify Values',
+      description: 'Stringifies object/array values inside an array of {key,value} rows for table display',
       version: '0.1.0'
     }
   );
@@ -386,11 +445,11 @@ export function registerBuiltInTransformations(): void {
     'to-number',
     (value: any) => {
       const num = Number(value);
-      return isNaN(num) ? value : num;
+      return isNaN(num) ? 0 : num;
     },
     {
       name: 'To Number',
-      description: 'Converts a value to number',
+      description: 'Converts value to number',
       version: '0.1.0'
     }
   );
