@@ -232,7 +232,7 @@ export class CesiumPostProcessingUtils {
         uniform sampler2D colorTexture;
         uniform sampler2D depthTexture;
         uniform vec2 colorTextureDimensions;
-        uniform vec3 silhouetteColor;
+        uniform vec4 silhouetteColor;
         uniform float threshold;
         
         void main() {
@@ -252,7 +252,7 @@ export class CesiumPostProcessingUtils {
           edge = step(threshold, depthDiff);
           
           vec3 color = texture2D(colorTexture, uv).rgb;
-          vec3 result = mix(color, silhouetteColor, edge);
+          vec3 result = mix(color, silhouetteColor.rgb, edge);
           
           gl_FragColor = vec4(result, 1.0);
         }
@@ -275,7 +275,7 @@ export class CesiumPostProcessingUtils {
         uniform sampler2D depthTexture;
         uniform vec2 colorTextureDimensions;
         uniform float threshold;
-        uniform vec3 edgeColor;
+        uniform vec4 edgeColor;
         
         void main() {
           vec2 uv = gl_FragCoord.xy / colorTextureDimensions;
@@ -290,7 +290,7 @@ export class CesiumPostProcessingUtils {
           float edge = step(threshold, depthDiff);
           
           vec3 color = texture2D(colorTexture, uv).rgb;
-          vec3 result = mix(color, edgeColor, edge);
+          vec3 result = mix(color, edgeColor.rgb, edge);
           
           gl_FragColor = vec4(result, 1.0);
         }

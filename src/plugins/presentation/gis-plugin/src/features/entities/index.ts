@@ -6,3 +6,9 @@
 
 export { EntityVisibilityController } from './EntityVisibilityController';
 
+export {
+  addEntities,
+  createEntity,
+  extractEntityData,
+  transformUnifiedDataToEntities
+} from './entityPipeline';

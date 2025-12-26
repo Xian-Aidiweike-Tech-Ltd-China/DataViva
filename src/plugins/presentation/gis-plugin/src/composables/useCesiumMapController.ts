@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue';
+import { ref, watch, type Ref, toRaw } from 'vue';
 import * as Cesium from 'cesium';
 import { 
   CesiumCameraUtils, 
@@ -88,6 +88,29 @@ export function useCesiumMapController(
 ): CesiumMapController {
   const viewer = ref<Cesium.Viewer | null>(null);
   let containerEl: HTMLElement | null = null;
+
+  const clonePlain = <T,>(value: T): T => {
+    const raw = toRaw(value as any) as any;
+    try {
+      if (typeof (globalThis as any).structuredClone === 'function') {
+        return (globalThis as any).structuredClone(raw);
+      }
+    } catch {
+      // fallthrough
+    }
+
+    // Fallback for JSON-like config objects
+    try {
+      return JSON.parse(JSON.stringify(raw)) as T;
+    } catch {
+      return raw as T;
+    }
+  };
+
+  const cloneConfigArray = <T,>(value: unknown): T[] => {
+    if (!Array.isArray(value)) return [];
+    return value.map((item) => clonePlain(item)) as T[];
+  };
 
 /**
  * Get the coordinate system to use for a coordinate
@@ -480,6 +503,15 @@ const initViewer = async (container?: HTMLElement | null) => {
     viewer.value.scene.screenSpaceCameraController.enableTilt = true;
     viewer.value.scene.screenSpaceCameraController.enableLook = true;
 
+    // Disable Cesium default double-click action (zoom/lookAt) so our entity double-click can be used
+    try {
+      viewer.value.cesiumWidget.screenSpaceEventHandler.removeInputAction(
+        Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK
+      );
+    } catch (error) {
+      console.warn('[CesiumMap] Failed to remove default double-click action:', error);
+    }
+
     // Add terrain (if terrainProvider wasn't already set during viewer creation)
     // Note: terrainProvider should already be set from options if provided
     // This block handles terrain from terrain.url configuration (custom terrain)
@@ -590,7 +622,8 @@ const initViewer = async (container?: HTMLElement | null) => {
     
     // Apply post-processing effects if configured
     if (props.config?.options?.postProcessing) {
-      props.config.options.postProcessing.forEach((effect: PostProcessingConfig) => {
+      const effects = cloneConfigArray<PostProcessingConfig>(props.config.options.postProcessing);
+      effects.forEach((effect) => {
         postProcessingManager?.addEffect(effect);
       });
     }
@@ -641,7 +674,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Load 3D Tilesets if configured
     if (props.config?.options?.tilesets && Array.isArray(props.config.options.tilesets)) {
-      props.config.options.tilesets.forEach(async (tilesetConfig: Tileset3DConfig & { id?: string }) => {
+      const tilesetsConfig = cloneConfigArray<Tileset3DConfig & { id?: string }>(props.config.options.tilesets);
+      tilesetsConfig.forEach(async (tilesetConfig) => {
         try {
           const tileset = Cesium3DTilesUtils.createTileset(tilesetConfig);
           viewer.value?.scene.primitives.add(tileset);
@@ -656,7 +690,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Load data sources if configured
     if (props.config?.options?.dataSources && Array.isArray(props.config.options.dataSources)) {
-      props.config.options.dataSources.forEach(async (dataSourceConfig: DataSourceConfig & { id?: string }) => {
+      const dataSourcesConfig = cloneConfigArray<DataSourceConfig & { id?: string }>(props.config.options.dataSources);
+      dataSourcesConfig.forEach(async (dataSourceConfig) => {
         try {
           const coordinateSystemRaw =
             (props.config as any)?.options?.coordinateSystem ?? (props.config as any)?.coordinateSystem;
@@ -665,7 +700,7 @@ const initViewer = async (container?: HTMLElement | null) => {
               ? coordinateSystemRaw
               : (coordinateSystemRaw && typeof coordinateSystemRaw === 'object' ? coordinateSystemRaw.input : undefined)) ||
             'WGS84';
-          let normalizedDataSourceConfig: DataSourceConfig & { id?: string } = dataSourceConfig;
+          let normalizedDataSourceConfig: DataSourceConfig & { id?: string } = clonePlain(dataSourceConfig);
 
           console.log('[CesiumMap] Resolved coordinate system for dataSources:', {
             coordinateSystemRaw,
@@ -784,7 +819,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Load I3S providers if configured
     if (props.config?.options?.i3sProviders && Array.isArray(props.config.options.i3sProviders)) {
-      props.config.options.i3sProviders.forEach(async (i3sConfig: I3SConfig & { id?: string }) => {
+      const i3sConfigList = cloneConfigArray<I3SConfig & { id?: string }>(props.config.options.i3sProviders);
+      i3sConfigList.forEach(async (i3sConfig) => {
         try {
           const provider = await CesiumI3SUtils.createI3SProvider(i3sConfig);
           viewer.value?.scene.primitives.add(provider);
@@ -799,7 +835,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Create particle systems if configured
     if (props.config?.options?.particleSystems && Array.isArray(props.config.options.particleSystems)) {
-      props.config.options.particleSystems.forEach((particleConfig: ParticleSystemConfig & { id?: string }) => {
+      const particleConfigList = cloneConfigArray<ParticleSystemConfig & { id?: string }>(props.config.options.particleSystems);
+      particleConfigList.forEach((particleConfig) => {
         try {
           const particleSystem = CesiumParticleSystemUtils.createParticleSystem(particleConfig);
           viewer.value?.scene.primitives.add(particleSystem);
@@ -823,7 +860,8 @@ const initViewer = async (container?: HTMLElement | null) => {
     // Create HTML overlays if configured
     if (props.config?.options?.htmlOverlays && Array.isArray(props.config.options.htmlOverlays)) {
       if (htmlOverlayManager) {
-        props.config.options.htmlOverlays.forEach((overlayConfig: HTMLOverlayConfig & { id?: string }) => {
+        const overlays = cloneConfigArray<HTMLOverlayConfig & { id?: string }>(props.config.options.htmlOverlays);
+        overlays.forEach((overlayConfig) => {
           try {
             htmlOverlayManager!.createOverlay({
             ...overlayConfig,
@@ -851,7 +889,7 @@ const initViewer = async (container?: HTMLElement | null) => {
     if (props.config?.options?.terrainClippingPlanes && Array.isArray(props.config.options.terrainClippingPlanes)) {
       CesiumAdvancedRenderingUtils.createTerrainClippingPlanes(
         viewer.value.scene,
-        props.config.options.terrainClippingPlanes
+        cloneConfigArray(props.config.options.terrainClippingPlanes)
       );
     }
 
@@ -861,7 +899,8 @@ const initViewer = async (container?: HTMLElement | null) => {
     // Create viewports if configured
     if (props.config?.options?.viewports && Array.isArray(props.config.options.viewports)) {
       if (multiViewportManager) {
-        props.config.options.viewports.forEach((viewportConfig: ViewportConfig & { id?: string }) => {
+        const viewports = cloneConfigArray<ViewportConfig & { id?: string }>(props.config.options.viewports);
+        viewports.forEach((viewportConfig) => {
           try {
             multiViewportManager!.createViewport({
             ...viewportConfig,
@@ -876,7 +915,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Create custom primitives if configured
     if (props.config?.options?.customPrimitives && Array.isArray(props.config.options.customPrimitives)) {
-      props.config.options.customPrimitives.forEach((primitiveConfig: CustomPrimitiveConfig & { id?: string }) => {
+      const primitiveConfigList = cloneConfigArray<CustomPrimitiveConfig & { id?: string }>(props.config.options.customPrimitives);
+      primitiveConfigList.forEach((primitiveConfig) => {
         try {
           const primitive = CesiumPrimitiveUtils.createCustomPrimitive(primitiveConfig);
           viewer.value?.scene.primitives.add(primitive);
@@ -891,7 +931,8 @@ const initViewer = async (container?: HTMLElement | null) => {
 
     // Apply imagery adjustments if configured
     if (props.config?.options?.imageryAdjustments && Array.isArray(props.config.options.imageryAdjustments)) {
-      props.config.options.imageryAdjustments.forEach((adjustmentConfig: any) => {
+      const adjustments = cloneConfigArray<any>(props.config.options.imageryAdjustments);
+      adjustments.forEach((adjustmentConfig) => {
         try {
           const layers = viewer.value?.imageryLayers;
           if (layers && layers.length > 0) {
@@ -1687,6 +1728,24 @@ const pickEntity = async (position?: Cesium.Cartesian2): Promise<Cesium.Entity |
   if (!viewer.value) return null;
   if (!position) return null;
 
+  // Helper function to check if entity is clickable
+  const isEntityClickable = (entity: any): boolean => {
+    if (!entity) return false;
+    
+    // Check if entity has interactions configuration
+    if (entity.interactions && typeof entity.interactions.clickable === 'boolean') {
+      return entity.interactions.clickable;
+    }
+    
+    // Check if entity has properties with interactions configuration
+    if (entity.properties && entity.properties.interactions && typeof entity.properties.interactions.clickable === 'boolean') {
+      return entity.properties.interactions.clickable;
+    }
+    
+    // Default to clickable if not specified
+    return true;
+  };
+
   // First, try Cesium's native picking (works for Cesium-rendered models like GLTF/GLB)
   const pickedObject = viewer.value.scene.pick(position);
   if (Cesium.defined(pickedObject) && pickedObject.id) {
@@ -1700,25 +1759,33 @@ const pickEntity = async (position?: Cesium.Cartesian2): Promise<Cesium.Entity |
           if (obj && obj.id) {
             const e = obj.id;
             if (!e.name || (e.name !== 'inverse-mask' && e.name !== 'inverse-mask-test')) {
-              return e;
+              if (isEntityClickable(e)) {
+                return e;
+              }
             }
           }
         }
       }
       return null; // Only mask was picked, don't trigger entity click
     }
-    return entity;
+    
+    // Check if the entity is clickable
+    if (isEntityClickable(entity)) {
+      return entity;
+    }
   }
 
   // Try drill picking to find entities that might be occluded
   const pickedObjects = viewer.value.scene.drillPick(position);
   if (pickedObjects && pickedObjects.length > 0) {
-    // Filter out mask entities
+    // Filter out mask entities and check clickability
     for (const obj of pickedObjects) {
       if (obj && obj.id) {
         const entity = obj.id;
         if (!entity.name || (entity.name !== 'inverse-mask' && entity.name !== 'inverse-mask-test')) {
-          return entity;
+          if (isEntityClickable(entity)) {
+            return entity;
+          }
         }
       }
     }
@@ -1867,7 +1934,10 @@ const pickEntity = async (position?: Cesium.Cartesian2): Promise<Cesium.Entity |
             }
 
             if (foundEntity) {
-              return foundEntity;
+              // Check if the entity is clickable
+              if (isEntityClickable(foundEntity)) {
+                return foundEntity;
+              }
             }
           }
         }
@@ -1897,27 +1967,43 @@ const setupEventHandlers = () => {
   const handler = eventHandler;
 
   // Handle left click
-  handler.setInputAction(async (movement: any) => {
-    const entity = await pickEntity(movement.position);
-    if (entity) {
-      console.log('[CesiumMap] Entity clicked:', entity.id || entity);
-      emit('entity-selected', entity);
-    } else {
-      const cartesian = viewer.value?.camera.pickEllipsoid(
-        movement.position,
-        viewer.value.scene.globe.ellipsoid
-      );
-      if (cartesian) {
-        const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
-        const lng = Cesium.Math.toDegrees(cartographic.longitude);
-        const lat = Cesium.Math.toDegrees(cartographic.latitude);
-        if (isPointInsideMaskVisibleArea(lng, lat)) {
-          emit('map-click', { lng, lat, position: cartesian });
-        } else {
-          console.log('[CesiumMap] Map click ignored because it is outside the mask hole');
-        }
+  handler.setInputAction((movement: any) => {
+    const clickPosition = movement?.position;
+    const scheduleNextFrame = (fn: () => void) => {
+      if (typeof (globalThis as any).requestAnimationFrame === 'function') {
+        (globalThis as any).requestAnimationFrame(() => setTimeout(fn, 0));
+      } else {
+        setTimeout(fn, 0);
       }
-    }
+    };
+
+    // IMPORTANT: do not await inside Cesium's input callback.
+    // If we keep the handler async, the input processing chain can cancel subsequent viewer.flyTo.
+    scheduleNextFrame(() => {
+      void (async () => {
+        const entity = await pickEntity(clickPosition);
+        if (entity) {
+          console.log('[CesiumMap] Entity clicked:', entity.id || entity);
+          emit('entity-selected', entity);
+          return;
+        }
+
+        const cartesian = viewer.value?.camera.pickEllipsoid(
+          clickPosition,
+          viewer.value.scene.globe.ellipsoid
+        );
+        if (cartesian) {
+          const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+          const lng = Cesium.Math.toDegrees(cartographic.longitude);
+          const lat = Cesium.Math.toDegrees(cartographic.latitude);
+          if (isPointInsideMaskVisibleArea(lng, lat)) {
+            emit('map-click', { lng, lat, position: cartesian });
+          } else {
+            console.log('[CesiumMap] Map click ignored because it is outside the mask hole');
+          }
+        }
+      })();
+    });
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
   // Handle right click

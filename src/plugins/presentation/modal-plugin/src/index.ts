@@ -189,6 +189,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
   private dragHandlers: { onPointerDown?: (e: PointerEvent) => void; onPointerMove?: (e: PointerEvent) => void; onPointerUp?: () => void } | null = null;
   private lastActiveEl: Element | null = null;
   private childPlugins: ChildPluginInstance[] = [];
+  private lastOpenEntityData: any = null;
   private eventUnsubscribers: (() => void)[] = [];
   private isOpening: boolean = false;
   private isClosing: boolean = false;
@@ -1002,6 +1003,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
       // If payload contains entity data, update child plugins
       if (payload && payload.entity) {
         console.log(`[ModalPlugin ${currentInstanceId}] Updating child plugins with entity data:`, payload.entity);
+        this.lastOpenEntityData = payload.entity;
         this.updateChildPluginsWithData(payload.entity);
       }
       
@@ -1048,7 +1050,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
     this.eventUnsubscribers = [];
     this.subscriptionsSetup = false;
   }
-  
+
   /**
    * Update child plugins with entity data when modal opens
    */
@@ -1056,42 +1058,104 @@ export default class ModalPlugin extends BasePresentationPlugin {
     if (!this.childPlugins || this.childPlugins.length === 0) {
       return;
     }
-    
-    const { renderEngine } = await import('@/core/render-engine');
 
+    const { renderEngine } = await import('@/core/render-engine');
+    const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
     const { normalizePluginNodeConfig } = await import('@/plugins/presentation/helpers/normalizePluginNodeConfig');
     const { transformDataForPluginAsync } = await import('@/plugins/presentation/helpers/PluginDataTransformer');
-    
-    for (const childInstance of this.childPlugins) {
-      if (childInstance.instance) {
-        try {
-          const normalizedChildConfig = normalizePluginNodeConfig(childInstance.config);
-          const hasTransforms = Array.isArray(normalizedChildConfig.transforms) && normalizedChildConfig.transforms.length > 0;
 
-          // If the child has transforms configured, we must pre-transform here because
-          // many presentation plugins don't apply dataset-level transforms internally.
-          if (hasTransforms) {
-            const transformed = await transformDataForPluginAsync(entityData, {
-              dataFormat: normalizedChildConfig.fieldMapping,
-              dataMapping: normalizedChildConfig.transforms
-            });
-
-            // Only pass data, not config, to preserve existing styles
-            await renderEngine.update(childInstance.pluginId, transformed, undefined);
-          } else {
-            // If there are no transforms, pass raw data and let the child plugin apply
-            // its own fieldMapping/dataFormat logic. This avoids double-transforming
-            // (e.g., CardPlugin would otherwise map twice and fall back to default value).
-            const callbackConfig = {
-              ...(childInstance.config.config || {}),
-              fieldMapping: normalizedChildConfig.fieldMapping,
-              transforms: normalizedChildConfig.transforms
-            };
-            await renderEngine.update(childInstance.pluginId, entityData, callbackConfig);
-          }
-        } catch (error) {
-          console.error(`[ModalPlugin] Failed to update child plugin ${childInstance.config.id}:`, error);
+    const resolvePath = (obj: any, path: string): any => {
+      if (!obj || typeof path !== 'string' || path.length === 0) return undefined;
+      const parts = path.split('.').filter(Boolean);
+      let cur: any = obj;
+      for (const part of parts) {
+        if (cur && typeof cur === 'object' && part in cur) {
+          cur = (cur as any)[part];
+        } else {
+          return undefined;
         }
+      }
+      return cur;
+    };
+
+    const resolveTemplateValue = (value: any, ctx: any): any => {
+      if (typeof value !== 'string') return value;
+      const m = value.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+      if (!m) return value;
+      return resolvePath(ctx, m[1]);
+    };
+
+    const resolveQueryObject = (value: any, ctx: any): any => {
+      if (Array.isArray(value)) {
+        return value.map(v => resolveQueryObject(v, ctx));
+      }
+      if (value && typeof value === 'object') {
+        const out: any = {};
+        for (const [k, v] of Object.entries(value)) {
+          out[k] = resolveQueryObject(v, ctx);
+        }
+        return out;
+      }
+      return resolveTemplateValue(value, ctx);
+    };
+
+    const resolveDashboardDataSourceByRef = async (ref: string): Promise<any | null> => {
+      try {
+        const dashboardStore = await import('@/stores/dashboard');
+        const dashboard = dashboardStore.useDashboardStore().currentDashboard as any;
+        const dataSources = dashboard && dashboard.dataSources;
+        if (dataSources && typeof dataSources === 'object' && ref in dataSources) {
+          return dataSources[ref];
+        }
+      } catch (e) {
+        // ignore
+      }
+      return null;
+    };
+
+    for (const childInstance of this.childPlugins) {
+      if (!childInstance.instance) continue;
+
+      try {
+        const normalizedChildConfig = normalizePluginNodeConfig(childInstance.config);
+        const hasTransforms = Array.isArray(normalizedChildConfig.transforms) && normalizedChildConfig.transforms.length > 0;
+
+        // If child declares { ref, query }, fetch using entityData so HTTP request includes params.
+        const rawDataSource = (childInstance.config as any)?.dataSource;
+        if (rawDataSource && typeof rawDataSource === 'object' && typeof (rawDataSource as any).ref === 'string') {
+          const ref = (rawDataSource as any).ref;
+          const dsConfig = await resolveDashboardDataSourceByRef(ref);
+          if (dsConfig) {
+            const queryTemplate = (rawDataSource as any).query;
+            const resolvedQuery = queryTemplate !== undefined
+              ? resolveQueryObject(queryTemplate, entityData || {})
+              : undefined;
+
+            const unifiedData = await dataSourceManager.fetchData(dsConfig, resolvedQuery);
+            const extractedData = (childInstance.basePluginType === 'echarts')
+              ? unifiedData
+              : this.extractDataFromUnifiedDataSet(unifiedData, childInstance.config);
+            await renderEngine.update(childInstance.pluginId, extractedData, undefined);
+          }
+        }
+
+        // Existing behavior: pass entityData to children (cards etc.)
+        if (hasTransforms) {
+          const transformed = await transformDataForPluginAsync(entityData, {
+            dataFormat: normalizedChildConfig.fieldMapping,
+            dataMapping: normalizedChildConfig.transforms
+          });
+          await renderEngine.update(childInstance.pluginId, transformed, undefined);
+        } else {
+          const callbackConfig = {
+            ...(childInstance.config.config || {}),
+            fieldMapping: normalizedChildConfig.fieldMapping,
+            transforms: normalizedChildConfig.transforms
+          };
+          await renderEngine.update(childInstance.pluginId, entityData, callbackConfig);
+        }
+      } catch (error) {
+        console.error(`[ModalPlugin] Failed to update child plugin ${(childInstance.config as any)?.id}:`, error);
       }
     }
   }
@@ -1392,7 +1456,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
     }
 
     for (let i = 0; i < this.config.children.length; i++) {
-      const childConfig = this.config.children[i];
+      const childConfig: any = this.config.children[i];
       try {
         const normalizedChildNodeConfig = normalizePluginNodeConfig(childConfig);
 
@@ -1554,15 +1618,73 @@ export default class ModalPlugin extends BasePresentationPlugin {
         // Handle data source if provided
         let childData: any = undefined;
         let dataSourceConfig = childConfig.dataSource || null;
+        let dataSourceQuery: any = undefined;
         let dataSourceCallbackCleanup: (() => void) | undefined;
 
         if (childConfig.dataSource) {
           try {
             const { dataSourceManager } = await import('@/core/data-sources/DataSourceManager');
+            const resolvePath = (obj: any, path: string): any => {
+              if (!obj || typeof path !== 'string' || path.length === 0) return undefined;
+              const parts = path.split('.').filter(Boolean);
+              let cur: any = obj;
+              for (const part of parts) {
+                if (cur && typeof cur === 'object' && part in cur) {
+                  cur = cur[part];
+                } else {
+                  return undefined;
+                }
+              }
+              return cur;
+            };
+            const resolveTemplateValue = (value: any, ctx: any): any => {
+              if (typeof value !== 'string') return value;
+              const m = value.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+              if (!m) return value;
+              const rawPath = m[1];
+              return resolvePath(ctx, rawPath);
+            };
+            const resolveQueryObject = (value: any, ctx: any): any => {
+              if (Array.isArray(value)) {
+                return value.map(v => resolveQueryObject(v, ctx));
+              }
+              if (value && typeof value === 'object') {
+                const out: any = {};
+                for (const [k, v] of Object.entries(value)) {
+                  out[k] = resolveQueryObject(v, ctx);
+                }
+                return out;
+              }
+              return resolveTemplateValue(value, ctx);
+            };
+            const entityCtx = this.lastOpenEntityData || {};
             
             // Resolve data source reference if it's a string
             dataSourceConfig = childConfig.dataSource;
-            if (typeof childConfig.dataSource === 'string') {
+            if (
+              childConfig.dataSource &&
+              typeof childConfig.dataSource === 'object' &&
+              typeof (childConfig.dataSource as any).ref === 'string'
+            ) {
+              const ref = (childConfig.dataSource as any).ref;
+              const dashboardStore = await import('@/stores/dashboard');
+              const dashboard = dashboardStore.useDashboardStore().currentDashboard;
+              if (dashboard && (dashboard as any).dataSources) {
+                const dataSources = (dashboard as any).dataSources;
+                if (dataSources[ref]) {
+                  dataSourceConfig = dataSources[ref];
+                } else {
+                  console.warn(`[${this.metadata.id}] Data source ${ref} not found`);
+                  continue;
+                }
+              } else {
+                console.warn(`[${this.metadata.id}] Dashboard dataSources not available`);
+                continue;
+              }
+              if ((childConfig.dataSource as any).query !== undefined) {
+                dataSourceQuery = resolveQueryObject((childConfig.dataSource as any).query, entityCtx);
+              }
+            } else if (typeof childConfig.dataSource === 'string') {
               const dashboardStore = await import('@/stores/dashboard');
               const dashboard = dashboardStore.useDashboardStore().currentDashboard;
               if (dashboard && (dashboard as any).dataSources) {
@@ -1579,7 +1701,7 @@ export default class ModalPlugin extends BasePresentationPlugin {
               }
             }
             
-            const unifiedData = await dataSourceManager.fetchData(dataSourceConfig);
+            const unifiedData = await dataSourceManager.fetchData(dataSourceConfig, dataSourceQuery);
             
             if (unifiedData) {
               if (childConfig.pluginId === 'echarts') {
