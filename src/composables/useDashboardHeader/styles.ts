@@ -194,7 +194,7 @@ export function createStyleFunctions(
       baseStyle.display = 'flex';
       baseStyle.flexDirection = 'row';
       baseStyle.justifyContent = 'space-between'; // Space sections evenly
-      baseStyle.alignItems = 'center';
+      baseStyle.alignItems = 'stretch';
       
       // Only allow wrapping if explicitly configured with gridColumn.end or width
       if (hasExplicitWidth) {
