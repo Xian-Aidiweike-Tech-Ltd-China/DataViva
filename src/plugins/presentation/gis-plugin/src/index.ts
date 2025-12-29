@@ -607,10 +607,10 @@ export default class GisPlugin extends BasePresentationPlugin {
                   : undefined;
 
               const mergedData = {
-                name: (perEntityDblClickEventDataObject as any)?.name ?? entityData?.properties?.name,
-                description: (perEntityDblClickEventDataObject as any)?.description ?? entityData?.properties?.description,
-                format: (perEntityDblClickEventDataObject as any)?.format ?? entityData?.properties?.format,
-                category: (perEntityDblClickEventDataObject as any)?.category ?? entityData?.properties?.category,
+                name: (perEntityDblClickEventDataObject as any)?.name ?? entityData?.properties?.name ?? (entityData as any)?.name,
+                description: (perEntityDblClickEventDataObject as any)?.description ?? entityData?.properties?.description ?? (entityData as any)?.description,
+                format: (perEntityDblClickEventDataObject as any)?.format ?? entityData?.properties?.format ?? (entityData as any)?.format,
+                category: (perEntityDblClickEventDataObject as any)?.category ?? entityData?.properties?.category ?? (entityData as any)?.category,
                 ...(perEntityDblClickEventDataObject ? perEntityDblClickEventDataObject : {})
               };
 
@@ -647,10 +647,10 @@ export default class GisPlugin extends BasePresentationPlugin {
                 : undefined;
 
             const mergedData = {
-              name: (perEntityDblClickEventDataObject as any)?.name ?? entityData?.properties?.name,
-              description: (perEntityDblClickEventDataObject as any)?.description ?? entityData?.properties?.description,
-              format: (perEntityDblClickEventDataObject as any)?.format ?? entityData?.properties?.format,
-              category: (perEntityDblClickEventDataObject as any)?.category ?? entityData?.properties?.category,
+              name: (perEntityDblClickEventDataObject as any)?.name ?? entityData?.properties?.name ?? (entityData as any)?.name,
+              description: (perEntityDblClickEventDataObject as any)?.description ?? entityData?.properties?.description ?? (entityData as any)?.description,
+              format: (perEntityDblClickEventDataObject as any)?.format ?? entityData?.properties?.format ?? (entityData as any)?.format,
+              category: (perEntityDblClickEventDataObject as any)?.category ?? entityData?.properties?.category ?? (entityData as any)?.category,
               ...(perEntityDblClickEventDataObject ? perEntityDblClickEventDataObject : {})
             };
 

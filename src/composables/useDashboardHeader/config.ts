@@ -21,8 +21,7 @@ function getMergedHeaderConfig(
   let merged: HeaderConfig = { ...headerDefaults };
   
   // Apply theme styles (overrides defaults)
-  // Merge all theme properties to maintain backward compatibility
-  // This ensures properties like showTitle, showLogo, sections, logo, etc. are merged from theme
+  // Merge all theme properties so header can be themed consistently
   if (themeHeaderStyles) {
     merged = deepMerge(merged, themeHeaderStyles as Partial<HeaderConfig>);
   }

@@ -3,7 +3,7 @@
     <div class="editor-header">
       <h2>Dashboard Editor</h2>
       <div class="editor-actions">
-        <button class="btn btn-secondary" @click="addPage">
+        <button class="btn btn-secondary" @click="addNewPage">
           Add Page
         </button>
         <button class="btn btn-primary" @click="saveDashboard">
@@ -100,12 +100,12 @@
           <div class="page-plugins">
             <div class="plugins-grid">
               <div
-                v-for="(plugin, index) in (selectedPage.plugins || [])"
+                v-for="(plugin, index) in ((selectedPage.children || []) as any[])"
                 :key="index"
                 class="plugin-instance"
               >
                 <div class="plugin-header">
-                  <span class="plugin-title">{{ plugin.pluginId || plugin.type || 'plugin' }}</span>
+                  <span class="plugin-title">{{ plugin.pluginId || plugin.pluginType || plugin.type || 'plugin' }}</span>
                   <button
                     class="btn-remove"
                     @click="removePluginFromCurrentPage(index)"
@@ -133,7 +133,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
-import type { PluginType } from '@/types/dashboard';
+import type { PageConfig, PluginType } from '@/types/dashboard';
 
 const dashboardStore = useDashboardStore();
 const selectedPageId = ref<string | null>(null);
@@ -194,7 +194,7 @@ const dashboardConfig = computed({
           gridColumns: 12,
           gap: 16
         },
-        plugins: []
+        children: []
       }
     ]
   },
@@ -211,16 +211,16 @@ const selectPage = (pageId: string) => {
   selectedPageId.value = pageId;
 };
 
-const addPage = () => {
-  const newPage = {
+const addNewPage = () => {
+  const newPage: PageConfig = {
     id: `page-${Date.now()}`,
-    title: `Page ${dashboardConfig.value.pages.length + 1}`,
+    title: 'New Page',
     layout: {
-      type: 'grid' as const,
+      type: 'grid',
       gridColumns: 12,
       gap: 16
     },
-    plugins: []
+    children: []
   };
 
   dashboardConfig.value.pages.push(newPage);
@@ -254,15 +254,19 @@ const addPluginToCurrentPage = (plugin: any) => {
     config: {}
   };
 
-    if (!selectedPage.value.plugins) {
-      selectedPage.value.plugins = [];
-    }
-    selectedPage.value.plugins.push(newPlugin);
+  if (!selectedPage.value.children) {
+    selectedPage.value.children = [];
+  }
+  (selectedPage.value.children as any[]).push({
+    ...newPlugin,
+    type: 'plugin',
+    pluginType: plugin.id
+  });
 };
 
 const removePluginFromCurrentPage = (pluginIndex: number) => {
-  if (selectedPage.value && selectedPage.value.plugins) {
-    selectedPage.value.plugins.splice(pluginIndex, 1);
+  if (selectedPage.value && selectedPage.value.children) {
+    (selectedPage.value.children as any[]).splice(pluginIndex, 1);
   }
 };
 

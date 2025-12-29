@@ -28,14 +28,19 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'left',
-          descriptionSection: 'right',
           sections: {
             left: {
               layout: 'flex',
-              flexDirection: 'column'
+              flexDirection: 'column',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             },
             center: {
               layout: 'flex',
@@ -44,7 +49,16 @@ describe('Header Sections - Title and Description Integration Tests', () => {
             right: {
               layout: 'flex',
               flexDirection: 'column',
-              alignItems: 'flex-end'
+              alignItems: 'flex-end',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -58,13 +72,11 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       } = createSectionFunctions(dashboard, getMergedConfig);
 
       expect(shouldRenderLeftSection(dashboard.value?.header)).toBe(true);
-      // Center section renders because it has section configuration (layout: 'flex', justifyContent: 'center')
-      // even though title/description are in left/right sections
       expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(true);
     });
 
-    it('should render center section when title and description are both in center', () => {
+    it('should render center section when center has content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -78,10 +90,19 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'center',
-          descriptionSection: 'center'
+          sections: {
+            center: {
+              children: [
+                {
+                  id: 'center-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
+            }
+          }
         },
         pages: []
       }));
@@ -91,7 +112,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
     });
 
-    it('should render left and right sections when title and description are split', () => {
+    it('should render left and right sections when both have content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -105,16 +126,30 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'left',
-          descriptionSection: 'right',
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             },
             right: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -134,7 +169,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   });
 
   describe('Default Behavior', () => {
-    it('should default to center section when titleSection and descriptionSection are not specified', () => {
+    it('should not render center section when sections are not defined', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -148,19 +183,18 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true
-          // titleSection and descriptionSection default to 'center'
+          title: 'Dashboard Title',
+          description: 'Dashboard Description'
         },
         pages: []
       }));
 
       const { shouldRenderCenterSection } = createSectionFunctions(dashboard, getMergedConfig);
 
-      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
+      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(false);
     });
 
-    it('should only render center when only title is shown and defaults to center', () => {
+    it('should not render any section when sections are not defined', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -173,8 +207,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: false
+          title: 'Dashboard Title'
         },
         pages: []
       }));
@@ -186,7 +219,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       } = createSectionFunctions(dashboard, getMergedConfig);
 
       expect(shouldRenderLeftSection(dashboard.value?.header)).toBe(false);
-      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
+      expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(false);
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(false);
     });
   });
@@ -205,10 +238,11 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'left',
-          descriptionSection: 'right'
+          sections: {
+            left: { children: [] },
+            center: { children: [] },
+            right: { children: [] },
+          }
         },
         pages: []
       }));
@@ -225,7 +259,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(false);
     });
 
-    it('should handle showTitle and showDescription being false', () => {
+    it('should not render sections when all sections are empty', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -239,10 +273,11 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: false,
-          showDescription: false,
-          titleSection: 'left',
-          descriptionSection: 'right'
+          sections: {
+            left: { children: [] },
+            center: { children: [] },
+            right: { children: [] },
+          }
         },
         pages: []
       }));
@@ -258,7 +293,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(false);
     });
 
-    it('should handle titleSection and descriptionSection with same value', () => {
+    it('should render left section when it has content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -272,14 +307,19 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'left',
-          descriptionSection: 'left',
           sections: {
             left: {
               layout: 'flex',
-              flexDirection: 'column'
+              flexDirection: 'column',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -293,7 +333,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
   });
 
   describe('Section Combinations', () => {
-    it('should support title in left, description in center', () => {
+    it('should render left and center when both have content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -307,13 +347,30 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'left',
-          descriptionSection: 'center',
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
+            },
+            center: {
+              layout: 'flex',
+              children: [
+                {
+                  id: 'center-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -329,7 +386,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       expect(shouldRenderCenterSection(dashboard.value?.header)).toBe(true);
     });
 
-    it('should support title in center, description in right', () => {
+    it('should render center and right when both have content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -343,13 +400,30 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'center',
-          descriptionSection: 'right',
           sections: {
+            center: {
+              layout: 'flex',
+              children: [
+                {
+                  id: 'center-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
+            },
             right: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -365,7 +439,7 @@ describe('Header Sections - Title and Description Integration Tests', () => {
       expect(shouldRenderRightSection(dashboard.value?.header)).toBe(true);
     });
 
-    it('should support title in right, description in left', () => {
+    it('should render left and right when both have content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -379,16 +453,30 @@ describe('Header Sections - Title and Description Integration Tests', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showTitle: true,
-          showDescription: true,
-          titleSection: 'right',
-          descriptionSection: 'left',
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             },
             right: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },

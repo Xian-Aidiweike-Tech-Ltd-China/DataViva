@@ -31,6 +31,7 @@ export interface SplitDashboardManifest {
     globalLayout?: string;
     globalBackground?: string;
     header?: string;
+    modals?: string;
     layout?: string;
     errorHandling?: string;
   };
@@ -227,6 +228,12 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     fileKeys.push('header');
   }
 
+  // Load global modals
+  if (manifest.files.modals) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.modals)));
+    fileKeys.push('modals');
+  }
+
   // Load layout
   if (manifest.files.layout) {
     loadPromises.push(loadJsonFile(resolvePath(manifest.files.layout)));
@@ -286,16 +293,27 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
         // Single page object
         dashboard.pages = [pagesData];
       }
-      console.log('[DashboardLoader] Loaded pages:', dashboard.pages.length, 'pages');
-      dashboard.pages.forEach((page, idx) => {
-        console.log(`[DashboardLoader] Page ${idx}:`, page.id, 'plugins:', page.plugins?.length);
-      });
+      if (dashboard.pages && dashboard.pages.length > 0) {
+        console.log('[DashboardLoader] Loaded pages:', dashboard.pages.length, 'pages');
+        dashboard.pages.forEach((page, idx) => {
+          console.log(`[DashboardLoader] Page ${idx}:`, page.id, 'children:', (page as any).children?.length);
+        });
+      }
     } else if (key === 'globalLayout') {
       (dashboard as any).globalLayout = loadedFiles[fileIndex++];
     } else if (key === 'globalBackground') {
       dashboard.globalBackground = loadedFiles[fileIndex++];
     } else if (key === 'header') {
       dashboard.header = loadedFiles[fileIndex++];
+    } else if (key === 'modals') {
+      const modalsData = loadedFiles[fileIndex++];
+      if (Array.isArray(modalsData)) {
+        (dashboard as any).modals = modalsData;
+      } else if (modalsData && Array.isArray(modalsData.modals)) {
+        (dashboard as any).modals = modalsData.modals;
+      } else {
+        (dashboard as any).modals = [];
+      }
     } else if (key === 'layout') {
       (dashboard as any).layout = loadedFiles[fileIndex++];
     } else if (key === 'errorHandling') {

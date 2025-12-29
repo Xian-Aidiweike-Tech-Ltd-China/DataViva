@@ -268,8 +268,14 @@ export function useDashboardNavigation(
     const baseStyle: any = {};
     const position = merged.position;
 
+    // Embedded navigation (e.g., navigation rendered inside header sections)
+    // In this mode we intentionally do NOT apply any absolute/grid positioning.
+    if (position === 'none') {
+      // no-op
+    }
+
     // Unified positioning (same approach as other elements like page title)
-    if (position && typeof position === 'object') {
+    else if (position && typeof position === 'object') {
       const gridColumns = (dashboard.value as any)?.layout?.grid?.columns;
       const resolvedGridColumns = typeof gridColumns === 'number' ? gridColumns : 12;
       Object.assign(baseStyle, getUnifiedPositionStyle(position, 10, resolvedGridColumns));
@@ -435,7 +441,8 @@ export function useDashboardNavigation(
     
     // Handle string position values (top, bottom, left, right, top-left, top-right, bottom-left, bottom-right)
     // Use absolute positioning for simple string positions - more intuitive and easier to control
-    if (position && typeof position === 'string') {
+    // Note: position === 'none' means embedded/inline navigation, so we must NOT apply absolute positioning.
+    if (position && typeof position === 'string' && position !== 'none') {
       // Set position to absolute for all string positions
       baseStyle.position = 'absolute';
       

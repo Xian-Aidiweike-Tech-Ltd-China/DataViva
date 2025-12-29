@@ -1044,20 +1044,8 @@ export default class PanelPlugin extends BasePresentationPlugin {
               const { DataTransformer } = await import('@/core/data/transformer');
               const handleChildDataUpdate = async (event: any) => {
                 if (event && event.type === 'data:updated') {
-                  console.log('[panel-plugin] child event received', {
-                    childId: childConfig.id,
-                    childPluginId: childConfig.pluginId,
-                    expectedDataSourceId: dataSourceConfig?.id,
-                    eventPluginId: event.pluginId,
-                    hasData: !!event.data
-                  });
                 }
                 if (event.pluginId === dataSourceConfig.id) {
-                  console.log('[panel-plugin] child event matched', {
-                    childId: childConfig.id,
-                    childPluginId: childConfig.pluginId,
-                    dataSourceId: dataSourceConfig.id
-                  });
                   // Check if event.data is already in UnifiedDataSet format
                   // If it has the structure {data: [...], metadata: {...}}, use it directly
                   let unifiedData: UnifiedDataSet;
@@ -1089,11 +1077,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     (c.config.id === eventChildId && c.config.pluginId === eventPluginType)
                   );
                   if (childInstance) {
-                    console.log('[panel-plugin] child instance found, updating', {
-                      childId: childConfig.id,
-                      compositePluginId: childInstance.pluginId,
-                      basePluginType: eventPluginType
-                    });
                     // Scheme B: platform applies only dataset-level transforms while preserving UnifiedDataSet.
                     // Presentation mapping (fieldMapping) is handled inside each child plugin.
                     let transformedData: any = unifiedData;
@@ -1103,21 +1086,10 @@ export default class PanelPlugin extends BasePresentationPlugin {
                     // This ensures the plugin's internal config (with styles) is preserved
                     // The plugin's update() method will preserve styles when no config is provided
                     await renderEngine.update(childInstance.pluginId, transformedData, undefined);
-                    console.log('[panel-plugin] child update dispatched', {
-                      childId: childConfig.id,
-                      compositePluginId: childInstance.pluginId
-                    });
                   } else {
                     // Child instance not ready yet (race: data arrives before render completes).
                     // Buffer latest data per dataSourceId and apply it once the child instance is registered.
                     this.pendingChildDataBySourceId.set(dataSourceConfig.id, unifiedData);
-                    console.warn('[panel-plugin] child instance not found for event', {
-                      childId: childConfig.id,
-                      eventInstanceId,
-                      eventChildId,
-                      eventPluginType,
-                      childPluginsCount: this.childPlugins.length
-                    });
                   }
                 }
               };
@@ -1125,11 +1097,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
               // Register event listener FIRST (before triggering fetch)
               // This ensures we catch the event even if fetch completes immediately (cached data)
               eventBus.onTyped('data:updated', handleChildDataUpdate);
-              console.log('[panel-plugin] child listener registered', {
-                childId: childConfig.id,
-                childPluginId: childConfig.pluginId,
-                dataSourceId: dataSourceConfig?.id
-              });
 
               // Store cleanup function
               dataSourceCallbackCleanup = () => {

@@ -10,6 +10,7 @@
 
 import { getBuiltInTheme, isBuiltInTheme, getBuiltInThemeUrls } from '@/config/themes';
 import { mergePluginThemeContributions } from '@/utils/plugin-theme-loader';
+import { loadPluginThemeContributions } from '@/config/themes/plugin-contributions';
 import { themeRegistry } from '@/utils/theme-registry';
 import type { ThemeConfig } from '@/types/dashboard';
 
@@ -74,6 +75,19 @@ function cloneTheme(theme: ThemeConfig & { backgrounds?: any }): ThemeConfig {
   const registryContributions = themeRegistry.getRegisteredContributions();
 
   let mergedTheme = theme;
+
+  // Apply file-based contributions discovered from plugins/**/themes/* (built-time glob)
+  try {
+    const fileContributions = await loadPluginThemeContributions(themeId);
+    if (fileContributions && typeof fileContributions === 'object') {
+      mergedTheme = {
+        ...mergedTheme,
+        commonStyles: deepMerge(mergedTheme.commonStyles || {}, fileContributions)
+      };
+    }
+  } catch (error) {
+    console.warn(`[ThemeLoader] Failed to load plugin theme contributions for ${themeId}:`, error);
+  }
 
   // Apply registry contributions (explicit registration)
   if (registryContributions.length > 0) {

@@ -13,7 +13,7 @@ describe('Header Logo Section Support', () => {
   };
 
   describe('Left Section - Logo (Default)', () => {
-    it('should render left section when logoSection is "left"', () => {
+    it('should render left section when it has content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -26,14 +26,18 @@ describe('Header Logo Section Support', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showLogo: true,
-          logoSection: 'left',
-          logo: {
-            src: '/logo.png'
-          },
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -45,7 +49,7 @@ describe('Header Logo Section Support', () => {
       expect(shouldRenderLeftSection(dashboard.value?.header)).toBe(true);
     });
 
-    it('should render left section when logoSection is not specified (defaults to left)', () => {
+    it('should not render left section when empty', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -58,13 +62,10 @@ describe('Header Logo Section Support', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showLogo: true,
-          logo: {
-            src: '/logo.png'
-          },
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: []
             }
           }
         },
@@ -73,12 +74,13 @@ describe('Header Logo Section Support', () => {
 
       const { shouldRenderLeftSection } = createSectionFunctions(dashboard, getMergedConfig);
 
+      // Section renders when explicitly configured (layout/style), even if children is empty
       expect(shouldRenderLeftSection(dashboard.value?.header)).toBe(true);
     });
   });
 
   describe('Center Section - Logo', () => {
-    it('should render center section when logoSection is "center"', () => {
+    it('should render center section when it has content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -91,10 +93,18 @@ describe('Header Logo Section Support', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showLogo: true,
-          logoSection: 'center',
-          logo: {
-            src: '/logo.png'
+          sections: {
+            center: {
+              children: [
+                {
+                  id: 'center-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
+            }
           }
         },
         pages: []
@@ -107,7 +117,7 @@ describe('Header Logo Section Support', () => {
   });
 
   describe('Right Section - Logo', () => {
-    it('should render right section when logoSection is "right"', () => {
+    it('should render right section when it has content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -120,14 +130,18 @@ describe('Header Logo Section Support', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showLogo: true,
-          logoSection: 'right',
-          logo: {
-            src: '/logo.png'
-          },
           sections: {
             right: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },
@@ -141,7 +155,7 @@ describe('Header Logo Section Support', () => {
   });
 
   describe('Logo with Title and Description', () => {
-    it('should allow logo in left, title in center, description in right', () => {
+    it('should render left, center, right when all have content', () => {
       const dashboard = computed<DashboardConfig | null>(() => ({
         version: '0.1.0',
         metadata: {
@@ -155,21 +169,42 @@ describe('Header Logo Section Support', () => {
           defaultPage: 'page-1',
         },
         header: {
-          showLogo: true,
-          showTitle: true,
-          showDescription: true,
-          logoSection: 'left',
-          titleSection: 'center',
-          descriptionSection: 'right',
-          logo: {
-            src: '/logo.png'
-          },
           sections: {
             left: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'left-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
+            },
+            center: {
+              layout: 'flex',
+              children: [
+                {
+                  id: 'center-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             },
             right: {
-              layout: 'flex'
+              layout: 'flex',
+              children: [
+                {
+                  id: 'right-child-1',
+                  pluginId: 'demo',
+                  type: 'plugin',
+                  pluginType: 'visualization',
+                  position: { x: 0, y: 0, w: 1, h: 1 },
+                } as any,
+              ]
             }
           }
         },

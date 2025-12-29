@@ -97,7 +97,13 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
   try {
     // First, load all plugin-list.ts files to get the mapping from directory to plugin ID
     // In Jest/test environments, import.meta.glob may not be available
-    const importMeta = import.meta as any;
+    let importMeta: any;
+    try {
+      // Avoid direct `import.meta` syntax so Jest/CJS can parse this file.
+      importMeta = (0, eval)('import.meta');
+    } catch (_e) {
+      importMeta = undefined;
+    }
     if (!importMeta || typeof importMeta.glob !== 'function') {
       return [];
     }

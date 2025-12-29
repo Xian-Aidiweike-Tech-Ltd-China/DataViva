@@ -37,13 +37,13 @@ function validatePluginIdUniqueness(dashboard: any): ValidationError[] {
   
   // Check each page
   dashboard.pages.forEach((page: any, pageIndex: number) => {
-    if (!page || !page.plugins || !Array.isArray(page.plugins)) {
+    if (!page || !page.children || !Array.isArray(page.children)) {
       return;
     }
     
     const pluginIds = new Map<string, number>(); // Map of plugin ID to first occurrence index
     
-    page.plugins.forEach((plugin: any, pluginIndex: number) => {
+    page.children.forEach((plugin: any, pluginIndex: number) => {
       if (!plugin || !plugin.id) {
         return;
       }
@@ -53,8 +53,8 @@ function validatePluginIdUniqueness(dashboard: any): ValidationError[] {
       if (pluginIds.has(pluginId)) {
         const firstIndex = pluginIds.get(pluginId)!;
         errors.push({
-          path: `pages[${pageIndex}].plugins[${pluginIndex}].id`,
-          message: `Duplicate plugin ID "${pluginId}" found. First occurrence at plugins[${firstIndex}]. Each plugin must have a unique ID within the same page.`,
+          path: `pages[${pageIndex}].children[${pluginIndex}].id`,
+          message: `Duplicate plugin ID "${pluginId}" found. First occurrence at children[${firstIndex}]. Each plugin must have a unique ID within the same page.`,
           value: pluginId
         });
       } else {

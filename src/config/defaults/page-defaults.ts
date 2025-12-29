@@ -39,8 +39,8 @@ export const pageDefaults: Partial<PageConfig> = {
   // Page navigation defaults (handled by navigationDefaults, but can be overridden per page)
   navigation: undefined,
   
-  // Page plugins defaults
-  plugins: [],
+  // Page children defaults
+  children: [],
   
   // Page data sources defaults
   dataSources: undefined,

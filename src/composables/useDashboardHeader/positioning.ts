@@ -20,6 +20,47 @@ export function createPositioningFunctions(
 ) {
   const { getStringPositionStyle } = useDashboardStyles(dashboard);
 
+  const normalizeChildStyles = (styles: Record<string, any> | undefined) => {
+    if (!styles) return styles;
+    const normalized: Record<string, any> = { ...styles };
+    const lengthKeys = [
+      'gap',
+      'rowGap',
+      'columnGap',
+      'padding',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'margin',
+      'marginTop',
+      'marginRight',
+      'marginBottom',
+      'marginLeft',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+      'minWidth',
+      'minHeight',
+      'maxWidth',
+      'maxHeight',
+      'borderRadius',
+      'borderWidth',
+      'fontSize',
+      'lineHeight',
+      'letterSpacing',
+    ];
+    for (const key of lengthKeys) {
+      if (normalized[key] !== undefined) {
+        normalized[key] = toPx(normalized[key]) ?? normalized[key];
+      }
+    }
+    return normalized;
+  };
+
   /**
    * Get header title grid positioning style
    * 
@@ -630,8 +671,9 @@ export function createPositioningFunctions(
     }
     
     // Apply custom styles if provided
-    if (child.styles) {
-      Object.assign(baseStyle, child.styles);
+    const customStyles = normalizeChildStyles((child as any).styles || (child as any).style);
+    if (customStyles) {
+      Object.assign(baseStyle, customStyles);
     }
     
     return baseStyle;

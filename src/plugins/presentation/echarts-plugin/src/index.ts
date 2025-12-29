@@ -135,21 +135,10 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       return;
     }
 
-    try {
-      const preview = this.createDataPreview(payload);
-      // Use console.debug so logs can be filtered easily
-      console.debug('[echarts-plugin] Data received', {
-        phase: context.phase,
-        chartType: context.chartType || 'unknown',
-        preview
-      });
-
-      if (EchartsPlugin.DEBUG_LOG_RAW_UDS) {
-        console.log('[echarts-plugin] Data received (raw)', payload);
-      }
-    } catch (error) {
-      console.warn('[echarts-plugin] Failed to log incoming data payload:', error);
-    }
+    void context;
+    void EchartsPlugin.DEBUG_LOG_RAW_UDS;
+    void EchartsPlugin.DEBUG_LOG_ECHARTS_OPTIONS;
+    void this.createDataPreview;
   }
 
   /**
@@ -340,7 +329,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       // IMPORTANT: Use the data parameter directly (don't rely on this.getData() which might not be set yet)
       // The data parameter is what was passed from PluginRenderer/RenderEngine
       const initialData = data || this.getData();
-      console.log("[echarts-plugin] initialData", initialData);
       let isUnifiedDataSet = false;
       
       // Build initial chart options structure
@@ -752,62 +740,6 @@ export default class EchartsPlugin extends BasePresentationPlugin {
       };
 
       const cleanOptions = ensureSeriesTypes(applyFunctionFormatters(removeUndefined(chartOptions), mergedConfig));
-
-      if (EchartsPlugin.DEBUG_LOG_ECHARTS_OPTIONS) {
-        // Debug: log pre-clean chart options (adapter output) before setOption
-        try {
-          console.log('[echarts-plugin] chartOptions (pre-clean)', {
-            chartType: mergedConfig?.chartType,
-            xAxis: (chartOptions as any)?.xAxis,
-            yAxis: (chartOptions as any)?.yAxis,
-            dataset: (chartOptions as any)?.dataset,
-            seriesPreview: Array.isArray((chartOptions as any)?.series)
-              ? (chartOptions as any).series.map((s: any) => ({
-                  name: s?.name,
-                  type: s?.type,
-                  dataLen: Array.isArray(s?.data) ? s.data.length : undefined
-                }))
-              : undefined
-          });
-        } catch (_e) {
-          // ignore
-        }
-      }
-
-      if (EchartsPlugin.DEBUG_LOG_ECHARTS_OPTIONS) {
-        // Debug: log final options (with data) and container size before setOption
-        try {
-          const width = container?.clientWidth || container?.offsetWidth || container?.getBoundingClientRect().width;
-          const height = container?.clientHeight || container?.offsetHeight || container?.getBoundingClientRect().height;
-          // Keep log concise but include data-bearing fields
-          const radarIndicatorLen = Array.isArray((cleanOptions as any)?.radar?.indicator)
-            ? (cleanOptions as any).radar.indicator.length
-            : undefined;
-          const firstSeries = Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series[0] : undefined;
-          const firstRadarValueLen = Array.isArray(firstSeries?.data) && firstSeries?.data?.[0] && Array.isArray(firstSeries.data[0].value)
-            ? firstSeries.data[0].value.length
-            : undefined;
-          console.log('[echarts-plugin] setOption payload', {
-            chartType: mergedConfig?.chartType,
-            container: { width, height },
-            hasSeries: Array.isArray((cleanOptions as any)?.series) ? (cleanOptions as any).series.length : 0,
-            radarIndicatorLen,
-            firstRadarValueLen,
-            xAxis: (cleanOptions as any)?.xAxis,
-            yAxis: (cleanOptions as any)?.yAxis,
-            dataset: (cleanOptions as any)?.dataset,
-            seriesPreview: Array.isArray((cleanOptions as any)?.series)
-              ? (cleanOptions as any).series.map((s: any) => ({
-                  name: s?.name,
-                  type: s?.type,
-                  dataLen: Array.isArray(s?.data) ? s.data.length : undefined
-                }))
-              : undefined
-          });
-        } catch (_e) {
-          // ignore
-        }
-      }
       
       // CRITICAL: Enable smooth animation for initial render by default
       // ECharts supports animationDuration and animationEasing as top-level options

@@ -185,6 +185,9 @@ export class DashboardHotReloader {
         if (manifest.files.header) {
           filesToWatch.push(this.resolvePath(manifest.files.header, baseUrl));
         }
+        if (manifest.files.modals) {
+          filesToWatch.push(this.resolvePath(manifest.files.modals, baseUrl));
+        }
         if (manifest.files.layout) {
           filesToWatch.push(this.resolvePath(manifest.files.layout, baseUrl));
         }
@@ -502,7 +505,7 @@ export class DashboardHotReloader {
       }
       
       console.log('[DashboardHotReload] Dashboard loaded, pages:', dashboard.pages?.length);
-      console.log('[DashboardHotReload] First page plugins:', dashboard.pages?.[0]?.plugins?.length);
+      console.log('[DashboardHotReload] First page children:', (dashboard.pages?.[0] as any)?.children?.length);
       
       // Call the reload callback with skipLocalStorage flag to prevent flicker
       // The callback should handle the update smoothly

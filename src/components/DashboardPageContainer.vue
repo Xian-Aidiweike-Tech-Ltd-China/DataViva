@@ -10,10 +10,20 @@
       :style="getPageLayoutStyle(page)"
       :key="`page-grid-${page.id}-${dashboardUpdateKey}`"
     >
-      <!-- Page title inside grid (supports grid and absolute positioning) -->
-      <div v-if="page.title" class="page-title" :style="[pageTitleStyle, pageTitlePositionStyle]">
-        {{ page.title }}
-      </div>
+      <!-- Page title/description inside grid (supports grid and absolute positioning) -->
+      <PageTitle
+        v-if="page.title"
+        class="page-title"
+        :text="page.title"
+        :style="[pageTitleStyle, pageTitlePositionStyle] as any"
+      />
+
+      <PageDescription
+        v-if="page.description"
+        class="page-description"
+        :text="page.description"
+        :style="[pageDescriptionStyle, pageDescriptionPositionStyle] as any"
+      />
 
       <!-- Grid net div for debugging (showGrid) - only shown when showGrid is true -->
       <div
@@ -24,19 +34,47 @@
       
       <!-- Plugin items -->
       <div
-        v-for="(plugin, index) in (page.plugins || [])"
-        :key="`${page.id}-${plugin.id}-${dashboardUpdateKey}`"
+        v-for="(item, index) in pageItems"
+        :key="`${page.id}-${item.id}-${dashboardUpdateKey}`"
         class="grid-item"
-        :style="[getPluginStyle(plugin), getFirstPluginStyle(index)]"
+        :style="[getPluginStyle(item as any), getFirstItemStyle(index)]"
       >
         <plugin-renderer
-          :plugin-id="plugin.pluginId"
-          :config="normalizePluginNodeConfig(plugin, { dataSource: resolveDataSource(plugin.dataSource) })"
+          v-if="(item as any).type === 'plugin'"
+          :plugin-id="(item as any).pluginId"
+          :config="normalizePluginNodeConfig((item as any), { dataSource: resolveDataSource((item as any).dataSource) })"
           :theme="theme"
           :allow-pointer-events="isActive"
-          :key="`${plugin.pluginId}-${plugin.id}`"
+          :key="`${(item as any).pluginId}-${item.id}`"
           @plugin-event="onPluginEvent"
         />
+
+        <template v-else>
+          <PageTitle
+            v-if="(item as any).componentId === 'title'"
+            :text="((item as any).config as any)?.text ?? page.title"
+            :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
+          />
+
+          <PageDescription
+            v-else-if="(item as any).componentId === 'description'"
+            :text="((item as any).config as any)?.text ?? page.description"
+            :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
+          />
+
+          <Daytime
+            v-else-if="(item as any).componentId === 'daytime'"
+            v-bind="(((item as any).config as any) || {})"
+            :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
+          />
+
+          <div
+            v-else
+            :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
+          >
+            {{ ((item as any).config as any)?.text ?? '' }}
+          </div>
+        </template>
       </div>
     </div>
   </div>
@@ -46,6 +84,9 @@
 import { normalizePluginNodeConfig } from '@/plugins/presentation/helpers/normalizePluginNodeConfig';
 import { computed } from 'vue';
 import PluginRenderer from '@/components/PluginRenderer.vue';
+import Daytime from '@/components/ui/common/Daytime.vue';
+import PageTitle from '@/components/ui/page/PageTitle.vue';
+import PageDescription from '@/components/ui/page/PageDescription.vue';
 import type { PageConfig } from '@/types/dashboard';
 import { toPx } from '@/composables/useDashboardHeader/helpers';
 
@@ -67,9 +108,84 @@ const emit = defineEmits<{
 
 const onPluginEvent = (payload: any) => emit('plugin-event', payload);
 
+function normalizeInlineStyles(styles: Record<string, any>): Record<string, any> {
+  if (!styles) return {};
+  const normalized: Record<string, any> = { ...styles };
+
+  const lengthKeys = [
+    'width',
+    'height',
+    'minWidth',
+    'minHeight',
+    'maxWidth',
+    'maxHeight',
+    'top',
+    'left',
+    'right',
+    'bottom',
+    'margin',
+    'marginTop',
+    'marginLeft',
+    'marginRight',
+    'marginBottom',
+    'padding',
+    'paddingTop',
+    'paddingLeft',
+    'paddingRight',
+    'paddingBottom',
+    'gap',
+    'columnGap',
+    'rowGap',
+    'fontSize',
+    'borderRadius',
+    'borderWidth'
+  ];
+
+  for (const k of lengthKeys) {
+    if (k in normalized) {
+      normalized[k] = toPx(normalized[k]);
+    }
+  }
+
+  return normalized;
+}
+
+const pageItems = computed(() => {
+  const rawItems: any[] = (props.page as any)?.children || [];
+  return rawItems
+    .filter(Boolean)
+    .map((item: any) => {
+      // New format:
+      // - type: 'plugin' | 'component'
+      // - pluginType: legacy category (navigation/visualization/control)
+      // Backward compatibility:
+      // - legacy dashboards might have `type: 'navigation' | 'visualization' | ...` on plugin nodes
+      const legacyType = item?.type;
+      if (legacyType && legacyType !== 'plugin' && legacyType !== 'component' && item?.pluginId) {
+        return {
+          ...item,
+          pluginType: item?.pluginType ?? legacyType,
+          type: 'plugin'
+        };
+      }
+      return {
+        ...item,
+        type: item?.type ?? 'plugin'
+      };
+    })
+    .filter((item: any) => item.type === 'plugin' || item.type === 'component');
+});
+
 // Computed style for page title text alignment
 const pageTitleStyle = computed(() => {
   const align = props.page.styles?.titleAlign || props.page.styles?.textAlign || 'center';
+  return {
+    textAlign: align,
+  };
+});
+
+const pageDescriptionStyle = computed(() => {
+  const align = props.page.styles?.descriptionAlign || props.page.styles?.textAlign || 'center';
   return {
     textAlign: align,
   };
@@ -154,11 +270,22 @@ const pageTitlePositionStyle = computed(() => {
   return style;
 });
 
+// Page description uses titlePosition as a baseline but moves to next row by default
+const pageDescriptionPositionStyle = computed(() => {
+  const base = { ...(pageTitlePositionStyle.value as any) };
+  // If title is grid-based default placement, place description right below it
+  if (!props.page.titlePosition) {
+    base['grid-row'] = '2';
+    base['grid-column'] = '1 / -1';
+  }
+  return base;
+});
+
 // Computed style for first plugin after title in flex layout
 // Ensures no gap between title and first plugin
-const getFirstPluginStyle = (pluginIndex: number) => {
-  // Only apply to first plugin (index 0)
-  if (pluginIndex !== 0) {
+const getFirstItemStyle = (itemIndex: number) => {
+  // Only apply to first item (index 0)
+  if (itemIndex !== 0) {
     return {};
   }
   

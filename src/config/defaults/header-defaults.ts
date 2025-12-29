@@ -10,9 +10,6 @@ import type { HeaderConfig } from '@/types/dashboard';
  * 3. Default values (lowest priority, this file)
  */
 export const headerDefaults: HeaderConfig = {
-  showTitle: true,
-  showDescription: true,
-  showLogo: true,
   position: {
     type: 'absolute',
     top: 0,
@@ -78,9 +75,6 @@ export const headerDefaults: HeaderConfig = {
   },
   titlePosition: undefined,
   descriptionPosition: undefined,
-  titleSection: 'center', // Default: title in center section
-  descriptionSection: 'center', // Default: description in center section
-  logoSection: 'left', // Default: logo in left section
   children: undefined,
 };
 
@@ -94,6 +88,18 @@ export const headerInternalDefaults = {
   
   /** Default gap for header sections (left, center, right) */
   sectionGap: '4px',
+
+  sectionDefaultJustifyContent: {
+    left: 'flex-start',
+    center: 'center',
+    right: 'flex-end',
+  } as const,
+
+  sectionDefaultAlignItems: {
+    left: 'center',
+    center: 'center',
+    right: 'center',
+  } as const,
   
   /** Default grid columns for header sections when using grid layout */
   sectionGridColumns: 12,

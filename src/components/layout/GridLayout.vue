@@ -6,7 +6,7 @@
   >
     <!-- Grid items -->
     <div 
-      v-for="plugin in (page.plugins || [])" 
+      v-for="plugin in pagePluginItems" 
       :key="plugin.id"
       class="grid-item"
       :style="getItemStyle(plugin)"
@@ -39,11 +39,32 @@ const props = defineProps<{
 
 const gridRef = ref<HTMLElement | null>(null);
 
+const pagePluginItems = computed(() => {
+  const rawItems: any[] = (props.page as any)?.children || [];
+  return rawItems
+    .filter(Boolean)
+    .map((item: any) => {
+      const legacyType = item?.type;
+      if (legacyType && legacyType !== 'plugin' && legacyType !== 'component' && item?.pluginId) {
+        return {
+          ...item,
+          pluginType: item?.pluginType ?? legacyType,
+          type: 'plugin'
+        };
+      }
+      return {
+        ...item,
+        type: item?.type ?? 'plugin'
+      };
+    })
+    .filter((item: any) => item.type === 'plugin');
+});
+
 // Watch for grid container size changes and trigger resize for all plugins
 watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
   if (newWidth !== oldWidth && newWidth && newWidth > 0) {
     // Trigger resize for all plugins in this grid
-    (props.page.plugins || []).forEach(plugin => {
+    pagePluginItems.value.forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { width: newWidth });
     });
   }
@@ -52,7 +73,7 @@ watch(() => gridRef.value?.offsetWidth, (newWidth, oldWidth) => {
 watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
   if (newHeight !== oldHeight && newHeight && newHeight > 0) {
     // Trigger resize for all plugins in this grid
-    (props.page.plugins || []).forEach(plugin => {
+    pagePluginItems.value.forEach(plugin => {
       eventBus.emit(`plugin:${plugin.id}:resize`, { height: newHeight });
     });
   }
@@ -61,7 +82,7 @@ watch(() => gridRef.value?.offsetHeight, (newHeight, oldHeight) => {
 // Handle window resize
 const handleWindowResize = () => {
   // Trigger resize for all plugins when window resizes
-  (props.page.plugins || []).forEach(plugin => {
+  pagePluginItems.value.forEach(plugin => {
     eventBus.emit(`plugin:${plugin.id}:resize`, {});
   });
 };

@@ -29,6 +29,23 @@
     </div>
     
     <div v-else class="dashboard-container" :style="getDashboardContainerStyle()">
+      <!-- Global modals layer - persists across page switches (modal plugin teleports to #modal-root) -->
+      <div
+        v-if="(dashboard as any)?.modals && (dashboard as any).modals.length"
+        class="dashboard-global-modals"
+        style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none;"
+      >
+        <plugin-renderer
+          v-for="modal in (dashboard as any).modals"
+          :key="`global-modal-${modal.id}`"
+          :plugin-id="modal.pluginId"
+          :config="{ ...(modal.config || {}), id: modal.id }"
+          :data-binding="modal.dataBinding"
+          :theme="dashboard?.theme"
+          :allow-pointer-events="true"
+        />
+      </div>
+
       <!-- Global background layer - persists across page switches -->
       <div 
         v-if="dashboard?.globalBackground"
@@ -127,58 +144,29 @@
               class="header-section header-section-left"
               :style="getHeaderSectionStyle(dashboard.header.sections?.left, dashboard.header, 'left')"
             >
-              <!-- Title (if configured to show in left section and no title in children) -->
-              <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'left' && dashboard.header.showTitle !== false && (dashboard.header.title ?? dashboard.metadata.title) && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-title')"
-                class="header-title-item"
-                :style="getHeaderTitleGridStyle(dashboard.header)"
-              >
-                <h2 
-                  :style="getTitleStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.title ?? dashboard.metadata.title }}
-                </h2>
-              </div>
-              <!-- Description (if configured to show in left section and no description in children) -->
-              <div
-                v-if="(dashboard.header.descriptionSection ?? 'center') === 'left' && dashboard.header.showDescription !== false && (dashboard.header.description ?? dashboard.metadata.description) && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-description')"
-                class="header-description-item"
-                :style="getHeaderDescriptionGridStyle(dashboard.header)"
-              >
-                <p 
-                  :style="getDescriptionStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.description ?? dashboard.metadata.description }}
-                </p>
-              </div>
-              <!-- Logo (if configured to show in left section and no logo in children) -->
-              <div 
-                v-if="(dashboard.header.logoSection ?? 'left') === 'left' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !dashboard.header.sections?.left?.children?.some(c => c.id === 'header-logo')"
-                class="header-logo-item"
-                :style="getHeaderLogoGridStyle(dashboard.header)"
-              >
-                <img 
-                  :src="dashboard.header.logo.src"
-                  :alt="dashboard.header.logo.alt || 'Logo'"
-                  :style="getLogoStyle(dashboard.header)"
-                />
-              </div>
-              <!-- Render children plugins -->
-              <template v-if="dashboard.header.sections?.left?.children">
+              <!-- Render section items (plugins/components) -->
+              <template v-if="getSectionItems(dashboard.header.sections?.left).length">
                 <div
-                  v-for="child in dashboard.header.sections.left.children"
+                  v-for="child in getSectionItems(dashboard.header.sections?.left)"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
-                    v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
+                    v-if="child.type !== 'component' && child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
                     :navigation="{
                       ...(((child.config as any) || dashboard.navigation) as any),
+                      position: 'none',
                       styles: {
                         ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
-                        ...((child as any)?.styles || {})
+                        ...((child as any)?.styles || {}),
+                        position: 'relative',
+                        top: 'auto',
+                        right: 'auto',
+                        bottom: 'auto',
+                        left: 'auto',
+                        transform: 'none'
                       }
                     }"
                     :pages="visiblePages"
@@ -193,6 +181,48 @@
                     :handle-custom-nav-click="handleCustomNavClick"
                     :handle-custom-button="handleCustomButton"
                   />
+
+                  <template v-else-if="child.type === 'component'">
+                    <HeaderTitle
+                      v-if="child.componentId === 'title'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                      :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderDescription
+                      v-else-if="child.componentId === 'description'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                      :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderTitleGroup
+                      v-else-if="child.componentId === 'title-group'"
+                      :style="getTitleGroupStyle(child as any)"
+                    >
+                      <template v-for="groupChild in ((child as any).children || [])" :key="groupChild.id">
+                        <HeaderTitle
+                          v-if="groupChild.type === 'component' && groupChild.componentId === 'title'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                          :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                        <HeaderDescription
+                          v-else-if="groupChild.type === 'component' && groupChild.componentId === 'description'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                          :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                      </template>
+                    </HeaderTitleGroup>
+                    <HeaderLogo
+                      v-else-if="child.componentId === 'logo'"
+                      :src="(child.config as any)?.src ?? dashboard.header.logo?.src"
+                      :alt="(child.config as any)?.alt ?? dashboard.header.logo?.alt ?? 'Logo'"
+                      :style="{ ...(getLogoStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <div
+                      v-else
+                      :style="normalizeInlineStyles((child.styles as any) || {})"
+                    >
+                      {{ (child.config as any)?.text ?? '' }}
+                    </div>
+                  </template>
                   
                   <plugin-renderer
                     v-else-if="child.pluginId"
@@ -214,58 +244,29 @@
               class="header-section header-section-center"
               :style="getHeaderSectionStyle(getCenterSection(dashboard.header), dashboard.header, 'center')"
             >
-              <!-- Title (if configured to show in center section and no title in children) -->
-              <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'center' && dashboard.header.showTitle !== false && (dashboard.header.title ?? dashboard.metadata.title) && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-title')"
-                class="header-title-item"
-                :style="getHeaderTitleGridStyle(dashboard.header)"
-              >
-                <h2 
-                  :style="getTitleStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.title ?? dashboard.metadata.title }}
-                </h2>
-              </div>
-              <!-- Description (if configured to show in center section and no description in children) -->
-              <div
-                v-if="(dashboard.header.descriptionSection ?? 'center') === 'center' && dashboard.header.showDescription !== false && (dashboard.header.description ?? dashboard.metadata.description) && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-description')"
-                class="header-description-item"
-                :style="getHeaderDescriptionGridStyle(dashboard.header)"
-              >
-                <p 
-                  :style="getDescriptionStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.description ?? dashboard.metadata.description }}
-                </p>
-              </div>
-              <!-- Logo (if configured to show in center section and no logo in children) -->
-              <div 
-                v-if="(dashboard.header.logoSection ?? 'left') === 'center' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !getCenterSection(dashboard.header).children?.some(c => c.id === 'header-logo')"
-                class="header-logo-item"
-                :style="getHeaderLogoGridStyle(dashboard.header)"
-              >
-                <img 
-                  :src="dashboard.header.logo.src"
-                  :alt="dashboard.header.logo.alt || 'Logo'"
-                  :style="getLogoStyle(dashboard.header)"
-                />
-              </div>
-              <!-- Render children plugins -->
-              <template v-if="getCenterSection(dashboard.header).children">
+              <!-- Render section items (plugins/components) -->
+              <template v-if="getSectionItems(getCenterSection(dashboard.header)).length">
                 <div
-                  v-for="child in getCenterSection(dashboard.header).children"
+                  v-for="child in getSectionItems(getCenterSection(dashboard.header))"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
-                    v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
+                    v-if="child.type !== 'component' && child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
                     :navigation="{
                       ...(((child.config as any) || dashboard.navigation) as any),
+                      position: 'none',
                       styles: {
                         ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
-                        ...((child as any)?.styles || {})
+                        ...((child as any)?.styles || {}),
+                        position: 'relative',
+                        top: 'auto',
+                        right: 'auto',
+                        bottom: 'auto',
+                        left: 'auto',
+                        transform: 'none'
                       }
                     }"
                     :pages="visiblePages"
@@ -280,6 +281,48 @@
                     :handle-custom-nav-click="handleCustomNavClick"
                     :handle-custom-button="handleCustomButton"
                   />
+
+                  <template v-else-if="child.type === 'component'">
+                    <HeaderTitle
+                      v-if="child.componentId === 'title'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                      :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderDescription
+                      v-else-if="child.componentId === 'description'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                      :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderTitleGroup
+                      v-else-if="child.componentId === 'title-group'"
+                      :style="getTitleGroupStyle(child as any)"
+                    >
+                      <template v-for="groupChild in ((child as any).children || [])" :key="groupChild.id">
+                        <HeaderTitle
+                          v-if="groupChild.type === 'component' && groupChild.componentId === 'title'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                          :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                        <HeaderDescription
+                          v-else-if="groupChild.type === 'component' && groupChild.componentId === 'description'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                          :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                      </template>
+                    </HeaderTitleGroup>
+                    <HeaderLogo
+                      v-else-if="child.componentId === 'logo'"
+                      :src="(child.config as any)?.src ?? dashboard.header.logo?.src"
+                      :alt="(child.config as any)?.alt ?? dashboard.header.logo?.alt ?? 'Logo'"
+                      :style="{ ...(getLogoStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <div
+                      v-else
+                      :style="normalizeInlineStyles((child.styles as any) || {})"
+                    >
+                      {{ (child.config as any)?.text ?? '' }}
+                    </div>
+                  </template>
                   
                   <plugin-renderer
                     v-else-if="child.pluginId"
@@ -301,58 +344,29 @@
               class="header-section header-section-right"
               :style="getHeaderSectionStyle(getRightSection(dashboard.header), dashboard.header, 'right')"
             >
-              <!-- Title (if configured to show in right section and no title in children) -->
-              <div
-                v-if="(dashboard.header.titleSection ?? 'center') === 'right' && dashboard.header.showTitle !== false && (dashboard.header.title ?? dashboard.metadata.title) && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-title')"
-                class="header-title-item"
-                :style="getHeaderTitleGridStyle(dashboard.header)"
-              >
-                <h2 
-                  :style="getTitleStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.title ?? dashboard.metadata.title }}
-                </h2>
-              </div>
-              <!-- Description (if configured to show in right section and no description in children) -->
-              <div
-                v-if="(dashboard.header.descriptionSection ?? 'center') === 'right' && dashboard.header.showDescription !== false && (dashboard.header.description ?? dashboard.metadata.description) && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-description')"
-                class="header-description-item"
-                :style="getHeaderDescriptionGridStyle(dashboard.header)"
-              >
-                <p 
-                  :style="getDescriptionStyle(dashboard.header)"
-                >
-                  {{ dashboard.header.description ?? dashboard.metadata.description }}
-                </p>
-              </div>
-              <!-- Logo (if configured to show in right section and no logo in children) -->
-              <div 
-                v-if="(dashboard.header.logoSection ?? 'left') === 'right' && dashboard.header.showLogo !== false && dashboard.header.logo?.src && !getRightSection(dashboard.header).children?.some(c => c.id === 'header-logo')"
-                class="header-logo-item"
-                :style="getHeaderLogoGridStyle(dashboard.header)"
-              >
-                <img 
-                  :src="dashboard.header.logo.src"
-                  :alt="dashboard.header.logo.alt || 'Logo'"
-                  :style="getLogoStyle(dashboard.header)"
-                />
-              </div>
-              <!-- Render children plugins -->
-              <template v-if="getRightSection(dashboard.header).children">
+              <!-- Render section items (plugins/components) -->
+              <template v-if="getSectionItems(getRightSection(dashboard.header)).length">
                 <div
-                  v-for="child in getRightSection(dashboard.header).children"
+                  v-for="child in getSectionItems(getRightSection(dashboard.header))"
                   :key="child.id"
                   class="header-section-child"
                   :style="getHeaderChildStyle(child)"
                 >
                   <!-- Special handling for navigation in header sections -->
                   <DashboardNavigation
-                    v-if="child.pluginId === 'navigation'"
+                    v-if="child.type !== 'component' && child.pluginId === 'navigation'"
                     :navigation="{
                       ...(((child.config as any) || dashboard.navigation) as any),
+                      position: 'none',
                       styles: {
                         ...((((child.config as any) || dashboard.navigation) as any)?.styles || {}),
-                        ...((child as any)?.styles || {})
+                        ...((child as any)?.styles || {}),
+                        position: 'relative',
+                        top: 'auto',
+                        right: 'auto',
+                        bottom: 'auto',
+                        left: 'auto',
+                        transform: 'none'
                       }
                     }"
                     :pages="visiblePages"
@@ -367,6 +381,48 @@
                     :handle-custom-nav-click="handleCustomNavClick"
                     :handle-custom-button="handleCustomButton"
                   />
+
+                  <template v-else-if="child.type === 'component'">
+                    <HeaderTitle
+                      v-if="child.componentId === 'title'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                      :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderDescription
+                      v-else-if="child.componentId === 'description'"
+                      :text="(child.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                      :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <HeaderTitleGroup
+                      v-else-if="child.componentId === 'title-group'"
+                      :style="getTitleGroupStyle(child as any)"
+                    >
+                      <template v-for="groupChild in ((child as any).children || [])" :key="groupChild.id">
+                        <HeaderTitle
+                          v-if="groupChild.type === 'component' && groupChild.componentId === 'title'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                          :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                        <HeaderDescription
+                          v-else-if="groupChild.type === 'component' && groupChild.componentId === 'description'"
+                          :text="(groupChild.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                          :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                        />
+                      </template>
+                    </HeaderTitleGroup>
+                    <HeaderLogo
+                      v-else-if="child.componentId === 'logo'"
+                      :src="(child.config as any)?.src ?? dashboard.header.logo?.src"
+                      :alt="(child.config as any)?.alt ?? dashboard.header.logo?.alt ?? 'Logo'"
+                      :style="{ ...(getLogoStyle(dashboard.header) as any), ...normalizeInlineStyles((child.styles as any) || {}) }"
+                    />
+                    <div
+                      v-else
+                      :style="normalizeInlineStyles((child.styles as any) || {})"
+                    >
+                      {{ (child.config as any)?.text ?? '' }}
+                    </div>
+                  </template>
                   
                   <!-- Render other plugins normally -->
                   <plugin-renderer
@@ -386,82 +442,67 @@
           
           <!-- Legacy: Original structure (logo, title, description, children) -->
           <template v-else>
-            <!-- Logo - independently positioned -->
-            <div 
-              v-if="dashboard.header.showLogo !== false && dashboard.header.logo?.src"
-              class="header-logo-item"
-              :style="getHeaderLogoGridStyle(dashboard.header)"
-            >
-              <img 
-                :src="dashboard.header.logo.src"
-                :alt="dashboard.header.logo.alt || 'Logo'"
-                :style="getLogoStyle(dashboard.header)"
-              />
-            </div>
-            
-            <!-- Title - independently positioned -->
-            <div
-                v-if="dashboard.header.showTitle !== false && (dashboard.header.title ?? dashboard.metadata.title)" 
-              class="header-title-item"
-              :style="getHeaderTitleGridStyle(dashboard.header)"
-            >
-              <h2 
-                :style="getTitleStyle(dashboard.header)"
-              >
-                {{ dashboard.header.title ?? dashboard.metadata.title }}
-              </h2>
-            </div>
-            
-            <!-- Description/Subtitle - independently positioned -->
-            <div
-                v-if="dashboard.header.showDescription !== false && (dashboard.header.description ?? dashboard.metadata.description)"
-              class="header-description-item"
-              :style="getHeaderDescriptionGridStyle(dashboard.header)"
-            >
-              <p 
-                :style="getDescriptionStyle(dashboard.header)"
-              >
-                {{ dashboard.header.description ?? dashboard.metadata.description }}
-              </p>
-            </div>
-            
-            <!-- Header children (plugins/elements) -->
-            <template v-if="dashboard.header.children && dashboard.header.children.length > 0">
+            <template v-if="dashboard.header.children && dashboard.header.children.length">
               <div
                 v-for="child in dashboard.header.children"
                 :key="child.id"
                 class="header-child"
                 :style="getHeaderChildStyle(child)"
               >
-              <!-- Special handling for navigation in header -->
-              <DashboardNavigation
-                v-if="child.pluginId === 'navigation' && ((child.config as any) || dashboard.navigation)"
-                :navigation="(child.config as any) || dashboard.navigation"
-                :pages="visiblePages"
-                :current-page-id="currentPageId"
-                :switch-page="switchPage"
-                :get-navigation-style="getNavigationStyle"
-                :get-tab-style="getTabStyle"
-                :get-button-type="getButtonType"
-                :get-button-style="getButtonStyle"
-                :get-custom-button-style="getCustomButtonStyle"
-                :get-custom-navigation-content="getCustomNavigationContent"
-                :handle-custom-nav-click="handleCustomNavClick"
-                :handle-custom-button="handleCustomButton"
-              />
-              <!-- Regular plugin renderer for other plugins -->
-              <plugin-renderer
-                v-else-if="child.pluginId"
-                :plugin-id="child.pluginId"
-                :config="child.config"
-                :data-binding="child.dataBinding"
-                :theme="dashboard.theme"
-                :allow-pointer-events="true"
-                :key="`header-${child.id}`"
-                @plugin-event="handlePluginEvent"
-              />
-            </div>
-          </template>
+                <template v-if="(child as any).type === 'component'">
+                  <HeaderTitle
+                    v-if="(child as any).componentId === 'title'"
+                    :text="((child as any).config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                    :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((((child as any).styles as any) || {}) as any) }"
+                  />
+                  <HeaderDescription
+                    v-else-if="(child as any).componentId === 'description'"
+                    :text="((child as any).config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                    :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((((child as any).styles as any) || {}) as any) }"
+                  />
+                  <HeaderTitleGroup
+                    v-else-if="(child as any).componentId === 'title-group'"
+                    :style="getTitleGroupStyle(child as any)"
+                  >
+                    <template v-for="groupChild in (((child as any).children || []) as any[])" :key="groupChild.id">
+                      <HeaderTitle
+                        v-if="groupChild.type === 'component' && groupChild.componentId === 'title'"
+                        :text="(groupChild.config as any)?.text ?? (dashboard.header.title ?? dashboard.metadata.title)"
+                        :style="{ ...(getTitleStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                      />
+                      <HeaderDescription
+                        v-else-if="groupChild.type === 'component' && groupChild.componentId === 'description'"
+                        :text="(groupChild.config as any)?.text ?? (dashboard.header.description ?? dashboard.metadata.description)"
+                        :style="{ ...(getDescriptionStyle(dashboard.header) as any), ...normalizeInlineStyles((((groupChild as any).styles as any) || ((groupChild as any).style as any) || {}) as any) }"
+                      />
+                    </template>
+                  </HeaderTitleGroup>
+                  <HeaderLogo
+                    v-else-if="(child as any).componentId === 'logo'"
+                    :src="(((child as any).config as any)?.src ?? dashboard.header.logo?.src)"
+                    :alt="(((child as any).config as any)?.alt ?? dashboard.header.logo?.alt ?? 'Logo')"
+                    :style="{ ...(getLogoStyle(dashboard.header) as any), ...normalizeInlineStyles((((child as any).styles as any) || {}) as any) }"
+                  />
+                  <div
+                    v-else
+                    :style="normalizeInlineStyles((((child as any).styles as any) || {}) as any)"
+                  >
+                    {{ ((child as any).config as any)?.text ?? '' }}
+                  </div>
+                </template>
+
+                <plugin-renderer
+                  v-else
+                  :plugin-id="(child as any).pluginId"
+                  :config="(child as any).config"
+                  :data-binding="(child as any).dataBinding"
+                  :theme="dashboard.theme"
+                  :allow-pointer-events="true"
+                  :key="`header-${(child as any).id}`"
+                  @plugin-event="handlePluginEvent"
+                />
+              </div>
+            </template>
           </template>
         </div>
         
@@ -651,12 +692,17 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
+import HeaderTitle from '@/components/ui/header/HeaderTitle.vue';
+import HeaderDescription from '@/components/ui/header/HeaderDescription.vue';
+import HeaderLogo from '@/components/ui/header/HeaderLogo.vue';
+import HeaderTitleGroup from '@/components/ui/header/HeaderTitleGroup.vue';
 import { eventBus } from '@/core/event-bus';
 import type { DashboardConfig } from '@/types/dashboard';
 import { useDashboardPages } from '@/composables/useDashboardPages';
 import { useDashboardBackground } from '@/composables/useDashboardBackground';
 import { useDashboardNavigation } from '@/composables/useDashboardNavigation';
 import { useDashboardHeader } from '@/composables/useDashboardHeader';
+import { toPx } from '@/composables/useDashboardHeader/helpers';
 import DashboardNavigation from '@/components/DashboardNavigation.vue';
 import DashboardPageContainer from '@/components/DashboardPageContainer.vue';
 
@@ -680,6 +726,50 @@ function formatWarningMessage(warning: any): string {
 function dismissWarnings() {
   // Dismiss all warnings by adding all indices
   dismissedWarnings.value = validationWarnings.value.map((_, index) => index);
+}
+
+function normalizeInlineStyles(styles: Record<string, any> | undefined) {
+  if (!styles) return {};
+
+  const normalized: Record<string, any> = { ...styles };
+  const lengthKeys = [
+    'borderRadius',
+    'borderWidth',
+    'fontSize',
+    'lineHeight',
+    'letterSpacing',
+    'gap',
+    'rowGap',
+    'columnGap',
+    'padding',
+    'paddingTop',
+    'paddingRight',
+    'paddingBottom',
+    'paddingLeft',
+    'margin',
+    'marginTop',
+    'marginRight',
+    'marginBottom',
+    'marginLeft',
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'width',
+    'height',
+    'minWidth',
+    'minHeight',
+    'maxWidth',
+    'maxHeight'
+  ];
+
+  for (const key of lengthKeys) {
+    if (normalized[key] !== undefined) {
+      normalized[key] = toPx(normalized[key]) ?? normalized[key];
+    }
+  }
+
+  return normalized;
 }
 
 // Use composable for dashboard container style and other utilities
@@ -725,20 +815,55 @@ const handleCustomNavClick = navigationComposable.handleCustomNavClick;
 // Priority: Dashboard JSON schema > Built-in theme > Default values (from header-defaults.ts)
 const headerComposable = useDashboardHeader(dashboard);
 const getHeaderStyle = headerComposable.getHeaderStyle;
-const getTitleStyle = headerComposable.getTitleStyle;
-const getDescriptionStyle = headerComposable.getDescriptionStyle;
-const getHeaderTitleGridStyle = headerComposable.getHeaderTitleGridStyle;
-const getLogoStyle = headerComposable.getLogoStyle;
-const getHeaderLogoGridStyle = headerComposable.getHeaderLogoGridStyle;
-const getHeaderDescriptionGridStyle = headerComposable.getHeaderDescriptionGridStyle;
-const getHeaderChildStyle = headerComposable.getHeaderChildStyle;
-const getHeaderSectionStyle = headerComposable.getHeaderSectionStyle;
 const usesSections = headerComposable.usesSections;
+const getHeaderSectionStyle = headerComposable.getHeaderSectionStyle;
+const getHeaderChildStyle = headerComposable.getHeaderChildStyle;
+const getTitleStyle = headerComposable.getTitleStyle;
+const getLogoStyle = headerComposable.getLogoStyle;
+const getDescriptionStyle = headerComposable.getDescriptionStyle;
+const getCenterSection = headerComposable.getCenterSection;
+const getRightSection = headerComposable.getRightSection;
 const shouldRenderLeftSection = headerComposable.shouldRenderLeftSection;
 const shouldRenderCenterSection = headerComposable.shouldRenderCenterSection;
 const shouldRenderRightSection = headerComposable.shouldRenderRightSection;
-const getCenterSection = headerComposable.getCenterSection;
-const getRightSection = headerComposable.getRightSection;
+
+const getTitleGroupStyle = (node: any) => {
+  const base: any = {
+    display: 'flex',
+    flexDirection: node?.flexDirection ?? 'column',
+    justifyContent: node?.justifyContent ?? 'center',
+    alignItems: node?.alignItems ?? 'center',
+  };
+
+  const custom = (node?.styles || node?.style) as any;
+  if (custom) {
+    Object.assign(base, custom);
+  }
+  return base;
+};
+
+const getSectionItems = (section: any): any[] => {
+  const raw: any[] = section?.children || [];
+  return (raw || [])
+    .filter(Boolean)
+    .map((item: any) => {
+      // Backward compatibility:
+      // - legacy plugin nodes may use `type: 'navigation' | 'visualization' | ...`
+      // - new plugin nodes use `type: 'plugin'` and `pluginType` for category
+      const legacyType = item?.type;
+      if (legacyType && legacyType !== 'plugin' && legacyType !== 'component' && item?.pluginId) {
+        return {
+          ...item,
+          pluginType: item?.pluginType ?? legacyType,
+          type: 'plugin'
+        };
+      }
+      return {
+        ...item,
+        type: item?.type ?? (item?.pluginId ? 'plugin' : 'component')
+      };
+    });
+};
 
 // Page container style is now provided by useDashboardPages composable
 const getPageContainerStyle = dashboardPagesComposable.getPageContainerStyle;
@@ -917,7 +1042,7 @@ const loadExampleDashboard = async () => {
             gridColumns: 12,
             gap: 16
           },
-          plugins: [
+          children: [
             // Will be populated with example plugins
           ]
         }

@@ -59,8 +59,6 @@ export default class CardPlugin extends BasePresentationPlugin {
 
     const cardData = data !== undefined ? data : this.getData();
     const mergedConfig = this.currentConfig;
-    const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
-    const transforms = (mergedConfig as any)?.transforms || (mergedConfig as any)?.dataMapping;
 
     const cleanedData: any = this.extractCardData(cardData, mergedConfig);
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {
@@ -71,19 +69,6 @@ export default class CardPlugin extends BasePresentationPlugin {
     }
     if (mergedConfig.subtitle !== undefined && mergedConfig.subtitle !== null) {
       delete cleanedData.subtitle;
-    }
-
-    if (import.meta.env.DEV && mapping && typeof mapping === 'object' && 'valueField' in (mapping as any)) {
-      const prevVal = (this.reactiveState?.data as any)?.value;
-      const nextVal = (cleanedData as any)?.value;
-      console.log('[CardPlugin][updateData] data-only update()', {
-        valueField: (mapping as any).valueField,
-        hasTransforms: Array.isArray(transforms) && transforms.length > 0,
-        prevValue: prevVal,
-        nextValue: nextVal,
-        cleanedKeys: cleanedData && typeof cleanedData === 'object' ? Object.keys(cleanedData) : undefined,
-        dataIsUnifiedDataSet: !!(cardData && typeof cardData === 'object' && Array.isArray((cardData as any).data) && (cardData as any).schema && (cardData as any).metadata)
-      });
     }
 
     this.reactiveState.data = cleanedData;
@@ -578,22 +563,8 @@ export default class CardPlugin extends BasePresentationPlugin {
     
     // Use data parameter if provided, otherwise fall back to currentData (same pattern as echarts)
     const cardData = data || this.getData();
-    
-    const mapping = (mergedConfig as any)?.fieldMapping || (mergedConfig as any)?.dataFormat;
-    const transforms = (mergedConfig as any)?.transforms || (mergedConfig as any)?.dataMapping;
-    const cleanedData: any = this.extractCardData(cardData, mergedConfig);
 
-    if (import.meta.env.DEV && mapping && typeof mapping === 'object' && 'valueField' in (mapping as any)) {
-      const prevVal = (this.reactiveState?.data as any)?.value;
-      const nextVal = (cleanedData as any)?.value;
-      console.log('[CardPlugin][fieldMapping=noise.value] update()', {
-        hasTransforms: Array.isArray(transforms) && transforms.length > 0,
-        prevValue: prevVal,
-        nextValue: nextVal,
-        cleanedKeys: cleanedData && typeof cleanedData === 'object' ? Object.keys(cleanedData) : undefined,
-        dataIsUnifiedDataSet: !!(cardData && typeof cardData === 'object' && Array.isArray((cardData as any).data) && (cardData as any).schema && (cardData as any).metadata)
-      });
-    }
+    const cleanedData: any = this.extractCardData(cardData, mergedConfig);
     
     // Remove fields that are explicitly set in config (they take priority)
     if (mergedConfig.title !== undefined && mergedConfig.title !== null) {

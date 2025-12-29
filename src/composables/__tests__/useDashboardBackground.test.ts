@@ -251,7 +251,7 @@ describe('useDashboardBackground', () => {
       const page: PageConfig = {
         id: 'test-page',
         title: 'Test Page',
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -266,7 +266,7 @@ describe('useDashboardBackground', () => {
         id: 'test-page',
         title: 'Test Page',
         background: '#ff0000',
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -288,7 +288,7 @@ describe('useDashboardBackground', () => {
             opacity: 0.7
           }
         },
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -324,7 +324,7 @@ describe('useDashboardBackground', () => {
             zIndex: 2
           }
         },
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -347,7 +347,7 @@ describe('useDashboardBackground', () => {
             backgroundSize: 'contain'
           }
         },
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -364,7 +364,7 @@ describe('useDashboardBackground', () => {
         id: 'test-page',
         title: 'Test Page',
         background: svgDataUri, // String format, not BackgroundConfig object
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -871,7 +871,7 @@ describe('useDashboardBackground', () => {
           type: 'solid',
           color: 'purple'
         },
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);
@@ -889,7 +889,7 @@ describe('useDashboardBackground', () => {
             color: 'orange'
           }
         },
-        plugins: []
+        children: []
       };
 
       const style = backgroundComposable.getPageBackgroundStyle(page);

@@ -13,14 +13,25 @@ const THEME_KEY_ALIASES: Record<string, string> = {
   'panel-plugin': 'panel'
 };
 
+function getImportMeta(): any {
+  try {
+    // Avoid direct `import.meta` syntax so Jest/CJS can parse this file.
+    return (0, eval)('import.meta');
+  } catch (_e) {
+    return undefined;
+  }
+}
+
+const importMeta: any = getImportMeta();
+
 // Discover all plugin theme contribution files (excluding templates/examples)
 // Support both JSON and TypeScript files for theme-specific contributions
 // In Jest/test environments, import.meta.glob may not be available, so we provide a fallback
-const discoveredThemeJsonModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
-  ? import.meta.glob('../../plugins/**/themes/*.json') as Record<string, PluginThemeModule>
+const discoveredThemeJsonModules = (importMeta && typeof importMeta.glob === 'function')
+  ? (importMeta.glob('../../plugins/**/themes/*.json') as Record<string, PluginThemeModule>)
   : {};
-const discoveredThemeTsModules = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
-  ? import.meta.glob('../../plugins/**/themes/*.ts') as Record<string, PluginThemeModule>
+const discoveredThemeTsModules = (importMeta && typeof importMeta.glob === 'function')
+  ? (importMeta.glob('../../plugins/**/themes/*.ts') as Record<string, PluginThemeModule>)
   : {};
 
 // Combine both JSON and TypeScript theme contribution files
@@ -39,7 +50,7 @@ const pluginThemeModules = Object.entries({
 );
 
 // Debug: Log all discovered theme modules (only in development)
-if (import.meta.env.DEV) {
+if (importMeta?.env?.DEV) {
   console.log('[PluginThemeContributions] Discovered theme modules:', Object.keys(pluginThemeModules));
   console.log('[PluginThemeContributions] JSON modules:', Object.keys(discoveredThemeJsonModules));
   console.log('[PluginThemeContributions] TypeScript modules:', Object.keys(discoveredThemeTsModules));
@@ -62,11 +73,11 @@ function extractPluginDirFromPath(path: string): string | null {
 
 async function buildDirectoryToPluginIdMap(): Promise<Map<string, string>> {
   // In Jest/test environments, import.meta.glob may not be available
-  if (typeof import.meta === 'undefined' || typeof import.meta.glob !== 'function') {
+  if (!importMeta || typeof importMeta.glob !== 'function') {
     return new Map();
   }
 
-  const pluginListModules = import.meta.glob(
+  const pluginListModules = importMeta.glob(
     [
       '../../plugins/**/plugin-list.ts',
       '!../../plugins/templates/**/plugin-list.ts',
@@ -98,7 +109,7 @@ function sandboxContribution(pluginId: string, raw: Record<string, any>, sourceP
   const payload = hasNamespacedKey ? (raw as any)[themeKey] : raw;
 
   // If the file exports multiple top-level keys and one of them is themeKey, ignore others.
-  if (import.meta.env.DEV && raw && typeof raw === 'object' && Object.keys(raw).length > 1 && hasNamespacedKey) {
+  if (importMeta?.env?.DEV && raw && typeof raw === 'object' && Object.keys(raw).length > 1 && hasNamespacedKey) {
     const extraKeys = Object.keys(raw).filter(k => k !== themeKey);
     if (extraKeys.length > 0) {
       console.warn('[PluginThemeContributions] Ignoring out-of-scope theme keys from plugin contribution', {
@@ -147,7 +158,7 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
   }
 
   // In development, don't use cache to allow hot reload
-  if (import.meta.env.DEV && contributionsCache.has(themeId)) {
+  if (importMeta?.env?.DEV && contributionsCache.has(themeId)) {
     console.log(`[PluginThemeContributions] Cache hit for ${themeId}, but clearing in dev mode`);
     contributionsCache.delete(themeId);
   }
@@ -172,7 +183,7 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
   });
 
   // Debug: Log discovered modules (only in development)
-  if (import.meta.env.DEV) {
+  if (importMeta?.env?.DEV) {
     if (matchingModules.length > 0) {
       console.log(`[PluginThemeContributions] Found ${matchingModules.length} theme contribution(s) for ${themeId}:`, matchingModules.map(([path]) => path));
     } else {
@@ -184,7 +195,7 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
     try {
       const module = await loader();
       const contribution = (module as { default?: Record<string, any> }).default || module;
-      if (import.meta.env.DEV) {
+      if (importMeta?.env?.DEV) {
         console.log(`[PluginThemeContributions] Loading contribution from ${path}:`, contribution);
       }
 
@@ -202,7 +213,7 @@ export async function loadPluginThemeContributions(themeId: string): Promise<Rec
     return {};
   }
 
-  if (import.meta.env.DEV) {
+  if (importMeta?.env?.DEV) {
     console.log(`[PluginThemeContributions] Merged contributions for ${themeId}:`, mergedContributions);
   }
   contributionsCache.set(themeId, mergedContributions);

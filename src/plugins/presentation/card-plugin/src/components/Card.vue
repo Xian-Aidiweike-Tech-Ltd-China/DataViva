@@ -286,20 +286,9 @@ watch(
   () => cardData.value.value,
   (next, prev) => {
     const valueField = (props.config as any).fieldMapping?.valueField || props.config.dataFormat?.valueField;
-    if (import.meta.env.DEV && valueField === 'noise.value' && next !== prev) {
-      const rawData = props.data as any;
-      const d = (typeof rawData === 'function')
-        ? rawData() || {}
-        : (rawData && typeof rawData === 'object' && (rawData as any).__v_isRef)
-          ? ((rawData as any).value || {})
-          : (rawData || {});
-      const extracted = getNestedValue(d, valueField);
-      console.log('[Card.vue][fieldMapping=noise.value] displayed value changed', {
-        prev,
-        next,
-        extracted
-      });
-    }
+    void valueField;
+    void next;
+    void prev;
   }
 );
 
@@ -569,17 +558,6 @@ const triggerAnimation = () => {
   if (!animationConfig.value.enabled || animationConfig.value.type === 'none') {
     return;
   }
-
-  if (import.meta.env.DEV) {
-    console.log('[Card.vue][dataChangeAnimation] triggerAnimation()', {
-      type: animationConfig.value.type,
-      duration: animationConfig.value.duration,
-      easing: animationConfig.value.easing,
-      target: animationConfig.value.target,
-      wasAnimating: isAnimating.value,
-      key: animationKey.value
-    });
-  }
   
   // If already animating, restart the animation to show the new change
   // Reset state first to allow restart
@@ -710,14 +688,6 @@ watch(() => {
     const hasValueChanged = newExtractedValue !== previousExtractedValue.value;
     
     if (hasValueChanged) {
-      if (import.meta.env.DEV) {
-        console.log('[Card.vue][dataChangeAnimation] value changed', {
-          prev: previousExtractedValue.value,
-          next: newExtractedValue,
-          target: animationConfig.value.target,
-          type: animationConfig.value.type
-        });
-      }
       // Only trigger animation if target is 'value' or 'all'
       if (animationConfig.value.target === 'value' || animationConfig.value.target === 'all') {
         triggerAnimation();
@@ -1016,12 +986,7 @@ const effectiveTitle = computed(() => {
   const result = configTitle !== undefined && configTitle !== null 
     ? configTitle 
     : cardDataTitle;
-  
-  // Debug logging to trace title source
-  if (configTitle === '跑道气象监测' || cardDataTitle === '跑道气象监测') {
-    console.warn(`[Card.vue] effectiveTitle - configTitle: "${configTitle}", cardDataTitle: "${cardDataTitle}", result: "${result}"`);
-  }
-  
+
   return result;
 });
 

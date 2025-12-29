@@ -182,18 +182,66 @@ export async function buildMaterial(materialDef: any): Promise<THREE.Material> {
 
       const shaderUniforms: { [key: string]: THREE.IUniform } = {};
       if (materialDef.shader.uniforms) {
-        for (const [key, value] of Object.entries(materialDef.shader.uniforms)) {
-          if (typeof value === 'number') {
-            shaderUniforms[key] = { value };
-          } else if (typeof value === 'string' && value.startsWith('#')) {
-            shaderUniforms[key] = { value: new THREE.Color(value) };
-          } else if (Array.isArray(value) && value.length === 3) {
-            shaderUniforms[key] = { value: new THREE.Vector3(value[0], value[1], value[2]) };
-          } else if (typeof value === 'object' && (value as any).type === 'texture') {
-            shaderUniforms[key] = { value: await loadTexture(value) };
-          } else {
-            shaderUniforms[key] = { value };
+        const unwrapValue = (input: any): any => {
+          if (!input) return input;
+          // Vue ref
+          if (typeof input === 'object' && (input as any).__v_isRef) {
+            return (input as any).value;
           }
+          // Generic wrapper: { type, value }
+          if (typeof input === 'object' && 'type' in input && 'value' in input) {
+            return (input as any).value;
+          }
+          return input;
+        };
+
+        const isVector3Object = (input: any): input is { x: number; y: number; z: number } => {
+          return (
+            !!input &&
+            typeof input === 'object' &&
+            typeof (input as any).x === 'number' &&
+            typeof (input as any).y === 'number' &&
+            typeof (input as any).z === 'number'
+          );
+        };
+
+        for (const [key, value] of Object.entries(materialDef.shader.uniforms)) {
+          const v = unwrapValue(value);
+
+          if (typeof v === 'number') {
+            // Could be float uniform OR color integer (0xRRGGBB). THREE.Color supports both.
+            shaderUniforms[key] = { value: v };
+            continue;
+          }
+
+          if (typeof v === 'string') {
+            // Support hex / css rgb() / rgba()
+            if (v.startsWith('#') || v.startsWith('rgb')) {
+              shaderUniforms[key] = { value: new THREE.Color(v) };
+              continue;
+            }
+            shaderUniforms[key] = { value: v };
+            continue;
+          }
+
+          if (Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number')) {
+            shaderUniforms[key] = { value: new THREE.Vector3(v[0], v[1], v[2]) };
+            continue;
+          }
+
+          // Schema Vector3 form: {x,y,z}
+          if (isVector3Object(v)) {
+            shaderUniforms[key] = { value: new THREE.Vector3(v.x, v.y, v.z) };
+            continue;
+          }
+
+          // Texture wrapper (keep existing behavior)
+          if (v && typeof v === 'object' && (v as any).type === 'texture') {
+            shaderUniforms[key] = { value: await loadTexture(v) };
+            continue;
+          }
+
+          shaderUniforms[key] = { value: v };
         }
       }
 

@@ -9,7 +9,15 @@ import type * as echarts from 'echarts';
 import { EChartsAdapterRegistry } from '../adapters';
 import type { UnifiedDataSet } from '@/types/data-protocol';
 
+const DEBUG_ECHARTS_ADAPTER = false;
+const DEBUG_ECHARTS_DATA_PROCESSING = false;
 const DEBUG_ECHARTS_OPTIONS = false;
+const DEBUG_ECHARTS_AXIS_LABELS = false;
+
+void DEBUG_ECHARTS_ADAPTER;
+void DEBUG_ECHARTS_DATA_PROCESSING;
+void DEBUG_ECHARTS_OPTIONS;
+void DEBUG_ECHARTS_AXIS_LABELS;
 
 /**
  * Convert simplified config structure to ECharts options format
@@ -423,13 +431,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       };
 
       chartOptions.xAxis = normalizeAxisLabels(chartOptions.xAxis);
-
-      if (DEBUG_ECHARTS_OPTIONS) {
-        console.log('[echarts-plugin] chartOptions (after adapter+merge+fallback)', {
-          chartType,
-          chartOptions
-        });
-      }
       
       // Preserve grid configuration from config if available
       // This is critical because adapters may create default grid settings that override user config
@@ -575,14 +576,6 @@ function updateChartWithUnifiedData(chart: echarts.ECharts | null, unifiedData: 
       
       // CRITICAL: Use merge mode for updates (smooth animation), replace mode for initial render
       // notMerge: false means merge (for updates), true means replace (for initial render)
-
-      if (DEBUG_ECHARTS_OPTIONS) {
-        console.log('[echarts-plugin] setOption payload', {
-          chartType,
-          hasExistingSeries,
-          updateOption
-        });
-      }
 
       chart.setOption(applyFunctionFormatters(updateOption, config), !hasExistingSeries);
     } else {

@@ -312,7 +312,10 @@ export class RenderEngine {
       }
 
       const strategy = this.getRenderStrategy(pluginId);
-      await strategy.update(context, context.data, context.config);
+      // IMPORTANT: Pass the explicit update arguments to the strategy.
+      // Passing context.data/context.config here makes it impossible for callers to perform
+      // config-only or data-only updates (undefined gets replaced by existing context values).
+      await strategy.update(context, data, config);
       
       context.state = PluginLifecycleState.RENDERED;
       

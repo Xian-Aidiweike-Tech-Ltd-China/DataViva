@@ -123,10 +123,22 @@ export interface DashboardConfig {
   permissions?: PermissionConfig;
   header?: HeaderConfig;
   globalBackground?: BackgroundConfig;
+  /** Global modals that are not tied to any page (e.g. opened from globalBackground GIS entities). */
+  modals?: GlobalModalConfig[];
   /** Dashboard container configuration - supports innerShadow and other container styles */
   container?: DashboardContainerConfig;
   /** Legacy: innerShadow at root level (deprecated, use container.innerShadow instead) */
   innerShadow?: InnerShadowConfig;
+}
+
+export interface GlobalModalConfig {
+  id: string;
+  pluginId: 'modal' | string;
+  pluginType?: PluginType;
+  config?: Record<string, any>;
+  dataBinding?: DataBindingConfig;
+  dataSource?: DataSourceConfig;
+  styles?: Record<string, any>;
 }
 
 export interface DashboardMetadata {
@@ -161,7 +173,21 @@ export interface CustomNavigationButton {
 
 export interface NavigationConfig {
   type: 'tabs' | 'sidebar' | 'breadcrumb' | 'dropdown' | 'none' | 'buttons' | 'button' | 'tab' | 'custom';
-  position: 'top' | 'bottom' | 'top-center' | 'left' | 'right' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'left-center' | 'right-center' | UnifiedPosition;
+  position?:
+    | 'none'
+    | 'top'
+    | 'bottom'
+    | 'top-center'
+    | 'bottom-center'
+    | 'top-left'
+    | 'top-right'
+    | 'bottom-left'
+    | 'bottom-right'
+    | 'left'
+    | 'right'
+    | 'left-center'
+    | 'right-center'
+    | UnifiedPosition;
   /**
    * Optional default page id. When omitted or empty, the first page is used.
    */
@@ -342,7 +368,11 @@ export interface PageConfig {
   hidden?: boolean;
   roles?: string[];
   layout?: LayoutConfig;
-  plugins?: PluginInstanceConfig[];
+  /**
+   * Page plugin list.
+   * Use `children`.
+   */
+  children?: Array<PluginInstanceConfig & { type?: 'plugin' }>;
   /** 
    * Page background configuration
    * Supports:
@@ -416,17 +446,38 @@ export interface HeaderSection {
   // Absolute positioning (when layout === 'absolute')
   position?: UnifiedPosition;
   
-  // Children elements (plugins) that can be positioned in grid, flex, or absolute way
-  children?: PluginInstanceConfig[];
-  
-  // Section-specific styling
-  style?: Record<string, any>;
-  width?: string | number;
+  /**
+   * Section items.
+   * Use `children`.
+   */
+  children?: Array<
+    | (PluginInstanceConfig & { type?: 'plugin' })
+    | {
+        type: 'component';
+        id: string;
+        componentId: string;
+        config?: Record<string, any>;
+        styles?: Record<string, any>;
+        children?: Array<
+          | (PluginInstanceConfig & { type?: 'plugin' })
+          | {
+              type: 'component';
+              id: string;
+              componentId: string;
+              config?: Record<string, any>;
+              styles?: Record<string, any>;
+            }
+        >;
+      }
+  >;
   height?: string | number;
   margin?: string | number;
   marginLeft?: string | number;
   marginRight?: string | number;
   marginTop?: string | number;
+  // Section-specific styling
+  style?: Record<string, any>;
+  width?: string | number;
   marginBottom?: string | number;
   padding?: string | number;
   paddingLeft?: string | number;
@@ -476,9 +527,6 @@ export interface HeaderSection {
 export interface HeaderConfig {
   title?: string;
   description?: string;
-  showTitle?: boolean;
-  showDescription?: boolean;
-  showLogo?: boolean;
   logo?: {
     /** 
      * Logo image source URL
@@ -516,15 +564,6 @@ export interface HeaderConfig {
   // 'top-center', 'top-left', 'top-right', 'bottom-center', 'bottom-left', 'bottom-right'
   titlePosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
   descriptionPosition?: UnifiedPosition | 'center' | 'left' | 'right' | 'top' | 'bottom' | 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
-  // Section placement for title and description (when using sections structure)
-  // Determines which section (left, center, right) should display title/description
-  // Default: 'center' for both
-  titleSection?: 'left' | 'center' | 'right';
-  descriptionSection?: 'left' | 'center' | 'right';
-  // Section placement for logo (when using sections structure)
-  // Determines which section (left, center, right) should display logo
-  // Default: 'left'
-  logoSection?: 'left' | 'center' | 'right';
   titleAlignment?: {
     horizontal?: 'left' | 'center' | 'right';
     vertical?: 'top' | 'center' | 'bottom';
@@ -601,8 +640,27 @@ export interface HeaderConfig {
   gridColumns?: number;
   gridRows?: number;
   gap?: string | number;
-  // Children elements (plugins) that can be positioned in grid or absolute way (legacy, used when sections is not defined)
-  children?: PluginInstanceConfig[];
+  // Children elements (plugins/components) that can be positioned in grid or absolute way (legacy, used when sections is not defined)
+  children?: Array<
+    | (PluginInstanceConfig & { type?: 'plugin' })
+    | {
+        type: 'component';
+        id: string;
+        componentId: string;
+        config?: Record<string, any>;
+        styles?: Record<string, any>;
+        children?: Array<
+          | (PluginInstanceConfig & { type?: 'plugin' })
+          | {
+              type: 'component';
+              id: string;
+              componentId: string;
+              config?: Record<string, any>;
+              styles?: Record<string, any>;
+            }
+        >;
+      }
+  >;
   // New: Three-section structure (left, center, right)
   // When sections is defined, it takes priority over children, logo, titlePosition, etc.
   sections?: {
@@ -705,7 +763,11 @@ export interface PluginInstanceConfig {
    * If not specified, pluginId will be used instead.
    * @deprecated This field is deprecated. Use pluginId for theme styling instead.
    */
-  type?: PluginType;
+  type?: 'plugin';
+  /**
+   * Plugin category/type (legacy `type` values like 'navigation', 'visualization', 'control').
+   */
+  pluginType?: PluginType;
   pluginId: string;
   version?: string;
   position: PluginPosition;

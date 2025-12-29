@@ -61,7 +61,7 @@ describe('Dashboard Pages', () => {
           type: 'grid',
           gridColumns: 12
         },
-        plugins: [],
+        children: [],
         background: '#ffffff',
         styles: {
           padding: '16px'
@@ -83,10 +83,11 @@ describe('Dashboard Pages', () => {
           type: 'grid',
           gridColumns: 12
         },
-        plugins: [
+        children: [
           {
             id: 'plugin1',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 0, y: 0, w: 6, h: 4 },
             config: {
@@ -95,7 +96,8 @@ describe('Dashboard Pages', () => {
           },
           {
             id: 'plugin2',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 6, y: 0, w: 6, h: 4 },
             config: {
@@ -105,9 +107,9 @@ describe('Dashboard Pages', () => {
         ]
       };
 
-      expect(page.plugins?.length).toBe(2);
-      expect(page.plugins?.[0].id).toBe('plugin1');
-      expect(page.plugins?.[1].id).toBe('plugin2');
+      expect(page.children?.length).toBe(2);
+      expect(page.children?.[0].id).toBe('plugin1');
+      expect(page.children?.[1].id).toBe('plugin2');
     });
 
     test('should validate page with data sources', () => {
@@ -447,17 +449,19 @@ describe('Dashboard Pages', () => {
         id: 'page1',
         title: 'Page with Plugins',
         layout: { type: 'grid', gridColumns: 12 },
-        plugins: [
+        children: [
           {
             id: 'plugin1',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 0, y: 0, w: 6, h: 4 },
             config: {}
           },
           {
             id: 'plugin2',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'table',
             position: { x: 6, y: 0, w: 6, h: 4 },
             config: {}
@@ -467,9 +471,9 @@ describe('Dashboard Pages', () => {
       const dashboard = computed(() => createMockDashboard([page]));
       const { currentPage } = useDashboardPages(dashboard);
 
-      expect(currentPage.value?.plugins?.length).toBe(2);
-      expect(currentPage.value?.plugins?.[0].id).toBe('plugin1');
-      expect(currentPage.value?.plugins?.[1].id).toBe('plugin2');
+      expect(currentPage.value?.children?.length).toBe(2);
+      expect(currentPage.value?.children?.[0].id).toBe('plugin1');
+      expect(currentPage.value?.children?.[1].id).toBe('plugin2');
     });
 
     test('should handle page with no plugins', () => {
@@ -481,7 +485,7 @@ describe('Dashboard Pages', () => {
       const dashboard = computed(() => createMockDashboard([page]));
       const { currentPage } = useDashboardPages(dashboard);
 
-      expect(currentPage.value?.plugins).toBeUndefined();
+      expect(currentPage.value?.children).toBeUndefined();
     });
   });
 
@@ -648,18 +652,19 @@ describe('Dashboard Pages', () => {
   });
 
   describe('Plugin Styles', () => {
-    test('should calculate plugin style with grid position', () => {
+    test('should get plugin style for grid layout', () => {
       const page: PageConfig = {
         id: 'page1',
-        title: 'Page with Plugin',
+        title: 'Page with Grid Layout',
         layout: {
           type: 'grid',
           gridColumns: 12
         },
-        plugins: [
+        children: [
           {
             id: 'plugin1',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 0, y: 0, w: 6, h: 4 },
             config: {}
@@ -669,26 +674,27 @@ describe('Dashboard Pages', () => {
       const dashboard = computed(() => createMockDashboard([page]));
       const { getPluginStyle, currentPage } = useDashboardPages(dashboard);
 
-      if (currentPage.value?.plugins?.[0]) {
-        const style = getPluginStyle(currentPage.value.plugins[0]);
+      if (currentPage.value?.children?.[0]) {
+        const style = getPluginStyle(currentPage.value.children[0]);
         expect(style).toBeDefined();
         expect(typeof style).toBe('object');
       }
     });
 
-    test('should calculate plugin style with absolute position', () => {
+    test('should get plugin style for freeform layout', () => {
       const page: PageConfig = {
         id: 'page1',
-        title: 'Page with Absolute Plugin',
+        title: 'Page with Freeform Layout',
         layout: {
           type: 'freeform'
         },
-        plugins: [
+        children: [
           {
             id: 'plugin1',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
-            position: { x: 10, y: 20, w: 200, h: 150 },
+            position: { x: 0, y: 0, w: 6, h: 4 },
             config: {}
           }
         ]
@@ -696,8 +702,8 @@ describe('Dashboard Pages', () => {
       const dashboard = computed(() => createMockDashboard([page]));
       const { getPluginStyle, currentPage } = useDashboardPages(dashboard);
 
-      if (currentPage.value?.plugins?.[0]) {
-        const style = getPluginStyle(currentPage.value.plugins[0]);
+      if (currentPage.value?.children?.[0]) {
+        const style = getPluginStyle(currentPage.value.children[0]);
         expect(style).toBeDefined();
         expect(typeof style).toBe('object');
       }
@@ -1032,10 +1038,11 @@ describe('Dashboard Pages', () => {
           gap: 16,
           showGrid: true
         },
-        plugins: [
+        children: [
           {
             id: 'plugin1',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 0, y: 0, w: 6, h: 4 },
             config: {}
@@ -1048,9 +1055,7 @@ describe('Dashboard Pages', () => {
             direction: 'to bottom'
           }
         },
-        header: {
-          showTitle: true
-        },
+        header: {},
         dataSources: [
           {
             id: 'source1',

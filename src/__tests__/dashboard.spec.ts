@@ -22,10 +22,11 @@ describe('Dashboard Schema Validation', () => {
           gridColumns: 12,
           gap: 16
         },
-        plugins: [
+        children: [
           {
             id: 'test-plugin',
-            type: 'visualization',
+            type: 'plugin',
+            pluginType: 'visualization',
             pluginId: 'echarts',
             position: { x: 0, y: 0, w: 6, h: 6 },
             config: {

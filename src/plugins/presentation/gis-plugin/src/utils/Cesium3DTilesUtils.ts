@@ -82,6 +82,34 @@ export class Cesium3DTilesUtils {
       ...options,
     };
 
+    // Normalize spherical harmonic coefficients for image-based lighting.
+    // Cesium expects an array of Cartesian3 (vec3[9]). Passing plain objects/arrays can
+    // cause WebGL uniform3fv errors ("no array") during render/pick.
+    if (Array.isArray((tilesetOptions as any).sphericalHarmonicCoefficients)) {
+      const raw = (tilesetOptions as any).sphericalHarmonicCoefficients as any[];
+      const coefficients: Cesium.Cartesian3[] = [];
+      for (let i = 0; i < Math.min(9, raw.length); i++) {
+        const coeff = raw[i];
+        if (coeff instanceof Cesium.Cartesian3) {
+          coefficients.push(coeff);
+          continue;
+        }
+        if (Array.isArray(coeff) && coeff.length >= 3 && coeff.every((n: any) => typeof n === 'number')) {
+          coefficients.push(new Cesium.Cartesian3(coeff[0], coeff[1], coeff[2]));
+          continue;
+        }
+        if (coeff && typeof coeff === 'object' && typeof coeff.x === 'number' && typeof coeff.y === 'number' && typeof coeff.z === 'number') {
+          coefficients.push(new Cesium.Cartesian3(coeff.x, coeff.y, coeff.z));
+          continue;
+        }
+      }
+      if (coefficients.length > 0) {
+        (tilesetOptions as any).sphericalHarmonicCoefficients = coefficients;
+      } else {
+        delete (tilesetOptions as any).sphericalHarmonicCoefficients;
+      }
+    }
+
     // Apply transform if provided
     if (transform?.position) {
       const { position, heading = 0, pitch = 0, roll = 0 } = transform;
