@@ -1,4 +1,4 @@
-import { ref, watch, type Ref, toRaw } from 'vue';
+import { markRaw, shallowRef, watch, type Ref, toRaw } from 'vue';
 import * as Cesium from 'cesium';
 import { 
   CesiumCameraUtils, 
@@ -86,7 +86,9 @@ export function useCesiumMapController(
   props: Readonly<CesiumMapProps>,
   emit: CesiumMapEmits
 ): CesiumMapController {
-  const viewer = ref<Cesium.Viewer | null>(null);
+  // Cesium viewer is a complex object (Proxies/typed arrays/functions) that Vue devtools
+  // may attempt to clone via postMessage, causing DataCloneError. Keep it shallow + raw.
+  const viewer = shallowRef<Cesium.Viewer | null>(null);
   let containerEl: HTMLElement | null = null;
 
   const clonePlain = <T,>(value: T): T => {
@@ -331,7 +333,38 @@ const initViewer = async (container?: HTMLElement | null) => {
     
     // Create the Cesium Viewer
     try {
-      viewer.value = new Cesium.Viewer(containerEl, options);
+      viewer.value = markRaw(new Cesium.Viewer(containerEl, options));
+
+      // Prefer initialView when provided (demo-dashboard-split uses this in globalBackground.json)
+      if (viewer.value && props.config?.options?.initialView) {
+        const initialView = props.config.options.initialView as any;
+
+        if (
+          typeof initialView.longitude === 'number' &&
+          typeof initialView.latitude === 'number' &&
+          typeof initialView.height === 'number'
+        ) {
+          try {
+            CesiumCameraUtils.setCameraInitialViewLookAt(
+              viewer.value,
+              {
+                lng: initialView.longitude,
+                lat: initialView.latitude,
+                height: initialView.height
+              },
+              {
+                heading: typeof initialView.heading === 'number' ? initialView.heading : 0,
+                pitch: typeof initialView.pitch === 'number' ? initialView.pitch : -30,
+                roll: typeof initialView.roll === 'number' ? initialView.roll : 0,
+                range: typeof initialView.range === 'number' ? initialView.range : 0
+              },
+              initialView.height
+            );
+          } catch (error) {
+            console.error('[CesiumMap] Error applying initialView via lookAt:', error);
+          }
+        }
+      }
       
       // Set camera position immediately after viewer creation
       if (props.config?.options?.camera?.position) {

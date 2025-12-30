@@ -15,6 +15,33 @@ export function handleCameraLookAt(options: {
     return;
   }
 
+  const useInitialView: boolean = !!(payload && typeof payload === 'object' && (payload as any).useInitialView);
+
+  // Fast path: return to configured initialView (match the same lookAt behavior used at startup)
+  if (useInitialView) {
+    const initialView = config?.initialView;
+    if (!initialView || typeof initialView !== 'object') return;
+
+    const longitude = (initialView as any).longitude;
+    const latitude = (initialView as any).latitude;
+    const height = (initialView as any).height;
+    if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') return;
+
+    CesiumCameraUtils.setCameraInitialViewLookAt(
+      viewer,
+      { lng: longitude, lat: latitude, height },
+      {
+        heading: typeof (initialView as any).heading === 'number' ? (initialView as any).heading : 0,
+        pitch: typeof (initialView as any).pitch === 'number' ? (initialView as any).pitch : -45,
+        roll: typeof (initialView as any).roll === 'number' ? (initialView as any).roll : 0,
+        range: typeof (initialView as any).range === 'number' ? (initialView as any).range : 0,
+      },
+      height
+    );
+
+    return;
+  }
+
   const { target, orientation, preserveHeight } = payload;
 
   if (target) {

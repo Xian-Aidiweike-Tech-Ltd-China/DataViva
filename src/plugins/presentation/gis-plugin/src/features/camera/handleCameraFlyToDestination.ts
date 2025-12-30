@@ -1,14 +1,17 @@
 import { CoordinateTransformer } from '../../utils';
 
 export function handleCameraFlyToDestination(options: {
-  cameraManager: any;
+  viewer: any;
+  cesium: any;
   config: any;
   destination: any;
   orientation: any;
   duration: number | undefined;
   fireComplete: () => void;
 }): void {
-  const { cameraManager, config, destination, orientation, duration, fireComplete } = options;
+  const { viewer, cesium, config, destination, orientation, duration, fireComplete } = options;
+
+  if (!viewer || !viewer.camera || !cesium) return;
 
   // Transform coordinates if coordinate system is configured
   let longitude = destination.longitude || destination.lng;
@@ -35,20 +38,31 @@ export function handleCameraFlyToDestination(options: {
     });
   }
 
-  cameraManager.flyTo({
-    destination: {
-      longitude,
-      latitude,
-      height
-    },
-    orientation: orientation ? {
-      heading: orientation.heading,
-      pitch: orientation.pitch,
-      roll: orientation.roll
-    } : undefined,
+  const Cesium = cesium;
+  const flyToOptions: any = {
+    destination: Cesium.Cartesian3.fromDegrees(longitude, latitude, height),
     duration: duration || 2.0,
     complete: () => {
       fireComplete();
     }
-  });
+  };
+
+  if (orientation && typeof orientation === 'object') {
+    const heading = orientation.heading;
+    const pitch = orientation.pitch;
+    const roll = orientation.roll;
+    if (heading !== undefined || pitch !== undefined || roll !== undefined) {
+      flyToOptions.orientation = {
+        heading: typeof heading === 'number' ? Cesium.Math.toRadians(heading) : undefined,
+        pitch: typeof pitch === 'number' ? Cesium.Math.toRadians(pitch) : undefined,
+        roll: typeof roll === 'number' ? Cesium.Math.toRadians(roll) : undefined
+      };
+    }
+  }
+
+  try {
+    viewer.camera.flyTo(flyToOptions);
+  } catch (error) {
+    console.error('[GisPlugin] Error flying camera (viewer.camera.flyTo):', error);
+  }
 }

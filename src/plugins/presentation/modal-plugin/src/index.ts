@@ -679,48 +679,86 @@ export default class ModalPlugin extends BasePresentationPlugin {
     applyStyleObject(this.footerEl, (this.config as any).footerStyle);
 
     const pos = this.config.position || {};
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    // Resolve bounding box for positioning.
+    // Default behavior (when no explicit bounds is provided): center within dashboard modal portal (#modal-root) if available.
+    // Explicit override: bounds === 'viewport' centers within viewport.
+    const bounds = ((pos as any).bounds ?? undefined) as any;
+    const viewportRect = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const portalRect = (() => {
+      try {
+        const portal = document.getElementById('modal-root');
+        if (!portal) return null;
+        const rect = portal.getBoundingClientRect();
+        if (!rect || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) return null;
+        // Guard against 0-size rects (can happen if portal is hidden/not yet laid out)
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+      } catch {
+        return null;
+      }
+    })();
+
+    const usePortalAsDefault = !bounds && !!portalRect;
+    const baseRect =
+      bounds === 'viewport'
+        ? viewportRect
+        : (bounds === 'container' || usePortalAsDefault) && portalRect
+          ? portalRect
+          : viewportRect;
+    const vw = baseRect.width;
+    const vh = baseRect.height;
+    const originLeft = baseRect.left;
+    const originTop = baseRect.top;
     
     // Get modal dimensions - prefer configured size, fallback to rendered size
     const getModalWidth = (): number => {
+      const rect = this.modalEl!.getBoundingClientRect();
+      // Prefer actual rendered size (accounts for maxWidth/maxHeight constraints)
+      if (rect.width && rect.width > 0) return rect.width;
       const width = px(size.width);
       if (width) {
         const num = parseFloat(width);
         if (!isNaN(num)) return num;
       }
-      const rect = this.modalEl!.getBoundingClientRect();
-      return rect.width || 600; // fallback
+      return 600; // fallback
     };
     
     const getModalHeight = (): number => {
+      const rect = this.modalEl!.getBoundingClientRect();
+      // Prefer actual rendered size (accounts for maxWidth/maxHeight constraints)
+      if (rect.height && rect.height > 0) return rect.height;
       const height = px(size.height);
       if (height) {
         const num = parseFloat(height);
         if (!isNaN(num)) return num;
       }
-      const rect = this.modalEl!.getBoundingClientRect();
-      return rect.height || 400; // fallback
+      return 400; // fallback
     };
     
     const modalWidth = getModalWidth();
     const modalHeight = getModalHeight();
     
-    // Calculate position: center modal (modal center = viewport center)
-    // Formula: left = (viewport width / 2) - (modal width / 2)
-    const resolve = (_axis: 'x' | 'y', val?: number | 'center', modalSize = 0, viewSize = 0) => {
+    // Calculate position: center modal in the resolved bounds rect.
+    // Formula: left = origin + (boundsWidth / 2) - (modalWidth / 2)
+    const resolve = (
+      _axis: 'x' | 'y',
+      val?: number | 'center',
+      modalSize = 0,
+      viewSize = 0,
+      origin = 0
+    ) => {
       if (val === 'center' || val === undefined) {
         // Center the modal: position top-left so modal center aligns with viewport center
-        return Math.max(0, (viewSize - modalSize) / 2);
+        return Math.max(0, origin + (viewSize - modalSize) / 2);
       }
-      if (typeof val === 'number') return Math.max(0, val);
+      if (typeof val === 'number') return Math.max(0, origin + val);
       // Default to center
-      return Math.max(0, (viewSize - modalSize) / 2);
+      return Math.max(0, origin + (viewSize - modalSize) / 2);
     };
     
     // Default to 'center' if position values are not specified
-    let left = resolve('x', pos.x, modalWidth, vw);
-    let top = resolve('y', pos.y, modalHeight, vh);
+    let left = resolve('x', pos.x, modalWidth, vw, originLeft);
+    let top = resolve('y', pos.y, modalHeight, vh, originTop);
 
     if (this.config.mode === 'draggable') {
       if (typeof pos.initialX === 'number') left = pos.initialX;

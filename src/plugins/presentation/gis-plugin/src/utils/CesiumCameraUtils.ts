@@ -4,6 +4,66 @@ import * as Cesium from 'cesium';
  * Camera utility functions for Cesium
  */
 export class CesiumCameraUtils {
+  private static normalizeRange(
+    range: number,
+    opts: { preserveHeight?: number; targetHeight: number; pitchDeg: number }
+  ): number {
+    const { preserveHeight, targetHeight, pitchDeg } = opts;
+
+    if (typeof range !== 'number' || range <= 0 || range < 10) {
+      if (preserveHeight !== undefined && Math.abs(pitchDeg) > 0.1) {
+        const heightDifference = Math.abs(preserveHeight - targetHeight);
+        const absPitch = Math.abs(pitchDeg);
+        const derived = heightDifference / Math.sin(Cesium.Math.toRadians(absPitch));
+        return Math.max(derived, 100);
+      }
+      return 1000;
+    }
+
+    return range;
+  }
+
+  /**
+   * Set camera initial view using Cesium camera.lookAt.
+   * Important: we reset lookAtTransform afterwards to avoid locking the camera.
+   */
+  static setCameraInitialViewLookAt(
+    viewer: Cesium.Viewer,
+    targetPoint: { lng: number; lat: number; height: number },
+    orientation: { heading: number; pitch: number; range: number; roll?: number },
+    preserveHeight?: number
+  ): void {
+    const { lng, lat, height } = targetPoint;
+    const { heading, pitch, roll = 0 } = orientation;
+
+    const range = CesiumCameraUtils.normalizeRange(orientation.range, {
+      preserveHeight,
+      targetHeight: height,
+      pitchDeg: pitch
+    });
+
+    const headingRad = Cesium.Math.toRadians(heading);
+    const pitchRad = Cesium.Math.toRadians(pitch);
+    const rollRad = Cesium.Math.toRadians(roll);
+
+    const targetCartesian = Cesium.Cartesian3.fromDegrees(lng, lat, height);
+
+    try {
+      console.log('[CesiumCameraUtils][setCameraInitialViewLookAt] camera.lookAt', {
+        target: { longitude: lng, latitude: lat, height },
+        orientationDegrees: { heading, pitch, roll, range },
+        orientationRadians: { heading: headingRad, pitch: pitchRad, roll: rollRad }
+      });
+    } catch (e) {
+      console.warn('[CesiumCameraUtils][setCameraInitialViewLookAt] failed to log camera.lookAt payload', e);
+    }
+
+    viewer.camera.lookAt(targetCartesian, new Cesium.HeadingPitchRange(headingRad, pitchRad, range));
+
+    // Critical: unlock camera from the target transform.
+    viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  }
+
   /**
    * Set camera position with orientation
    * This positions the camera at a distance from the target point and looks at it
@@ -214,21 +274,11 @@ export class CesiumCameraUtils {
     
     // If range is 0 or very small, calculate an appropriate range based on height and pitch
     // This ensures we have a reasonable distance for the camera
-    if (range <= 0 || range < 10) {
-      // Calculate range based on height difference and pitch
-      // If camera is at preserveHeight and target is at height, and pitch is negative (looking down)
-      // We can use: range = heightDifference / sin(|pitch|)
-      if (preserveHeight !== undefined && Math.abs(pitch) > 0.1) {
-        const heightDifference = Math.abs(targetCameraHeight - height);
-        const absPitch = Math.abs(pitch);
-        range = heightDifference / Math.sin(Cesium.Math.toRadians(absPitch));
-        // Ensure minimum range
-        if (range < 100) range = 100;
-      } else {
-        // Default range if we can't calculate
-        range = 1000;
-      }
-    }
+    range = CesiumCameraUtils.normalizeRange(range, {
+      preserveHeight: preserveHeight !== undefined ? targetCameraHeight : undefined,
+      targetHeight: height,
+      pitchDeg: pitch
+    });
 
     // Convert angles to radians
     const headingRad = Cesium.Math.toRadians(heading);

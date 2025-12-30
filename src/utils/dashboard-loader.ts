@@ -136,9 +136,14 @@ async function resolveDashboardRefs(dashboard: DashboardConfig, baseUrl?: string
   const externalCache = new Map<string, any>();
   const resolving = new Set<string>();
 
-  // Normalize sharedComponents array form into object map form for stable $ref pointers
+  // Normalize sharedComponents array form into object map form for stable $ref pointers.
+  // Also preserve the original array for runtime rendering injection when desired.
   const shared = (dashboard as any).sharedComponents;
   if (Array.isArray(shared)) {
+    // Preserve original list (for rendering/injection use-cases)
+    // NOTE: keep a deep clone to avoid mutation during $ref resolution.
+    (dashboard as any).__sharedComponentsList = JSON.parse(JSON.stringify(shared));
+
     const map: Record<string, any> = {};
     for (const entry of shared) {
       const id = (entry as any)?.id;
@@ -481,7 +486,16 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
 
 function applyGlobalChildrenToPages(dashboard: DashboardConfig): void {
   const globalChildren: any[] = (dashboard as any).globalChildren;
-  if (!Array.isArray(globalChildren) || globalChildren.length === 0) return;
+  const sharedComponentsList: any[] = (dashboard as any).__sharedComponentsList;
+
+  // If globalChildren is absent, fall back to rendering sharedComponents list (split dashboards)
+  const sourceChildren: any[] = Array.isArray(globalChildren) && globalChildren.length > 0
+    ? globalChildren
+    : Array.isArray(sharedComponentsList) && sharedComponentsList.length > 0
+      ? sharedComponentsList
+      : [];
+
+  if (sourceChildren.length === 0) return;
 
   const pages: any[] = (dashboard as any).pages;
   if (!Array.isArray(pages)) return;
@@ -490,7 +504,7 @@ function applyGlobalChildrenToPages(dashboard: DashboardConfig): void {
     const pageChildren: any[] = Array.isArray(page?.children) ? page.children : [];
     const existingIds = new Set(pageChildren.map(c => c?.id).filter(Boolean));
 
-    const injected = globalChildren
+    const injected = sourceChildren
       .filter(Boolean)
       .map((child: any) => {
         const cloned = JSON.parse(JSON.stringify(child));

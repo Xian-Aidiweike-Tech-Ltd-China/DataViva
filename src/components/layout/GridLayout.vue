@@ -138,7 +138,7 @@ const getItemStyle = (plugin: PluginInstanceConfig) => {
   
   const baseStyle: any = {
     minWidth: 0, // Prevents content from overflowing
-    minHeight: isModal ? 0 : '100px', // No minimum height for modals (teleported)
+    minHeight: 0, // Let position.height/gridRow fully control height
     position: 'relative' as const, // Enable z-index stacking
     zIndex: getZIndex(), // Ensure items appear above background
     pointerEvents: 'auto' as const, // Ensure panels are interactive

@@ -524,7 +524,6 @@ export default class PanelPlugin extends BasePresentationPlugin {
         overflow: 'hidden', // Changed from 'auto' to 'hidden' to prevent scrolling issues with flex
         position: 'relative', // Establish positioning context
         boxSizing: 'border-box', // Ensure padding is included in height calculation
-        height: '100%', // Explicitly set height to fill available space
         width: '100%' // Explicitly set width to fill available space
       };
       
@@ -546,6 +545,18 @@ export default class PanelPlugin extends BasePresentationPlugin {
       // Set up ResizeObserver to watch for panel container size changes
       // This ensures child plugins resize when the panel container changes size
       this.setupContainerResizeObserver();
+
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            this.resize();
+          });
+        });
+      } else {
+        setTimeout(() => {
+          this.resize();
+        }, 0);
+      }
   }
   
   /**

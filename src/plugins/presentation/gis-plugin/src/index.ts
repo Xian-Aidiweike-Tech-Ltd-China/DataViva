@@ -1026,7 +1026,34 @@ export default class GisPlugin extends BasePresentationPlugin {
       ? payload.data
       : payload;
 
-    const { destination, orientation, duration, target } = flyToPayload || {};
+    const useInitialView: boolean = !!(flyToPayload && typeof flyToPayload === 'object' && (flyToPayload as any).useInitialView);
+
+    // Allow callers (e.g. button-group) to request flying back to the configured initialView
+    // without duplicating the destination/orientation in the button payload.
+    const resolvedFromInitialView = (() => {
+      if (!useInitialView) return null;
+      const initialView = this.config?.initialView;
+      if (!initialView || typeof initialView !== 'object') return null;
+
+      const longitude = (initialView as any).longitude;
+      const latitude = (initialView as any).latitude;
+      const height = (initialView as any).height;
+      if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') return null;
+
+      return {
+        destination: { longitude, latitude, height },
+        orientation: {
+          heading: typeof (initialView as any).heading === 'number' ? (initialView as any).heading : undefined,
+          pitch: typeof (initialView as any).pitch === 'number' ? (initialView as any).pitch : undefined,
+          roll: typeof (initialView as any).roll === 'number' ? (initialView as any).roll : undefined,
+        }
+      };
+    })();
+
+    const { destination, orientation, duration, target } = {
+      ...(flyToPayload || {}),
+      ...(resolvedFromInitialView || {})
+    };
     const requestId: string =
       (typeof flyToPayload?.requestId === 'string' && flyToPayload.requestId.length > 0)
         ? flyToPayload.requestId
@@ -1119,7 +1146,8 @@ export default class GisPlugin extends BasePresentationPlugin {
 
     if (destination) {
       handleCameraFlyToDestination({
-        cameraManager: this.cameraManager,
+        viewer: this.viewer,
+        cesium: this.cesium,
         config: this.config,
         destination,
         orientation,

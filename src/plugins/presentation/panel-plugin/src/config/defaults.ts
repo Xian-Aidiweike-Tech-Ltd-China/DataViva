@@ -52,7 +52,7 @@ export const DEFAULT_PANEL_CONFIG: PanelConfig = {
   },
   
   headerStyle: {
-    padding: '12px 16px',
+    padding: '8px 12px',
     paddingBottom: '0',
     background: 'transparent',
     borderBottom: 'none',
@@ -64,7 +64,7 @@ export const DEFAULT_PANEL_CONFIG: PanelConfig = {
   },
   
   contentStyle: {
-    padding: '20px',
+    padding: '12px',
     background: 'transparent',
     color: '#666'
   }
