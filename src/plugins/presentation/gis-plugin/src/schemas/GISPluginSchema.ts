@@ -1149,16 +1149,27 @@ export const GIS_PLUGIN_SCHEMA = {
 
     PathAnimation: {
       type: "object",
-      description: "Path animation configuration for moving entities along a path",
+      description: "Path animation for moving entities along a path",
       properties: {
         enabled: {
           type: "boolean",
           default: true,
-          description: "Enable path animation"
+          description: "Enable/disable the path animation"
+        },
+        loop: {
+          type: "boolean",
+          default: false,
+          description: "Whether the path should loop/repeat continuously"
+        },
+        loopMode: {
+          type: "string",
+          enum: ["CLOSE", "RESTART"],
+          default: "CLOSE",
+          description: "Loop behavior: CLOSE adds a last->first segment (continuous loop). RESTART teleports back to the first point after reaching the last point."
         },
         positions: {
           type: "array",
-          description: "Array of positions along the path",
+          description: "Array of positions defining the path",
           items: {
             $ref: "#/definitions/Coordinate"
           },
@@ -1172,6 +1183,11 @@ export const GIS_PLUGIN_SCHEMA = {
             format: "date-time"
           },
           minItems: 2
+        },
+        durationSeconds: {
+          type: "number",
+          minimum: 0,
+          description: "If times[] is omitted, generate path times from now over this duration (seconds)"
         },
         showPath: {
           type: "boolean",
@@ -1211,13 +1227,36 @@ export const GIS_PLUGIN_SCHEMA = {
             }
           }
         },
+        interpolationAlgorithm: {
+          type: "string",
+          enum: ["LINEAR", "LAGRANGE", "HERMITE"],
+          default: "LINEAR",
+          description: "Interpolation algorithm for non-loop sampled path animation"
+        },
+        interpolationDegree: {
+          type: "number",
+          minimum: 1,
+          maximum: 5,
+          default: 1,
+          description: "Interpolation degree (1 = linear, higher = smoother) for non-loop sampled path animation"
+        },
         velocityOrientation: {
           type: "boolean",
           default: false,
           description: "Orient entity based on velocity direction"
+        },
+        velocityOrientationDtSeconds: {
+          type: "number",
+          default: 0.2,
+          description: "Delta time (seconds) used to estimate velocity for velocityOrientation"
+        },
+        velocityOrientationHeadingOffsetDeg: {
+          type: "number",
+          default: 0,
+          description: "Heading offset in degrees applied on top of velocity-based heading (useful when model forward axis is not aligned)"
         }
       },
-      required: ["positions", "times"]
+      required: ["positions"]
     },
 
     VelocityConfig: {

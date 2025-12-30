@@ -77,6 +77,7 @@ export async function handleModelEntity(params: {
     // Cesium expects orientation (quaternion). Map JSON rotation {x,y,z} (degrees) -> HPR (radians).
     // Convention used here: heading=z, pitch=y, roll=x.
     if (
+      !entityOptions.orientation &&
       entityConfig.rotation &&
       typeof entityConfig.rotation === 'object' &&
       entityConfig.rotation.type !== 'sampled'
@@ -90,7 +91,18 @@ export async function handleModelEntity(params: {
       const heading = Cesium.Math.toRadians(isNaN(headingDeg) ? 0 : headingDeg);
 
       const positionCartesian = (() => {
-        if (entityOptions.position) return entityOptions.position;
+        if (entityOptions.position) {
+          // Support both static Cartesian3 and time-varying Cesium properties (e.g. SampledPositionProperty)
+          const p = entityOptions.position as any;
+          if (p && typeof p.getValue === 'function') {
+            try {
+              return p.getValue(Cesium.JulianDate.now());
+            } catch {
+              // fallthrough
+            }
+          }
+          return p;
+        }
         const pos = entityConfig.position || { longitude: 0, latitude: 0, height: 0 };
         const transformed = transformCoordinate({
           longitude: pos.longitude,
@@ -103,6 +115,10 @@ export async function handleModelEntity(params: {
           transformed.height ?? 0
         );
       })();
+
+      if (!positionCartesian) {
+        return;
+      }
 
       entityOptions.orientation = Cesium.Transforms.headingPitchRollQuaternion(
         positionCartesian,
