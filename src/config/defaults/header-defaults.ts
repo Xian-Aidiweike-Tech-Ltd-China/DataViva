@@ -15,9 +15,9 @@ export const headerDefaults: HeaderConfig = {
     top: 0,
     left: 0,
     width: '100%',
-    height: 80,
     zIndex: 20,
   },
+  height: 80,
   gridColumns: 12,
   gridRows: 1, // Only used for internal grid layout when header uses grid, not for header height
   gap: '8px',

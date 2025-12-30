@@ -116,6 +116,15 @@ export interface DashboardConfig {
   /** Navigation is optional; when omitted the first page is used by default */
   navigation?: NavigationConfig;
   pages: PageConfig[];
+  /**
+   * Reusable component/plugin node templates that can be referenced via { "$ref": "#/sharedComponents/<id>" }.
+   * Supports:
+   * - Object map: { "myId": { ...nodeTemplate } }
+   * - Array form: [ { "id": "myId", ...nodeTemplate } ] (will be normalized by loader)
+   */
+  sharedComponents?: Record<string, Record<string, any>> | Array<Record<string, any> & { id: string }>;
+  /** Global page-level items rendered on every page (prepended to page.children). */
+  globalChildren?: Array<PluginInstanceConfig & { type?: 'plugin' }>;
   sharedDataSources?: DataSourceConfig[];
   dataSources?: Record<string, DataSourceConfig>; // Enhanced data sources section
   globalInteractions?: InteractionRule[];
@@ -363,6 +372,8 @@ export interface PageConfig {
   id: string;
   title?: string;
   description?: string;
+  showTitle?: boolean;
+  showDescription?: boolean;
   icon?: string;
   order?: number;
   hidden?: boolean;

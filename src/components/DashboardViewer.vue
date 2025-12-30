@@ -1231,6 +1231,7 @@ onUnmounted(() => {
   position: relative;
   min-width: 0;
   min-height: 0;
+  line-height: 1;
   box-sizing: border-box;
 }
 
@@ -1360,7 +1361,7 @@ onUnmounted(() => {
 
 .grid-item .plugin-renderer {
   flex: 1 1 0%; /* Use flex to fill available space in column direction */
-  min-height: 200px; /* Ensure minimum height matches grid-item min-height for proper rendering */
+  min-height: 0; /* Allow shrinking inside grid cells; prevents grid rows from being forced taller */
   width: 100%;
   max-height: 100%; /* Prevent plugin-renderer from exceeding grid item height */
   overflow: hidden; /* Prevent content from expanding beyond grid item */

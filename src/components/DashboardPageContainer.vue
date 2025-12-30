@@ -12,14 +12,14 @@
     >
       <!-- Page title/description inside grid (supports grid and absolute positioning) -->
       <PageTitle
-        v-if="page.title"
+        v-if="page.showTitle === true && page.title"
         class="page-title"
         :text="page.title"
         :style="[pageTitleStyle, pageTitlePositionStyle] as any"
       />
 
       <PageDescription
-        v-if="page.description"
+        v-if="page.showDescription === true && page.description"
         class="page-description"
         :text="page.description"
         :style="[pageDescriptionStyle, pageDescriptionPositionStyle] as any"
@@ -51,13 +51,13 @@
 
         <template v-else>
           <PageTitle
-            v-if="(item as any).componentId === 'title'"
+            v-if="page.showTitle === true && (item as any).componentId === 'title'"
             :text="((item as any).config as any)?.text ?? page.title"
             :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
           />
 
           <PageDescription
-            v-else-if="(item as any).componentId === 'description'"
+            v-else-if="page.showDescription === true && (item as any).componentId === 'description'"
             :text="((item as any).config as any)?.text ?? page.description"
             :style="normalizeInlineStyles((((item as any).styles as any) || {}) as any)"
           />

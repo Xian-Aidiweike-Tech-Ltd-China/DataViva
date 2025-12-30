@@ -49,6 +49,63 @@ const copyThemesPlugin = () => {
   };
 };
 
+const watchDashboardDataPlugin = () => {
+  let mode: string = 'development';
+  const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+
+  const resolveDashboardDataPath = (): string | null => {
+    const env = loadEnv(mode, projectRoot, '');
+    const customDataPath = env.DASHBOARD_DATA_PATH || process.env.DASHBOARD_DATA_PATH;
+    if (!customDataPath) {
+      return null;
+    }
+    return customDataPath.startsWith('/') ? customDataPath : resolve(projectRoot, customDataPath);
+  };
+
+  return {
+    name: 'watch-dashboard-data',
+    configResolved(config: any) {
+      mode = config.mode;
+    },
+    configureServer(server: any) {
+      const resolvedPath = resolveDashboardDataPath();
+      if (!resolvedPath || !existsSync(resolvedPath)) {
+        // Still allow watching public globalBackground files
+      }
+
+      if (resolvedPath && existsSync(resolvedPath)) {
+        server.watcher.add(resolvedPath);
+        server.watcher.add(join(resolvedPath, '**/*'));
+      }
+
+      const publicDir = join(projectRoot, 'public');
+      if (existsSync(publicDir)) {
+        server.watcher.add(join(publicDir, '**/globalBackground*.json'));
+        server.watcher.add(join(publicDir, '**/global-background*.json'));
+      }
+
+      const triggerReload = (file: string) => {
+        if (typeof file !== 'string') {
+          return;
+        }
+
+        if (resolvedPath && file.startsWith(resolvedPath)) {
+          server.ws.send({ type: 'full-reload', path: '*' });
+          return;
+        }
+
+        if (file.endsWith('.json') && /globalBackground|global-background/i.test(basename(file))) {
+          server.ws.send({ type: 'full-reload', path: '*' });
+        }
+      };
+
+      server.watcher.on('change', triggerReload);
+      server.watcher.on('add', triggerReload);
+      server.watcher.on('unlink', triggerReload);
+    },
+  };
+};
+
 // Plugin to automatically create symlink for DASHBOARD_DATA_PATH
 const autoSymlinkPlugin = () => {
   // Shared function to create symlink
@@ -208,7 +265,8 @@ export default defineConfig({
     }), 
     cesium(),
     copyThemesPlugin(),
-    autoSymlinkPlugin() // Auto-create symlink for DASHBOARD_DATA_PATH
+    autoSymlinkPlugin(), // Auto-create symlink for DASHBOARD_DATA_PATH
+    watchDashboardDataPlugin()
   ],
   css: {
     preprocessorOptions: {

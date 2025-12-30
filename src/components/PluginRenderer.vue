@@ -1018,7 +1018,7 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 200px; /* Ensure minimum height for proper plugin rendering (matches grid-item min-height) */
+  min-height: 0; /* Allow shrinking inside grid/flex containers; prevents forcing grid rows taller */
   min-width: 0; /* Ensure no minimum width override */
   overflow: hidden; /* Prevent content from overflowing */
   box-sizing: border-box; /* Include padding and border in sizing */

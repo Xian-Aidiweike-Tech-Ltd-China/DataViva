@@ -217,8 +217,8 @@ const handlePluginEvent = (pluginId: string, event: any) => {
   pointer-events: auto; /* Allow plugins to receive events */
   height: 100%; /* Ensure full height of grid cell */
   width: 100%; /* Ensure full width of grid cell */
-  min-height: 200px; /* Ensure minimum height for content */
-  min-width: 200px; /* Ensure minimum width for content */
+  min-height: 0; /* Allow shrinking to fit grid cell; prevents forcing row height */
+  min-width: 0; /* Allow shrinking to fit grid cell */
   display: flex; /* Make grid item a flex container */
   flex-direction: column; /* Arrange children vertically */
   box-sizing: border-box; /* Include padding and border in sizing */

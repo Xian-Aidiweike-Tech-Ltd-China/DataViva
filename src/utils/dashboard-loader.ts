@@ -28,6 +28,8 @@ export interface SplitDashboardManifest {
     theme?: string | string[] | ThemeConfig; // Theme definition (supports inheritance)
     navigation?: string;
     pages?: string | string[]; // Single file or array of page files
+    sharedComponents?: string;
+    globalChildren?: string;
     globalLayout?: string;
     globalBackground?: string;
     header?: string;
@@ -54,6 +56,10 @@ export async function loadSingleFileDashboard(url: string): Promise<DashboardCon
   if (resolvedTheme) {
     data.theme = resolvedTheme;
   }
+
+  // Resolve $ref pointers (sharedComponents, external json pointers, etc.)
+  const resolvedDashboard = await resolveDashboardRefs(data as DashboardConfig, baseUrl);
+  Object.assign(data, resolvedDashboard);
   
   // Validate dashboard against JSON schema (development mode only)
   const validationResult = await validateDashboard(data);
@@ -87,6 +93,121 @@ async function loadJsonFile(url: string): Promise<any> {
     console.error('[DashboardLoader] Error loading', url, ':', error);
     throw error;
   }
+}
+
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function jsonPointerGet(root: any, pointer: string): any {
+  if (!pointer || pointer === '#') return root;
+  const normalized = pointer.startsWith('#') ? pointer.slice(1) : pointer;
+  if (!normalized) return root;
+  if (!normalized.startsWith('/')) return root;
+  const parts = normalized
+    .split('/')
+    .slice(1)
+    .map(p => p.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+  let current = root;
+  for (const part of parts) {
+    if (current == null) return undefined;
+    current = current[part];
+  }
+  return current;
+}
+
+function deepMergeObjects(base: any, override: any): any {
+  if (Array.isArray(base) || Array.isArray(override)) {
+    return override;
+  }
+  if (isPlainObject(base) && isPlainObject(override)) {
+    const out: Record<string, any> = { ...base };
+    for (const [k, v] of Object.entries(override)) {
+      if (v === undefined) continue;
+      out[k] = deepMergeObjects(out[k], v);
+    }
+    return out;
+  }
+  return override !== undefined ? override : base;
+}
+
+async function resolveDashboardRefs(dashboard: DashboardConfig, baseUrl?: string): Promise<DashboardConfig> {
+  const externalCache = new Map<string, any>();
+  const resolving = new Set<string>();
+
+  // Normalize sharedComponents array form into object map form for stable $ref pointers
+  const shared = (dashboard as any).sharedComponents;
+  if (Array.isArray(shared)) {
+    const map: Record<string, any> = {};
+    for (const entry of shared) {
+      const id = (entry as any)?.id;
+      if (typeof id !== 'string' || id.length === 0) {
+        throw new Error('[DashboardLoader] sharedComponents array entries must have non-empty string id');
+      }
+      if (map[id] !== undefined) {
+        throw new Error(`[DashboardLoader] Duplicate sharedComponents id: ${id}`);
+      }
+      const { id: _ignored, ...rest } = entry as any;
+      map[id] = rest;
+    }
+    (dashboard as any).sharedComponents = map;
+  }
+
+  const resolveRefTarget = async (ref: string): Promise<any> => {
+    const [filePart, hashPart] = ref.split('#');
+    const pointer = hashPart !== undefined ? `#${hashPart}` : '#';
+
+    if (!filePart) {
+      return jsonPointerGet(dashboard as any, pointer);
+    }
+
+    const resolvedUrl =
+      filePart.startsWith('http://') ||
+      filePart.startsWith('https://') ||
+      filePart.startsWith('/')
+        ? filePart
+        : baseUrl
+        ? baseUrl + filePart
+        : filePart;
+
+    if (!externalCache.has(resolvedUrl)) {
+      externalCache.set(resolvedUrl, await loadJsonFile(resolvedUrl));
+    }
+    const externalRoot = externalCache.get(resolvedUrl);
+    return jsonPointerGet(externalRoot, pointer);
+  };
+
+  const walk = async (node: any): Promise<any> => {
+    if (Array.isArray(node)) {
+      return Promise.all(node.map(walk));
+    }
+    if (!isPlainObject(node)) {
+      return node;
+    }
+
+    const refValue = (node as any).$ref;
+    if (typeof refValue === 'string' && refValue.length > 0) {
+      if (resolving.has(refValue)) {
+        throw new Error(`[DashboardLoader] Circular $ref detected: ${refValue}`);
+      }
+      resolving.add(refValue);
+      const target = await resolveRefTarget(refValue);
+      const { $ref: _ignored, ...localOverrides } = node as any;
+      const resolvedTarget = await walk(target);
+      const merged = deepMergeObjects(resolvedTarget, await walk(localOverrides));
+      resolving.delete(refValue);
+      return merged;
+    }
+
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(node)) {
+      out[k] = await walk(v);
+    }
+    return out;
+  };
+
+  return (await walk(dashboard)) as DashboardConfig;
 }
 
 /**
@@ -187,6 +308,18 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     fileKeys.push('navigation');
   }
 
+  // Load shared components
+  if (manifest.files.sharedComponents) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.sharedComponents)));
+    fileKeys.push('sharedComponents');
+  }
+
+  // Load global children
+  if (manifest.files.globalChildren) {
+    loadPromises.push(loadJsonFile(resolvePath(manifest.files.globalChildren)));
+    fileKeys.push('globalChildren');
+  }
+
   // Load pages
   if (manifest.files.pages) {
     if (Array.isArray(manifest.files.pages)) {
@@ -276,6 +409,10 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
       dashboard.theme = loadedFiles[fileIndex++];
     } else if (key === 'navigation') {
       dashboard.navigation = loadedFiles[fileIndex++];
+    } else if (key === 'sharedComponents') {
+      (dashboard as any).sharedComponents = loadedFiles[fileIndex++];
+    } else if (key === 'globalChildren') {
+      (dashboard as any).globalChildren = loadedFiles[fileIndex++];
     } else if (key === 'pages') {
       const pagesData = loadedFiles[fileIndex++];
       // When pages are loaded from individual files, pagesData is an array of page objects
@@ -319,7 +456,14 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     } else if (key === 'errorHandling') {
       (dashboard as any).errorHandling = loadedFiles[fileIndex++];
       }
-    }
+  }
+
+  // Resolve $ref pointers (sharedComponents, external json pointers, etc.)
+  const resolved = await resolveDashboardRefs(dashboard, baseUrl);
+  Object.assign(dashboard, resolved);
+
+  // Inject globalChildren into every page.children (after $ref resolution)
+  applyGlobalChildrenToPages(dashboard);
 
   // Validate dashboard against JSON schema (development mode only)
   const validationResult = await validateDashboard(dashboard);
@@ -333,6 +477,35 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
   (dashboard as any).__validationWarnings = validationResult.errors || [];
 
   return dashboard;
+}
+
+function applyGlobalChildrenToPages(dashboard: DashboardConfig): void {
+  const globalChildren: any[] = (dashboard as any).globalChildren;
+  if (!Array.isArray(globalChildren) || globalChildren.length === 0) return;
+
+  const pages: any[] = (dashboard as any).pages;
+  if (!Array.isArray(pages)) return;
+
+  for (const page of pages) {
+    const pageChildren: any[] = Array.isArray(page?.children) ? page.children : [];
+    const existingIds = new Set(pageChildren.map(c => c?.id).filter(Boolean));
+
+    const injected = globalChildren
+      .filter(Boolean)
+      .map((child: any) => {
+        const cloned = JSON.parse(JSON.stringify(child));
+        const baseId = cloned?.id;
+        if (typeof baseId === 'string' && existingIds.has(baseId)) {
+          cloned.id = `global-${page.id}-${baseId}`;
+        }
+        if (cloned?.id) {
+          existingIds.add(cloned.id);
+        }
+        return cloned;
+      });
+
+    page.children = [...injected, ...pageChildren];
+  }
 }
 
 /**

@@ -69,6 +69,33 @@ export class CesiumCameraUtils {
     const cameraDestination = Cesium.Cartesian3.add(targetPoint, direction, new Cesium.Cartesian3());
 
     // 4. Use setView with the calculated camera position
+    try {
+      const carto = Cesium.Cartographic.fromCartesian(cameraDestination);
+      console.log('[CesiumCameraUtils][setCameraPosition] camera.setView', {
+        destinationCartesian: {
+          x: cameraDestination.x,
+          y: cameraDestination.y,
+          z: cameraDestination.z
+        },
+        destination: {
+          longitude: Cesium.Math.toDegrees(carto.longitude),
+          latitude: Cesium.Math.toDegrees(carto.latitude),
+          height: carto.height
+        },
+        orientationRadians: {
+          heading: headingRad,
+          pitch: pitchRad,
+          roll: rollRad
+        },
+        orientationDegrees: {
+          heading: heading,
+          pitch: pitch,
+          roll: roll
+        }
+      });
+    } catch (e) {
+      console.warn('[CesiumCameraUtils][setCameraPosition] failed to log camera.setView payload', e);
+    }
     viewer.camera.setView({
       destination: cameraDestination,
       orientation: {
@@ -89,6 +116,20 @@ export class CesiumCameraUtils {
   ): void {
     const { lng, lat, height } = position;
     const { heading, pitch, roll = 0 } = orientation;
+
+    try {
+      console.log('[CesiumCameraUtils][setCameraPositionSimple] camera.setView', {
+        destination: { longitude: lng, latitude: lat, height },
+        orientationDegrees: { heading, pitch, roll },
+        orientationRadians: {
+          heading: Cesium.Math.toRadians(heading),
+          pitch: Cesium.Math.toRadians(pitch),
+          roll: Cesium.Math.toRadians(roll)
+        }
+      });
+    } catch (e) {
+      console.warn('[CesiumCameraUtils][setCameraPositionSimple] failed to log camera.setView payload', e);
+    }
 
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),
@@ -303,6 +344,35 @@ export class CesiumCameraUtils {
         roll: rollRad
       }
     });
+
+    try {
+      const tempCarto = Cesium.Cartographic.fromCartesian(tempCameraPosition);
+      console.log('[CesiumCameraUtils][setCameraToLookAtTarget][temp] camera.setView', {
+        destinationCartesian: {
+          x: tempCameraPosition.x,
+          y: tempCameraPosition.y,
+          z: tempCameraPosition.z
+        },
+        destination: {
+          longitude: Cesium.Math.toDegrees(tempCarto.longitude),
+          latitude: Cesium.Math.toDegrees(tempCarto.latitude),
+          height: tempCarto.height
+        },
+        orientationRadians: {
+          heading: headingRad,
+          pitch: pitchRad,
+          roll: rollRad
+        },
+        target: {
+          lng,
+          lat,
+          height
+        },
+        preserveHeight
+      });
+    } catch (e) {
+      console.warn('[CesiumCameraUtils][setCameraToLookAtTarget][temp] failed to log camera.setView payload', e);
+    }
     
     // Wait for Cesium to update
     viewer.scene.render();
@@ -408,6 +478,7 @@ export class CesiumCameraUtils {
     const tolerance = 0.01; // 1 cm tolerance for precise alignment
     
     for (let i = 0; i < maxIterations; i++) {
+      console.log('[CesiumCameraUtils][setCameraToLookAtTarget] cameraPosition', cameraPosition);
       // Set camera position
       viewer.camera.setView({
         destination: cameraPosition,
@@ -487,6 +558,47 @@ export class CesiumCameraUtils {
         const adjustment = Cesium.Cartesian3.multiplyByScalar(cameraForward, adjustmentDistance, new Cesium.Cartesian3());
         cameraPosition = Cesium.Cartesian3.add(viewer.camera.position, adjustment, new Cesium.Cartesian3());
       }
+    }
+
+    try {
+      const finalPos = viewer.camera.position;
+      const finalCarto = Cesium.Cartographic.fromCartesian(finalPos);
+      console.log('[CesiumCameraUtils][setCameraToLookAtTarget][final] camera.setView result', {
+        destinationCartesian: {
+          x: finalPos.x,
+          y: finalPos.y,
+          z: finalPos.z
+        },
+        destination: {
+          longitude: Cesium.Math.toDegrees(finalCarto.longitude),
+          latitude: Cesium.Math.toDegrees(finalCarto.latitude),
+          height: finalCarto.height
+        },
+        orientationRadians: {
+          heading: viewer.camera.heading,
+          pitch: viewer.camera.pitch,
+          roll: viewer.camera.roll
+        },
+        orientationDegrees: {
+          heading: Cesium.Math.toDegrees(viewer.camera.heading),
+          pitch: Cesium.Math.toDegrees(viewer.camera.pitch),
+          roll: Cesium.Math.toDegrees(viewer.camera.roll)
+        },
+        target: {
+          lng,
+          lat,
+          height
+        },
+        preserveHeight,
+        requestedOrientation: {
+          heading,
+          pitch,
+          roll,
+          range
+        }
+      });
+    } catch (e) {
+      console.warn('[CesiumCameraUtils][setCameraToLookAtTarget][final] failed to log final camera state', e);
     }
   }
 

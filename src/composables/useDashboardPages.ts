@@ -844,9 +844,9 @@ export function useDashboardPages(dashboard: ComputedRef<DashboardConfig | null>
       }
       baseStyle.maxHeight = '100%'; // Don't exceed grid cell height
       baseStyle.overflow = 'hidden'; // Prevent content from expanding grid cell
-      // Set a minimum height to ensure grid items are visible even if grid rows don't calculate correctly
-      // This is a fallback - ideally grid rows should calculate correctly with height: 100vh
-      baseStyle.minHeight = '200px'; // Fallback minimum height for grid items
+      // In grid layout, allow items to shrink to their cell size.
+      // A non-zero minHeight here will participate in track sizing and can force rows taller.
+      baseStyle.minHeight = '0';
       baseStyle.alignSelf = 'stretch'; // Ensure grid item stretches to fill grid cell
       // Don't set flex properties for grid items - they should use height: 100%
     } else {

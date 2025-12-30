@@ -78,6 +78,7 @@ export function createStyleFunctions(
       position: 'relative' as const, // Enable absolute positioning for children
       width: 'auto', // Default header width is auto (no line break)
       whiteSpace: 'nowrap', // Prevent line breaks
+      boxSizing: 'border-box', // Ensure configured height includes padding/border
     };
     
     // Check if explicitly configured with gridColumn.end or width (allows wrapping)
@@ -439,10 +440,14 @@ export function createStyleFunctions(
       if (normalizedHeight) {
         baseStyle.height = normalizedHeight;
       }
-      
-      // When height is explicitly set, remove min-height to prevent it from overriding the explicit height
-      // CSS has min-height: fit-content which would override explicit height if content is taller
-      baseStyle.minHeight = undefined; // Remove min-height when explicit height is set
+
+      // When height is explicitly set, lock min/max height to ensure the visual height is respected.
+      // Without this, content/padding can make the rendered box appear taller than the configured height.
+      if (normalizedHeight) {
+        baseStyle.minHeight = normalizedHeight;
+        baseStyle.maxHeight = normalizedHeight;
+        baseStyle.overflow = 'hidden';
+      }
       
       // When height is explicitly set but no gridRow is specified, ensure alignSelf is set
       // This prevents dashboard grid from stretching header and allows explicit height to work

@@ -55,6 +55,38 @@
       },
       "additionalProperties": false
     },
+    "sharedComponents": {
+      "description": "Reusable component/plugin node templates that can be referenced via $ref (e.g. { '$ref': '#/sharedComponents/myButtonGroup', ...overrides }). Supports object map or array form (array will be normalized by loader).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    "globalChildren": {
+      "type": "array",
+      "description": "Global page-level items rendered on every page (prepended to each page.children). Use $ref to reuse templates from sharedComponents.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
     "navigation": {
       "type": "object",
       "required": ["type", "position"],
