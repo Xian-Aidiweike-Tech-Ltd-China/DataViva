@@ -55,6 +55,38 @@
       },
       "additionalProperties": false
     },
+    "sharedComponents": {
+      "description": "Reusable component/plugin node templates that can be referenced via $ref (e.g. { '$ref': '#/sharedComponents/myButtonGroup', ...overrides }). Supports object map or array form (array will be normalized by loader).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    "globalChildren": {
+      "type": "array",
+      "description": "Global page-level items rendered on every page (prepended to each page.children). Use $ref to reuse templates from sharedComponents.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
     "navigation": {
       "type": "object",
       "required": ["type", "position"],
@@ -666,6 +698,14 @@
         },
         "position": {
           "$ref": "#/definitions/UnifiedPosition",
+          "default": {
+            "type": "absolute",
+            "top": 0,
+            "left": 0,
+            "width": "100%",
+            "height": 80,
+            "zIndex": 20
+          },
           "description": "Position configuration for the entire header container. Can use grid positioning or absolute positioning to place the header precisely on the page."
         },
         "titlePosition": {
@@ -1301,6 +1341,10 @@
               "format": "uri",
               "description": "Data source endpoint URL"
             },
+            "dataField": {
+              "type": "string",
+              "description": "Optional field path to extract from the response payload before transforming to UnifiedDataSet"
+            },
             "enableRefresh": {
               "type": "boolean",
               "default": false,
@@ -1346,6 +1390,32 @@
             "dataMapping": {
               "$ref": "#/definitions/DataSourceMapping",
               "description": "Data mapping configuration for field mapping and transformations"
+            },
+            "dataPreparations": {
+              "type": "array",
+              "description": "Optional data-preparation pipeline steps applied to this data source output",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pluginId": {
+                    "type": "string",
+                    "description": "Data-preparation plugin id"
+                  },
+                  "plugin": {
+                    "type": "string",
+                    "description": "Alias for pluginId"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "config": {
+                    "type": "object",
+                    "description": "Plugin-specific configuration"
+                  }
+                },
+                "additionalProperties": true
+              }
             },
             "validation": {
               "type": "object",
@@ -1570,12 +1640,12 @@
           },
           "additionalProperties": false
         },
-        "plugins": {
+        "children": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/PluginInstanceConfig"
+            "$ref": "#/definitions/PageChildNode"
           },
-          "description": "Array of plugin instances. Each plugin must have a unique 'id' within the same page."
+          "description": "Array of plugin instances. Each child must have a unique 'id' within the same page."
         },
         "background": {
           "oneOf": [
@@ -1590,7 +1660,69 @@
           "description": "Page background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": false
+    },
+    "PageChildNode": {
+      "description": "Page children nodes. Must be either a plugin node or a component node.",
+      "oneOf": [
+        { "$ref": "#/definitions/PagePluginNode" },
+        { "$ref": "#/definitions/PageComponentNode" }
+      ]
+    },
+    "PagePluginNode": {
+      "allOf": [
+        { "$ref": "#/definitions/PluginInstanceConfig" },
+        {
+          "type": "object",
+          "required": ["type", "pluginType"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["plugin"]
+            },
+            "pluginType": {
+              "type": "string",
+              "description": "Plugin category/type (legacy 'type' value). Required when type=plugin."
+            }
+          }
+        }
+      ]
+    },
+    "PageComponentNode": {
+      "type": "object",
+      "required": ["type", "id", "componentId"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["component"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+        },
+        "componentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "styles": {
+          "$ref": "#/definitions/StyleObject"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PageChildNode"
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "PluginInstanceConfig": {
       "type": "object",

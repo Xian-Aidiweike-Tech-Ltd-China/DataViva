@@ -456,14 +456,7 @@ export function createStyleFunctions(
       }
     }
     
-    // Debug: log height value to console (remove in production)
     if (merged.height !== undefined || merged.position?.height !== undefined) {
-      console.log('[Header] Height config:', {
-        'header.height': merged.height,
-        'position.height': merged.position?.height,
-        'final height': baseStyle.height,
-        'merged config': merged
-      });
     }
     
     // Apply custom styles from merged config (highest priority)

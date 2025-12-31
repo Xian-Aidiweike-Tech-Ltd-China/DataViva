@@ -1,0 +1,19 @@
+{
+  "$schema": "/dashboard-schema.json",
+  "version": "2.0.0",
+  "mode": "split",
+  "files": {
+    "metadata": "metadata.json",
+    "navigation": "navigation.json",
+    "theme": {
+      "name": "case-style-dark-header",
+      "variables": {
+        "textColorBase": "#111827"
+      }
+    },
+    "dataSources": "dataSources.json",
+    "pages": [
+      "pages/dark-header.json"
+    ]
+  }
+}

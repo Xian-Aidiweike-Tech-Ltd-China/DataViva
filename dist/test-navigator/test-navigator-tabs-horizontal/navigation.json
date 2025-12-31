@@ -1,6 +1,6 @@
 {
   "type": "tabs",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#ffffff",
   "padding": "0 16px",

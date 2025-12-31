@@ -164,17 +164,6 @@ export abstract class BasePresentationPlugin extends BasePlugin {
     }
     
     const themeStyles = (this.theme as any).commonStyles?.[themeKey];
-    if (import.meta.env.DEV && pluginType === 'card') {
-      console.log(`[BasePresentationPlugin] 🔍 Card theme merge:`, {
-        pluginType,
-        themeKey,
-        hasTheme: !!this.theme,
-        commonStylesKeys: Object.keys((this.theme as any).commonStyles || {}),
-        hasThemeStyles: !!themeStyles,
-        themeStylesKeys: themeStyles ? Object.keys(themeStyles) : [],
-        cardStyle: themeStyles?.cardStyle
-      });
-    }
     if (!themeStyles || Object.keys(themeStyles).length === 0) {
       if (import.meta.env.DEV) {
         console.warn(`[BasePresentationPlugin] ⚠️ No theme.commonStyles.${themeKey} found for plugin ${pluginType}`, {

@@ -1,0 +1,7 @@
+{
+  "dark-header-table": {
+    "id": "dark-header-table",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/static"
+  }
+}

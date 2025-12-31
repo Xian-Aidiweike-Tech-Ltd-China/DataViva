@@ -1,7 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": true,
   "logo": {
     "src": "/logo.png",
     "alt": "Logo",
@@ -14,5 +11,32 @@
   "height": 80,
   "padding": "16px 20px",
   "background": "#ffffff",
-  "borderBottom": "1px solid #e2e8f0"
+  "borderBottom": "1px solid #e2e8f0",
+  "children": [
+    {
+      "type": "component",
+      "id": "header-logo",
+      "componentId": "logo",
+      "config": {
+        "src": "/logo.png",
+        "alt": "Logo"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-title",
+      "componentId": "title",
+      "config": {
+        "text": "Test Title"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-description",
+      "componentId": "description",
+      "config": {
+        "text": "Test Description"
+      }
+    }
+  ]
 }

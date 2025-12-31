@@ -1,0 +1,7 @@
+{
+  "striped-row-table": {
+    "id": "striped-row-table",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/large?size=50"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "buttons",
+  "position": "left-center",
+  "defaultPage": "factory-dark-nav-a",
+  "height": "auto",
+  "alignment": {
+    "horizontal": "center",
+    "vertical": "center",
+    "gap": "16px"
+  }
+}

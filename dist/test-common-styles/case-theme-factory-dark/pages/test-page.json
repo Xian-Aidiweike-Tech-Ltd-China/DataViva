@@ -1,0 +1,23 @@
+{
+  "id": "common-styles-theme-factory-dark",
+  "title": "Common Styles - Theme factory-dark",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "children": [
+    {
+      "id": "panel-a",
+      "type": "plugin",
+      "pluginType": "container",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 2, "end": 7 }, "gridRow": { "start": 3, "end": 7 } },
+      "config": { "title": "Panel A (theme)", "showHeader": true, "children": [] }
+    },
+    {
+      "id": "panel-b",
+      "type": "plugin",
+      "pluginType": "container",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 7, "end": 12 }, "gridRow": { "start": 3, "end": 7 } },
+      "config": { "title": "Panel B (theme)", "showHeader": true, "children": [] }
+    }
+  ]
+}

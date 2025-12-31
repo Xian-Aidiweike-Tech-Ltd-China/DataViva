@@ -1,5 +1,5 @@
 {
   "type": "tabs",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1"
 }

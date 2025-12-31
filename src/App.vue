@@ -20,6 +20,14 @@ import { dashboardHotReloader } from '@/utils/dashboard-hot-reload';
 
 const dashboardStore = useDashboardStore();
 
+const DEBUG_DASHBOARD = import.meta.env.VITE_DEBUG_DASHBOARD === 'true';
+
+function debugLog(...args: any[]) {
+  if (DEBUG_DASHBOARD) {
+    console.log(...args);
+  }
+}
+
 const naiveThemeOverrides = computed(() => {
   const vars = dashboardStore.currentDashboard?.theme?.variables || {};
   const baseText = (vars as any).textColorBase || (vars as any).textColor;
@@ -63,7 +71,7 @@ const loadDemoDashboard = async (enableHotReload: boolean = true) => {
     // Must be configured via environment variable: VITE_DASHBOARD_URL
     const dashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
 
-    console.log('[App] loadDemoDashboard: resolved VITE_DASHBOARD_URL', {
+    debugLog('[App] loadDemoDashboard: resolved VITE_DASHBOARD_URL', {
       dashboardUrl,
       isDev: import.meta.env.DEV
     });
@@ -89,15 +97,16 @@ const loadDemoDashboard = async (enableHotReload: boolean = true) => {
     await dashboardStore.loadDashboardFromUrl(dashboardUrl, mode);
     
     // Start hot reload if enabled
-    console.log('[App] Hot reload check:', {
+    debugLog('[App] Hot reload check:', {
       enableHotReload,
       hasHotReloader: !!dashboardHotReloader,
       isDev: import.meta.env.DEV,
-      dashboardUrl
+      isProd: import.meta.env.PROD,
+      mode
     });
     
     if (enableHotReload && dashboardHotReloader) {
-      console.log('[App] Starting hot reload watcher...');
+      debugLog('[App] Starting hot reload watcher...');
       dashboardHotReloader.startWatching(
         dashboardUrl,
         mode,
@@ -110,7 +119,7 @@ const loadDemoDashboard = async (enableHotReload: boolean = true) => {
             const warnings = (dashboard as any).__validationWarnings || [];
             delete (dashboard as any).__validationWarnings;
             await dashboardStore.setDashboard(dashboard, true, true, warnings);
-            console.log('[App] Dashboard hot-reloaded');
+            debugLog('[App] Dashboard hot-reloaded');
           } catch (err) {
             console.warn('[App] Dashboard hot-reload handler failed:', err);
           }

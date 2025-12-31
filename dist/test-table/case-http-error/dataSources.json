@@ -1,0 +1,7 @@
+{
+  "table-http-error": {
+    "id": "table-http-error",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/error"
+  }
+}

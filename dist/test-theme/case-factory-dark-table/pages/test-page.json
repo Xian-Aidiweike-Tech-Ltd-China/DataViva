@@ -1,0 +1,22 @@
+{
+  "id": "factory-dark-table",
+  "title": "Factory Dark - Table",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "plugins": [
+    {
+      "id": "table-basic",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 2, "end": 8 },
+        "gridRow": { "start": 3, "end": 5 }
+      },
+      "dataSource": "table-static",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true, "bordered": false }
+      }
+    }
+  ]
+}

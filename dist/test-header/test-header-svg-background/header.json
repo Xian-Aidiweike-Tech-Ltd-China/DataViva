@@ -1,7 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": false,
   "background": {
     "image": {
       "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2dyYWQnIHgxPScwJScgeTE9JzAlJyB4Mj0nMTAwJScgeTI9JzEwMCUnPjxzdG9wIG9mZnNldD0nMCUnIHN0eWxlPSdzdG9wLWNvbG9yOiNmZjZiNmI7c3RvcC1vcGFjaXR5OjEnIC8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdHlsZT0nc3RvcC1jb2xvcjojNGVjZGM0O3N0b3Atb3BhY2l0eToxJyAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJyBmaWxsPSd1cmwoI2dyYWQpJy8+PC9zdmc+",
@@ -15,14 +12,43 @@
       "layout": "flex",
       "flexDirection": "row",
       "justifyContent": "flex-start",
-      "alignItems": "center"
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          }
+        }
+      ]
     },
     "center": {
       "layout": "flex",
       "flexDirection": "column",
       "justifyContent": "center",
       "alignItems": "center",
-      "gap": "8px"
+      "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
     },
     "right": {
       "layout": "flex",

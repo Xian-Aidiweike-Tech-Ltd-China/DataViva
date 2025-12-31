@@ -104,36 +104,25 @@ const resolveDataSourceReference = async (dataSourceRef: string | any): Promise<
     return dataSourceRef; // Return as-is if not a string reference
   }
   
-  console.log(`[PluginRenderer] Resolving data source reference: "${dataSourceRef}"`);
   
   // Try to get dashboard data sources from the global store
   try {
     const dashboard = await getDashboardSnapshot();
 
-    console.log(`[PluginRenderer] Dashboard store accessed, dashboard exists:`, !!dashboard);
 
     if (dashboard && (dashboard as any).dataSources) {
       const dataSources = (dashboard as any).dataSources;
-      console.log(`[PluginRenderer] Dashboard dataSources found, keys:`, Object.keys(dataSources || {}));
       
       if (dataSources[dataSourceRef]) {
-        console.log(`[PluginRenderer] ✅ Data source "${dataSourceRef}" resolved:`, dataSources[dataSourceRef]);
         return dataSources[dataSourceRef];
       } else {
-        console.warn(`[PluginRenderer] ⚠️ Data source "${dataSourceRef}" not found in dataSources. Available keys:`, Object.keys(dataSources || {}));
       }
     } else {
-      console.warn(`[PluginRenderer] ⚠️ Dashboard or dataSources not available:`, {
-        hasDashboard: !!dashboard,
-        hasDataSources: !!(dashboard && (dashboard as any).dataSources)
-      });
     }
   } catch (error) {
-    console.error(`[PluginRenderer] ❌ Error accessing dashboard store:`, error);
   }
   
   // Fallback: return null if not found
-  console.warn(`[PluginRenderer] ❌ Data source "${dataSourceRef}" not found in dataSources section`);
   return null;
 };
 
@@ -197,7 +186,6 @@ const updatePluginData = async (data: any): Promise<void> => {
   // Verify container is ready - use context.container as authoritative source
   // context.container is more reliable than containerRef.value for updates
   if (!context.container) {
-    console.warn(`[PluginRenderer] Cannot update plugin ${props.pluginId}: context container not ready`);
     return;
   }
   
@@ -209,7 +197,6 @@ const updatePluginData = async (data: any): Promise<void> => {
   
   // Only update if we have valid data to prevent clearing
   if (dataToUpdate === undefined || dataToUpdate === null) {
-    console.warn(`[PluginRenderer] Skipping update for ${props.pluginId}: no valid data available`);
     return;
   }
   
@@ -260,7 +247,7 @@ const updatePluginData = async (data: any): Promise<void> => {
       const udsTemp = isUds ? (transformedData as any)?.data?.[0]?.value?.temperature?.value : undefined;
       const nextVal = (transformedData as any)?.value;
 
-      console.log('[PluginRenderer][card][anim-ds-online] data update -> renderEngine.update', {
+      console.log('[card][anim-ds-online] data update -> renderEngine.update', {
         dsId,
         enginePluginId: enginePluginId.value,
         value: nextVal,
@@ -274,11 +261,12 @@ const updatePluginData = async (data: any): Promise<void> => {
     // This ensures the plugin knows it's a data-only update and preserves existing styling
     await renderEngine.update(enginePluginId.value, transformedData, undefined);
   } catch (err) {
-    console.error(`[PluginRenderer] Error updating plugin ${props.pluginId} with new data:`, err);
   }
 };
 
 const initializePlugin = async (initialData?: any) => {
+  console.log(`[PluginRenderer] 🔌 Initializing plugin: ${props.pluginId}`);
+  
   // Wait for container ref to be available
   if (!containerRef.value || !mountRef.value) {
     // Retry a few times before giving up
@@ -290,7 +278,6 @@ const initializePlugin = async (initialData?: any) => {
     }
     
     if (!containerRef.value || !mountRef.value) {
-      console.warn(`[PluginRenderer] Container not ready for plugin: ${props.pluginId} after ${maxRetries * 10}ms`);
     return;
     }
   }
@@ -309,7 +296,6 @@ const initializePlugin = async (initialData?: any) => {
             setTimeout(checkDimensions, 10);
           } else {
             // Still proceed even if dimensions are 0 - some plugins can handle it
-            console.warn(`[PluginRenderer] Container dimensions still 0 for plugin: ${props.pluginId}, proceeding anyway`);
             resolve();
           }
         };
@@ -320,8 +306,8 @@ const initializePlugin = async (initialData?: any) => {
 
   try {
     loading.value = true;
-    error.value = null;
-
+    console.log(`[PluginRenderer] 📦 Loading plugin: ${props.pluginId}`);
+    
     // Get the actual data to pass to render
     // IMPORTANT: Use initialData parameter first (most reliable), then fall back to reactive ref
     // This ensures we use the data that was actually fetched, avoiding Vue reactivity timing issues
@@ -345,13 +331,6 @@ const initializePlugin = async (initialData?: any) => {
     
     // Validate data is available if data source is configured
     if (dataSourceConfig.value && !dataToRender) {
-      console.error(`[PluginRenderer] ERROR: Data source configured but no data available for ${props.pluginId} - aborting render`);
-      console.error(`[PluginRenderer] Debug info:`, {
-        dataSourceConfig: dataSourceConfig.value,
-        initialData: initialData,
-        dataSourceDataValue: dataSourceData.value,
-        propsDataBinding: props.dataBinding
-      });
       const configSnapshot = dataSourceConfig.value;
       throw new Error(`Data source ${configSnapshot?.id || 'unknown'} configured but failed to fetch initial data`);
     }
@@ -407,18 +386,14 @@ const initializePlugin = async (initialData?: any) => {
       // Cache the plugin instance for backward compatibility
       setCachedPlugin(enginePluginId.value, props.config, pluginInstance, mountRef.value);
       loading.value = false;
+      console.log(`[PluginRenderer] ✅ Plugin initialized successfully: ${props.pluginId}`);
     } else {
       throw new Error(result.error || 'Unknown render error');
     }
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'Failed to load plugin';
+    console.error(`[PluginRenderer] ❌ Failed to initialize plugin ${props.pluginId}:`, err);
     error.value = errorMessage;
-    console.error(`[PluginRenderer] Error initializing plugin ${props.pluginId}:`, err);
-    console.error(`[PluginRenderer] Error details:`, {
-      message: errorMessage,
-      stack: err instanceof Error ? err.stack : undefined,
-      error: err
-    });
     loading.value = false;
   }
   
@@ -442,7 +417,6 @@ watch(() => props.config, async (newConfig, oldConfig) => {
     
     // Check if plugin is in a valid state for updates
     if (context.state === PluginLifecycleState.DESTROYED || context.state === PluginLifecycleState.ERROR) {
-      console.warn(`[PluginRenderer] Skipping config update for ${enginePluginId.value} - plugin is in ${context.state} state`);
       return;
     }
     
@@ -477,13 +451,6 @@ watch(() => props.config, async (newConfig, oldConfig) => {
     await renderEngine.update(enginePluginId.value, transformedData, newConfig);
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'Unknown error updating plugin';
-    console.error(`[PluginRenderer] Error updating plugin ${enginePluginId.value}:`, err);
-    console.error(`[PluginRenderer] Error details:`, {
-      message: errorMessage,
-      stack: err instanceof Error ? err.stack : undefined,
-      error: err,
-      config: newConfig
-    });
     // Set error state to prevent further update attempts
     error.value = errorMessage;
     // Don't rethrow - Vue will handle it, but we've logged it properly
@@ -505,14 +472,7 @@ watch(() => props.dataBinding, async (newData, oldData) => {
       await updatePluginData(newData);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error updating plugin data';
-      console.error(`[PluginRenderer] Error updating plugin data for ${enginePluginId.value}:`, err);
-      console.error(`[PluginRenderer] Error details:`, {
-        message: errorMessage,
-        stack: err instanceof Error ? err.stack : undefined,
-        error: err
-      });
       error.value = errorMessage;
-      // Don't rethrow - Vue will handle it, but we've logged it properly
     }
   }
 }, { deep: true, flush: 'post' });
@@ -575,7 +535,6 @@ const emitInitialDataEvent = async (cfg: DataSourceConfig, data: UnifiedDataSet,
       data
     } as any);
   } catch (err) {
-    console.warn('[PluginRenderer] Failed to emit initial data event', { id: cfg?.id, err });
   }
 };
 
@@ -584,10 +543,6 @@ const prefetchPanelChildDataSources = async (): Promise<void> => {
   const children = (props.config as any)?.children;
   if (!Array.isArray(children) || children.length === 0) return;
 
-  console.log('[PluginRenderer] panel child prefetch: start', {
-    panelInstance: enginePluginId.value,
-    childCount: children.length
-  });
 
   const refs = children
     .map((c: any) => c?.dataSource)
@@ -598,11 +553,6 @@ const prefetchPanelChildDataSources = async (): Promise<void> => {
   const resolved = await Promise.all(refs.map((r: any) => resolveDataSourceReference(r)));
   const configs = resolved.filter(Boolean) as DataSourceConfig[];
 
-  console.log('[PluginRenderer] panel child prefetch: resolved', {
-    refCount: refs.length,
-    resolvedCount: configs.length,
-    ids: configs.map(c => c?.id).filter(Boolean)
-  });
 
   const uniqueById = new Map<string, DataSourceConfig>();
   configs.forEach(cfg => {
@@ -614,20 +564,11 @@ const prefetchPanelChildDataSources = async (): Promise<void> => {
       try {
         const unifiedData = await dataSourceManager.fetchData(cfg);
         await emitInitialDataEvent(cfg, unifiedData, 'plugin-renderer:panel-prefetch');
-        console.log('[PluginRenderer] panel child prefetch: emitted', {
-          id: cfg?.id,
-          dataCount: (unifiedData as any)?.data?.length
-        });
       } catch (err) {
-        console.warn('[PluginRenderer] Panel child prefetch failed', { id: cfg?.id, err });
-      }
+        }
     })
   );
 
-  console.log('[PluginRenderer] panel child prefetch: done', {
-    panelInstance: enginePluginId.value,
-    ids: Array.from(uniqueById.keys())
-  });
 };
 
 const isUnifiedDataSet = (value: any): value is UnifiedDataSet => {
@@ -684,8 +625,7 @@ const handleDataUpdate = (event: any) => {
       const context = renderEngine.getContext(enginePluginId.value);
       if (context && pendingUpdateData !== null) {
         // DIRECT UPDATE - bypass Vue watch for better performance
-        updatePluginData(pendingUpdateData).catch(err => {
-          console.error(`[PluginRenderer] Error in direct data update:`, err);
+        updatePluginData(pendingUpdateData).catch(() => {
         });
         pendingUpdateData = null; // Clear after update
       } else if (!context) {
@@ -724,15 +664,12 @@ const processPendingDataUpdates = async (): Promise<void> => {
 
 onMounted(async () => {
   // Resolve data source configuration
-  console.log(`[PluginRenderer] [${props.pluginId}] onMounted, resolving data source config...`);
+  if (import.meta.env.VITE_DEBUG_DASHBOARD === 'true') {
+  }
   await resolveDataSourceConfig();
   const resolvedDataSourceConfig = dataSourceConfig.value;
-  console.log(`[PluginRenderer] [${props.pluginId}] Data source config resolved:`, {
-    hasConfig: !!resolvedDataSourceConfig,
-    configId: resolvedDataSourceConfig?.id,
-    configType: resolvedDataSourceConfig?.type,
-    configEndpoint: resolvedDataSourceConfig?.endpoint
-  });
+  if (import.meta.env.VITE_DEBUG_DASHBOARD === 'true') {
+  }
   
   // Track if initial data was successfully fetched and store it
   let initialDataFetched = false;
@@ -749,19 +686,9 @@ onMounted(async () => {
         throw new Error(`Invalid data source configuration for ${props.pluginId}`);
       }
       
-      console.log(`[PluginRenderer] [${props.pluginId}] Fetching data from source:`, {
-        id: resolvedDataSourceConfig.id,
-        type: resolvedDataSourceConfig.type,
-        endpoint: resolvedDataSourceConfig.endpoint
-      });
       
       const unifiedData = await dataSourceManager.fetchData(resolvedDataSourceConfig);
       
-      console.log(`[PluginRenderer] [${props.pluginId}] Data fetched:`, {
-        hasData: !!unifiedData,
-        dataId: unifiedData?.id,
-        dataCount: unifiedData?.data?.length
-      });
       
       
       // Validate data was fetched successfully
@@ -788,13 +715,6 @@ onMounted(async () => {
       (window as any).__pluginDataHandlers.set(props.pluginId, handleDataUpdate);
       
     } catch (err) {
-      console.error(`[PluginRenderer] ❌ Failed to initialize data source for ${props.pluginId}:`, err);
-      console.error(`[PluginRenderer] Data source config was:`, dataSourceConfig.value);
-      console.error(`[PluginRenderer] Error details:`, {
-        message: err instanceof Error ? err.message : 'Unknown error',
-        stack: err instanceof Error ? err.stack : undefined,
-        error: err
-      });
       dataSourceError.value = err instanceof Error ? err.message : 'Unknown error';
       dataSourceLoading.value = false;
       // Don't prevent plugin initialization - plugin can render with empty state
@@ -839,7 +759,6 @@ onMounted(async () => {
     }
 
     if (!containerRef.value || !mountRef.value) {
-      console.error(`[PluginRenderer] Container ref not available for plugin: ${props.pluginId}`);
       loading.value = false;
       error.value = 'Container not available';
       return;
@@ -848,7 +767,6 @@ onMounted(async () => {
   
   // Add timeout to ensure loading state doesn't stick forever
   const loadingTimeout = setTimeout(() => {
-    console.error(`[PluginRenderer] Plugin ${props.pluginId} initialization timeout!`);
     loading.value = false;
     error.value = 'Initialization timeout';
   }, 30000); // 30 second timeout
@@ -864,9 +782,6 @@ onMounted(async () => {
     await initializePlugin(fetchedInitialData || undefined);
 
     if (shouldPrefetchPanelChildrenAfterRender) {
-      console.log('[PluginRenderer] panel rendered, prefetching child dataSources', {
-        panelInstance: enginePluginId.value
-      });
       await prefetchPanelChildDataSources();
     }
     

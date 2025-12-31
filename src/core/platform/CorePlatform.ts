@@ -37,17 +37,23 @@ export class CorePlatform {
     }
 
     try {
+      console.log('🚀 Initializing Core Platform...');
+      
       // Initialize data transformation system
       await this.initializeDataTransformation();
+      console.log('✅ Data transformation system initialized');
 
       // Initialize plugin communication system
       await this.initializePluginCommunication();
+      console.log('✅ Plugin communication system initialized');
 
       // Initialize plugin system
       await this.initializePluginSystem();
+      console.log('✅ Plugin system initialized');
 
       // Initialize state management
       await this.initializeStateManagement();
+      console.log('✅ State management initialized');
 
       // Setup global event handlers
       this.setupGlobalEventHandlers();
@@ -63,6 +69,7 @@ export class CorePlatform {
       }
 
       this.initialized = true;
+      console.log('🎉 Core Platform initialization completed successfully!');
 
       // Emit platform ready event
       eventBus.emit('platform:ready', { timestamp: Date.now() });
@@ -78,8 +85,11 @@ export class CorePlatform {
    * Initialize data transformation system
    */
   private async initializeDataTransformation(): Promise<void> {
+    console.log('🔧 Initializing data transformation system...');
+    
     // Register built-in transformations
     registerBuiltInTransformations();
+    console.log('✅ Built-in transformations registered');
 
     // Preload JSONata (required for synchronous expression evaluation in the transformation pipeline)
     // If jsonata isn't installed, expression transformations will fall back and charts may show [object Object].

@@ -1,0 +1,42 @@
+{
+  "id": "factory-dark-card",
+  "title": "Factory Dark - Card",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 16 },
+  "plugins": [
+    {
+      "id": "card-1",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 5 }, "gridRow": { "start": 1, "end": 4 } },
+      "config": {
+        "title": "Primary",
+        "subtitle": "Static",
+        "icon": "🏭",
+        "value": "123",
+        "description": "Factory Dark card styles"
+      }
+    },
+    {
+      "id": "card-2",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 5, "end": 9 }, "gridRow": { "start": 1, "end": 4 } },
+      "config": {
+        "title": "Secondary",
+        "subtitle": "Static",
+        "icon": "🔧",
+        "value": "456",
+        "description": "Check text colors and spacing"
+      }
+    },
+    {
+      "id": "card-3",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 9, "end": 13 }, "gridRow": { "start": 1, "end": 4 } },
+      "config": {
+        "title": "No Subtitle",
+        "icon": "⚙️",
+        "value": 789,
+        "description": "Minimal card"
+      }
+    }
+  ]
+}

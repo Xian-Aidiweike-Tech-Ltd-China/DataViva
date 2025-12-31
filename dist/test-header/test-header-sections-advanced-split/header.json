@@ -1,8 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": true,
-  "logoSection": "left",
   "logo": {
     "src": "/logo.png",
     "alt": "Company Logo",
@@ -33,7 +29,10 @@
   "background": {
     "gradient": {
       "type": "linear",
-      "colors": ["#667eea", "#764ba2"],
+      "colors": [
+        "#667eea",
+        "#764ba2"
+      ],
       "angle": 90
     },
     "opacity": 0.95,
@@ -57,14 +56,43 @@
     "left": {
       "layout": "flex",
       "alignItems": "center",
-      "padding": "0 16px 0 0"
+      "padding": "0 16px 0 0",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Company Logo"
+          }
+        }
+      ]
     },
     "center": {
       "layout": "grid",
       "gridColumns": 12,
       "gridRows": 2,
       "gap": "8px",
-      "padding": "0 20px"
+      "padding": "0 20px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
     },
     "right": {
       "layout": "flex",
@@ -75,7 +103,7 @@
       "children": [
         {
           "id": "header-navigation",
-          "type": "navigation",
+          "type": "plugin",
           "pluginId": "navigation",
           "position": {
             "gridColumn": {
@@ -86,7 +114,8 @@
           "config": {
             "type": "tabs",
             "defaultPage": "test-page"
-          }
+          },
+          "pluginType": "navigation"
         }
       ]
     }

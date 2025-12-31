@@ -1,11 +1,14 @@
 {
   "type": "buttons",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": {
     "gradient": {
       "type": "linear",
-      "colors": ["#667eea", "#764ba2"],
+      "colors": [
+        "#667eea",
+        "#764ba2"
+      ],
       "angle": 90
     }
   },

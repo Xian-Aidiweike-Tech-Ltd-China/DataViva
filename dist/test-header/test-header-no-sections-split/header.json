@@ -1,7 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": true,
   "logo": {
     "src": "/logo.png",
     "alt": "Logo",
@@ -14,7 +11,7 @@
   "children": [
     {
       "id": "header-navigation",
-      "type": "navigation",
+      "type": "plugin",
       "pluginId": "navigation",
       "position": {
         "gridColumn": {
@@ -29,6 +26,32 @@
       "config": {
         "type": "tabs",
         "defaultPage": "test-page"
+      },
+      "pluginType": "navigation"
+    },
+    {
+      "type": "component",
+      "id": "header-logo",
+      "componentId": "logo",
+      "config": {
+        "src": "/logo.png",
+        "alt": "Logo"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-title",
+      "componentId": "title",
+      "config": {
+        "text": "Test Title"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-description",
+      "componentId": "description",
+      "config": {
+        "text": "Test Description"
       }
     }
   ],

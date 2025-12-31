@@ -1,0 +1,7 @@
+{
+  "nested-payload-source": {
+    "id": "nested-payload-source",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/static"
+  }
+}

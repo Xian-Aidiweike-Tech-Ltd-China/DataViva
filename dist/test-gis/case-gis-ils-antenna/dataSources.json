@@ -1,0 +1,24 @@
+{
+  "gis-runway": {
+    "id": "gis-runway",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/gis/runway",
+    "enableRefresh": false,
+    "refreshInterval": 0,
+    "dataPreparations": [
+      {
+        "plugin": "data-validation",
+        "enabled": true,
+        "config": {
+          "schema": {
+            "fields": [
+              { "name": "runway", "type": "object", "required": true }
+            ]
+          },
+          "markInvalid": false,
+          "calculateQuality": false
+        }
+      }
+    ]
+  }
+}

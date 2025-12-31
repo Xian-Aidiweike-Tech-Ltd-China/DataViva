@@ -71,7 +71,6 @@ export default class TablePlugin extends BasePresentationPlugin {
   };
   private vueApp: any = null;
   private reactiveState: { state: TablePluginState; config: TablePluginConfig } | null = null;
-  private lastDataLogKey: string | null = null;
   private naiveThemeOverrides = reactive<{ value: any }>({ value: undefined });
 
   constructor() {
@@ -121,7 +120,6 @@ export default class TablePlugin extends BasePresentationPlugin {
     
     if (data) {
       this.setData(data);
-      this.logDataReceived('render', data);
     }
 
     try {
@@ -184,7 +182,6 @@ export default class TablePlugin extends BasePresentationPlugin {
     // This prevents clearing data during debounced updates
     if (data !== undefined && data !== null) {
       this.setData(data);
-      this.logDataReceived('update', data);
     } else {
       // If no data provided, keep existing data to prevent "No data available" flicker
       // Only process if we have existing data
@@ -608,52 +605,6 @@ export default class TablePlugin extends BasePresentationPlugin {
     }, input);
   }
 
-  private isUnifiedDataSetLike(value: any): boolean {
-    return !!(
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      typeof (value as any).id === 'string' &&
-      Array.isArray((value as any).data) &&
-      (value as any).schema &&
-      (value as any).metadata
-    );
-  }
-
-  private logDataReceived(phase: 'render' | 'update', payload: any): void {
-    try {
-      if (payload === undefined || payload === null) return;
-
-      const isUDS = this.isUnifiedDataSetLike(payload);
-      const udsId = isUDS ? (payload as any).id : undefined;
-
-      let rowCount: number | undefined;
-      try {
-        const rows = this.extractRowsFromData(payload);
-        if (Array.isArray(rows)) rowCount = rows.length;
-        else if (rows && typeof rows === 'object') rowCount = 1;
-        else rowCount = 0;
-      } catch {
-        rowCount = undefined;
-      }
-
-      const key = `${phase}:${isUDS ? 'uds' : typeof payload}:${udsId || ''}:${rowCount ?? ''}`;
-      if (this.lastDataLogKey === key) return;
-      this.lastDataLogKey = key;
-
-      console.log('[TablePlugin] data received', {
-        phase,
-        pluginId: this.metadata?.id,
-        isUnifiedDataSet: isUDS,
-        dataId: udsId,
-        rowCount,
-        payloadType: Array.isArray(payload) ? 'array' : typeof payload
-      });
-    } catch {
-      return;
-    }
-  }
-
   private extractRowsFromData(rawData: any): any {
     const extracted = this.extractData(rawData);
     const fieldMapping = (this.config as any)?.fieldMapping;
@@ -677,11 +628,6 @@ export default class TablePlugin extends BasePresentationPlugin {
     if (mapped !== undefined) {
       return mapped;
     }
-
-    console.warn('[TablePlugin] dataMapping.valueField did not resolve, falling back to extracted data', {
-      valueField,
-      extractedType: typeof extracted
-    });
     return extracted;
   }
 
@@ -1226,6 +1172,7 @@ export default class TablePlugin extends BasePresentationPlugin {
   // NOTE: Using watchEffect with generateTableHTML to preserve all custom styling
   // (headerStyle, rowStyle, backgroundColor, stripedBackgroundColor, etc.)
   // The DataTable.vue component uses Naive UI which doesn't support all custom styling options
+  // This ensures both styling and data rendering are fully Vue reactive
   private createVueApp(): void {
     if (!this.container || !this.reactiveState) return;
 

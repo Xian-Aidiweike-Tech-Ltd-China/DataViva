@@ -1,0 +1,23 @@
+{
+  "id": "selection",
+  "title": "Table (Selection)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-selection",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "selection-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "selection": { "enabled": true, "multiple": true, "type": "checkbox" },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true }
+      }
+    }
+  ]
+}

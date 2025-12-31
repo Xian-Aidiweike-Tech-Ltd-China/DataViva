@@ -1,0 +1,27 @@
+{
+  "id": "test-page",
+  "title": "Header Title and Description - Grid Position Test",
+  "background": "rgba(248, 250, 252, 0.6)",
+  "children": [
+    {
+      "id": "card-1",
+      "type": "plugin",
+      "pluginId": "card",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 7
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 2
+        }
+      },
+      "config": {
+        "title": "Test Card",
+        "value": "100"
+      },
+      "pluginType": "control"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "filtering-table": {
+    "id": "filtering-table",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/static"
+  }
+}

@@ -9,6 +9,20 @@ import type { DashboardConfig } from '@/types/dashboard';
 import { loadDashboard } from './dashboard-loader';
 import { formatValidationErrors } from './dashboard-validator';
 
+const DEBUG_DASHBOARD = import.meta.env.VITE_DEBUG_DASHBOARD === 'true';
+
+function debugLog(...args: any[]) {
+  if (DEBUG_DASHBOARD) {
+    console.log(...args);
+  }
+}
+
+function debugTrace(...args: any[]) {
+  if (DEBUG_DASHBOARD) {
+    console.debug(...args);
+  }
+}
+
 export interface DashboardHotReloadConfig {
   enabled: boolean;
   interval?: number; // Polling interval in milliseconds (default: 2000)
@@ -52,15 +66,15 @@ export class DashboardHotReloader {
     onReload: (dashboard: DashboardConfig) => void
   ): void {
     if (!this.config.enabled) {
-      console.log('[DashboardHotReload] Hot reload is disabled');
+      debugLog('[DashboardHotReload] Hot reload is disabled');
       return;
     }
 
     this.onReloadCallback = onReload;
     this.stopWatching(); // Stop any existing watcher
 
-    console.log(`[DashboardHotReload] Initializing hot reload for: ${dashboardUrl} (mode: ${mode})`);
-    console.log(`[DashboardHotReload] Polling interval: ${this.config.interval}ms, Debounce: ${this.config.debounceMs}ms`);
+    debugLog(`[DashboardHotReload] Initializing hot reload for: ${dashboardUrl} (mode: ${mode})`);
+    debugLog(`[DashboardHotReload] Polling interval: ${this.config.interval}ms, Debounce: ${this.config.debounceMs}ms`);
 
     // Initialize watch info for the main dashboard URL
     this.initializeWatchInfo(dashboardUrl, mode).then(() => {
@@ -69,8 +83,8 @@ export class DashboardHotReloader {
         this.checkForChanges(dashboardUrl, mode);
       }, this.config.interval);
 
-      console.log(`[DashboardHotReload] ✅ Started watching dashboard: ${dashboardUrl} (mode: ${mode})`);
-      console.log(`[DashboardHotReload] Currently watching ${this.watchedFiles.size} file(s)`);
+      debugLog(`[DashboardHotReload] ✅ Started watching dashboard: ${dashboardUrl} (mode: ${mode})`);
+      debugLog(`[DashboardHotReload] Currently watching ${this.watchedFiles.size} file(s)`);
     }).catch((error) => {
       console.error('[DashboardHotReload] Failed to initialize watch info:', error);
     });
@@ -91,7 +105,7 @@ export class DashboardHotReloader {
     }
 
     this.watchedFiles.clear();
-    console.log('[DashboardHotReload] Stopped watching dashboard files');
+    debugLog('[DashboardHotReload] Stopped watching dashboard files');
   }
 
   /**
@@ -199,12 +213,12 @@ export class DashboardHotReloader {
         }
 
         // Initialize watch info for all files
-        console.log(`[DashboardHotReload] Watching ${filesToWatch.length} files:`, filesToWatch);
+        debugLog(`[DashboardHotReload] Watching ${filesToWatch.length} files:`, filesToWatch);
         for (const fileUrl of filesToWatch) {
           try {
             const info = await this.fetchFileInfo(fileUrl);
             this.watchedFiles.set(fileUrl, info);
-            console.log(`[DashboardHotReload] ✓ Watching file: ${fileUrl}`, {
+            debugLog(`[DashboardHotReload] ✓ Watching file: ${fileUrl}`, {
               hasETag: !!info.lastETag,
               hasLastModified: !!info.lastModified,
               hasHash: !!info.lastContentHash
@@ -213,7 +227,7 @@ export class DashboardHotReloader {
             console.warn(`[DashboardHotReload] Failed to watch file: ${fileUrl}`, error);
           }
         }
-        console.log(`[DashboardHotReload] Total files being watched: ${this.watchedFiles.size}`);
+        debugLog(`[DashboardHotReload] Total files being watched: ${this.watchedFiles.size}`);
       }
     } catch (error) {
       console.warn('[DashboardHotReload] Failed to load manifest for watch initialization:', error);
@@ -269,12 +283,12 @@ export class DashboardHotReloader {
           }
         } catch (headError) {
           // HEAD might fail, continue to content hash fallback
-          console.debug(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
+          debugTrace(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
         }
       }
     } catch (headError) {
       // HEAD might fail due to CORS or server not supporting it, continue to fallback
-      console.debug(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
+      debugTrace(`[DashboardHotReload] HEAD request failed for ${url}, using content hash instead`);
     }
 
     // Always use content hash in dev mode, or as fallback in production
@@ -359,7 +373,7 @@ export class DashboardHotReloader {
     await Promise.all(checkPromises);
 
     if (hasChanges && changedFile) {
-      console.log(`[DashboardHotReload] File changed: ${changedFile}`);
+      debugLog(`[DashboardHotReload] File changed: ${changedFile}`);
       this.scheduleReload(dashboardUrl, mode);
     }
   }
@@ -378,7 +392,7 @@ export class DashboardHotReloader {
       // Try ETag comparison first (most efficient)
       if (this.config.useETag && oldInfo.lastETag && newInfo.lastETag) {
         if (oldInfo.lastETag !== newInfo.lastETag) {
-          console.log(`[DashboardHotReload] Change detected in ${url} (ETag changed: ${oldInfo.lastETag} → ${newInfo.lastETag})`);
+          debugLog(`[DashboardHotReload] Change detected in ${url} (ETag changed: ${oldInfo.lastETag} → ${newInfo.lastETag})`);
           this.watchedFiles.set(url, newInfo);
           return { changed: true, changedFile: url };
         }
@@ -390,7 +404,7 @@ export class DashboardHotReloader {
       // Try Last-Modified comparison
       if (oldInfo.lastModified && newInfo.lastModified) {
         if (newInfo.lastModified > oldInfo.lastModified) {
-          console.log(`[DashboardHotReload] Change detected in ${url} (Last-Modified changed: ${new Date(oldInfo.lastModified).toISOString()} → ${new Date(newInfo.lastModified).toISOString()})`);
+          debugLog(`[DashboardHotReload] Change detected in ${url} (Last-Modified changed: ${new Date(oldInfo.lastModified).toISOString()} → ${new Date(newInfo.lastModified).toISOString()})`);
           this.watchedFiles.set(url, newInfo);
           return { changed: true, changedFile: url };
         }
@@ -402,7 +416,7 @@ export class DashboardHotReloader {
       // Try content hash comparison (fallback)
       if (oldInfo.lastContentHash && newInfo.lastContentHash) {
         if (oldInfo.lastContentHash !== newInfo.lastContentHash) {
-          console.log(`[DashboardHotReload] ✅ Change detected in ${url} (content hash changed: ${oldInfo.lastContentHash.substring(0, 8)}... → ${newInfo.lastContentHash.substring(0, 8)}...)`);
+          debugLog(`[DashboardHotReload] ✅ Change detected in ${url} (content hash changed: ${oldInfo.lastContentHash.substring(0, 8)}... → ${newInfo.lastContentHash.substring(0, 8)}...)`);
           this.watchedFiles.set(url, newInfo);
           return { changed: true, changedFile: url };
         }
@@ -414,7 +428,7 @@ export class DashboardHotReloader {
       // If old had hash but new doesn't (or vice versa), update but don't trigger reload
       // This can happen if server behavior changes
       if ((oldInfo.lastContentHash && !newInfo.lastContentHash) || (!oldInfo.lastContentHash && newInfo.lastContentHash)) {
-        console.debug(`[DashboardHotReload] Hash tracking method changed for ${url}, updating watch info`);
+        debugTrace(`[DashboardHotReload] Hash tracking method changed for ${url}, updating watch info`);
         this.watchedFiles.set(url, newInfo);
         return { changed: false };
       }
@@ -435,7 +449,7 @@ export class DashboardHotReloader {
       return { changed: false };
     } catch (error) {
       // File might not exist yet or network error, skip for now
-      console.debug(`[DashboardHotReload] Failed to check ${url}:`, error);
+      debugTrace(`[DashboardHotReload] Failed to check ${url}:`, error);
       return { changed: false };
     }
   }
@@ -457,7 +471,7 @@ export class DashboardHotReloader {
     const debounceMs = this.config?.debounceMs || 500;
     const totalDelay = debounceMs + cooldownDelay;
 
-    console.log(`[DashboardHotReload] Scheduling reload in ${totalDelay}ms (debounce: ${debounceMs}ms, cooldown: ${cooldownDelay}ms)`);
+    debugLog(`[DashboardHotReload] Scheduling reload in ${totalDelay}ms (debounce: ${debounceMs}ms, cooldown: ${cooldownDelay}ms)`);
 
     this.reloadTimeout = window.setTimeout(async () => {
       await this.reloadDashboard(dashboardUrl, mode);
@@ -479,7 +493,7 @@ export class DashboardHotReloader {
     const timeSinceLastReload = Date.now() - this.lastReloadTime;
     if (timeSinceLastReload < this.minReloadInterval) {
       const remainingCooldown = this.minReloadInterval - timeSinceLastReload;
-      console.log(`[DashboardHotReload] Cooldown active, waiting ${remainingCooldown}ms before reload`);
+      debugLog(`[DashboardHotReload] Cooldown active, waiting ${remainingCooldown}ms before reload`);
       this.reloadTimeout = window.setTimeout(() => {
         this.reloadDashboard(dashboardUrl, mode);
       }, remainingCooldown);
@@ -488,7 +502,7 @@ export class DashboardHotReloader {
 
     this.isReloading = true;
     this.lastReloadTime = Date.now();
-    console.log(`[DashboardHotReload] Reloading dashboard: ${dashboardUrl}`);
+    debugLog(`[DashboardHotReload] Reloading dashboard: ${dashboardUrl}`);
 
     try {
       // Re-initialize watch info to get fresh file states
@@ -504,15 +518,15 @@ export class DashboardHotReloader {
         console.warn('[DashboardHotReload] ⚠️ Dashboard validation warnings:', errorMessage);
       }
       
-      console.log('[DashboardHotReload] Dashboard loaded, pages:', dashboard.pages?.length);
-      console.log('[DashboardHotReload] First page children:', (dashboard.pages?.[0] as any)?.children?.length);
+      debugLog('[DashboardHotReload] Dashboard loaded, pages:', dashboard.pages?.length);
+      debugLog('[DashboardHotReload] First page children:', (dashboard.pages?.[0] as any)?.children?.length);
       
       // Call the reload callback with skipLocalStorage flag to prevent flicker
       // The callback should handle the update smoothly
       // Pass warnings to callback
       this.onReloadCallback(dashboard);
       
-      console.log('[DashboardHotReload] ✅ Dashboard reloaded successfully');
+      debugLog('[DashboardHotReload] ✅ Dashboard reloaded successfully');
     } catch (error) {
       console.error('[DashboardHotReload] ❌ Failed to reload dashboard:', error);
     } finally {
@@ -531,7 +545,7 @@ const defaultInterval = isProduction ? 5000 : 3000;
 const hotReloadInterval = parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_INTERVAL || String(defaultInterval), 10);
 const hotReloadDebounce = parseInt(import.meta.env.VITE_DASHBOARD_HOT_RELOAD_DEBOUNCE || '1000', 10); // Increased default to 1s
 
-console.log('[DashboardHotReload] Module loaded.', {
+debugLog('[DashboardHotReload] Module loaded.', {
   enabled: hotReloadEnabled,
   mode: isProduction ? 'production' : 'development',
   interval: hotReloadInterval,
@@ -545,7 +559,7 @@ export const dashboardHotReloader = new DashboardHotReloader({
   useETag: true, // Use ETag headers when available
 });
 
-console.log('[DashboardHotReload] Hot reloader instance created:', {
+debugLog('[DashboardHotReload] Hot reloader instance created:', {
   enabled: hotReloadEnabled,
   interval: hotReloadInterval,
   debounceMs: hotReloadDebounce,

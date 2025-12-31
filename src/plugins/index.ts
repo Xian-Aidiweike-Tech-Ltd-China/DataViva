@@ -105,17 +105,5 @@ export const pluginClasses = Object.values(pluginListModules).reduce((acc, modul
   return acc;
 }, {} as Record<string, any>);
 
-// Debug: Log discovered plugins in development
-if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
-  console.log('[plugins/index] Discovered plugins:', Object.keys(pluginClasses));
-  console.log('[plugins/index] Total plugin lists:', pluginLists.length);
-  console.log('[plugins/index] pluginListModules keys:', Object.keys(pluginListModules));
-  if (Object.keys(pluginClasses).length === 0) {
-    console.warn('[plugins/index] ⚠️ No plugins discovered!');
-    console.warn('[plugins/index] pluginListModules object:', pluginListModules);
-    console.warn('[plugins/index] Checking if import.meta.glob is available:', typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function');
-  }
-}
-
 export default { pluginLists, pluginClasses };
 

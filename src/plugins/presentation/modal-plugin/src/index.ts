@@ -958,7 +958,9 @@ export default class ModalPlugin extends BasePresentationPlugin {
     if (this.subscriptionsSetup && this.eventUnsubscribers.length > 0) {
       // Subscriptions already set up, skip
       const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
-      console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up, skipping duplicate setup`);
+      if (import.meta.env.VITE_DEBUG_DASHBOARD === 'true') {
+        console.log(`[ModalPlugin ${instanceId}] Subscriptions already set up, skipping duplicate setup`);
+      }
       return;
     }
     
@@ -979,12 +981,14 @@ export default class ModalPlugin extends BasePresentationPlugin {
     
     // Get unique instance identifier
     const instanceId = (this.config as any).id || this.config.modalId || 'unknown';
-    console.log(`[ModalPlugin ${instanceId}] Setting up event subscriptions:`, {
-      openEventName: openName,
-      closeEventName: closeName,
-      instanceId: instanceId,
-      subscriptionsAlreadySetup: this.subscriptionsSetup
-    });
+    if (import.meta.env.VITE_DEBUG_DASHBOARD === 'true') {
+      console.log(`[ModalPlugin ${instanceId}] Setting up event subscriptions:`, {
+        openEventName: openName,
+        closeEventName: closeName,
+        instanceId: instanceId,
+        subscriptionsAlreadySetup: this.subscriptionsSetup
+      });
+    }
     
     // Store instanceId at subscription time to ensure consistency
     const subscriptionInstanceId = instanceId;

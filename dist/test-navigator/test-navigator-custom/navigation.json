@@ -1,6 +1,6 @@
 {
   "type": "custom",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#ffffff",
   "padding": "16px",

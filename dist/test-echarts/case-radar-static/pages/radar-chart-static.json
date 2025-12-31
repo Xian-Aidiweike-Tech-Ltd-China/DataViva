@@ -14,6 +14,7 @@
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 2, "end": 13 }
       },
+      "fieldMapping": { "seriesField": "data" },
       "config": {
         "title": "",
         "chartType": "radar",
@@ -43,8 +44,7 @@
           }
         ],
         "radar": { "indicatorField": "indicators" },
-        "series": [{ "type": "radar", "dataField": "data" }],
-        "dataFormat": { "seriesField": "data" }
+        "series": [{ "type": "radar", "dataField": "data" }]
       },
       "dataSource": "radar-chart-static"
     }

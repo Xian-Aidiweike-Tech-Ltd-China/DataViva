@@ -1,0 +1,77 @@
+{
+  "background": {
+    "image": {
+      "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2JnR3JhZCcgeDE9JzAlJyB5MT0nMCUnIHgyPScxMDAlJyB5Mj0nMTAwJSc+PHN0b3Agb2Zmc2V0PScwJScgc3R5bGU9J3N0b3AtY29sb3I6I2UwZjJmZTtzdG9wLW9wYWNpdHk6MScgLz48c3RvcCBvZmZzZXQ9JzEwMCUnIHN0eWxlPSdzdG9wLWNvbG9yOiNmMGY5ZmY7c3RvcC1vcGFjaXR5OjEnIC8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzEwMCcgaGVpZ2h0PScxMDAnIGZpbGw9J3VybCgjYmdHcmFkKScvPjwvc3ZnPg==",
+      "size": "cover",
+      "position": "center",
+      "repeat": "no-repeat"
+    }
+  },
+  "border": {
+    "width": "2px",
+    "image": "url(\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgZmlsbD0nbm9uZScgc3Rya2U9JyMwMDdjZmYnIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWRhc2hhcnJheT0nNSw1Jy8+PC9zdmc+\") 1",
+    "radius": 4
+  },
+  "logo": {
+    "src": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjQwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibG9nb0dyYWQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZmY2YjZiO3N0b3Atb3BhY2l0eToxIiAvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzRlY2RjNDtzdG9wLW9wYWNpdHk6MSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjQwIiBmaWxsPSJ1cmwoI2xvZ29HcmFkKSIvPjx0ZXh0IHg9IjYwIiB5PSIyNSIgZm9udC1zaXplPSIxOCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TVkc8L3RleHQ+PC9zdmc+",
+    "alt": "SVG Logo",
+    "width": 120,
+    "height": 40,
+    "style": {
+      "width": 120,
+      "height": 40,
+      "maxWidth": "100%",
+      "objectFit": "contain"
+    }
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjQwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibG9nb0dyYWQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZmY2YjZiO3N0b3Atb3BhY2l0eToxIiAvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzRlY2RjNDtzdG9wLW9wYWNpdHk6MSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjQwIiBmaWxsPSJ1cmwoI2xvZ29HcmFkKSIvPjx0ZXh0IHg9IjYwIiB5PSIyNSIgZm9udC1zaXplPSIxOCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TVkc8L3RleHQ+PC9zdmc+",
+            "alt": "SVG Logo"
+          }
+        }
+      ]
+    },
+    "center": {
+      "layout": "flex",
+      "flexDirection": "column",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

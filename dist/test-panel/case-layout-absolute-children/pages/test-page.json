@@ -1,0 +1,45 @@
+{
+  "id": "panel-layout-absolute-children",
+  "title": "Panel Layout Absolute Children",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 12 },
+  "plugins": [
+    {
+      "id": "panel-absolute",
+      "type": "visualization",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 1, "end": 13 }, "gridRow": { "start": 1, "end": 9 } },
+      "config": {
+        "title": "Panel (Absolute Layout)",
+        "showHeader": true,
+        "layout": { "type": "absolute" },
+        "cardStyle": {
+          "padding": "12px",
+          "borderRadius": "12px",
+          "border": "1px solid rgba(0,0,0,0.08)",
+          "backgroundColor": "rgba(255,255,255,1)",
+          "height": "100%"
+        },
+        "children": [
+          {
+            "id": "abs-child-1",
+            "pluginId": "card",
+            "absolute": { "top": 0, "left": 0, "width": "48%", "height": "48%", "zIndex": 1 },
+            "config": { "title": "Top Left", "value": "TL" }
+          },
+          {
+            "id": "abs-child-2",
+            "pluginId": "card",
+            "absolute": { "top": 0, "right": 0, "width": "48%", "height": "48%", "zIndex": 1 },
+            "config": { "title": "Top Right", "value": "TR" }
+          },
+          {
+            "id": "abs-child-3",
+            "pluginId": "card",
+            "absolute": { "bottom": 0, "left": 0, "width": "100%", "height": "48%", "zIndex": 1 },
+            "config": { "title": "Bottom", "value": "B" }
+          }
+        ]
+      }
+    }
+  ]
+}

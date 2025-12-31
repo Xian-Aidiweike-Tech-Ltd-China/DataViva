@@ -48,15 +48,6 @@ export class CesiumCameraUtils {
 
     const targetCartesian = Cesium.Cartesian3.fromDegrees(lng, lat, height);
 
-    try {
-      console.log('[CesiumCameraUtils][setCameraInitialViewLookAt] camera.lookAt', {
-        target: { longitude: lng, latitude: lat, height },
-        orientationDegrees: { heading, pitch, roll, range },
-        orientationRadians: { heading: headingRad, pitch: pitchRad, roll: rollRad }
-      });
-    } catch (e) {
-      console.warn('[CesiumCameraUtils][setCameraInitialViewLookAt] failed to log camera.lookAt payload', e);
-    }
 
     viewer.camera.lookAt(targetCartesian, new Cesium.HeadingPitchRange(headingRad, pitchRad, range));
 
@@ -129,33 +120,6 @@ export class CesiumCameraUtils {
     const cameraDestination = Cesium.Cartesian3.add(targetPoint, direction, new Cesium.Cartesian3());
 
     // 4. Use setView with the calculated camera position
-    try {
-      const carto = Cesium.Cartographic.fromCartesian(cameraDestination);
-      console.log('[CesiumCameraUtils][setCameraPosition] camera.setView', {
-        destinationCartesian: {
-          x: cameraDestination.x,
-          y: cameraDestination.y,
-          z: cameraDestination.z
-        },
-        destination: {
-          longitude: Cesium.Math.toDegrees(carto.longitude),
-          latitude: Cesium.Math.toDegrees(carto.latitude),
-          height: carto.height
-        },
-        orientationRadians: {
-          heading: headingRad,
-          pitch: pitchRad,
-          roll: rollRad
-        },
-        orientationDegrees: {
-          heading: heading,
-          pitch: pitch,
-          roll: roll
-        }
-      });
-    } catch (e) {
-      console.warn('[CesiumCameraUtils][setCameraPosition] failed to log camera.setView payload', e);
-    }
     viewer.camera.setView({
       destination: cameraDestination,
       orientation: {
@@ -177,19 +141,6 @@ export class CesiumCameraUtils {
     const { lng, lat, height } = position;
     const { heading, pitch, roll = 0 } = orientation;
 
-    try {
-      console.log('[CesiumCameraUtils][setCameraPositionSimple] camera.setView', {
-        destination: { longitude: lng, latitude: lat, height },
-        orientationDegrees: { heading, pitch, roll },
-        orientationRadians: {
-          heading: Cesium.Math.toRadians(heading),
-          pitch: Cesium.Math.toRadians(pitch),
-          roll: Cesium.Math.toRadians(roll)
-        }
-      });
-    } catch (e) {
-      console.warn('[CesiumCameraUtils][setCameraPositionSimple] failed to log camera.setView payload', e);
-    }
 
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(lng, lat, height),
@@ -395,34 +346,6 @@ export class CesiumCameraUtils {
       }
     });
 
-    try {
-      const tempCarto = Cesium.Cartographic.fromCartesian(tempCameraPosition);
-      console.log('[CesiumCameraUtils][setCameraToLookAtTarget][temp] camera.setView', {
-        destinationCartesian: {
-          x: tempCameraPosition.x,
-          y: tempCameraPosition.y,
-          z: tempCameraPosition.z
-        },
-        destination: {
-          longitude: Cesium.Math.toDegrees(tempCarto.longitude),
-          latitude: Cesium.Math.toDegrees(tempCarto.latitude),
-          height: tempCarto.height
-        },
-        orientationRadians: {
-          heading: headingRad,
-          pitch: pitchRad,
-          roll: rollRad
-        },
-        target: {
-          lng,
-          lat,
-          height
-        },
-        preserveHeight
-      });
-    } catch (e) {
-      console.warn('[CesiumCameraUtils][setCameraToLookAtTarget][temp] failed to log camera.setView payload', e);
-    }
     
     // Wait for Cesium to update
     viewer.scene.render();
@@ -528,7 +451,6 @@ export class CesiumCameraUtils {
     const tolerance = 0.01; // 1 cm tolerance for precise alignment
     
     for (let i = 0; i < maxIterations; i++) {
-      console.log('[CesiumCameraUtils][setCameraToLookAtTarget] cameraPosition', cameraPosition);
       // Set camera position
       viewer.camera.setView({
         destination: cameraPosition,

@@ -14,11 +14,11 @@
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 1, "end": 13 }
       },
+      "fieldMapping": { "nameField": "name", "valueField": "value" },
       "config": {
         "title": "",
         "chartType": "pie",
         "tooltip": { "trigger": "item" },
-        "dataFormat": { "nameField": "name", "valueField": "value" },
         "enableFunctionFormatters": true,
         "series": [{
           "type": "pie",

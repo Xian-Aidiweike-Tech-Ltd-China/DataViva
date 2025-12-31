@@ -1,0 +1,5 @@
+{
+  "title": "Table Case - Transform Nested -> Rows",
+  "description": "Static nested payload transformed via dataMapping into {rows:[...]} then rendered by table",
+  "createdAt": "2025-12-19T00:00:00.000Z"
+}

@@ -1,0 +1,60 @@
+{
+  "id": "soft",
+  "title": "Table (Soft Styling)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "table-soft",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 13
+        }
+      },
+      "dataSource": "soft-style-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": {
+          "enabled": false
+        },
+        "sorting": {
+          "enabled": true
+        },
+        "styles": {
+          "striped": true,
+          "bordered": true,
+          "hoverable": true,
+          "stripedBackgroundColor": "red",
+          "hoverBackgroundColor": "blue",
+          "headerStyles": {
+            "backgroundColor": "#f8f9fa",
+            "color": "#495057",
+            "fontWeight": "600",
+            "padding": "12px 16px",
+            "borderBottom": "1px solid #e9ecef"
+          },
+          "rowStyles": {
+            "padding": "10px 16px",
+            "borderBottom": "1px solid #f1f3f5",
+            "color": "#495057"
+          },
+          "containerStyles": {
+            "borderRadius": "8px",
+            "overflow": "hidden",
+            "boxShadow": "0 2px 10px rgba(0, 0, 0, 0.05)",
+            "backgroundColor": "#ffffff"
+          }
+        }
+      }
+    }
+  ]
+}

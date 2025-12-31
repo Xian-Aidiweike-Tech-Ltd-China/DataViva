@@ -1,0 +1,1557 @@
+{
+  "modals": [
+    {
+      "id": "modal-a",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "modalId": "modal-a",
+        "title": "Modal A (Antenna)",
+        "open": false,
+        "openEventName": "open-modal-a",
+        "showHeader": true,
+        "showCloseButton": true,
+        "closable": true,
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true
+        },
+        "mode": "draggable",
+        "size": {
+          "width": 1000,
+          "height": 1000,
+          "maxWidth": "90vw",
+          "maxHeight": "90vh"
+        },
+        "layout": {
+          "type": "grid",
+          "gap": 12,
+          "gridTemplateColumns": "1fr 1fr",
+          "gridTemplateRows": "auto auto"
+        },
+        "children": [
+          {
+            "id": "entity-name-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "name"
+            },
+            "config": {
+              "title": "Name",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "height": "100%",
+                "boxSizing": "border-box",
+                "border": "2px solid #4CAF50"
+              }
+            },
+            "position": {
+              "gridColumn": {
+                "start": 1,
+                "end": 2
+              },
+              "gridRow": {
+                "start": 1,
+                "end": 2
+              }
+            }
+          },
+          {
+            "id": "entity-description-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "description"
+            },
+            "config": {
+              "title": "Description",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "height": "100%",
+                "boxSizing": "border-box",
+                "border": "2px solid #2196F3"
+              }
+            },
+            "position": {
+              "gridColumn": {
+                "start": 2,
+                "end": 3
+              },
+              "gridRow": {
+                "start": 1,
+                "end": 2
+              }
+            }
+          },
+          {
+            "id": "entity-format-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "format"
+            },
+            "config": {
+              "title": "Format",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "height": "100%",
+                "boxSizing": "border-box",
+                "border": "2px solid #FFC107"
+              }
+            },
+            "position": {
+              "gridColumn": {
+                "start": 1,
+                "end": 2
+              },
+              "gridRow": {
+                "start": 2,
+                "end": 3
+              }
+            }
+          },
+          {
+            "id": "entity-category-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "category"
+            },
+            "config": {
+              "title": "Category",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "height": "100%",
+                "boxSizing": "border-box",
+                "border": "2px solid #9C27B0"
+              }
+            },
+            "position": {
+              "gridColumn": {
+                "start": 2,
+                "end": 3
+              },
+              "gridRow": {
+                "start": 2,
+                "end": 3
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "modal-b",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "modalId": "modal-b",
+        "title": "Modal B (Cesium Air)",
+        "open": false,
+        "openEventName": "open-modal-b",
+        "showHeader": true,
+        "showCloseButton": true,
+        "closable": true,
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true
+        },
+        "mode": "draggable",
+        "size": {
+          "width": 1000,
+          "height": 800,
+          "maxWidth": "90vw",
+          "maxHeight": "80vh"
+        },
+        "layout": {
+          "type": "flex",
+          "direction": "column",
+          "gap": 12
+        },
+        "children": [
+          {
+            "id": "modal-b-aircraft-model-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "model"
+            },
+            "config": {
+              "title": "Model",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "border": "2px solid #4CAF50"
+              }
+            }
+          },
+          {
+            "id": "modal-b-flight-no-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "flightNo"
+            },
+            "config": {
+              "title": "Flight No",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "border": "2px solid #2196F3"
+              }
+            }
+          },
+          {
+            "id": "modal-b-altitude-card",
+            "pluginId": "card",
+            "dataSource": {
+              "ref": "aircraft-altitude",
+              "query": {
+                "id": "{{id}}"
+              }
+            },
+            "fieldMapping": {
+              "valueField": "value"
+            },
+            "config": {
+              "title": "Altitude",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px",
+                "border": "2px solid #FFC107"
+              },
+              "valueFormat": {
+                "type": "number",
+                "unit": "m",
+                "unitPosition": "suffix"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "modal-c",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "modalId": "modal-c",
+        "title": "Modal C (Equip2)",
+        "open": false,
+        "openEventName": "open-modal-c",
+        "showHeader": true,
+        "showCloseButton": true,
+        "closable": true,
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true
+        },
+        "mode": "draggable",
+        "size": {
+          "width": 1000,
+          "height": 800,
+          "maxWidth": "90vw",
+          "maxHeight": "80vh"
+        },
+        "layout": {
+          "type": "flex",
+          "direction": "column",
+          "gap": 12
+        },
+        "children": [
+          {
+            "id": "modal-c-entity-name-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "data.name"
+            },
+            "config": {
+              "title": "Name",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px"
+              }
+            }
+          },
+          {
+            "id": "modal-c-entity-description-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "data.description"
+            },
+            "config": {
+              "title": "Description",
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "16px"
+              }
+            }
+          },
+          {
+            "id": "modal-c-entity-format-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "data.format"
+            },
+            "config": {
+              "title": "Format",
+              "cardStyle": {
+                "backgroundColor": "rgba(255,255,255,0.92)",
+                "borderRadius": "12px",
+                "padding": "16px"
+              }
+            }
+          },
+          {
+            "id": "modal-c-entity-category-card",
+            "pluginId": "card",
+            "fieldMapping": {
+              "valueField": "data.category"
+            },
+            "config": {
+              "title": "Category",
+              "cardStyle": {
+                "backgroundColor": "rgba(255,255,255,0.92)",
+                "borderRadius": "12px",
+                "padding": "16px"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-modal-1",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 1 - Information",
+        "modalId": "1",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "400px"
+        },
+        "openEventName": "button-1",
+        "closeEventName": "close-modal-1",
+        "children": [
+          {
+            "id": "modal-1-table",
+            "pluginId": "table",
+            "config": {
+              "title": "",
+              "columns": [
+                {
+                  "key": "name",
+                  "title": "Name",
+                  "sortable": true,
+                  "width": "30%"
+                },
+                {
+                  "key": "value",
+                  "title": "Value",
+                  "sortable": true,
+                  "width": "35%"
+                },
+                {
+                  "key": "status",
+                  "title": "Status",
+                  "sortable": false,
+                  "width": "35%"
+                }
+              ],
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10
+              },
+              "$schema": "./schemas/table-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-2",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 2 - Multi-View Display",
+        "modalId": "2",
+        "open": false,
+        "mode": "fixed",
+        "size": {
+          "width": "800px",
+          "height": "600px"
+        },
+        "openEventName": "button-2",
+        "closeEventName": "close-modal-2",
+        "children": [
+          {
+            "id": "modal-view-switcher",
+            "pluginId": "view-switcher",
+            "config": {
+              "views": [
+                {
+                  "id": "table-view",
+                  "label": "Table View",
+                  "icon": "📊",
+                  "plugins": [
+                    {
+                      "id": "table-view-plugin",
+                      "pluginId": "table",
+                      "config": {
+                        "title": "",
+                        "columns": [
+                          {
+                            "key": "id",
+                            "title": "ID",
+                            "sortable": true,
+                            "width": "15%"
+                          },
+                          {
+                            "key": "name",
+                            "title": "Name",
+                            "sortable": true,
+                            "width": "30%"
+                          },
+                          {
+                            "key": "value",
+                            "title": "Value",
+                            "sortable": true,
+                            "width": "25%"
+                          },
+                          {
+                            "key": "status",
+                            "title": "Status",
+                            "sortable": false,
+                            "width": "30%"
+                          }
+                        ],
+                        "data": [
+                          {
+                            "id": 1,
+                            "name": "Item 1",
+                            "value": 100,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 2,
+                            "name": "Item 2",
+                            "value": 200,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 3,
+                            "name": "Item 3",
+                            "value": 150,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 4,
+                            "name": "Item 4",
+                            "value": 300,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 5,
+                            "name": "Item 5",
+                            "value": 250,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 6,
+                            "name": "Item 6",
+                            "value": 180,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 7,
+                            "name": "Item 7",
+                            "value": 220,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 8,
+                            "name": "Item 8",
+                            "value": 120,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 9,
+                            "name": "Item 9",
+                            "value": 350,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 10,
+                            "name": "Item 10",
+                            "value": 275,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 11,
+                            "name": "Item 11",
+                            "value": 190,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 12,
+                            "name": "Item 12",
+                            "value": 210,
+                            "status": "Active"
+                          }
+                        ],
+                        "pagination": {
+                          "enabled": true,
+                          "pageSize": 10
+                        },
+                        "$schema": "./schemas/table-plugin-schema.json"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "chart-view",
+                  "label": "Chart View",
+                  "icon": "📈",
+                  "plugins": [
+                    {
+                      "id": "chart-view-plugin",
+                      "pluginId": "echarts",
+                      "config": {
+                        "title": "",
+                        "chartType": "line",
+                        "xAxis": {
+                          "type": "category",
+                          "data": [
+                            "Mon",
+                            "Tue",
+                            "Wed",
+                            "Thu",
+                            "Fri",
+                            "Sat",
+                            "Sun"
+                          ]
+                        },
+                        "yAxis": {
+                          "type": "value"
+                        },
+                        "series": [
+                          {
+                            "name": "Sales",
+                            "type": "line",
+                            "data": [
+                              120,
+                              132,
+                              101,
+                              134,
+                              90,
+                              230,
+                              210
+                            ],
+                            "smooth": true
+                          }
+                        ],
+                        "grid": {
+                          "left": "10%",
+                          "right": "10%",
+                          "top": "15%",
+                          "bottom": "15%"
+                        },
+                        "$schema": "./schemas/echarts-plugin-schema.json"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "defaultView": "table-view",
+              "buttonGroup": {
+                "position": "top",
+                "orientation": "horizontal",
+                "alignment": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "gap": "8px",
+                "wrap": false
+              },
+              "layout": {
+                "type": "flex",
+                "direction": "column",
+                "gap": 16
+              },
+              "animation": {
+                "type": "fade",
+                "duration": 300,
+                "easing": "ease-in-out"
+              },
+              "$schema": "./schemas/view-switcher-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-3",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 3 - Draggable",
+        "modalId": "3",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "650px",
+          "height": "450px"
+        },
+        "openEventName": "button-3",
+        "closeEventName": "close-modal-3",
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "antenna-info-modal",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "天线信息",
+        "modalId": "antenna-info",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "500px"
+        },
+        "position": {
+          "x": "center",
+          "y": "center"
+        },
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true,
+          "color": "rgba(0, 0, 0, 0.5)"
+        },
+        "closeOnEsc": true,
+        "openEventName": "open-modal-antenna-info",
+        "closeEventName": "close-modal-antenna-info",
+        "children": [
+          {
+            "id": "antenna-name-card",
+            "pluginId": "card",
+            "config": {
+              "title": "名称",
+              "dataFormat": {
+                "valueField": "properties.name"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(59, 130, 246, 0.1)",
+                "border": "2px solid rgba(59, 130, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(59, 130, 246, 1)",
+                "fontSize": "24px"
+              }
+            }
+          },
+          {
+            "id": "antenna-description-card",
+            "pluginId": "card",
+            "config": {
+              "title": "描述",
+              "dataFormat": {
+                "valueField": "properties.description"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(16, 185, 129, 0.1)",
+                "border": "2px solid rgba(16, 185, 129, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(16, 185, 129, 1)",
+                "fontSize": "16px",
+                "fontWeight": "600"
+              }
+            }
+          },
+          {
+            "id": "antenna-category-card",
+            "pluginId": "card",
+            "config": {
+              "title": "类别",
+              "dataFormat": {
+                "valueField": "properties.category"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(139, 92, 246, 0.1)",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "20px"
+              }
+            }
+          },
+          {
+            "id": "antenna-format-card",
+            "pluginId": "card",
+            "config": {
+              "title": "格式",
+              "dataFormat": {
+                "valueField": "properties.format"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(139, 92, 246, 0.1)",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "18px"
+              }
+            }
+          },
+          {
+            "id": "antenna-longitude-card",
+            "pluginId": "card",
+            "config": {
+              "title": "经度",
+              "dataFormat": {
+                "valueField": "position.longitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(245, 158, 11, 0.1)",
+                "border": "2px solid rgba(245, 158, 11, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px"
+              }
+            }
+          },
+          {
+            "id": "antenna-latitude-card",
+            "pluginId": "card",
+            "config": {
+              "title": "纬度",
+              "dataFormat": {
+                "valueField": "position.latitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "backgroundColor": "rgba(245, 158, 11, 0.1)",
+                "border": "2px solid rgba(245, 158, 11, 0.3)"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px"
+              }
+            }
+          },
+          {
+            "id": "modal-b",
+            "pluginId": "modal",
+            "position": {
+              "gridColumn": {
+                "start": 1,
+                "end": 2
+              },
+              "gridRow": {
+                "start": 2,
+                "end": 3
+              }
+            },
+            "config": {
+              "modalId": "modal-b",
+              "title": "Modal B (Cesium Air)",
+              "open": false,
+              "openEventName": "open-modal-b",
+              "showHeader": true,
+              "showCloseButton": true,
+              "closable": true,
+              "backdrop": {
+                "show": true,
+                "closeOnClick": true
+              },
+              "mode": "draggable",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "size": {
+                "width": 1000,
+                "height": 800,
+                "maxWidth": "90vw",
+                "maxHeight": "80vh"
+              },
+              "layout": {
+                "type": "flex",
+                "direction": "column",
+                "gap": 12
+              },
+              "children": [
+                {
+                  "id": "modal-b-entity-name-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "name"
+                  },
+                  "config": {
+                    "title": "Name",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-b-entity-description-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "description"
+                  },
+                  "config": {
+                    "title": "Description",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-b-entity-format-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "format"
+                  },
+                  "config": {
+                    "title": "Format",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-b-entity-category-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "category"
+                  },
+                  "config": {
+                    "title": "Category",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "modal-c",
+            "pluginId": "modal",
+            "position": {
+              "gridColumn": {
+                "start": 1,
+                "end": 2
+              },
+              "gridRow": {
+                "start": 2,
+                "end": 3
+              }
+            },
+            "config": {
+              "modalId": "modal-c",
+              "title": "Modal C (Equip2)",
+              "open": false,
+              "openEventName": "open-modal-c",
+              "showHeader": true,
+              "showCloseButton": true,
+              "closable": true,
+              "backdrop": {
+                "show": true,
+                "closeOnClick": true
+              },
+              "mode": "draggable",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "size": {
+                "width": 1000,
+                "height": 800,
+                "maxWidth": "90vw",
+                "maxHeight": "80vh"
+              },
+              "layout": {
+                "type": "flex",
+                "direction": "column",
+                "gap": 12
+              },
+              "children": [
+                {
+                  "id": "modal-c-entity-name-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "data.name"
+                  },
+                  "config": {
+                    "title": "Name",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-c-entity-description-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "data.description"
+                  },
+                  "config": {
+                    "title": "Description",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-c-entity-format-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "data.format"
+                  },
+                  "config": {
+                    "title": "Format",
+                    "cardStyle": {
+                       "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                },
+                {
+                  "id": "modal-c-entity-category-card",
+                  "pluginId": "card",
+                  "fieldMapping": {
+                    "valueField": "data.category"
+                  },
+                  "config": {
+                    "title": "Category",
+                    "cardStyle": {
+                      "borderRadius": "12px",
+                      "padding": "16px"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "layout": {
+          "type": "flex",
+          "direction": "column",
+          "gap": 16
+        },
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-1-2",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 1 - Information",
+        "modalId": "1-2",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "400px"
+        },
+        "openEventName": "button-1-2",
+        "closeEventName": "close-modal-1-2",
+        "children": [
+          {
+            "id": "modal-1-table-2",
+            "pluginId": "table",
+            "config": {
+              "title": "",
+              "columns": [
+                {
+                  "key": "name",
+                  "title": "Name",
+                  "sortable": true,
+                  "width": "30%"
+                },
+                {
+                  "key": "value",
+                  "title": "Value",
+                  "sortable": true,
+                  "width": "35%"
+                },
+                {
+                  "key": "status",
+                  "title": "Status",
+                  "sortable": false,
+                  "width": "35%"
+                }
+              ],
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10
+              },
+              "$schema": "./schemas/table-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-2-2",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 2 - Multi-View Display",
+        "modalId": "2-2",
+        "open": false,
+        "mode": "fixed",
+        "size": {
+          "width": "800px",
+          "height": "600px"
+        },
+        "openEventName": "button-2-2",
+        "closeEventName": "close-modal-2-2",
+        "children": [
+          {
+            "id": "modal-view-switcher-2",
+            "pluginId": "view-switcher",
+            "config": {
+              "views": [
+                {
+                  "id": "table-view-2",
+                  "label": "Table View",
+                  "icon": "📊",
+                  "plugins": [
+                    {
+                      "id": "table-view-plugin-2",
+                      "pluginId": "table",
+                      "config": {
+                        "title": "",
+                        "columns": [
+                          {
+                            "key": "id",
+                            "title": "ID",
+                            "sortable": true,
+                            "width": "15%"
+                          },
+                          {
+                            "key": "name",
+                            "title": "Name",
+                            "sortable": true,
+                            "width": "30%"
+                          },
+                          {
+                            "key": "value",
+                            "title": "Value",
+                            "sortable": true,
+                            "width": "25%"
+                          },
+                          {
+                            "key": "status",
+                            "title": "Status",
+                            "sortable": false,
+                            "width": "30%"
+                          }
+                        ],
+                        "data": [
+                          {
+                            "id": 1,
+                            "name": "Item 1",
+                            "value": 100,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 2,
+                            "name": "Item 2",
+                            "value": 200,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 3,
+                            "name": "Item 3",
+                            "value": 150,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 4,
+                            "name": "Item 4",
+                            "value": 300,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 5,
+                            "name": "Item 5",
+                            "value": 250,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 6,
+                            "name": "Item 6",
+                            "value": 180,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 7,
+                            "name": "Item 7",
+                            "value": 220,
+                            "status": "Inactive"
+                          },
+                          {
+                            "id": 8,
+                            "name": "Item 8",
+                            "value": 120,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 9,
+                            "name": "Item 9",
+                            "value": 350,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 10,
+                            "name": "Item 10",
+                            "value": 275,
+                            "status": "Pending"
+                          },
+                          {
+                            "id": 11,
+                            "name": "Item 11",
+                            "value": 190,
+                            "status": "Active"
+                          },
+                          {
+                            "id": 12,
+                            "name": "Item 12",
+                            "value": 210,
+                            "status": "Active"
+                          }
+                        ],
+                        "pagination": {
+                          "enabled": true,
+                          "pageSize": 10
+                        },
+                        "$schema": "./schemas/table-plugin-schema.json"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "chart-view-2",
+                  "label": "Chart View",
+                  "icon": "📈",
+                  "plugins": [
+                    {
+                      "id": "chart-view-plugin-2",
+                      "pluginId": "echarts",
+                      "config": {
+                        "title": "",
+                        "chartType": "line",
+                        "xAxis": {
+                          "type": "category",
+                          "data": [
+                            "Mon",
+                            "Tue",
+                            "Wed",
+                            "Thu",
+                            "Fri",
+                            "Sat",
+                            "Sun"
+                          ]
+                        },
+                        "yAxis": {
+                          "type": "value"
+                        },
+                        "series": [
+                          {
+                            "name": "Sales",
+                            "type": "line",
+                            "data": [
+                              120,
+                              132,
+                              101,
+                              134,
+                              90,
+                              230,
+                              210
+                            ],
+                            "smooth": true
+                          }
+                        ],
+                        "grid": {
+                          "left": "10%",
+                          "right": "10%",
+                          "top": "15%",
+                          "bottom": "15%"
+                        },
+                        "$schema": "./schemas/echarts-plugin-schema.json"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "defaultView": "table-view-2",
+              "buttonGroup": {
+                "position": "top",
+                "orientation": "horizontal",
+                "alignment": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "gap": "8px",
+                "wrap": false
+              },
+              "layout": {
+                "type": "flex",
+                "direction": "column",
+                "gap": 16
+              },
+              "animation": {
+                "type": "fade",
+                "duration": 300,
+                "easing": "ease-in-out"
+              },
+              "$schema": "./schemas/view-switcher-plugin-schema.json"
+            }
+          }
+        ],
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "demo-modal-3-2",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "Modal 3 - Draggable",
+        "modalId": "3-2",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "650px",
+          "height": "450px"
+        },
+        "openEventName": "button-3-2",
+        "closeEventName": "close-modal-3-2",
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    },
+    {
+      "id": "antenna-info-modal-2",
+      "pluginId": "modal",
+      "pluginType": "modal",
+      "config": {
+        "title": "天线信息",
+        "modalId": "antenna-info-2",
+        "open": false,
+        "mode": "draggable",
+        "size": {
+          "width": "600px",
+          "height": "500px"
+        },
+        "position": {
+          "x": "center",
+          "y": "center"
+        },
+        "backdrop": {
+          "show": true,
+          "closeOnClick": true,
+          "color": "rgba(0, 0, 0, 0.5)"
+        },
+        "closeOnEsc": true,
+        "openEventName": "open-modal-antenna-info-2",
+        "closeEventName": "close-modal-antenna-info-2",
+        "children": [
+          {
+            "id": "antenna-name-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "名称",
+              "dataFormat": {
+                "valueField": "properties.name"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(59, 130, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(59, 130, 246, 1)",
+                "fontSize": "24px"
+              }
+            }
+          },
+          {
+            "id": "antenna-description-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "描述",
+              "dataFormat": {
+                "valueField": "properties.description"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "fade",
+                "duration": 500,
+                "easing": "ease-in-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(16, 185, 129, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(16, 185, 129, 1)",
+                "fontSize": "16px",
+                "fontWeight": "600"
+              }
+            }
+          },
+          {
+            "id": "antenna-category-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "类别",
+              "dataFormat": {
+                "valueField": "properties.category"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "20px"
+              }
+            }
+          },
+          {
+            "id": "antenna-format-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "格式",
+              "dataFormat": {
+                "valueField": "properties.format"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(139, 92, 246, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(139, 92, 246, 1)",
+                "fontSize": "18px"
+              }
+            }
+          },
+          {
+            "id": "antenna-longitude-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "经度",
+              "dataFormat": {
+                "valueField": "position.longitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(245, 158, 11, 0.3)",
+                "marginBottom": "16px"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px"
+              }
+            }
+          },
+          {
+            "id": "antenna-latitude-card-2",
+            "pluginId": "card",
+            "config": {
+              "title": "纬度",
+              "dataFormat": {
+                "valueField": "position.latitude"
+              },
+              "dataChangeAnimation": {
+                "enabled": true,
+                "type": "pulse",
+                "duration": 500,
+                "easing": "ease-out",
+                "target": "value"
+              },
+              "layout": "vertical",
+              "alignment": {
+                "horizontal": "center",
+                "vertical": "center"
+              },
+              "cardStyle": {
+                "borderRadius": "12px",
+                "padding": "20px",
+                "border": "2px solid rgba(245, 158, 11, 0.3)"
+              },
+              "valueStyle": {
+                "color": "rgba(245, 158, 11, 1)",
+                "fontSize": "18px"
+              }
+            }
+          }
+        ],
+        "layout": {
+          "type": "flex",
+          "direction": "column",
+          "gap": 16
+        },
+        "$schema": "./schemas/modal-plugin-schema.json"
+      }
+    }
+  ]
+}

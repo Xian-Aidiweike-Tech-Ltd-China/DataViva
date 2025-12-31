@@ -1,0 +1,7 @@
+{
+  "table-static": {
+    "id": "table-static",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/static"
+  }
+}

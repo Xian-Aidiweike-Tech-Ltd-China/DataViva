@@ -1,6 +1,6 @@
 {
   "type": "buttons",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#ffffff",
   "padding": "16px 24px",

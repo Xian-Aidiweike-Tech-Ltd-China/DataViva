@@ -144,7 +144,7 @@ export class DataPreparationRegistry {
     const id = plugin.metadata.id;
     
     if (this.plugins.has(id)) {
-      console.warn(`[DataPreparationRegistry] Plugin ${id} is already registered, overwriting`);
+      return false;
     }
     
     this.plugins.set(id, plugin);

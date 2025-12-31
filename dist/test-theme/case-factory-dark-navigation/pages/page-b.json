@@ -1,0 +1,17 @@
+{
+  "id": "factory-dark-nav-b",
+  "title": "Factory Dark - Navigation B",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 16 },
+  "plugins": [
+    {
+      "id": "nav-card-b",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 3, "end": 11 }, "gridRow": { "start": 2, "end": 6 } },
+      "config": {
+        "title": "Page B",
+        "value": "Theme",
+        "subtitle": "Ensure navigation layout matches factory-dark"
+      }
+    }
+  ]
+}

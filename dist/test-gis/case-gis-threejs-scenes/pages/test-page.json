@@ -1,0 +1,88 @@
+{
+  "id": "gis-threejs-scenes",
+  "title": "GIS - Three.js Scenes",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 12 },
+  "plugins": [
+    {
+      "id": "hint-card",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 5 }, "gridRow": { "start": 1, "end": 3 } },
+      "config": {
+        "title": "What to look for",
+        "subtitle": "Three.js overlay",
+        "value": "threejsScenes",
+        "description": "The GIS instance on the right should render a simple JSON-defined Three.js scene (group with a box + sphere) over Cesium.",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.92)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "gis-panel",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 5, "end": 13 }, "gridRow": { "start": 1, "end": 6 } },
+      "config": {
+        "title": "GIS Instance (with threejsScenes)",
+        "showHeader": true,
+        "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 0 },
+        "contentStyle": { "padding": "0" },
+        "children": [
+          {
+            "id": "gis-local",
+            "pluginId": "gis",
+            "position": {
+              "gridColumn": { "start": 1, "end": 13 },
+              "gridRow": { "start": 1, "end": 7 }
+            },
+            "config": {
+              "title": "Local GIS",
+              "showHeader": false,
+              "terrain": { "provider": "ellipsoid" },
+              "coordinateSystem": "WGS84",
+              "initialView": { "longitude": 108.765245, "latitude": 34.44044, "height": 2500, "heading": 0, "pitch": -45, "roll": 0, "range": 0 },
+              "controls": {
+                "geocoder": false,
+                "homeButton": false,
+                "sceneModePicker": false,
+                "baseLayerPicker": false,
+                "navigationHelpButton": false,
+                "animation": false,
+                "timeline": false,
+                "fullscreenButton": false,
+                "threejsScenes": [
+                  {
+                    "id": "scene-1",
+                    "position": { "longitude": 108.765245, "latitude": 34.44044, "height": 0 },
+                    "background": "#000000",
+                    "lighting": {
+                      "ambientLight": { "color": "#ffffff", "intensity": 0.8 }
+                    },
+                    "fog": { "type": "linear", "color": "#ffffff", "near": 1, "far": 1500 },
+                    "objects": [
+                      {
+                        "type": "group",
+                        "position": { "x": 0, "y": 0, "z": 0 },
+                        "children": [
+                          {
+                            "type": "box",
+                            "position": { "x": 0, "y": 0, "z": 0 },
+                            "geometry": { "type": "box", "width": 30, "height": 30, "depth": 30 },
+                            "material": { "type": "standard", "color": "#ff0000", "opacity": 0.9, "roughness": 0.6, "metalness": 0.1 }
+                          },
+                          {
+                            "type": "sphere",
+                            "position": { "x": 30, "y": 0, "z": 0 },
+                            "geometry": { "type": "sphere", "radius": 20, "segments": 16 },
+                            "material": { "type": "standard", "color": "#00ff00", "opacity": 0.9, "roughness": 0.4, "metalness": 0.2 }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

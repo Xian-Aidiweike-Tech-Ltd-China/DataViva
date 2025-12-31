@@ -1,0 +1,57 @@
+{
+  "id": "dark-header",
+  "title": "Table (Dark Header)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "table-dark-header",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": {
+          "start": 1,
+          "end": 13
+        },
+        "gridRow": {
+          "start": 1,
+          "end": 13
+        }
+      },
+      "dataSource": "dark-header-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": {
+          "enabled": false
+        },
+        "sorting": {
+          "enabled": true
+        },
+        "styles": {
+          "bordered": true,
+          "hoverBackgroundColor": "red",
+          "headerStyles": {
+            "backgroundColor": "#1a1a2e",
+            "color": "#ffffff",
+            "fontWeight": "600",
+            "padding": "12px 16px",
+            "borderBottom": "1px solid rgba(255, 255, 255, 0.1)"
+          },
+          "rowStyles": {
+            "padding": "10px 16px",
+            "borderBottom": "1px solid rgba(255, 255, 255, 0.05)",
+            "color": "#e6e6e6"
+          },
+          "containerStyles": {
+            "borderRadius": "12px",
+            "overflow": "hidden",
+            "boxShadow": "0 4px 20px rgba(0, 0, 0, 0.2)",
+            "backgroundColor": "#16213e"
+          }
+        }
+      }
+    }
+  ]
+}

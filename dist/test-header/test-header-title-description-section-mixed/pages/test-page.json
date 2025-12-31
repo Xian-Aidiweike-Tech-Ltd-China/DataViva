@@ -1,17 +1,6 @@
 {
   "id": "test-page",
-  "title": "Title in Left, Description in Right",
   "background": "rgba(248, 250, 252, 0.6)",
-  "plugins": [
-    {
-      "id": "card-1",
-      "type": "control",
-      "pluginId": "card",
-      "config": {
-        "title": "Test Card",
-        "value": "100",
-        "description": "This test case shows title in left section and description in right section"
-      }
-    }
-  ]
+  "children": [
+    ]
 }

@@ -1,0 +1,30 @@
+{
+  "id": "panel-layout-flex-children",
+  "title": "Panel Layout Flex Children",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 12 },
+  "plugins": [
+    {
+      "id": "panel-flex",
+      "type": "visualization",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 1, "end": 13 }, "gridRow": { "start": 1, "end": 9 } },
+      "config": {
+        "title": "Panel (Flex Layout)",
+        "showHeader": true,
+        "layout": { "type": "flex", "direction": "row", "gap": 12 },
+        "cardStyle": {
+          "padding": "12px",
+          "borderRadius": "12px",
+          "border": "1px solid rgba(0,0,0,0.08)",
+          "backgroundColor": "rgba(255,255,255,1)",
+          "height": "100%"
+        },
+        "children": [
+          { "id": "flex-child-1", "pluginId": "card", "config": { "title": "Left", "value": "L" } },
+          { "id": "flex-child-2", "pluginId": "card", "config": { "title": "Middle", "value": "M" } },
+          { "id": "flex-child-3", "pluginId": "card", "config": { "title": "Right", "value": "R" } }
+        ]
+      }
+    }
+  ]
+}

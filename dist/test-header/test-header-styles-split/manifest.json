@@ -4,7 +4,6 @@
   "mode": "split",
   "files": {
     "metadata": "metadata.json",
-    "navigation": "navigation.json",
     "header": "header.json",
     "pages": [
       "pages/test-page.json"

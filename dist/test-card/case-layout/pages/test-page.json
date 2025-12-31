@@ -1,0 +1,66 @@
+{
+  "id": "page-1",
+  "title": "Layout",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "plugins": [
+    {
+      "id": "card-vertical",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 4 }, "gridRow": { "start": 1, "end": 5 } },
+      "config": {
+        "title": "Vertical (default)",
+        "subtitle": "icon -> title -> value",
+        "icon": "⬇️",
+        "value": 123,
+        "layout": "vertical",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.9)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "card-horizontal",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 4, "end": 8 }, "gridRow": { "start": 1, "end": 5 } },
+      "config": {
+        "title": "Horizontal",
+        "subtitle": "row layout",
+        "icon": "➡️",
+        "value": 456,
+        "layout": "horizontal",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.85)", "borderRadius": "12px", "padding": "16px", "justifyContent": "center", "alignItems": "center" }
+      }
+    },
+    {
+      "id": "card-centered",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 9, "end": 13 }, "gridRow": { "start": 1, "end": 5 } },
+      "config": {
+        "title": "Centered",
+        "subtitle": "centered layout",
+        "icon": "🎯",
+        "value": 789,
+        "layout": "centered",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.85)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "card-custom",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 13 }, "gridRow": { "start": 5, "end": 9 } },
+      "config": {
+        "title": "Custom",
+        "subtitle": "absolute positioning",
+        "icon": "🧩",
+        "value": "CUSTOM",
+        "layout": "custom",
+        "iconAlignment": "top-left",
+        "titleAlignment": "top-right",
+        "valueAlignment": "bottom-center",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.8)", "borderRadius": "12px", "padding": "16px" }
+      }
+    }
+  ]
+}

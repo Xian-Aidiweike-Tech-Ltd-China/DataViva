@@ -1,0 +1,29 @@
+{
+  "id": "pagination",
+  "title": "Table (Pagination)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-pagination",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 2, "end": 12 },
+        "gridRow": { "start": 2, "end": 13 }
+      },
+      "dataSource": "pagination-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": {
+          "enabled": true,
+          "pageSize": 5,
+          "pageSizes": [5, 10, 20],
+          "showSizePicker": true,
+          "showQuickJumper": true,
+          "showTotal": true
+        },
+        "sorting": { "enabled": false },
+        "styles": { "striped": true }
+      }
+    }
+  ]
+}

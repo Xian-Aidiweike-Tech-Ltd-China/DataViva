@@ -1,0 +1,22 @@
+{
+  "id": "http-static",
+  "title": "Table (HTTP Static)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-http-static",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "table-http-static",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true }
+      }
+    }
+  ]
+}

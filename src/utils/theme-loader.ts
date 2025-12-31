@@ -106,7 +106,7 @@ function cloneTheme(theme: ThemeConfig & { backgrounds?: any }): ThemeConfig {
     }
   }
   
-  if (import.meta.env.DEV) {
+  if (import.meta.env.VITE_DEBUG_DASHBOARD === 'true') {
     console.log(`[ThemeLoader] Plugin contributions for ${themeId}:`, {
       registryContributions: registryContributions.map(c => c.pluginId),
       panelStyles: mergedTheme.commonStyles?.panel,

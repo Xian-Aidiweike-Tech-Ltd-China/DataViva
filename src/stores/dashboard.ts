@@ -4,6 +4,14 @@ import type { DashboardConfig } from '@/types/dashboard';
 import { loadDashboard, loadSingleFileDashboard, loadSplitFileDashboard } from '@/utils/dashboard-loader';
 import type { ValidationError } from '@/utils/dashboard-validator';
 
+const DEBUG_DASHBOARD = import.meta.env.VITE_DEBUG_DASHBOARD === 'true';
+
+function debugLog(...args: any[]) {
+  if (DEBUG_DASHBOARD) {
+    console.log(...args);
+  }
+}
+
 export const useDashboardStore = defineStore('dashboard', () => {
   // Current dashboard state
   const currentDashboard = ref<DashboardConfig | null>(null);
@@ -22,7 +30,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     // Create a new object reference to ensure Vue reactivity
     const newDashboard = JSON.parse(JSON.stringify(dashboard));
 
-    console.log('[DashboardStore] setDashboard', {
+    debugLog('[DashboardStore] setDashboard', {
       isHotReload,
       skipLocalStorage,
       title: newDashboard?.metadata?.title,
@@ -38,10 +46,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
       const cleanupPromise = import('@/core/data-sources/DataSourceManager').then(async ({ dataSourceManager }) => {
         // Get all active instances and clean them up
         const activeInstances = dataSourceManager.getActiveInstances();
-        console.log(`[DashboardStore] 🔄 Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
+        debugLog(`[DashboardStore] Hot reload detected, cleaning up ${activeInstances.length} data source instances`);
         
         if (activeInstances.length === 0) {
-          console.log(`[DashboardStore] ✅ No active instances to clean up`);
+          debugLog(`[DashboardStore] No active instances to clean up`);
           return;
         }
         
@@ -49,7 +57,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
         // Clean up all instances synchronously - wait for all to complete
         const cleanupPromises = activeInstances.map(instanceKey => {
           const [type, id] = instanceKey.split('-');
-          console.log(`[DashboardStore] 🛑 Stopping timers for ${instanceKey}...`);
+          debugLog(`[DashboardStore] Stopping timers for ${instanceKey}...`);
           return dataSourceManager.cleanup({ type, id } as any).catch(err => {
             console.warn(`[DashboardStore] Failed to cleanup data source ${instanceKey}:`, err);
           });
@@ -57,7 +65,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
         
         // Wait for all cleanup operations to complete
         await Promise.all(cleanupPromises);
-        console.log(`[DashboardStore] ✅ All data source instances cleaned up (timers stopped)`);
+        debugLog(`[DashboardStore] ✅ All data source instances cleaned up (timers stopped)`);
         
         // STEP 2: Wait to ensure all intervals/timeouts are fully cleared from memory
         // This prevents race conditions where new instances might be created before old timers are cleared
@@ -69,7 +77,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
         if (remainingInstances.length > 0) {
           console.warn(`[DashboardStore] ⚠️ Warning: ${remainingInstances.length} instances still active after cleanup:`, remainingInstances);
         } else {
-          console.log(`[DashboardStore] ✅ Verified: All instances cleared, ready for restart`);
+          debugLog(`[DashboardStore] ✅ Verified: All instances cleared, ready for restart`);
         }
       });
       
@@ -86,7 +94,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
       if (!skipLocalStorage) {
         localStorage.setItem('dashboard-config', JSON.stringify(newDashboard));
       }
-      console.log('[DashboardStore] Dashboard updated, pages count:', newDashboard.pages?.length);
+      debugLog('[DashboardStore] Dashboard updated, pages count:', newDashboard.pages?.length);
     });
   }
   
@@ -107,7 +115,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
       isLoading.value = true;
       error.value = null;
 
-      console.log('[DashboardStore] loadDashboardFromUrl', {
+      debugLog('[DashboardStore] loadDashboardFromUrl', {
         url,
         mode,
         stack: new Error().stack?.split('\n').slice(0, 4).join('\n')
@@ -143,13 +151,13 @@ export const useDashboardStore = defineStore('dashboard', () => {
   function initialize() {
     const configuredDashboardUrl = import.meta.env.VITE_DASHBOARD_URL;
     if (configuredDashboardUrl) {
-      console.log('[DashboardStore] initialize: VITE_DASHBOARD_URL configured, skip localStorage restore', {
+      debugLog('[DashboardStore] initialize: VITE_DASHBOARD_URL configured, skip localStorage restore', {
         configuredDashboardUrl
       });
       return;
     }
 
-    console.log('[DashboardStore] initialize: VITE_DASHBOARD_URL not configured, trying localStorage restore');
+    debugLog('[DashboardStore] initialize: VITE_DASHBOARD_URL not configured, trying localStorage restore');
 
     const savedConfig = localStorage.getItem('dashboard-config');
     if (savedConfig) {

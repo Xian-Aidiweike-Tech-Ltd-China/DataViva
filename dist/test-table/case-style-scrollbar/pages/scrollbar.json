@@ -1,0 +1,31 @@
+{
+  "id": "scrollbar",
+  "title": "Table (Scrollbar & Fixed Height)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-scrollbar",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "scrollbar-style-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": {
+          "striped": true,
+          "bordered": true,
+          "height": 260,
+          "scrollbarStyles": {
+            "trackColor": "rgba(148, 163, 184, 0.25)",
+            "thumbColor": "rgba(100, 116, 139, 0.55)",
+            "thumbHoverColor": "rgba(100, 116, 139, 0.85)"
+          }
+        }
+      }
+    }
+  ]
+}

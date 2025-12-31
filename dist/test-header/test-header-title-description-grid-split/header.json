@@ -1,7 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": false,
   "titleAlignment": {
     "horizontal": "left",
     "vertical": "top"
@@ -30,7 +27,11 @@
     "color": "rgba(255, 255, 255, 0.93)",
     "gradient": {
       "type": "linear",
-      "colors": ["rgba(255, 255, 255, 0.96)", "rgba(248, 250, 252, 0.93)", "rgba(241, 245, 249, 0.95)"],
+      "colors": [
+        "rgba(255, 255, 255, 0.96)",
+        "rgba(248, 250, 252, 0.93)",
+        "rgba(241, 245, 249, 0.95)"
+      ],
       "angle": 135
     },
     "blur": 10,
@@ -69,13 +70,44 @@
       "layout": "grid",
       "gridColumns": 12,
       "gridRows": 2,
-      "gap": "8px"
+      "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
     },
     "right": {
       "layout": "flex",
       "flexDirection": "row",
       "justifyContent": "flex-end",
       "alignItems": "center"
+    },
+    "left": {
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          }
+        }
+      ]
     }
   }
 }

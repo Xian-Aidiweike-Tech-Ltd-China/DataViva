@@ -1,0 +1,21 @@
+{
+  "id": "native-default",
+  "title": "Table (Naive UI Default)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-native-default",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 2, "end": 12 },
+        "gridRow": { "start": 3, "end": 5 }
+      },
+      "dataSource": "native-default-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true }
+      }
+    }
+  ]
+}

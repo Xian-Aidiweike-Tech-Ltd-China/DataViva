@@ -1,0 +1,18 @@
+{
+  "id": "test-page",
+  "title": "SVG All Features Test",
+  "background": "rgba(248, 250, 252, 0.6)",
+  "children": [
+    {
+      "id": "card-1",
+      "type": "plugin",
+      "pluginId": "card",
+      "config": {
+        "title": "Test Card",
+        "value": "100",
+        "description": "This test case demonstrates all SVG features (background, border, logo) in header"
+      },
+      "pluginType": "control"
+    }
+  ]
+}

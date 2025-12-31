@@ -1,0 +1,90 @@
+{
+  "id": "gis-options-effects",
+  "title": "GIS - Options Effects",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 12 },
+  "plugins": [
+    {
+      "id": "hint-card",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 5 }, "gridRow": { "start": 1, "end": 4 } },
+      "config": {
+        "title": "What to look for",
+        "subtitle": "Visual differences",
+        "value": "options",
+        "description": "This case uses a dedicated GIS instance with fog/lighting/postProcessing/masking/clock. Some effects are subtle depending on environment; check console for setup logs.",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.92)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "gis-panel",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 5, "end": 13 }, "gridRow": { "start": 1, "end": 6 } },
+      "config": {
+        "title": "GIS Instance (options/effects)",
+        "showHeader": true,
+        "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 0 },
+        "contentStyle": { "padding": "0" },
+        "children": [
+          {
+            "id": "gis-local",
+            "pluginId": "gis",
+            "gridColumn": { "start": 1, "end": 13 },
+            "gridRow": { "start": 1, "end": 7 },
+            "config": {
+              "title": "Local GIS",
+              "showHeader": false,
+              "terrain": { "provider": "ellipsoid" },
+              "coordinateSystem": "WGS84",
+              "initialView": { "longitude": 108.765245, "latitude": 34.44044, "height": 3000, "heading": 0, "pitch": -45, "roll": 0, "range": 0 },
+              "masking": {
+                "enabled": true,
+                "type": "inverse",
+                "polygon": [
+                  { "longitude": 108.752821, "latitude": 34.409558 },
+                  { "longitude": 108.72587, "latitude": 34.434338 },
+                  { "longitude": 108.778313, "latitude": 34.471778 },
+                  { "longitude": 108.804062, "latitude": 34.445735 }
+                ],
+                "backgroundColor": "#000000",
+                "backgroundAlpha": 0.65,
+                "edgeColor": "#ffffff",
+                "edgeWidth": 2
+              },
+              "controls": {
+                "geocoder": false,
+                "homeButton": false,
+                "sceneModePicker": false,
+                "baseLayerPicker": false,
+                "navigationHelpButton": false,
+                "animation": false,
+                "timeline": false,
+                "fullscreenButton": false
+              },
+              "postProcessing": [
+                {
+                  "type": "bloom",
+                  "enabled": true,
+                  "intensity": 10
+                }
+              ],
+              "fog": {
+                "enabled": true,
+                "density": 15,
+                "color": "red"
+              },
+              "lighting": {
+                "enabled": true,
+                "sun": true,
+                "moon": false
+              },
+              "clock": {
+                "multiplier": 10,
+                "shouldAnimate": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

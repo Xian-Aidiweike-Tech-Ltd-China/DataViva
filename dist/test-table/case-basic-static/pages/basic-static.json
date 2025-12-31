@@ -1,0 +1,26 @@
+{
+  "id": "basic-static",
+  "title": "Table (Basic Static)",
+  "layout": {
+    "type": "grid",
+    "gridColumns": 12,
+    "gap": 12
+  },
+  "plugins": [
+    {
+      "id": "table-basic",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 2, "end": 8 },
+        "gridRow": { "start": 3, "end": 5 }
+      },
+      "dataSource": "basic-static-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true, "bordered": false }
+      }
+    }
+  ]
+}

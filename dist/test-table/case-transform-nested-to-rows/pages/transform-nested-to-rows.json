@@ -1,0 +1,25 @@
+{
+  "id": "transform-nested-to-rows",
+  "title": "Table (Transform Nested -> Rows)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-transform-nested",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "nested-payload-source",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true },
+        "transforms": [
+          { "sourceField": "payload.items", "targetField": "rows" }
+        ]
+      }
+    }
+  ]
+}

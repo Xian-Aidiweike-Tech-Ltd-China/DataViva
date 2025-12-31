@@ -1,0 +1,73 @@
+[
+  {
+    "id": "gisViewSwitcherBase",
+    "type": "plugin",
+    "pluginId": "button-group",
+    "pluginType": "control",
+    "position": {
+      "gridColumn": { "start": 5, "end": 9 },
+      "gridRow": { "start": 3, "end": 5 }
+    },
+    "styles": {},
+    "config": {
+      "buttons": [
+        {
+          "id": "view-initial-position",
+          "label": "返回初始位置",
+          "icon": "🏠",
+          "action": "event",
+          "eventName": "gis:camera:lookAt",
+          "eventData": {
+            "target": {
+              "longitude": 108.765245,
+              "latitude": 34.44044,
+              "height": 4000
+            },
+            "orientation": {
+              "heading": 45,
+              "pitch": -45,
+              "range": 0
+            }
+          }
+        },
+        {
+          "id": "view-antenna-closeup",
+          "label": "天线特写",
+          "icon": "🔍",
+          "action": "event",
+          "eventName": "gis:camera:flyTo",
+          "eventData": {
+            "destination": {
+              "longitude": 108.7566775,
+              "latitude": 34.452286,
+              "height": 1000
+            },
+            "orientation": {
+              "heading": 45,
+              "pitch": -45,
+              "roll": 0
+            },
+            "duration": 2.0
+          }
+        }
+      ],
+      "layout": {
+        "direction": "row",
+        "gap": "12px"
+      },
+      "alignment": {
+        "horizontal": "center",
+        "vertical": "top"
+      },
+      "enableActiveState": true,
+      "containerStyle": {
+        "padding": "0",
+        "borderRadius": "20px",
+        "border": "none",
+        "borderWidth": "0",
+        "outline": "none",
+        "boxShadow": "none"
+      }
+    }
+  }
+]

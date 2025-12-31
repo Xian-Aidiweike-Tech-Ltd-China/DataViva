@@ -2,10 +2,10 @@
   "id": "test-page",
   "title": "Header Title and Description - Absolute Position Test",
   "background": "rgba(248, 250, 252, 0.6)",
-  "plugins": [
+  "children": [
     {
       "id": "card-1",
-      "type": "control",
+      "type": "plugin",
       "pluginId": "card",
       "position": {
         "gridColumn": {
@@ -20,7 +20,8 @@
       "config": {
         "title": "Test Card",
         "value": "100"
-      }
+      },
+      "pluginType": "control"
     }
   ]
 }

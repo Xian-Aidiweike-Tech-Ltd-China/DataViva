@@ -1,0 +1,135 @@
+{
+  "height": "96px",
+  "padding": 0,
+  "background": "#ffffff",
+  "border": {
+    "width": "1px",
+    "color": "#e5e7eb",
+    "radius": 12
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+       "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "left-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          },
+          "styles": {
+            "width": 40,
+            "height": "36px",
+            "objectFit": "contain"
+          }
+        }
+      ]
+    },
+    "center": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "4px",
+      "justifyContent": "flex-start",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "component",
+          "id": "center-title-group",
+          "componentId": "title-group",
+          "position": {
+            "gridColumn": { "start": 1, "span": 12 },
+            "gridRow": { "start": 1, "span": 2 }
+          },
+          "flexDirection": "column",
+          "justifyContent": "center",
+          "alignItems": "flex-start",
+          "styles": {
+            "gap": "2px"
+          },
+          "children": [
+            {
+              "type": "component",
+              "id": "center-title",
+              "componentId": "title",
+              "position": {
+                "gridColumn": { "start": 1, "span": 12 },
+                "gridRow": { "start": 1, "span": 1 }
+              },
+              "config": {
+                "text": "Center title"
+              },
+              "styles": {
+                "fontSize": "18px",
+                "fontWeight": 700,
+                "color": "#111827",
+                "margin": 0
+              }
+            },
+            {
+              "type": "component",
+              "id": "center-desc",
+              "componentId": "description",
+              "position": {
+                "gridColumn": { "start": 1, "span": 12 },
+                "gridRow": { "start": 2, "span": 1 }
+              },
+              "config": {
+                "text": "Center description (nested children also have position)"
+              },
+              "styles": {
+                "fontSize": "12px",
+                "color": "#6b7280",
+                "margin": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "right": {
+      "layout": "grid",
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "8px",
+      "justifyContent": "flex-end",
+      "alignItems": "center",
+      "children": [
+        {
+          "id": "right-navigation",
+          "type": "plugin",
+          "pluginId": "navigation",
+          "pluginType": "navigation",
+          "position": {
+            "gridColumn": { "start": 4, "span": 6 },
+            "gridRow": { "start": 1, "span": 1 }
+          },
+          "config": {
+            "type": "tabs",
+            "position": "none"
+          }
+        },
+        {
+          "type": "component",
+          "id": "right-meta",
+          "componentId": "description",
+          "position": {
+            "gridColumn": { "start": 4, "span": 6 },
+            "gridRow": { "start": 2, "span": 2 }
+          },
+          "config": {
+            "text": "Right"
+          },
+          "styles": {
+            "fontSize": "12px",
+            "color": "#6b7280",
+            "textAlign": "left"
+          }
+        }
+      ]
+    }
+  }
+}

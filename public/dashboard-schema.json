@@ -1430,6 +1430,11 @@
     }
   },
   "definitions": {
+    "StyleObject": {
+      "type": "object",
+      "description": "CSS style object (arbitrary CSS properties)",
+      "additionalProperties": true
+    },
     "CustomNavigationButton": {
       "type": "object",
       "required": ["id", "label", "action"],
@@ -1528,7 +1533,7 @@
         "y": { "type": "number" },
         "w": { "type": "number", "minimum": 1 },
         "h": { "type": "number", "minimum": 1 },
-        "zIndex": { 
+        "zIndex": {
           "type": "integer",
           "default": 10,
           "description": "Z-index for layering"
@@ -1562,6 +1567,9 @@
         },
         "description": {
           "type": "string"
+        },
+        "showDescription": {
+          "type": "boolean"
         },
         "icon": {
           "type": "string"
@@ -1674,7 +1682,7 @@
         { "$ref": "#/definitions/PluginInstanceConfig" },
         {
           "type": "object",
-          "required": ["type", "pluginType"],
+          "required": ["type"],
           "properties": {
             "type": {
               "type": "string",
@@ -1736,8 +1744,11 @@
         },
         "type": {
           "type": "string",
-          "enum": ["chart", "map", "table", "kpi", "ai-insight", "vr-scene", "control", "navigation", "static", "visualization"],
-          "description": "Optional plugin type. If not specified, pluginId will be used for theme styling. This field is deprecated and may be removed in future versions."
+          "description": "Optional plugin type/category (legacy). Prefer using 'pluginType' on page child nodes for plugin category, and use page child node 'type' for node kind (plugin/component)."
+        },
+        "pluginType": {
+          "type": "string",
+          "description": "Optional plugin category/type (legacy 'type' value used for styling or grouping)."
         },
         "pluginId": {
           "type": "string",

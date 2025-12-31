@@ -1,0 +1,64 @@
+{
+  "id": "page-1",
+  "title": "Data Change Animation",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "plugins": [
+    {
+      "id": "anim-ds-online",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 5 }, "gridRow": { "start": 1, "end": 3 } },
+      "dataSource": "refreshing",
+      "config": {
+        "title": "噪声 (dataSource)",
+        "subtitle": "animation on refresh",
+        "icon": "🔊",
+        "value": 400,
+        "fieldMapping": { "valueField": "noise.value" },
+        "dataChangeAnimation": { "enabled": true, "type": "pulse", "duration": 600, "easing": "ease-out", "target": "value" },
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.92)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "anim-pulse",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 5 }, "gridRow": { "start": 3, "end": 7 } },
+      "config": {
+        "title": "Pulse",
+        "subtitle": "update value to see",
+        "icon": "💓",
+        "value": 100,
+        "dataChangeAnimation": { "enabled": true, "type": "pulse", "duration": 600, "easing": "ease-out", "target": "value" },
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.9)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "anim-highlight",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 5, "end": 9 }, "gridRow": { "start": 1, "end": 5 } },
+      "config": {
+        "title": "Highlight",
+        "subtitle": "bg flash",
+        "icon": "✨",
+        "value": 200,
+        "dataChangeAnimation": { "enabled": true, "type": "highlight", "duration": 800, "easing": "ease-out", "target": "value", "highlightColor": "rgba(255, 196, 0, 0.35)" },
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.88)", "borderRadius": "12px", "padding": "16px" }
+      }
+    },
+    {
+      "id": "anim-none",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 9, "end": 13 }, "gridRow": { "start": 1, "end": 5 } },
+      "config": {
+        "title": "None",
+        "subtitle": "no animation",
+        "icon": "⛔",
+        "value": 300,
+        "dataChangeAnimation": { "enabled": true, "type": "none" },
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.88)", "borderRadius": "12px", "padding": "16px" }
+      }
+    }
+  ]
+}

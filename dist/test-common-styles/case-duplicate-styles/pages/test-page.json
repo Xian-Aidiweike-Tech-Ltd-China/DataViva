@@ -1,0 +1,34 @@
+{
+  "id": "common-styles-duplicate-styles",
+  "title": "Common Styles - Global Theme (Inline) + Override",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+   "children": [
+    {
+      "id": "panel-a",
+      "type": "plugin",
+      "pluginType": "container",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 2, "end": 7 }, "gridRow": { "start": 3, "end": 7 } },
+      "config": {
+        "title": "Panel A (global styles)",
+        "showHeader": true,
+        "children": []
+      }
+    },
+    {
+      "id": "panel-b",
+      "type": "plugin",
+      "pluginType": "container",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 7, "end": 12 }, "gridRow": { "start": 3, "end": 7 } },
+      "styles": {
+        "border": "1px solid rgba(0, 255, 255, 0.55)"
+      },
+      "config": {
+        "title": "Panel B (override styles)",
+        "showHeader": true,
+        "children": []
+      }
+    }
+  ]
+}

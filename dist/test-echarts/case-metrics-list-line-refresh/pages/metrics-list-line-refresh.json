@@ -14,13 +14,14 @@
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 3, "end": 10 }
       },
+      "fieldMapping": { "xField": "categories", "yField": "values" },
       "config": {
         "title": "pressure",
         "chartType": "line",
         "tooltip": { "trigger": "axis" },
         "xAxis": { "type": "category", "dataField": "categories" },
         "yAxis": { "type": "value" },
-        "dataMapping": [
+        "transforms": [
           {
             "sourceField": "list",
             "targetField": "categories",
@@ -47,11 +48,7 @@
             "smooth": true,
             "showSymbol": false
           }
-        ],
-        "dataFormat": { 
-          "xField": "categories", 
-          "yField": "values" 
-        }
+        ]
       },
       "dataSource": "metrics-list-raw"
     },
@@ -62,13 +59,14 @@
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 10, "end": 16 }
       },
+      "fieldMapping": { "xField": "categories", "yField": "values" },
       "config": {
         "title": "quantity",
         "chartType": "line",
         "tooltip": { "trigger": "axis" },
         "xAxis": { "type": "category", "dataField": "categories" },
         "yAxis": { "type": "value" },
-        "dataMapping": [
+        "transforms": [
           {
             "sourceField": "list",
             "targetField": "categories",
@@ -95,8 +93,7 @@
             "smooth": true,
             "showSymbol": false
           }
-        ],
-        "dataFormat": { "xField": "categories", "yField": "values" }
+        ]
       },
       "dataSource": "metrics-list-raw"
     }

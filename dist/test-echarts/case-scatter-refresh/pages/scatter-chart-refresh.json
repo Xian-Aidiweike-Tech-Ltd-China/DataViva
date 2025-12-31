@@ -8,20 +8,20 @@
   },
   "plugins": [
     {
-      "id": "scatter-chart-1",
+      "id": "scatter-refresh",
       "pluginId": "echarts",
       "position": {
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 1, "end": 13 }
       },
+      "fieldMapping": { "coordinateFields": ["x", "y"] },
       "config": {
         "title": "",
         "chartType": "scatter",
         "tooltip": { "trigger": "item" },
         "xAxis": { "type": "value" },
         "yAxis": { "type": "value" },
-        "series": [{ "type": "scatter", "symbolSize": 10, "dataField": "points" }],
-        "dataFormat": { "coordinateFields": ["x", "y"] }
+        "series": [{ "type": "scatter", "symbolSize": 10, "dataField": "points" }]
       },
       "dataSource": "scatter-chart-refresh"
     }

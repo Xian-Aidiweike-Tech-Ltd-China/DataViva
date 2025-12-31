@@ -1,0 +1,5 @@
+{
+  "title": "GIS: Options & Effects",
+  "description": "Right panel runs a dedicated GIS instance with options: masking/lighting/fog/postProcessing/clock",
+  "showLogo": false
+}

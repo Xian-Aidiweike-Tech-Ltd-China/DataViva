@@ -14,6 +14,7 @@
         "gridColumn": { "start": 1, "end": 13 },
         "gridRow": { "start": 1, "end": 13 }
       },
+      "fieldMapping": { "xField": "categories", "seriesField": "series" },
       "config": {
         "title": "",
         "chartType": "line",
@@ -25,8 +26,7 @@
           { "name": "S1", "type": "line", "dataField": "series[0].data" },
           { "name": "S2", "type": "line", "dataField": "series[1].data" },
           { "name": "S3", "type": "line", "dataField": "series[2].data" }
-        ],
-        "dataFormat": { "xField": "categories", "seriesField": "series"}
+        ]
       },
       "dataSource": "multi-line-chart-static"
     }

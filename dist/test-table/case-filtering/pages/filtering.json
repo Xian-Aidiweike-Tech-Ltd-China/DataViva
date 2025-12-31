@@ -1,0 +1,26 @@
+{
+  "id": "filtering",
+  "title": "Table (Filtering)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-filtering",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "filtering-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "filtering": { "enabled": true, "multiple": true, "clearable": true },
+        "columns": [
+          { "key": "name", "title": "Name", "type": "text", "filterable": true },
+          { "key": "status", "title": "Status", "type": "number", "filterable": true },
+          { "key": "tag", "title": "Tag", "type": "text", "filterable": true }
+        ]
+      }
+    }
+  ]
+}

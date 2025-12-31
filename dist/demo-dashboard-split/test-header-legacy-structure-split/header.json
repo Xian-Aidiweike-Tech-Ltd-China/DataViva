@@ -1,0 +1,56 @@
+{
+  "titlePosition": {
+    "gridColumn": {
+      "start": 1,
+      "span": 8
+    },
+    "gridRow": {
+      "start": 1,
+      "span": 1
+    }
+  },
+  "descriptionPosition": {
+    "gridColumn": {
+      "start": 1,
+      "span": 8
+    },
+    "gridRow": {
+      "start": 2,
+      "span": 1
+    }
+  },
+  "gridColumns": 12,
+  "gridRows": 2,
+  "gap": "8px",
+  "padding": "20px 24px",
+  "background": {
+    "color": "rgba(255, 255, 255, 0.95)"
+  },
+  "children": [
+    {
+      "type": "component",
+      "id": "header-logo",
+      "componentId": "logo",
+      "config": {
+        "src": "/logo.png",
+        "alt": "Logo"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-title",
+      "componentId": "title",
+      "config": {
+        "text": "Test Title"
+      }
+    },
+    {
+      "type": "component",
+      "id": "header-description",
+      "componentId": "description",
+      "config": {
+        "text": "Test Description"
+      }
+    }
+  ]
+}

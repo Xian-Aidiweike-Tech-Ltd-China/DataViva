@@ -1,0 +1,83 @@
+{
+  "type": "map",
+  "pluginId": "gis",
+  "version": "1.0.0",
+  "config": {
+    "title": "HTTP Billboards",
+    "showHeader": false,
+    "initialView": {
+      "longitude": 108.765245,
+      "latitude": 34.44044,
+      "height": 4000,
+      "heading": 0,
+      "pitch": -45,
+      "roll": 0,
+      "range": 0
+    },
+    "showCoordinateAxes": false,
+    "showInitialViewMarker": false,
+    "showLookAtMarker": false,
+    "terrain": {
+      "provider": "ellipsoid"
+    },
+    "coordinateSystem": "WGS84",
+    "masking": {
+      "enabled": true,
+      "type": "inverse",
+      "polygon": [
+        { "longitude": 108.752821, "latitude": 34.409558 },
+        { "longitude": 108.72587, "latitude": 34.434338 },
+        { "longitude": 108.778313, "latitude": 34.471778 },
+        { "longitude": 108.804062, "latitude": 34.445735 }
+      ],
+      "backgroundColor": "#000000",
+      "backgroundAlpha": 0.7,
+      "edgeColor": "#ffffff",
+      "edgeWidth": 2,
+      "cameraConstraints": {
+        "minZoomScale": 0.08,
+        "maxZoomScale": 20,
+        "movementScale": 2
+      }
+    },
+    "dataSource": "gis-billboards",
+    "dataSourceEntities": {
+      "entityType": "billboard",
+      "idField": "id",
+      "nameField": "name",
+      "longitudeField": "longitude",
+      "latitudeField": "latitude",
+      "heightField": "height",
+      "descriptionField": "desc",
+      "billboard": {
+        "imageField": "icon",
+        "scale": 1.0,
+        "verticalOrigin": "BOTTOM",
+        "horizontalOrigin": "CENTER",
+        "pixelOffset": { "x": 0, "y": 0 }
+      },
+      "label": {
+        "textField": "name",
+        "font": "14px sans-serif",
+        "fillColor": "#FFFFFF",
+        "outlineColor": "#000000",
+        "outlineWidth": 2,
+        "pixelOffset": { "x": 0, "y": -20 },
+        "verticalOrigin": "BOTTOM",
+        "horizontalOrigin": "CENTER"
+      }
+    },
+    "controls": {
+      "geocoder": false,
+      "homeButton": false,
+      "sceneModePicker": false,
+      "baseLayerPicker": false,
+      "navigationHelpButton": false,
+      "animation": false,
+      "timeline": false,
+      "fullscreenButton": false,
+      "vrButton": false
+    },
+    "$schema": "./schemas/gis-plugin-schema.json"
+  }
+}

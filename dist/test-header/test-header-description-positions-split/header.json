@@ -1,6 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
   "titleAlignment": {
     "horizontal": "center",
     "vertical": "top"
@@ -17,6 +15,39 @@
     "lineHeight": "1.5"
   },
   "sections": {
+    "left": {
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          }
+        }
+      ]
+    },
+    "center": {
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
+    }
   },
   "background": {
     "color": "rgba(255, 255, 255, 0.95)",

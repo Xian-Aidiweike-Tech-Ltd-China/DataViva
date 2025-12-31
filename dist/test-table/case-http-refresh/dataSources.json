@@ -1,0 +1,9 @@
+{
+  "table-http-refresh": {
+    "id": "table-http-refresh",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/refresh",
+    "enableRefresh": true,
+    "refreshInterval": 2000
+  }
+}

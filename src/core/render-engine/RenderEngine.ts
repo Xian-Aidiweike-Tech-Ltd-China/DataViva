@@ -65,6 +65,7 @@ export class RenderEngine {
       console.error('[RenderEngine] No render strategy found!');
       throw new Error('No render strategy registered');
     }
+    console.log('[RenderEngine] 🎨 RenderEngine initialized with standard strategy');
     return strategy;
   }
 
@@ -78,6 +79,7 @@ export class RenderEngine {
     options?: RenderOptions
   ): Promise<RenderResult> {
     const startTime = performance.now();
+    console.log(`[RenderEngine] 🚀 Rendering plugin: ${pluginId}`);
     
     try {
       // Create or update render context
@@ -133,6 +135,7 @@ export class RenderEngine {
       }
 
       const duration = performance.now() - startTime;
+      console.log(`[RenderEngine] ✅ Plugin rendered successfully: ${pluginId} (${duration.toFixed(2)}ms)`);
       
       // Emit render success event
       if (this.config.enablePerformanceMonitoring) {

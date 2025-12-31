@@ -1,0 +1,82 @@
+{
+  "id": "page-1",
+  "title": "Styles",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 12, "gap": 16 },
+  "plugins": [
+    {
+      "id": "style-ds-online",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 7 }, "gridRow": { "start": 1, "end": 3 } },
+      "dataSource": "equipment-status",
+      "config": {
+        "title": "Online (dataSource)",
+        "subtitle": "value from http",
+        "icon": "🟢",
+        "dataFormat": { "valueField": "online" },
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.92)", "borderRadius": "18px", "padding": "20px" },
+        "styles": { "cardStyles": { "backgroundColor": "rgba(255,255,255,0.92)", "borderRadius": "18px", "padding": "20px" } },
+        "valueStyle": { "color": "#10b981", "fontSize": "36px", "fontWeight": "800" }
+      }
+    },
+    {
+      "id": "style-card-container",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 7 }, "gridRow": { "start": 3, "end": 7 } },
+      "config": {
+        "title": "cardStyle",
+        "subtitle": "border/shadow/radius",
+        "icon": "🎨",
+        "value": "Styled",
+        "description": "Container styling",
+        "styles": {
+          "cardStyles": {
+            "backgroundColor": "rgba(255,0,0,0.92)",
+            "border": "2px solid rgba(59,130,246,0.6)",
+            "borderRadius": "18px",
+            "boxShadow": "0 10px 30px rgba(0,0,0,0.18)",
+            "padding": "20px"
+          }
+        }
+      }
+    },
+    {
+      "id": "style-elements",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 7, "end": 13 }, "gridRow": { "start": 1, "end": 7 } },
+      "config": {
+        "title": "element styles",
+        "subtitle": "title/value/icon",
+        "icon": "⭐",
+        "value": 1234,
+        "description": "Custom typography",
+        "cardStyle": { "backgroundColor": "rgba(255,255,255,0.88)", "borderRadius": "12px", "padding": "16px" },
+        "styles": { "cardStyles": { "backgroundColor": "rgba(255,255,255,0.88)", "borderRadius": "12px", "padding": "16px" } },
+        "titleStyle": { "color": "#111827", "fontSize": "20px", "fontWeight": "700" },
+        "subtitleStyle": { "color": "#6b7280", "fontSize": "12px" },
+        "valueStyle": { "color": "#10b981", "fontSize": "34px", "fontWeight": "800" },
+        "iconStyle": { "fontSize": "44px" },
+        "descriptionStyle": { "color": "#374151", "fontSize": "12px" }
+      }
+    },
+    {
+      "id": "style-widths",
+      "type": "static",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 1, "end": 10 }, "gridRow": { "start": 7, "end": 9 } },
+      "config": {
+        "title": "Element widths",
+        "subtitle": "icon/title/value widths",
+        "icon": "📐",
+        "value": "VERY_LONG_VALUE_SHOULD_TRUNCATE_OR_WRAP_DEPENDING_ON_STYLE",
+        "layout": "horizontal",
+        "iconWidth": "60px",
+        "titleWidth": "200px",
+        "valueWidth": "220px",
+         "styles": { "cardStyles": { "backgroundColor": "rgba(0,255,255,0.85)", "borderRadius": 40, "padding": "16px" } },
+        "valueStyle": { "overflow": "hidden", "textOverflow": "ellipsis", "whiteSpace": "nowrap" }
+      }
+    }
+  ]
+}

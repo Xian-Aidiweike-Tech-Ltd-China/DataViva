@@ -1,0 +1,25 @@
+{
+  "id": "striped-row",
+  "title": "Table (Striped Row Style)",
+  "layout": { "type": "grid", "gridColumns": 12, "gap": 12 },
+  "plugins": [
+    {
+      "id": "table-striped-row",
+      "pluginId": "table",
+      "position": {
+        "gridColumn": { "start": 1, "end": 13 },
+        "gridRow": { "start": 1, "end": 13 }
+      },
+      "dataSource": "striped-row-table",
+      "fieldMapping": { "rowsField": "rows" },
+      "config": {
+        "pagination": { "enabled": false },
+        "sorting": { "enabled": true },
+        "styles": { "striped": true, "bordered": true },
+        "rowStyle": { "fontSize": "13px", "color": "#111827" },
+        "stripedBackgroundColor": "red",
+        "hoverBackgroundColor": "#E0E7FF"
+      }
+    }
+  ]
+}

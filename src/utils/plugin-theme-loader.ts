@@ -159,30 +159,11 @@ export async function discoverPluginThemeContributions(): Promise<PluginThemeCon
         // Fallback to directory name if not found (for backwards compatibility)
         const pluginId = directoryToPluginId.get(pluginDir) || pluginDir;
         
-        if (import.meta.env.DEV) {
-          console.log(`[PluginThemeLoader] Discovered theme contribution:`, {
-            path,
-            pluginDir,
-            pluginId,
-            isFunction: typeof themeConfig === 'function'
-          });
-        }
-        
-        // Support both object and function exports
-        if (typeof themeConfig === 'function') {
-          // Function export: will be called later with themeId
-          contributions.push({
-            pluginId,
-            theme: themeConfig,
-            isFunction: true
-          });
-        } else if (themeConfig && typeof themeConfig === 'object') {
-          // Object export: original behavior (backwards compatible)
-          contributions.push({
-            pluginId,
-            theme: themeConfig
-          });
-        }
+        contributions.push({
+          pluginId,
+          theme: themeConfig,
+          isFunction: typeof themeConfig === 'function'
+        });
       } catch (error) {
         console.warn(`[PluginThemeLoader] Failed to load theme contribution from ${path}:`, error);
       }
@@ -335,17 +316,7 @@ export function mergePluginThemeContributions(
       
       // Deep merge commonStyles (this is where plugin-specific styles go)
       if (themeConfig.commonStyles) {
-        if (import.meta.env.DEV && pluginId === 'card') {
-          console.log(`[PluginThemeLoader] Merging card theme contribution:`, {
-            pluginId,
-            commonStyles: themeConfig.commonStyles,
-            cardStyles: themeConfig.commonStyles.card
-          });
-        }
         merged.commonStyles = deepMerge(merged.commonStyles || {}, themeConfig.commonStyles);
-        if (import.meta.env.DEV && pluginId === 'card') {
-          console.log(`[PluginThemeLoader] After merge, card styles:`, merged.commonStyles?.card);
-        }
       }
       
       // Deep merge backgrounds

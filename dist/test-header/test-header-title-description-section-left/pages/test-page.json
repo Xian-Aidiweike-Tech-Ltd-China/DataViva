@@ -2,16 +2,17 @@
   "id": "test-page",
   "title": "Title and Description in Left Section",
   "background": "rgba(248, 250, 252, 0.6)",
-  "plugins": [
+  "children": [
     {
       "id": "card-1",
-      "type": "control",
+      "type": "plugin",
       "pluginId": "card",
       "config": {
         "title": "Test Card",
         "value": "100",
         "description": "This test case shows title and description in the left section"
-      }
+      },
+      "pluginType": "control"
     }
   ]
 }

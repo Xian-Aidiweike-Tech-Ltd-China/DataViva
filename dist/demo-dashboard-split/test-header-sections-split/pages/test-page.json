@@ -1,0 +1,7 @@
+{
+  "id": "test-page",
+  "title": "Header Sections Test",
+  "description": "Test page for sections structure",
+  "background": "rgba(170, 210, 250, 0.6)",
+  "children": []
+}

@@ -1,0 +1,17 @@
+{
+  "id": "factory-dark-nav-a",
+  "title": "Factory Dark - Navigation A",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 16 },
+  "plugins": [
+    {
+      "id": "nav-card-a",
+      "pluginId": "card",
+      "position": { "gridColumn": { "start": 3, "end": 11 }, "gridRow": { "start": 2, "end": 6 } },
+      "config": {
+        "title": "Page A",
+        "value": "Navigation",
+        "subtitle": "Switch tabs to verify active/inactive styling"
+      }
+    }
+  ]
+}

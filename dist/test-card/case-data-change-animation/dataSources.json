@@ -1,0 +1,16 @@
+{
+  "equipment-status": {
+    "id": "equipment-status",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/runway-status",
+    "enableRefresh": true,
+    "refreshInterval": 2000
+  },
+  "refreshing": {
+    "id": "refreshing",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/environmental-metrics",
+    "enableRefresh": true,
+    "refreshInterval": 5000
+  }
+}

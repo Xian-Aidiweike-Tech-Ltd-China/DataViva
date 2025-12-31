@@ -1,2 +1,1 @@
-git add .
-commit代码
+给我写完整的git commit -m "..."命令

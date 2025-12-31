@@ -422,69 +422,20 @@ export default class GisPlugin extends BasePresentationPlugin {
                   };
                 }
                 
-                // Use actual WGS84 coordinates for Xi'an Bell Tower
-                let { longitude, latitude, height, heading, pitch, range, roll } = initialView;
-                // ONLY use global coordinateSystem (ignore individual coordinateSystem properties)
-                const coordinateSystem = typeof mergedConfig.coordinateSystem === 'string' 
-                  ? mergedConfig.coordinateSystem 
-                  : (mergedConfig.coordinateSystem?.input || 'WGS84');
+                // Extract and validate coordinates from initialView
+                let { longitude, latitude, height = 1000, heading = 45, pitch = -30, roll = 0, range = 1000 } = initialView;
                 
-                // Transform coordinates if needed
-                if (coordinateSystem !== 'WGS84') {
-                  const originalCoords = { longitude, latitude };
-                  const transformed = CoordinateTransformer.transform(
-                    { longitude, latitude },
-                    coordinateSystem as any,
-                    'WGS84'
-                  );
-                  console.log(`[GisPlugin] Transforming initialView from ${coordinateSystem} to WGS84:`, {
-                    original: originalCoords,
-                    transformed: { longitude: transformed.longitude, latitude: transformed.latitude },
-                    height
-                  });
-                  longitude = transformed.longitude;
-                  latitude = transformed.latitude;
-                }
-                
-                // Validate coordinates
-                if (typeof longitude !== 'number' || typeof latitude !== 'number' || typeof height !== 'number') {
-                  console.error('[GisPlugin] Invalid coordinate types:', {
-                    longitude: typeof longitude,
-                    latitude: typeof latitude,
-                    height: typeof height
-                  });
-                  return {
-                    position: { lng: 108.94234, lat: 34.26101, height: 1500 },
-                    heading: 45,
-                    pitch: -30,
-                    range: 1000
-                  };
-                }
-                
-                if (isNaN(longitude) || isNaN(latitude) || isNaN(height)) {
-                  console.error('[GisPlugin] NaN coordinates detected:', {
-                    longitude,
-                    latitude,
-                    height
-                  });
-                  return {
-                    position: { lng: 108.94234, lat: 34.26101, height: 1000 },
-                    heading: 45,
-                    pitch: -30,
-                    range: 1000
-                  };
-                }
-                
+                // Convert all values to numbers and provide defaults if invalid
                 return {
                   position: {
-                    lng: Number(longitude),
-                    lat: Number(latitude),
-                    height: Number(height || 1000)
+                    lng: Number(longitude) || 108.94234,
+                    lat: Number(latitude) || 34.26101,
+                    height: Number(height) || 1000
                   },
-                  heading: typeof heading === 'number' ? Number(heading) : 45,
-                  pitch: typeof pitch === 'number' ? Number(pitch) : -30,
-                  roll: typeof roll === 'number' ? Number(roll) : 0,
-                  range: typeof range === 'number' ? Number(range) : 1000
+                  heading: Number(heading) || 45,
+                  pitch: Number(pitch) || -30,
+                  roll: Number(roll) || 0,
+                  range: Number(range) || 1000
                 };
               })(),
               entities: [

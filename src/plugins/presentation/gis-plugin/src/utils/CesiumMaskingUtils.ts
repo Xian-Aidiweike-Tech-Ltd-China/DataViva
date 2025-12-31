@@ -119,7 +119,6 @@ function parseColor(cesium: typeof Cesium, colorString: string, alpha: number = 
   }
   
   // Default to black if parsing fails
-  console.warn(`[CesiumMaskingUtils] Failed to parse color "${colorString}", using black`);
   return new cesium.Color(0, 0, 0, alpha);
 }
 
@@ -150,7 +149,6 @@ function transformPolygonCoordinates(
         longitude = transformed.longitude;
         latitude = transformed.latitude;
       } catch (error) {
-        console.warn(`[CesiumMaskingUtils] Failed to transform coordinates from ${coordinateSystem}:`, error);
       }
     }
 
@@ -243,7 +241,6 @@ function applyInverseMasking(
   const hasCustomCoordinateSystem = outerBoundary.some(point => point.coordinateSystem && point.coordinateSystem !== 'WGS84');
   const outerCoordinateSystem = hasCustomCoordinateSystem ? polygonCoordinateSystem : 'WGS84';
   
-  console.log('[CesiumMaskingUtils] Using outer boundary:', outerBoundary);
 
   // Transform coordinates - ensure consistent height for all positions
   const holePositions = transformPolygonCoordinates(
@@ -274,7 +271,6 @@ function applyInverseMasking(
         longitude = transformed.longitude;
         latitude = transformed.latitude;
       } catch (error) {
-        console.warn(`[CesiumMaskingUtils] Failed to transform outer boundary coordinates:`, error);
       }
     }
     
@@ -290,7 +286,6 @@ function applyInverseMasking(
     const cartographic = cesium.Cartographic.fromCartesian(pos);
     // Validate coordinates to avoid NaN
     if (isNaN(cartographic.longitude) || isNaN(cartographic.latitude)) {
-      console.error('[CesiumMaskingUtils] Invalid cartographic coordinates:', cartographic);
       throw new Error('Invalid cartographic coordinates in hole positions');
     }
     return cesium.Cartesian3.fromRadians(
@@ -304,7 +299,6 @@ function applyInverseMasking(
   const allPositions = [...normalizedOuterPositions, ...normalizedHolePositions];
   for (const pos of allPositions) {
     if (isNaN(pos.x) || isNaN(pos.y) || isNaN(pos.z)) {
-      console.error('[CesiumMaskingUtils] Invalid Cartesian position:', pos);
       throw new Error('Invalid Cartesian position detected');
     }
   }
@@ -316,11 +310,6 @@ function applyInverseMasking(
     [new cesium.PolygonHierarchy(normalizedHolePositions)]
   );
   
-  console.log('[CesiumMaskingUtils] Polygon hierarchy created:', {
-    outerPositionsCount: normalizedOuterPositions.length,
-    holePositionsCount: normalizedHolePositions.length,
-    flatHeight
-  });
 
   const fillColor = parseColor(
     cesium,
@@ -333,22 +322,11 @@ function applyInverseMasking(
   // Use a small height offset to ensure it renders above terrain
   const overlayHeight = 1; // 1 meter above ground
   
-  console.log('[CesiumMaskingUtils] Creating inverse mask polygon (2D overlay):', {
-    outerPositions: normalizedOuterPositions.length,
-    holePositions: normalizedHolePositions.length,
-    fillColor: fillColor.toCssColorString(),
-    overlayHeight,
-    hierarchy: hierarchy
-  });
   
   // Log first few positions to verify they're valid
   if (normalizedOuterPositions.length > 0) {
-    console.log('[CesiumMaskingUtils] First outer position:', normalizedOuterPositions[0]);
-    console.log('[CesiumMaskingUtils] Last outer position:', normalizedOuterPositions[normalizedOuterPositions.length - 1]);
   }
   if (normalizedHolePositions.length > 0) {
-    console.log('[CesiumMaskingUtils] First hole position:', normalizedHolePositions[0]);
-    console.log('[CesiumMaskingUtils] Last hole position:', normalizedHolePositions[normalizedHolePositions.length - 1]);
   }
   
   // Wrap color in ColorMaterialProperty - Cesium requires MaterialProperty, not Color directly
@@ -377,36 +355,25 @@ function applyInverseMasking(
       } as any
     });
     
-    console.log('[CesiumMaskingUtils] ✅ Inverse mask polygon entity created');
   } catch (error) {
-    console.error('[CesiumMaskingUtils] ❌ Failed to create inverse mask polygon:', error);
+    console.error('Failed to create inverse mask polygon:', error);
     throw error;
   }
 
-  console.log('[CesiumMaskingUtils] Inverse mask polygon entity created:', {
-    id: polygonEntity.id,
-    name: polygonEntity.name,
-    show: polygonEntity.show,
-    polygon: polygonEntity.polygon
-  });
   
   // Approach 3: Verify the entity was added and is visible
   const allEntities = viewer.entities.values;
   const maskEntity = Array.from(allEntities).find(e => e.name === 'inverse-mask' || e.name === 'inverse-mask-test');
   if (maskEntity) {
-    console.log('[CesiumMaskingUtils] ✅ Mask entity found in viewer entities:', maskEntity.name);
     
     // Try to make it more visible by updating properties
     setTimeout(() => {
       if (maskEntity.polygon) {
         maskEntity.polygon.show = new cesium.ConstantProperty(true);
         maskEntity.polygon.material = new cesium.ColorMaterialProperty(fillColor);
-        console.log('[CesiumMaskingUtils] Updated polygon properties to ensure visibility');
       }
     }, 100);
   } else {
-    console.error('[CesiumMaskingUtils] ❌ Mask entity NOT found in viewer entities!');
-    console.log('[CesiumMaskingUtils] All entities:', Array.from(allEntities).map(e => e.name));
   }
 
   const existingEntities = maskEntities.get(scene) || [];
@@ -487,11 +454,6 @@ function applyZoomRestriction(
     applyCameraMovementRestrictions(cesium, viewer, movementBounds);
   }
   
-  console.log('[CesiumMaskingUtils] ✅ Zoom restriction applied:', {
-    minHeight,
-    maxHeight,
-    polygonSpan: { lonSpan, latSpan, maxSpan }
-  });
 }
 
 /**
@@ -588,11 +550,6 @@ function applyCameraMovementRestrictions(
           const rectangle = camera.computeViewRectangle();
           const viewMinLon = rectangle ? cesium.Math.toDegrees(rectangle.west) : 0;
           const viewMaxLon = rectangle ? cesium.Math.toDegrees(rectangle.east) : 0;
-          console.log('[CesiumMaskingUtils] ⚠️ Camera movement constrained - polygon must stay visible', {
-            violationCount: constraintViolationCount,
-            polygonBounds: `${bounds.minLon.toFixed(2)}° to ${bounds.maxLon.toFixed(2)}° lon`,
-            viewBounds: `${viewMinLon.toFixed(2)}° to ${viewMaxLon.toFixed(2)}° lon`
-          });
         }
       }
     } else {
@@ -619,10 +576,6 @@ function applyCameraMovementRestrictions(
   
   cameraMovementHandlers.set(viewer, cleanup);
   
-  console.log('[CesiumMaskingUtils] ✅ Camera movement restrictions applied:', {
-    bounds,
-    polygonBounds: `${bounds.minLon.toFixed(2)}° to ${bounds.maxLon.toFixed(2)}° lon, ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° lat`
-  });
 }
 
 
@@ -682,7 +635,6 @@ export function applyMasking(
   globalCoordinateSystem?: string
 ): void {
   if (!config.enabled || !config.polygon || config.polygon.length < 3) {
-    console.warn('[CesiumMaskingUtils] Masking disabled or invalid polygon');
     return;
   }
 
@@ -691,7 +643,6 @@ export function applyMasking(
 
     if (maskingType === 'inverse') {
       if (!viewer) {
-        console.error('[CesiumMaskingUtils] Viewer is required for inverse masking');
         return;
       }
       applyInverseMasking(cesium, viewer, scene, config, coordinateTransformer, globalCoordinateSystem);
@@ -699,7 +650,6 @@ export function applyMasking(
       applyClipMasking(cesium, scene, config, coordinateTransformer, globalCoordinateSystem);
     }
   } catch (error) {
-    console.error('[CesiumMaskingUtils] Failed to apply masking:', error);
     throw error;
   }
 }
@@ -725,7 +675,6 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
         try {
           viewer.entities.remove(entity);
         } catch (error) {
-          console.warn('[CesiumMaskingUtils] Failed to remove mask entity:', error);
         }
       });
       maskEntities.delete(scene);
@@ -747,7 +696,6 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
       }
       
       if (originalMinZoom !== undefined || originalMaxZoom !== undefined) {
-        console.log('[CesiumMaskingUtils] ✅ Zoom restriction removed');
       }
       
       // Remove camera movement restrictions
@@ -755,7 +703,6 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
       if (movementCleanup) {
         movementCleanup();
         cameraMovementHandlers.delete(viewer);
-        console.log('[CesiumMaskingUtils] ✅ Camera movement restrictions removed');
       }
     }
     
@@ -764,7 +711,6 @@ export function removeMasking(cesium: typeof Cesium, viewer: Cesium.Viewer | nul
     // Reset to default transparent color
     scene.invertClassificationColor = new cesium.Color(0, 0, 0, 0);
   } catch (error) {
-    console.error('[CesiumMaskingUtils] Failed to remove masking:', error);
   }
 }
 

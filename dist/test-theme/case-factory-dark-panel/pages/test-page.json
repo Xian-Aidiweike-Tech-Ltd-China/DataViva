@@ -1,0 +1,40 @@
+{
+  "id": "factory-dark-panel",
+  "title": "Factory Dark - Panel",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "plugins": [
+    {
+      "id": "panel-1",
+      "pluginId": "panel",
+      "position": { "gridColumn": { "start": 2, "end": 9 }, "gridRow": { "start": 3, "end": 5 } },
+      "config": {
+        "title": "Panel Container",
+        "showHeader": true,
+        "layout": { "type": "grid", "gridColumns": 12, "gridRows": 12, "gap": 12 },
+        "children": [
+          {
+            "id": "panel-child-card-1",
+            "pluginId": "card",
+            "gridColumn": { "start": 1, "end": 7 },
+            "gridRow": { "start": 1, "end": 7 },
+            "config": { "title": "Child A", "value": "A" }
+          },
+          {
+            "id": "panel-child-card-2",
+            "pluginId": "card",
+            "gridColumn": { "start": 7, "end": 13 },
+            "gridRow": { "start": 1, "end": 7 },
+            "config": { "title": "Child B", "value": "B" }
+          },
+          {
+            "id": "panel-child-card-3",
+            "pluginId": "card",
+            "gridColumn": { "start": 1, "end": 13 },
+            "gridRow": { "start": 7, "end": 13 },
+            "config": { "title": "Child Wide", "value": "C" }
+          }
+        ]
+      }
+    }
+  ]
+}

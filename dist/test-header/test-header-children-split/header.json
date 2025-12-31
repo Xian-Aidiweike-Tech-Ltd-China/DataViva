@@ -1,7 +1,4 @@
 {
-  "showTitle": false,
-  "showDescription": false,
-  "showLogo": false,
   "position": {
     "gridColumn": {
       "start": 1,
@@ -23,7 +20,7 @@
       "children": [
         {
           "id": "header-navigation",
-          "type": "navigation",
+          "type": "plugin",
           "pluginId": "navigation",
           "position": {
             "gridColumn": {
@@ -42,6 +39,16 @@
               "type": "line",
               "size": "small"
             }
+          },
+          "pluginType": "navigation"
+        },
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
           }
         }
       ]
@@ -54,7 +61,7 @@
       "children": [
         {
           "id": "header-card",
-          "type": "visualization",
+          "type": "plugin",
           "pluginId": "card",
           "position": {
             "gridColumn": {
@@ -73,6 +80,23 @@
               "headerAlignment": "left",
               "bodyAlignment": "left"
             }
+          },
+          "pluginType": "visualization"
+        },
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
           }
         }
       ]
@@ -85,7 +109,7 @@
       "children": [
         {
           "id": "header-cta-buttons",
-          "type": "control",
+          "type": "plugin",
           "pluginId": "button-group",
           "position": {
             "gridColumn": {
@@ -106,28 +130,30 @@
                 "action": "cancel"
               }
             ]
-          }
+          },
+          "pluginType": "control"
         },
-         {
-      "id": "header-navigation",
-      "type": "navigation",
-      "pluginId": "navigation",
-      "position": {
-        "gridColumn": {
-          "start": 10,
-          "span": 3
-        },
-        "gridRow": {
-          "start": 1,
-          "span": 1
+        {
+          "id": "header-navigation",
+          "type": "plugin",
+          "pluginId": "navigation",
+          "position": {
+            "gridColumn": {
+              "start": 10,
+              "span": 3
+            },
+            "gridRow": {
+              "start": 1,
+              "span": 1
+            }
+          },
+          "config": {
+            "type": "tabs",
+            "defaultPage": "test-page"
+          },
+          "pluginType": "navigation"
         }
-      },
-      "config": {
-        "type": "tabs",
-        "defaultPage": "test-page"
-      }
-    }
       ]
-      }
     }
+  }
 }

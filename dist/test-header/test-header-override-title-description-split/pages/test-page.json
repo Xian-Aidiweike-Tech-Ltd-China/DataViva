@@ -2,5 +2,5 @@
   "id": "test-page",
   "title": "Override Title Description Test",
   "background": "rgba(170, 210, 250, 0.6)",
-  "plugins": []
+  "children": []
 }

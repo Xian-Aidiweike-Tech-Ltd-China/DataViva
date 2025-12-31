@@ -105,11 +105,6 @@ export class DataSourceManager {
         const existingMapping = this.typeMappings[plugin.dataSourceType];
         this.registerTypeMapping(plugin.dataSourceType, plugin.id);
         
-        if (existingMapping && existingMapping !== plugin.id) {
-          console.log(`[DataSourceManager] Auto-registered (overwrote): ${plugin.dataSourceType} -> ${plugin.id} (was: ${existingMapping})`);
-        } else {
-          console.log(`[DataSourceManager] Auto-registered: ${plugin.dataSourceType} -> ${plugin.id}`);
-        }
         registeredCount++;
       }
     }

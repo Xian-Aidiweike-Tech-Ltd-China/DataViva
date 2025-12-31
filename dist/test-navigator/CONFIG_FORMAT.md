@@ -35,7 +35,7 @@
 ```json
 {
   "type": "buttons",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#f0f0f0",
   "padding": "16px",
@@ -77,7 +77,7 @@
 ```json
 {
   "type": "tabs",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#ffffff",
   "padding": "0 16px",
@@ -113,7 +113,7 @@
 ```json
 {
   "type": "custom",
-  "position": "top",
+  "position": "top-center",
   "defaultPage": "page1",
   "background": "#ffffff",
   "padding": "16px",

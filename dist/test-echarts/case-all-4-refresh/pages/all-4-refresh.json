@@ -14,14 +14,14 @@
         "gridColumn": { "start": 1, "end": 7 },
         "gridRow": { "start": 1, "end": 7 }
       },
+      "fieldMapping": { "xField": "categories", "yField": "values" },
       "config": {
         "title": "",
         "chartType": "line",
         "tooltip": { "trigger": "axis" },
         "xAxis": { "type": "category", "dataField": "categories" },
         "yAxis": { "type": "value" },
-        "series": [{ "type": "line", "dataField": "values" }],
-        "dataFormat": { "xField": "categories", "yField": "values" }
+        "series": [{ "type": "line", "dataField": "values" }]
       },
       "dataSource": "line-chart-refresh"
     },
@@ -32,14 +32,14 @@
         "gridColumn": { "start": 7, "end": 13 },
         "gridRow": { "start": 1, "end": 7 }
       },
+      "fieldMapping": { "xField": "categories", "yField": "values" },
       "config": {
         "title": "",
         "chartType": "bar",
         "tooltip": { "trigger": "axis" },
         "xAxis": { "type": "category", "dataField": "categories" },
         "yAxis": { "type": "value" },
-        "series": [{ "type": "bar", "dataField": "values" }],
-        "dataFormat": { "xField": "categories", "yField": "values" }
+        "series": [{ "type": "bar", "dataField": "values" }]
       },
       "dataSource": "bar-chart-refresh"
     },
@@ -50,13 +50,12 @@
         "gridColumn": { "start": 1, "end": 7 },
         "gridRow": { "start": 7, "end": 13 }
       },
+      "fieldMapping": { "nameField": "name", "valueField": "value" },
       "config": {
         "title": "",
         "chartType": "pie",
         "tooltip": { "trigger": "item" },
-        "dataFormat": { "nameField": "name", "valueField": "value" },
-        "series": [{ "type": "pie", "radius": "55%" }],
-        "dataFormat": { "nameField": "name", "valueField": "value" }
+        "series": [{ "type": "pie", "radius": "55%" }]
       },
       "dataSource": "pie-chart-refresh"
     },
@@ -67,12 +66,11 @@
         "gridColumn": { "start": 7, "end": 13 },
         "gridRow": { "start": 7, "end": 13 }
       },
+      "fieldMapping": { "valueField": "value" },
       "config": {
         "title": "",
         "chartType": "gauge",
-        "dataFormat": { "valueField": "value" },
-        "series": [{ "type": "gauge", "dataField": "value" }],
-        "dataFormat": { "valueField": "value" }
+        "series": [{ "type": "gauge", "dataField": "value" }]
       },
       "dataSource": "gauge-chart-refresh"
     }

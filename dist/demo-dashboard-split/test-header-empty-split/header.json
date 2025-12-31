@@ -1,0 +1,41 @@
+{
+  "sections": {
+    "center": {
+      "layout": "grid",
+      "gridColumns": 10,
+      "gridRows": 2,
+      "gap": "4px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
+    },
+    "left": {
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          }
+        }
+      ]
+    }
+  }
+}

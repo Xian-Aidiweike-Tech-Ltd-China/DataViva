@@ -1,0 +1,7 @@
+{
+  "table-http-large": {
+    "id": "table-http-large",
+    "type": "http",
+    "endpoint": "http://localhost:3001/api/table/large?size=2000"
+  }
+}

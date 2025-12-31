@@ -84,16 +84,6 @@ function validateChildrenItemTypes(dashboard: any): ValidationError[] {
         return;
       }
 
-      if (type === 'plugin') {
-        if (typeof item.pluginType !== 'string' || item.pluginType.length === 0) {
-          errors.push({
-            path: `pages[${pageIndex}].children[${childIndex}].pluginType`,
-            message: "Missing required field 'pluginType' for plugin node. When type='plugin', pluginType is required.",
-            value: item.pluginType
-          });
-        }
-      }
-
       if (type === 'component') {
         if (typeof item.componentId !== 'string' || item.componentId.length === 0) {
           errors.push({

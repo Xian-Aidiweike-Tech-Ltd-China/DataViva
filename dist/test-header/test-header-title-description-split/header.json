@@ -1,7 +1,4 @@
 {
-  "showTitle": true,
-  "showDescription": true,
-  "showLogo": false,
   "titleAlignment": {
     "horizontal": "left",
     "vertical": "center"
@@ -32,13 +29,42 @@
       "layout": "flex",
       "flexDirection": "row",
       "justifyContent": "flex-start",
-      "alignItems": "center"
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Logo"
+          }
+        }
+      ]
     },
     "center": {
       "layout": "grid",
-  "gridColumns": 12,
-  "gridRows": 2,
-  "gap": "8px"
+      "gridColumns": 12,
+      "gridRows": 2,
+      "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
     },
     "right": {
       "layout": "flex",

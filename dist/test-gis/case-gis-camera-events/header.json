@@ -1,0 +1,5 @@
+{
+  "title": "GIS: Camera Events",
+  "description": "Use button-group to broadcast camera events; map should move accordingly",
+  "showLogo": false
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Table Case - HTTP Error",
+  "description": "HTTP datasource returns 500. Verify error UI handling. Endpoint: /api/table/error",
+  "createdAt": "2025-12-19T00:00:00.000Z"
+}

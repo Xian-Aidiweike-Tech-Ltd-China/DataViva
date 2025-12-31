@@ -1,0 +1,55 @@
+{
+  "id": "factory-dark-view-switcher",
+  "title": "Factory Dark - View Switcher",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 8, "gap": 16 },
+  "plugins": [
+    {
+      "id": "switcher-1",
+      "pluginId": "view-switcher",
+      "position": { "gridColumn": { "start": 1, "end": 13 }, "gridRow": { "start": 1, "end": 9 } },
+      "config": {
+        "title": "Switcher",
+        "views": [
+          {
+            "id": "view-1",
+            "label": "Cards",
+            "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 16 },
+            "plugins": [
+              {
+                "id": "vs-card-1",
+                "pluginId": "card",
+                "position": { "gridColumn": { "start": 1, "end": 7 }, "gridRow": { "start": 1, "end": 4 } },
+                "config": { "title": "In View 1", "value": "A" }
+              },
+              {
+                "id": "vs-card-2",
+                "pluginId": "card",
+                "position": { "gridColumn": { "start": 7, "end": 13 }, "gridRow": { "start": 1, "end": 4 } },
+                "config": { "title": "In View 1", "value": "B" }
+              }
+            ]
+          },
+          {
+            "id": "view-2",
+            "label": "Panel",
+            "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 16 },
+            "plugins": [
+              {
+                "id": "vs-panel-1",
+                "pluginId": "panel",
+                "position": { "gridColumn": { "start": 1, "end": 13 }, "gridRow": { "start": 1, "end": 7 } },
+                "config": {
+                  "title": "Nested Panel",
+                  "showHeader": true,
+                  "children": [
+                    { "id": "vs-panel-child", "pluginId": "card", "config": { "title": "Nested", "value": "X" } }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

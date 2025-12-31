@@ -1,0 +1,66 @@
+{
+  "logo": {
+    "src": "/logo.png",
+    "alt": "Company Logo",
+    "width": 120,
+    "height": 40,
+    "style": {
+      "width": 120,
+      "height": 40,
+      "maxWidth": "200px",
+      "maxHeight": "100%",
+      "objectFit": "contain",
+      "opacity": 1
+    }
+  },
+  "sections": {
+    "left": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-start",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-logo",
+          "componentId": "logo",
+          "config": {
+            "src": "/logo.png",
+            "alt": "Company Logo"
+          }
+        }
+      ]
+    },
+    "center": {
+      "layout": "flex",
+      "flexDirection": "column",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "gap": "8px",
+      "children": [
+        {
+          "type": "component",
+          "id": "header-title",
+          "componentId": "title",
+          "config": {
+            "text": "Test Title"
+          }
+        },
+        {
+          "type": "component",
+          "id": "header-description",
+          "componentId": "description",
+          "config": {
+            "text": "Test Description"
+          }
+        }
+      ]
+    },
+    "right": {
+      "layout": "flex",
+      "flexDirection": "row",
+      "justifyContent": "flex-end",
+      "alignItems": "center"
+    }
+  }
+}

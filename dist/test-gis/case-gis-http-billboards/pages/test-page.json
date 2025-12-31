@@ -1,0 +1,6 @@
+{
+  "id": "gis-http-billboards",
+  "title": "GIS - HTTP Billboards",
+  "layout": { "type": "grid", "gridColumns": 12, "gridRows": 6, "gap": 12 },
+  "plugins": []
+}
