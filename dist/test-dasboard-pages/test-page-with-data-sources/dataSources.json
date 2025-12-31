@@ -1,9 +1,0 @@
-{
-  "source1": {
-    "id": "source1",
-    "type": "http",
-    "endpoint": "http://api.example.com/data",
-    "enableRefresh": true,
-    "refreshInterval": 5000
-  }
-}

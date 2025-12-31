@@ -1,5 +1,0 @@
-{
-  "title": "GIS: ILS Antenna (GLB)",
-  "description": "Loads /models/ILS/antenna.glb as a Cesium-native model",
-  "showLogo": false
-}

@@ -1,7 +1,0 @@
-{
-  "id": "test-page",
-  "title": "Auto-Detect Test",
-  "description": "Test page for auto-detection",
-  "background": "rgba(170, 210, 250, 0.6)",
-  "children": []
-}

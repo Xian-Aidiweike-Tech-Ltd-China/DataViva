@@ -1,9 +1,0 @@
-{
-  "pie-chart-static": {
-    "id": "pie-chart-static",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/echarts/pie",
-    "enableRefresh": true,
-    "refreshInterval": 3000
-  }
-}

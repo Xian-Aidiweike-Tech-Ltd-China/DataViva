@@ -545,12 +545,6 @@ function applyCameraMovementRestrictions(
         camera.up = lastValidState.up.clone();
         camera.right = lastValidState.right.clone();
         isAdjusting = false;
-        
-        if (constraintViolationCount === 1 || constraintViolationCount % 20 === 0) {
-          const rectangle = camera.computeViewRectangle();
-          const viewMinLon = rectangle ? cesium.Math.toDegrees(rectangle.west) : 0;
-          const viewMaxLon = rectangle ? cesium.Math.toDegrees(rectangle.east) : 0;
-        }
       }
     } else {
       // Update last valid state

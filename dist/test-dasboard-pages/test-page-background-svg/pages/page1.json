@@ -1,9 +1,0 @@
-{
-  "id": "page1",
-  "title": "Page with SVG Background",
-  "background": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzAwN2NmZiIvPjwvc3ZnPg==",
-  "layout": {
-    "type": "grid",
-    "gridColumns": 12
-  }
-}

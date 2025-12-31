@@ -1,7 +1,0 @@
-{
-  "type": "solid",
-  "containerStyle": {
-    "zIndex": 1,
-    "backgroundImage": "linear-gradient(135deg, #667eea 0%, #764ba2 50%, #0f2027 100%)"
-  }
-}

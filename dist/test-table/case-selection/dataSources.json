@@ -1,7 +1,0 @@
-{
-  "selection-table": {
-    "id": "selection-table",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/table/large?size=1000"
-  }
-}

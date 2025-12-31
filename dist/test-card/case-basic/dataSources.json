@@ -1,9 +1,0 @@
-{
-  "equipment-status": {
-    "id": "equipment-status",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/runway-status",
-    "enableRefresh": true,
-    "refreshInterval": 2000
-  }
-}

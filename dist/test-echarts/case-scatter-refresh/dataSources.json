@@ -1,9 +1,0 @@
-{
-  "scatter-chart-refresh": {
-    "id": "scatter-chart-refresh",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/echarts/scatter",
-    "enableRefresh": true,
-    "refreshInterval": 1000
-  }
-}

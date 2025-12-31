@@ -1,9 +1,0 @@
-{
-  "rows": [
-    { "equipment": "设备A", "daysRemaining": 12, "status": "online" },
-    { "equipment": "设备B", "daysRemaining": 5, "status": "offline" },
-    { "equipment": "设备C", "daysRemaining": 2, "status": "fault" },
-    { "equipment": "设备D", "daysRemaining": 28, "status": "online" },
-    { "equipment": "设备E", "daysRemaining": 9, "status": "offline" }
-  ]
-}

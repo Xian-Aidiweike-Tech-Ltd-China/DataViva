@@ -1,7 +1,0 @@
-{
-  "scrollbar-style-table": {
-    "id": "scrollbar-style-table",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/table/static"
-  }
-}

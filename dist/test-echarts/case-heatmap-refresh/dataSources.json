@@ -1,9 +1,0 @@
-{
-  "heatmap-chart-refresh": {
-    "id": "heatmap-chart-refresh",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/echarts/heatmap",
-    "enableRefresh": true,
-    "refreshInterval": 5000
-  }
-}

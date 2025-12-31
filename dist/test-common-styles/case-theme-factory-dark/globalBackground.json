@@ -1,8 +1,0 @@
-{
-  "type": "solid",
-  "containerStyle": {
-    "zIndex": 1,
-    "backgroundColor": "#000000",
-    "opacity": 1
-  }
-}

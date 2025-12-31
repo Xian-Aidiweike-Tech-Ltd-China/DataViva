@@ -1,9 +1,0 @@
-{
-  "gis-billboards": {
-    "id": "gis-billboards",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/gis/billboards",
-    "enableRefresh": true,
-    "refreshInterval": 3000
-  }
-}

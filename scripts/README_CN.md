@@ -119,6 +119,85 @@ scripts\update-plugin.bat echarts dist\plugins\echarts C:\www\dashboard --rebuil
 .\scripts\update-plugin.ps1 -PluginId echarts -Source dist\plugins\echarts -ProductionPath C:\www\dashboard --rebuild
 ```
 
+## 生产部署（平台）
+
+### 构建 + dashboard JSON 软链接/目录联接（推荐）
+
+将 dashboard JSON 文件夹链接到项目的 `./public/` 下，获得一个稳定的 URL 路径，然后执行生产构建。
+
+```bash
+# Linux/macOS
+yarn deploy:prod --dashboard-path=/absolute/path/to/dashboard-json
+
+# 也可以使用相对路径（相对项目根目录）
+yarn deploy:prod --dashboard-path=../dashboard-test-json/test-layout
+```
+
+Windows：
+
+```powershell
+yarn deploy:prod --dashboard-path=C:\path\to\dashboard-json
+```
+
+常用参数：
+
+- **`--name=<publicLinkName>`**
+  指定在 `public/` 下创建的目录名。
+- **`--dashboard-url=/foo/pages/manifest.json`**
+  如果提供该参数，会从 URL 的第一级路径推导 `--name=foo`。
+- **`--skip-install`**
+  跳过 `yarn install --immutable`。
+- **`--skip-build`**
+  只创建链接，不执行 `yarn build:production`。
+
+### 只创建 dashboard JSON 软链接/目录联接
+
+```bash
+yarn symlink:dashboard --dashboard-path=/absolute/path/to/dashboard-json --force
+```
+
+注意：
+
+- **Linux/macOS**
+  使用目录软链接（`dir`）。
+- **Windows**
+  使用目录联接（`junction`），兼容性更好。
+  通常要求目标目录与项目目录在同一个盘符。
+
+### 使用已构建产物部署（不再执行 build）
+
+如果你已经有 `dist/`（例如 CI 已构建好产物），可以用下面脚本把产物部署到目标目录。
+
+Linux/macOS：
+
+```bash
+./scripts/deploy-artifacts.sh \
+  --target /opt/dataviva \
+  --artifacts /path/to/artifacts \
+  --dashboard-path /data/dashboards \
+  --dashboard-name dashboards \
+  --keep 5
+```
+
+Windows（PowerShell）：
+
+```powershell
+.\scripts\deploy-artifacts.ps1 -Target C:\dataviva -Artifacts C:\artifacts\dataviva -DashboardPath C:\data\dashboards -DashboardName dashboards -Keep 5
+```
+
+Windows（命令提示符）：
+
+```cmd
+scripts\deploy-artifacts.bat --target=C:\dataviva --artifacts=C:\artifacts\dataviva --dashboard-path=C:\data\dashboards --dashboard-name=dashboards --keep=5
+```
+
+脚本效果：
+
+- 在目标目录下创建 `releases/<timestamp>/`
+- 拷贝 `dist/`（以及可选的 `public/`、`server/`）到 release
+- 在 `public/<dashboard-name>` 下创建 dashboard JSON 的软链接/目录联接
+- 更新 `current` 指向最新 release（除非使用 `--no-current`）
+
 ## 要求
 
 - **yarn** 必须已安装并在 PATH 中可用

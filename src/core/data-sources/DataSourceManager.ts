@@ -102,7 +102,6 @@ export class DataSourceManager {
     // Register each plugin's type mapping
     for (const plugin of dataSourcePlugins) {
       if (plugin.dataSourceType && plugin.id) {
-        const existingMapping = this.typeMappings[plugin.dataSourceType];
         this.registerTypeMapping(plugin.dataSourceType, plugin.id);
         
         registeredCount++;

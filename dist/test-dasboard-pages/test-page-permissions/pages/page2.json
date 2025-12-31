@@ -1,9 +1,0 @@
-{
-  "id": "page2",
-  "title": "Admin Page",
-  "roles": ["admin"],
-  "layout": {
-    "type": "grid",
-    "gridColumns": 12
-  }
-}

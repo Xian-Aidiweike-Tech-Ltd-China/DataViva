@@ -34,7 +34,7 @@ export class CesiumCameraUtils {
     preserveHeight?: number
   ): void {
     const { lng, lat, height } = targetPoint;
-    const { heading, pitch, roll = 0 } = orientation;
+    const { heading, pitch } = orientation;
 
     const range = CesiumCameraUtils.normalizeRange(orientation.range, {
       preserveHeight,
@@ -44,7 +44,6 @@ export class CesiumCameraUtils {
 
     const headingRad = Cesium.Math.toRadians(heading);
     const pitchRad = Cesium.Math.toRadians(pitch);
-    const rollRad = Cesium.Math.toRadians(roll);
 
     const targetCartesian = Cesium.Cartesian3.fromDegrees(lng, lat, height);
 

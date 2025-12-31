@@ -1,8 +1,0 @@
-{
-  "id": "empty-page",
-  "title": "Empty Page (No Plugins)",
-  "layout": {
-    "type": "grid",
-    "gridColumns": 12
-  }
-}

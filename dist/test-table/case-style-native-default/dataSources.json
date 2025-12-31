@@ -1,7 +1,0 @@
-{
-  "native-default-table": {
-    "id": "native-default-table",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/table/static"
-  }
-}

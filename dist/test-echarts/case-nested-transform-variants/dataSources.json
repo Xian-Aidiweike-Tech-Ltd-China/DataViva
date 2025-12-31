@@ -1,9 +1,0 @@
-{
-  "nested-raw": {
-    "id": "nested-raw",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/echarts/nested",
-    "enableRefresh": true,
-    "refreshInterval": 3000
-  }
-}

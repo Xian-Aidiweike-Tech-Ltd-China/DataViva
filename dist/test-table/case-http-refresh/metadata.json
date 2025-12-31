@@ -1,5 +1,0 @@
-{
-  "title": "Table Case - HTTP Refresh",
-  "description": "HTTP datasource with refresh -> table should update without losing basic state. Endpoint: /api/table/refresh",
-  "createdAt": "2025-12-19T00:00:00.000Z"
-}

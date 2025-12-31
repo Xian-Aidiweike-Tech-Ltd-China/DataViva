@@ -1,5 +1,0 @@
-{
-  "title": "GIS: HTTP Billboards",
-  "description": "Loads billboards from mock-api HTTP endpoint via dataSourceEntities mapping",
-  "showLogo": false
-}

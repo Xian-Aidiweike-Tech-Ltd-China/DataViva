@@ -1,9 +1,0 @@
-{
-  "stacked-bar-chart-refresh": {
-    "id": "stacked-bar-chart-refresh",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/echarts/stacked-bar",
-    "enableRefresh": true,
-    "refreshInterval": 5000
-  }
-}

@@ -96,6 +96,85 @@ scripts\update-plugin.bat echarts dist\plugins\echarts C:\www\dashboard
 .\scripts\update-plugin.ps1 -PluginId echarts -Source dist\plugins\echarts -ProductionPath C:\www\dashboard
 ```
 
+## Production Deployment (Platform)
+
+### Build + dashboard JSON symlink/junction (recommended)
+
+Create a stable URL path for a dashboard JSON folder by linking it into `./public/` and then build the production bundle.
+
+```bash
+# Linux/macOS
+yarn deploy:prod --dashboard-path=/absolute/path/to/dashboard-json
+
+# Or relative to project root
+yarn deploy:prod --dashboard-path=../dashboard-test-json/test-layout
+```
+
+Windows:
+
+```powershell
+yarn deploy:prod --dashboard-path=C:\path\to\dashboard-json
+```
+
+Options:
+
+- **`--name=<publicLinkName>`**
+  Controls the folder name under `public/`.
+- **`--dashboard-url=/foo/pages/manifest.json`**
+  If provided, the script infers `--name=foo` from the first URL segment.
+- **`--skip-install`**
+  Skip `yarn install --immutable`.
+- **`--skip-build`**
+  Only create symlink/junction, skip `yarn build:production`.
+
+### Only create dashboard JSON symlink/junction
+
+```bash
+yarn symlink:dashboard --dashboard-path=/absolute/path/to/dashboard-json --force
+```
+
+Notes:
+
+- **Linux/macOS**
+  Uses a directory symlink (type `dir`).
+- **Windows**
+  Uses a directory junction (type `junction`) for better compatibility.
+  Junctions typically require the target and the repo to be on the same drive.
+
+### Deploy from already-built artifacts (no build step)
+
+If you already have `dist/` built (for example from CI), you can deploy the artifacts to a target directory using the cross-platform scripts below.
+
+Linux/macOS:
+
+```bash
+./scripts/deploy-artifacts.sh \
+  --target /opt/dataviva \
+  --artifacts /path/to/artifacts \
+  --dashboard-path /data/dashboards \
+  --dashboard-name dashboards \
+  --keep 5
+```
+
+Windows (PowerShell):
+
+```powershell
+.\scripts\deploy-artifacts.ps1 -Target C:\dataviva -Artifacts C:\artifacts\dataviva -DashboardPath C:\data\dashboards -DashboardName dashboards -Keep 5
+```
+
+Windows (cmd):
+
+```cmd
+scripts\deploy-artifacts.bat --target=C:\dataviva --artifacts=C:\artifacts\dataviva --dashboard-path=C:\data\dashboards --dashboard-name=dashboards --keep=5
+```
+
+Result:
+
+- Creates `releases/<timestamp>/` under the target
+- Copies `dist/` (and optional `public/`, `server/`) into the release
+- Creates `public/<dashboard-name>` symlink/junction to the dashboard JSON folder
+- Updates `current` to the latest release (unless `--no-current`)
+
 ## Options
 
 All scripts support the same options as the underlying TypeScript tools:

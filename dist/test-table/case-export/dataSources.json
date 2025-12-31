@@ -1,7 +1,0 @@
-{
-  "export-table": {
-    "id": "export-table",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/table/static"
-  }
-}

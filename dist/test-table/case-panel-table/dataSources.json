@@ -1,8 +1,0 @@
-{
-  "panel-table-data": {
-    "id": "panel-table-data",
-    "type": "http",
-    "endpoint": "http://localhost:3001/api/table/static",
-    "dataField": "rows"
-  }
-}
