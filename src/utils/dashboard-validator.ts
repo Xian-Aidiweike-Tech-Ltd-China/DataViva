@@ -23,6 +23,121 @@ export interface ValidationResult {
 }
 
 /**
+ * Validate that page element array field name is strictly 'children'
+ * (components/plugins are not allowed)
+ */
+function validatePageChildrenField(dashboard: any): ValidationError[] {
+  const errors: ValidationError[] = [];
+  
+  if (!dashboard || !dashboard.pages || !Array.isArray(dashboard.pages)) {
+    return errors;
+  }
+  
+  dashboard.pages.forEach((page: any, pageIndex: number) => {
+    if (!page || typeof page !== 'object') return;
+
+    if ('components' in page) {
+      errors.push({
+        path: `pages[${pageIndex}].components`,
+        message: "Invalid field 'components'. Page element array field name must be 'children'.",
+        value: (page as any).components
+      });
+    }
+
+    if ('plugins' in page) {
+      errors.push({
+        path: `pages[${pageIndex}].plugins`,
+        message: "Invalid field 'plugins'. Page element array field name must be 'children'.",
+        value: (page as any).plugins
+      });
+    }
+  });
+  
+  return errors;
+}
+
+/**
+ * Validate children item structure:
+ * - children[*].type must be 'plugin' | 'component'
+ * - when type='plugin', pluginType is required
+ * - when type='component', componentId is required
+ */
+function validateChildrenItemTypes(dashboard: any): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  if (!dashboard || !dashboard.pages || !Array.isArray(dashboard.pages)) {
+    return errors;
+  }
+
+  dashboard.pages.forEach((page: any, pageIndex: number) => {
+    const children: any[] = Array.isArray(page?.children) ? page.children : [];
+    children.forEach((item: any, childIndex: number) => {
+      if (!item || typeof item !== 'object') return;
+      const type = item.type;
+
+      if (type !== 'plugin' && type !== 'component') {
+        errors.push({
+          path: `pages[${pageIndex}].children[${childIndex}].type`,
+          message: "Invalid or missing field 'type'. children item 'type' must be 'plugin' or 'component'.",
+          value: type
+        });
+        return;
+      }
+
+      if (type === 'plugin') {
+        if (typeof item.pluginType !== 'string' || item.pluginType.length === 0) {
+          errors.push({
+            path: `pages[${pageIndex}].children[${childIndex}].pluginType`,
+            message: "Missing required field 'pluginType' for plugin node. When type='plugin', pluginType is required.",
+            value: item.pluginType
+          });
+        }
+      }
+
+      if (type === 'component') {
+        if (typeof item.componentId !== 'string' || item.componentId.length === 0) {
+          errors.push({
+            path: `pages[${pageIndex}].children[${childIndex}].componentId`,
+            message: "Missing required field 'componentId' for component node. When type='component', componentId is required.",
+            value: item.componentId
+          });
+        }
+      }
+    });
+  });
+
+  return errors;
+}
+
+/**
+ * Validate that page does not use misspelled children fields like `children1`.
+ * This is useful when schema validation is unavailable (e.g., schema fetch fails).
+ */
+function validateMisspelledChildrenFields(dashboard: any): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  if (!dashboard || !dashboard.pages || !Array.isArray(dashboard.pages)) {
+    return errors;
+  }
+
+  dashboard.pages.forEach((page: any, pageIndex: number) => {
+    if (!page || typeof page !== 'object') return;
+
+    for (const key of Object.keys(page)) {
+      if (key !== 'children' && key.startsWith('children')) {
+        errors.push({
+          path: `pages[${pageIndex}].${key}`,
+          message: `Invalid field '${key}'. Page element array field name must be 'children'.`,
+          value: (page as any)[key]
+        });
+      }
+    }
+  });
+
+  return errors;
+}
+
+/**
  * Validate that plugin IDs are unique within each page
  * 
  * @param dashboard - Dashboard configuration to validate
@@ -101,7 +216,19 @@ export async function validateDashboard(dashboard: any): Promise<ValidationResul
     return out;
   };
   
-  // First, validate plugin ID uniqueness (custom validation)
+  // First, validate page element array naming (custom validation)
+  const childrenFieldErrors = validatePageChildrenField(dashboard);
+  errors.push(...childrenFieldErrors);
+
+  // Also catch misspelled children fields like children1
+  const misspelledChildrenErrors = validateMisspelledChildrenFields(dashboard);
+  errors.push(...misspelledChildrenErrors);
+
+  // Then, validate children item typing rules (custom validation)
+  const childrenItemTypeErrors = validateChildrenItemTypes(dashboard);
+  errors.push(...childrenItemTypeErrors);
+
+  // Then, validate plugin ID uniqueness (custom validation)
   const uniquenessErrors = validatePluginIdUniqueness(dashboard);
   errors.push(...uniquenessErrors);
 

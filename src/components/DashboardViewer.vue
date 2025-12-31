@@ -689,7 +689,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { useDashboardStore } from '@/stores/dashboard';
 import PluginRenderer from '@/components/PluginRenderer.vue';
 import HeaderTitle from '@/components/ui/header/HeaderTitle.vue';
@@ -710,6 +710,14 @@ const dashboardStore = useDashboardStore();
 const dashboard = computed<DashboardConfig | null>(() => dashboardStore.currentDashboard);
 const validationWarnings = computed(() => dashboardStore.validationWarnings);
 const dismissedWarnings = ref<number[]>([]);
+
+watch(
+  () => validationWarnings.value,
+  () => {
+    dismissedWarnings.value = [];
+  },
+  { deep: true }
+);
 
 // Filter out dismissed warnings
 const visibleWarnings = computed(() => {

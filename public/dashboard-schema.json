@@ -1640,12 +1640,12 @@
           },
           "additionalProperties": false
         },
-        "plugins": {
+        "children": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/PluginInstanceConfig"
+            "$ref": "#/definitions/PageChildNode"
           },
-          "description": "Array of plugin instances. Each plugin must have a unique 'id' within the same page."
+          "description": "Array of plugin instances. Each child must have a unique 'id' within the same page."
         },
         "background": {
           "oneOf": [
@@ -1660,7 +1660,69 @@
           "description": "Page background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": false
+    },
+    "PageChildNode": {
+      "description": "Page children nodes. Must be either a plugin node or a component node.",
+      "oneOf": [
+        { "$ref": "#/definitions/PagePluginNode" },
+        { "$ref": "#/definitions/PageComponentNode" }
+      ]
+    },
+    "PagePluginNode": {
+      "allOf": [
+        { "$ref": "#/definitions/PluginInstanceConfig" },
+        {
+          "type": "object",
+          "required": ["type", "pluginType"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["plugin"]
+            },
+            "pluginType": {
+              "type": "string",
+              "description": "Plugin category/type (legacy 'type' value). Required when type=plugin."
+            }
+          }
+        }
+      ]
+    },
+    "PageComponentNode": {
+      "type": "object",
+      "required": ["type", "id", "componentId"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["component"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+        },
+        "componentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "styles": {
+          "$ref": "#/definitions/StyleObject"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PageChildNode"
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "PluginInstanceConfig": {
       "type": "object",
