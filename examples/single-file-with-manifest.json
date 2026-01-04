@@ -1,0 +1,6 @@
+{
+  "$schema": "../dashboard-schema.json",
+  "version": "2.0.0",
+  "mode": "single",
+  "file": "single-file-with-manifest.dashboard.json"
+}

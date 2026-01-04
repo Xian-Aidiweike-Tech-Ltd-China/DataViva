@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../public/dashboard-schema.json",
+  "version": "0.1.0",
+  "themes": [
+    {
+      "id": "factory-dark",
+      "name": "Factory Dark",
+      "description": "A dark industrial theme with blue and purple accents, featuring glassmorphism effects and gradient backgrounds",
+      "category": "dark",
+      "preview": {
+        "primaryColor": "#3b82f6",
+        "backgroundColor": "#0a0e1a"
+      },
+      "files": [
+        "factory-dark/theme-tokens.json",
+        "factory-dark/theme-common-styles.json",
+        "factory-dark/theme-backgrounds.json"
+      ]
+    }
+  ]
+}
+

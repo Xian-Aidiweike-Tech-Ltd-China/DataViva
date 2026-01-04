@@ -1,0 +1,28 @@
+{
+  "proxies": [
+    {
+      "name": "api-backend",
+      "path": "/api/",
+      "target": "http://192.168.40.32:3001",
+      "enabled": true,
+      "options": {
+        "changeOrigin": true,
+        "secure": false,
+        "ws": true,
+        "rewrite": ""
+      }
+    },
+    {
+      "name": "external-service",
+      "path": "/external/",
+      "target": "http://example.com/api",
+      "enabled": false,
+      "options": {
+        "changeOrigin": true,
+        "secure": true,
+        "ws": false,
+        "rewrite": "/external/"
+      }
+    }
+  ]
+}

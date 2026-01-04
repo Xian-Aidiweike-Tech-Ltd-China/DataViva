@@ -1,0 +1,24 @@
+{
+  "backgrounds": {
+    "default": {
+      "type": "gradient",
+      "config": {
+        "type": "linear",
+        "angle": 135,
+        "colors": [
+          "#0f172a",
+          "#1e293b",
+          "#334155"
+        ]
+      }
+    }
+  }
+}
+
+
+
+
+
+
+
+

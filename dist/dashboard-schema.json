@@ -1,0 +1,2536 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Dashboard Configuration Schema",
+  "description": "Comprehensive schema for dashboard configuration files",
+  "type": "object",
+  "required": ["version", "metadata", "pages"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Dashboard version using semantic versioning (major.minor.patch format). This version number is used for tracking dashboard schema changes and compatibility. Examples: '1.0.0', '2.1.3'",
+      "examples": ["1.0.0", "2.1.3"]
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["title", "createdAt"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Dashboard title displayed in the header and navigation. Must be between 1 and 100 characters. This is the primary identifier shown to users."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional detailed description of the dashboard's purpose and content. Maximum 500 characters. Useful for documentation and tooltips."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 formatted timestamp indicating when the dashboard was created. Format: YYYY-MM-DDTHH:mm:ss.sssZ. Used for version tracking and audit purposes."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 formatted timestamp indicating when the dashboard was last modified. Format: YYYY-MM-DDTHH:mm:ss.sssZ. Automatically updated on changes."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Name or identifier of the person or system that created this dashboard. Maximum 100 characters. Used for attribution and tracking."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Individual tag string for categorizing the dashboard"
+          },
+          "uniqueItems": true,
+          "maxItems": 10,
+          "description": "Array of tags for categorizing and filtering dashboards. Maximum 10 unique tags, each with a maximum length of 50 characters. Useful for organization and search."
+        }
+      },
+      "additionalProperties": false
+    },
+    "sharedComponents": {
+      "description": "Reusable component/plugin node templates that can be referenced via $ref (e.g. { '$ref': '#/sharedComponents/myButtonGroup', ...overrides }). Supports object map or array form (array will be normalized by loader).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    "globalChildren": {
+      "type": "array",
+      "description": "Global page-level items rendered on every page (prepended to each page.children). Use $ref to reuse templates from sharedComponents.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "required": ["type", "position"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["tabs", "sidebar", "breadcrumb", "dropdown", "none", "buttons", "custom"],
+          "description": "Navigation UI type: 'tabs' displays pages as horizontal tabs, 'sidebar' shows vertical sidebar navigation, 'breadcrumb' displays hierarchical breadcrumb trail, 'dropdown' uses a dropdown menu, 'none' hides navigation, 'buttons' displays as clickable buttons, 'custom' renders custom HTML content."
+        },
+        "position": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": ["top-center", "left", "right", "bottom-center", "top-left", "top-right", "bottom-left", "bottom-right", "left-center", "right-center"],
+              "description": "Simple position string: 'top-center' places navigation at the top center, 'left' on the left side, 'right' on the right side, 'bottom-center' at the bottom center. Corner positions: 'top-left' places navigation at top-left corner, 'top-right' at top-right corner, 'bottom-left' at bottom-left corner, 'bottom-right' at bottom-right corner. 'left-center' positions on the left side vertically centered, 'right-center' positions on the right side vertically centered."
+            },
+            {
+              "$ref": "#/definitions/UnifiedPosition",
+              "description": "Advanced position object for precise placement using grid or absolute positioning."
+            }
+          ],
+          "description": "Navigation position on the page. Can be a simple string ('top', 'left', 'right', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right') or a UnifiedPosition object for advanced positioning."
+        },
+        "defaultPage": {
+          "type": "string",
+          "minLength": 0,
+          "description": "Optional ID of the page to display on load. When omitted or empty, the first page in 'pages' will be used."
+        },
+        "width": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Optional width of the navigation container (e.g., 'fit-content', '100%', 320)."
+        },
+        "height": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Optional height of the navigation container (e.g., 'auto', '64px')."
+        },
+        "persistState": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to save and restore the current navigation state (active page) in browser storage. When true, the last viewed page will be remembered across sessions."
+        },
+        "animation": {
+          "type": "object",
+          "description": "Animation configuration for page transitions when navigating between pages",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["slide", "fade", "zoom", "none"],
+              "default": "slide",
+              "description": "Animation type: 'slide' creates a sliding transition, 'fade' uses fade in/out effect, 'zoom' applies zoom in/out effect, 'none' disables animations."
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000,
+              "default": 300,
+              "description": "Animation duration in milliseconds. Range: 0-5000ms. Higher values create slower, more noticeable transitions."
+            }
+          },
+          "additionalProperties": false
+        },
+        "alignment": {
+          "type": "object",
+          "description": "Alignment configuration for navigation items. Controls how navigation buttons/tabs are positioned and spaced.",
+          "properties": {
+            "horizontal": {
+              "type": "string",
+              "enum": ["left", "center", "right", "space-between", "space-around", "space-evenly", "stretch"],
+              "description": "Horizontal alignment of navigation items. 'left' aligns items to the left, 'center' centers them, 'right' aligns to the right. 'space-between' distributes items with space between, 'space-around' adds space around each item, 'space-evenly' distributes items with equal space around them. 'stretch' makes items fill the available horizontal space."
+            },
+            "vertical": {
+              "type": "string",
+              "enum": ["top", "center", "bottom", "stretch"],
+              "description": "Vertical alignment of navigation items. 'top' aligns to the top, 'center' centers vertically, 'bottom' aligns to the bottom, 'stretch' makes items fill the available vertical space."
+            },
+            "gap": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em|%)$",
+                  "description": "Gap between navigation items with unit. Examples: '8px', '0.5rem', '2%'."
+                },
+                {
+                  "type": "number",
+                  "description": "Gap between navigation items in pixels. Number values will automatically have 'px' appended. Examples: 8, 16, 0.5"
+                }
+              ],
+              "description": "Gap between navigation items. Can be specified as a number (pixels, e.g., 8) or a string with unit (e.g., '8px', '0.5rem', '2%')."
+            },
+            "wrap": {
+              "type": "boolean",
+              "description": "Whether navigation items should wrap to the next line when there's not enough horizontal space. When true, items will wrap; when false, they will overflow or shrink."
+            }
+          },
+          "additionalProperties": false
+        },
+        "customButtons": {
+          "type": "array",
+          "description": "Array of custom navigation buttons to add to the navigation bar. These buttons can perform custom actions like navigation, external links, or trigger custom handlers.",
+          "items": {
+            "$ref": "#/definitions/CustomNavigationButton"
+          }
+        },
+        "customContent": {
+          "type": "string",
+          "description": "Custom HTML string to render when navigation.type is 'custom'."
+        },
+        "customButtonActiveEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether custom navigation buttons should mark the current page as active (adds 'active' class and applies active styles). When false, active state is not rendered."
+        },
+        "buttonStyle": {
+          "type": "object",
+          "description": "Styling configuration for navigation buttons. Controls the visual appearance of navigation buttons including size, colors, borders, and typography.",
+          "properties": {
+            "size": {
+              "type": "string",
+              "enum": ["tiny", "small", "medium", "large"],
+              "description": "Button size preset. 'tiny' is the smallest, 'small' is compact, 'medium' is standard, 'large' is prominent."
+            },
+            "type": {
+              "type": "string",
+              "enum": ["primary", "default", "tertiary", "info", "success", "warning", "error"],
+              "description": "Button type/theme. 'primary' is the main action style, 'default' is standard, 'tertiary' is subtle, 'info'/'success'/'warning'/'error' are semantic color variants."
+            },
+            "variant": {
+              "type": "string",
+              "enum": ["default", "dashed", "text"],
+              "description": "Button variant style. 'default' is solid filled, 'dashed' has a dashed border, 'text' is text-only with no background."
+            },
+            "shape": {
+              "type": "string",
+              "enum": ["round", "square", "circle"],
+              "description": "Button corner shape. 'round' has rounded corners, 'square' has sharp corners, 'circle' creates a circular button."
+            },
+            "color": {
+              "type": "string",
+              "description": "Background color for inactive buttons. Supports hex colors (e.g., '#1890ff', '#fff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "activeColor": {
+              "type": "string",
+              "description": "Background color for active/selected buttons. Supports hex colors (e.g., '#1890ff', '#fff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "textColor": {
+              "type": "string",
+              "description": "Text color for inactive buttons. Supports hex colors (e.g., '#000000', '#fff'), rgb/rgba (e.g., 'rgb(0,0,0)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "activeTextColor": {
+              "type": "string",
+              "description": "Text color for active/selected buttons. Supports hex colors (e.g., '#ffffff', '#000'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(255,255,255,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "borderColor": {
+              "type": "string",
+              "description": "Border color for inactive buttons. Supports hex colors (e.g., '#d9d9d9'), rgb/rgba (e.g., 'rgb(217,217,217)', 'rgba(217,217,217,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "activeBorderColor": {
+              "type": "string",
+              "description": "Border color for active/selected buttons. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "backgroundImage": {
+              "type": "string",
+              "description": "CSS background-image for buttons. Example: \"url('https://example.com/bg.jpg')\"."
+            },
+            "backgroundSize": {
+              "type": "string",
+              "description": "CSS background-size for buttons. Example: 'cover', 'contain', '100% 100%'."
+            },
+            "backgroundPosition": {
+              "type": "string",
+              "description": "CSS background-position for buttons. Example: 'center', 'top left', '50% 50%'."
+            },
+            "backgroundRepeat": {
+              "type": "string",
+              "description": "CSS background-repeat for buttons. Example: 'no-repeat', 'repeat', 'repeat-x'."
+            },
+            "activeBackgroundImage": {
+              "type": "string",
+              "description": "CSS background-image for active/selected buttons. If omitted, backgroundImage is used."
+            },
+            "activeBackgroundSize": {
+              "type": "string",
+              "description": "CSS background-size for active/selected buttons. If omitted, backgroundSize is used."
+            },
+            "activeBackgroundPosition": {
+              "type": "string",
+              "description": "CSS background-position for active/selected buttons. If omitted, backgroundPosition is used."
+            },
+            "activeBackgroundRepeat": {
+              "type": "string",
+              "description": "CSS background-repeat for active/selected buttons. If omitted, backgroundRepeat is used."
+            },
+            "padding": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Internal padding of buttons as CSS value (e.g., '8px 16px', '0.5rem 1rem', 'auto')."
+                },
+                {
+                  "type": "number",
+                  "description": "Internal padding of buttons in pixels. Number values will automatically have 'px' appended. Examples: 8, 16"
+                }
+              ],
+              "description": "Internal padding of buttons. Can be specified as a number (pixels, e.g., 8) or a string with CSS value (e.g., '8px 16px', '0.5rem 1rem', 'auto')."
+            },
+            "fontSize": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Font size for button text with unit. Examples: '14px', '0.875rem', '1em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Font size for button text in pixels. Number values will automatically have 'px' appended. Examples: 14, 16, 0.5"
+                }
+              ],
+              "description": "Font size for button text. Can be specified as a number (pixels, e.g., 14) or a string with unit (e.g., '14px', '0.875rem', '1em')."
+            },
+            "fontWeight": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Font weight for button text. Can be a string ('normal', 'bold', 'lighter', 'bolder') or a number (100-900)."
+            },
+            "borderRadius": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Border radius for button corners with unit. Examples: '4px', '0.25rem', '0.5em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Border radius for button corners in pixels. Number values will automatically have 'px' appended. Examples: 4, 8, 0.5"
+                }
+              ],
+              "description": "Border radius for button corners. Can be specified as a number (pixels, e.g., 4) or a string with unit (e.g., '4px', '0.25rem', '0.5em')."
+            },
+            "boxShadow": {
+              "type": "string",
+              "description": "Box shadow for inactive buttons. CSS box-shadow value (e.g., '0 2px 4px rgba(0,0,0,0.1)')."
+            },
+            "activeBoxShadow": {
+              "type": "string",
+              "description": "Box shadow for active/selected buttons. CSS box-shadow value (e.g., '0 4px 8px rgba(0,0,0,0.2)')."
+            },
+            "backgroundColor": {
+              "type": "string",
+              "description": "Background color for inactive buttons. CSS color value (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent'). Alternative to 'color' property."
+            },
+            "activeBackgroundColor": {
+              "type": "string",
+              "description": "Background color for active/selected buttons. CSS color value (e.g., '#1890ff', 'rgba(24,144,255,0.8)'). Alternative to 'activeColor' property."
+            },
+            "border": {
+              "type": "string",
+              "description": "CSS border property for buttons. Complete border shorthand (e.g., '1px solid #d9d9d9')."
+            },
+            "borderBottom": {
+              "type": "string",
+              "description": "CSS border-bottom property for buttons. Border bottom shorthand (e.g., '2px solid #1890ff')."
+            },
+            "borderImage": {
+              "type": "string",
+              "description": "CSS border-image property for buttons. Supports SVG borders (e.g., 'url(data:image/svg+xml;base64,...)')."
+            },
+            "cursor": {
+              "type": "string",
+              "description": "CSS cursor property for buttons. Cursor type (e.g., 'pointer', 'default', 'not-allowed')."
+            },
+            "transition": {
+              "type": "string",
+              "description": "CSS transition property for buttons. Transition shorthand (e.g., 'all 0.3s ease')."
+            },
+            "hover": {
+              "type": "object",
+              "description": "Hover state styling configuration for buttons. Applied when button is hovered.",
+              "properties": {
+                "backgroundColor": {
+                  "type": "string",
+                  "description": "Background color on hover. CSS color value (e.g., '#e6f7ff', 'rgba(24,144,255,0.1)')."
+                },
+                "backgroundImage": {
+                  "type": "string",
+                  "description": "CSS background-image for button hover state."
+                },
+                "backgroundSize": {
+                  "type": "string",
+                  "description": "CSS background-size for button hover state."
+                },
+                "backgroundPosition": {
+                  "type": "string",
+                  "description": "CSS background-position for button hover state."
+                },
+                "backgroundRepeat": {
+                  "type": "string",
+                  "description": "CSS background-repeat for button hover state."
+                },
+                "textColor": {
+                  "type": "string",
+                  "description": "Text color on hover. CSS color value (e.g., '#1890ff', '#ffffff')."
+                },
+                "borderColor": {
+                  "type": "string",
+                  "description": "Border color on hover. CSS color value (e.g., '#1890ff', 'rgba(24,144,255,0.5)')."
+                },
+                "boxShadow": {
+                  "type": "string",
+                  "description": "Box shadow on hover. CSS box-shadow value (e.g., '0 4px 8px rgba(0,0,0,0.15)')."
+                },
+                "transform": {
+                  "type": "string",
+                  "description": "CSS transform on hover. Transform value (e.g., 'translateY(-2px)', 'scale(1.05)')."
+                },
+                "opacity": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number", "minimum": 0, "maximum": 1 }
+                  ],
+                  "description": "Opacity on hover. Number (0-1) or string (e.g., '0.8', '0.9')."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "tabStyle": {
+          "type": "object",
+          "description": "Styling configuration for navigation tabs. Controls the visual appearance of tab navigation including type, size, colors, borders, and typography.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["line", "card", "segment"],
+              "description": "Tab style type. 'line' displays tabs with an underline indicator, 'card' shows tabs as card-like buttons, 'segment' displays tabs as segments in a segmented control."
+            },
+            "size": {
+              "type": "string",
+              "enum": ["small", "medium", "large"],
+              "description": "Tab size preset. 'small' is compact, 'medium' is standard, 'large' is prominent."
+            },
+            "backgroundImage": {
+              "type": "string",
+              "description": "Background image for tab buttons. Should be a valid CSS background-image value (e.g., 'url(\"...\")')."
+            },
+            "backgroundSize": {
+              "type": "string",
+              "description": "Background size for tab background images. Examples: 'cover', 'contain', '100% 100%'."
+            },
+            "backgroundPosition": {
+              "type": "string",
+              "description": "Background position for tab background images. Examples: 'center', 'top left', '50% 50%'."
+            },
+            "backgroundRepeat": {
+              "type": "string",
+              "description": "Background repeat for tab background images. Examples: 'no-repeat', 'repeat', 'repeat-x'."
+            },
+            "activeBackgroundImage": {
+              "type": "string",
+              "description": "Background image for active tab. If omitted, backgroundImage is used."
+            },
+            "activeBackgroundSize": {
+              "type": "string",
+              "description": "Background size for active tab background image. If omitted, backgroundSize is used."
+            },
+            "activeBackgroundPosition": {
+              "type": "string",
+              "description": "Background position for active tab background image. If omitted, backgroundPosition is used."
+            },
+            "activeBackgroundRepeat": {
+              "type": "string",
+              "description": "Background repeat for active tab background image. If omitted, backgroundRepeat is used."
+            },
+            "hover": {
+              "type": "object",
+              "description": "Hover styles for tab buttons (applies on :hover).",
+              "properties": {
+                "backgroundImage": {
+                  "type": "string",
+                  "description": "Background image for tab hover state."
+                },
+                "backgroundSize": {
+                  "type": "string",
+                  "description": "Background size for tab hover state."
+                },
+                "backgroundPosition": {
+                  "type": "string",
+                  "description": "Background position for tab hover state."
+                },
+                "backgroundRepeat": {
+                  "type": "string",
+                  "description": "Background repeat for tab hover state."
+                }
+              },
+              "additionalProperties": false
+            },
+            "color": {
+              "type": "string",
+              "description": "Background color for inactive tab buttons. Supports hex colors (e.g., '#f0f0f0'), rgb/rgba (e.g., 'rgb(240,240,240)', 'rgba(240,240,240,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue')."
+            },
+            "activeColor": {
+              "type": "string",
+              "description": "Background color for active/selected tabs. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "textColor": {
+              "type": "string",
+              "description": "Text color for inactive tabs. Supports hex colors (e.g., '#666666', '#fff'), rgb/rgba (e.g., 'rgb(102,102,102)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "activeTextColor": {
+              "type": "string",
+              "description": "Text color for active/selected tabs. Supports hex colors (e.g., '#1890ff', '#000'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(0,0,0,0.9)'), or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+            },
+            "borderColor": {
+              "type": "string",
+              "description": "Border color for inactive tabs. Supports hex colors (e.g., '#e8e8e8'), rgb/rgba (e.g., 'rgb(232,232,232)', 'rgba(232,232,232,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "activeBorderColor": {
+              "type": "string",
+              "description": "Border color for active/selected tabs. Supports hex colors (e.g., '#1890ff'), rgb/rgba (e.g., 'rgb(24,144,255)', 'rgba(24,144,255,0.8)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+            },
+            "padding": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Internal padding of tabs as CSS value (e.g., '16px 24px', '0.5rem 1rem', 'auto')."
+                },
+                {
+                  "type": "number",
+                  "description": "Internal padding of tabs in pixels. Number values will automatically have 'px' appended. Examples: 16, 24"
+                }
+              ],
+              "description": "Internal padding of tabs. Can be specified as a number (pixels, e.g., 16) or a string with CSS value (e.g., '16px 24px', '0.5rem 1rem', 'auto')."
+            },
+            "fontSize": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+                  "description": "Font size for tab text with unit. Examples: '15px', '0.9375rem', '1em'."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Font size for tab text in pixels. Number values will automatically have 'px' appended. Examples: 15, 16, 0.5"
+                }
+              ],
+              "description": "Font size for tab text. Can be specified as a number (pixels, e.g., 15) or a string with unit (e.g., '15px', '0.9375rem', '1em')."
+            },
+            "fontWeight": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Font weight for tab text. Can be a string ('normal', 'bold', 'lighter', 'bolder') or a number (100-900)."
+            },
+            "borderRadius": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Border radius for tab corners. Supports all CSS border-radius formats including multiple values (e.g., '10px 5px', '1em 0 3em 0.5em', '10px / 5px', '50%')."
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Border radius for tab corners in pixels. Number values will automatically have 'px' appended. Examples: 0, 4, 8, 0.5"
+                }
+              ],
+              "description": "Border radius for tab corners. Can be specified as a number (pixels, e.g., 0) or a string with unit (e.g., '0px', '4px', '0.25rem', '0.5em')."
+            }
+          },
+          "additionalProperties": false
+        },
+        "tabContainerStyle": {
+          "type": "object",
+          "description": "Custom CSS styles for the tabs container wrapper (the element that wraps the tabs control). Useful for setting container background, backdrop-filter, etc.",
+          "additionalProperties": true
+        },
+        "background": {
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
+        },
+        "border": {
+          "$ref": "#/definitions/BorderConfig",
+          "description": "Border configuration for the navigation bar. Controls border width, color, and corner radius."
+        },
+        "padding": {
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Internal padding of the navigation bar as CSS value (e.g., '16px', '1rem 2rem', 'auto')."
+            },
+            {
+              "type": "number",
+              "description": "Internal padding of the navigation bar in pixels. Number values will automatically have 'px' appended. Examples: 16, 24"
+            }
+          ],
+          "description": "Internal padding of the navigation bar. Can be specified as a number (pixels, e.g., 16) or a string with CSS value (e.g., '16px', '1rem 2rem', 'auto')."
+        },
+        "styles": {
+          "type": "object",
+          "description": "Custom CSS styles for the navigation container. Allows arbitrary CSS properties for advanced styling.",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "description": "Dashboard header configuration. Controls the display and styling of the dashboard title, description, logo, and optional sections at the top of the dashboard.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Optional header title override. When provided, this value is displayed instead of metadata.title (unless title is rendered via custom section children)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional header description override. When provided, this value is displayed instead of metadata.description (unless description is rendered via custom section children)."
+        },
+        "showTitle": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to display the title in the header. When true, the displayed title is header.title if provided, otherwise metadata.title."
+        },
+        "showDescription": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to display the description in the header. When true, the displayed description is header.description if provided, otherwise metadata.description."
+        },
+        "showLogo": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to display a logo in the header. When true, the logo configuration is used."
+        },
+        "logo": {
+          "type": "object",
+          "description": "Logo configuration for the header.",
+          "properties": {
+            "src": {
+              "type": "string",
+              "description": "Logo image source URL. Supports regular images and SVG (including data URIs like data:image/svg+xml;base64,...)."
+            },
+            "alt": {
+              "type": "string",
+              "description": "Alternative text for the logo image."
+            },
+            "width": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Logo width (CSS value or pixels)."
+            },
+            "height": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Logo height (CSS value or pixels)."
+            },
+            "position": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "center",
+                    "left",
+                    "right",
+                    "top",
+                    "bottom",
+                    "top-center",
+                    "top-left",
+                    "top-right",
+                    "bottom-center",
+                    "bottom-left",
+                    "bottom-right"
+                  ]
+                },
+                {
+                  "$ref": "#/definitions/UnifiedPosition"
+                }
+              ],
+              "description": "Position for the logo: can be a keyword (center/left/right/...) or a full UnifiedPosition object."
+            },
+            "style": {
+              "type": "object",
+              "description": "Additional CSS styles for the logo element.",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition",
+          "default": {
+            "type": "absolute",
+            "top": 0,
+            "left": 0,
+            "width": "100%",
+            "height": 80,
+            "zIndex": 20
+          },
+          "description": "Position configuration for the entire header container. Can use grid positioning or absolute positioning to place the header precisely on the page."
+        },
+        "titlePosition": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "top-center",
+                "top-left",
+                "top-right",
+                "bottom-center",
+                "bottom-left",
+                "bottom-right"
+              ]
+            },
+            {
+              "$ref": "#/definitions/UnifiedPosition"
+            }
+          ],
+          "description": "Optional independent position for the title. Accepts keywords (center/left/right/...) or a UnifiedPosition object."
+        },
+        "descriptionPosition": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "top-center",
+                "top-left",
+                "top-right",
+                "bottom-center",
+                "bottom-left",
+                "bottom-right"
+              ]
+            },
+            {
+              "$ref": "#/definitions/UnifiedPosition"
+            }
+          ],
+          "description": "Optional independent position for the description. Accepts keywords (center/left/right/...) or a UnifiedPosition object."
+        },
+        "titleSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the title. Default is 'center'."
+        },
+        "descriptionSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the description. Default is 'center'."
+        },
+        "logoSection": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "When using sections layout, determines which section (left/center/right) displays the logo. Default is 'left'."
+        },
+        "titleAlignment": {
+          "type": "object",
+          "description": "Text alignment configuration for the header title and description.",
+          "properties": {
+            "horizontal": {
+              "type": "string",
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal text alignment. 'left' aligns text to the left, 'center' centers it, 'right' aligns to the right."
+            },
+            "vertical": {
+              "type": "string",
+              "enum": ["top", "center", "bottom"],
+              "description": "Vertical text alignment within the header. 'top' aligns to the top, 'center' centers vertically, 'bottom' aligns to the bottom."
+            }
+          },
+          "additionalProperties": false
+        },
+        "titleStyle": {
+          "$ref": "#/definitions/TextStyle",
+          "description": "Text styling for the header title. Controls font size, weight, color, alignment, and other typography properties."
+        },
+        "descriptionStyle": {
+          "$ref": "#/definitions/TextStyle",
+          "description": "Text styling for the header description. Controls font size, weight, color, alignment, and other typography properties."
+        },
+        "background": {
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Background configuration for the header. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
+        },
+        "border": {
+          "$ref": "#/definitions/BorderConfig",
+          "description": "Border configuration for the header. Controls border width, color, and corner radius."
+        },
+        "padding": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Internal padding of the header. CSS padding value (e.g., '20px', '1.25rem 2rem')."
+        },
+        "margin": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Margin around the header container (CSS margin value or pixels)."
+        },
+        "marginTop": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginRight": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginBottom": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "marginLeft": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "width": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Header width (CSS value or pixels)."
+        },
+        "height": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Header height (CSS value or pixels)."
+        },
+        "gridColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "description": "Grid columns for legacy header grid layout (when sections is not defined)."
+        },
+        "gridRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Grid rows for legacy header grid layout (when sections is not defined)."
+        },
+        "gap": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Gap between header children in legacy grid layout."
+        },
+        "children": {
+          "type": "array",
+          "description": "Children plugin instances placed inside the header (legacy layout when sections is not used).",
+          "items": {
+            "$ref": "#/definitions/PluginInstanceConfig"
+          }
+        },
+        "sections": {
+          "type": "object",
+          "description": "Three-section header layout (left, center, right). When defined, takes priority over legacy children/logo/titlePosition settings.",
+          "properties": {
+            "left": {
+              "type": "object",
+              "description": "Left header section configuration.",
+              "additionalProperties": true
+            },
+            "center": {
+              "type": "object",
+              "description": "Center header section configuration.",
+              "additionalProperties": true
+            },
+            "right": {
+              "type": "object",
+              "description": "Right header section configuration.",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "backdropFilter": {
+          "type": "string",
+          "description": "CSS backdrop-filter for the header container (e.g., 'blur(10px)')."
+        },
+        "borderBottom": {
+          "type": "string",
+          "description": "CSS border-bottom property for the header (e.g., '1px solid rgba(0,0,0,0.1)')."
+        },
+        "borderImage": {
+          "type": "string",
+          "description": "CSS border-image property for the header. Supports SVG borders via URLs or data URIs."
+        },
+        "boxShadow": {
+          "type": "string",
+          "description": "CSS box-shadow for the header container."
+        },
+        "borderRadius": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "CSS border-radius for the header container (e.g., '12px', '0 0 12px 12px')."
+        },
+        "zIndex": {
+          "type": "integer",
+          "description": "Z-index for the header container layering."
+        },
+        "styles": {
+          "type": "object",
+          "description": "Custom CSS styles for the header container. Allows arbitrary CSS properties for advanced styling.",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "globalBackground": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+        },
+        {
+          "type": "object",
+          "description": "Global background configuration for the entire dashboard. Can be a simple solid color, gradient, image, pattern, or a plugin-based background (like a map).",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["map", "image", "gradient", "solid", "pattern"],
+              "description": "Background type. 'map' uses a map plugin (requires pluginId), 'image' uses an image file, 'gradient' creates a gradient, 'solid' uses a single color, 'pattern' applies a repeating pattern."
+            },
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Plugin ID for plugin-based backgrounds (e.g., map backgrounds). Required when type is 'map'. Must match a registered background plugin."
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$",
+              "description": "Plugin version for plugin-based backgrounds. Semantic version format (e.g., '1.0.0'). Used to ensure compatibility."
+            },
+            "config": {
+              "type": "object",
+              "description": "Plugin-specific configuration for plugin-based backgrounds. Contains settings specific to the background plugin being used (e.g., map center, zoom level for map backgrounds)."
+            },
+            "containerStyle": {
+              "type": "object",
+              "description": "Container style configuration for the background layer. Controls CSS positioning, sizing, layering, and visual properties of the background container.",
+              "properties": {
+                "position": {
+                  "type": "string",
+                  "enum": ["absolute", "fixed", "relative", "static"],
+                  "description": "CSS position property. 'absolute' positions relative to nearest positioned ancestor, 'fixed' relative to viewport, 'relative' to normal flow, 'static' is default flow."
+                },
+                "top": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Top offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "left": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Left offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "right": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Right offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "bottom": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Bottom offset from positioned ancestor. Can be a number (pixels) or string with unit (e.g., '10px', '5%')."
+                },
+                "width": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Width of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '1000px')."
+                },
+                "height": { 
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ],
+                  "description": "Height of the background container. Can be a number (pixels) or string with unit (e.g., '100%', '800px')."
+                },
+                "zIndex": { 
+                  "type": "integer",
+                  "description": "Z-index for layering. Higher values appear above lower values. Backgrounds typically use negative or low values to stay behind content."
+                },
+                "pointerEvents": {
+                  "type": "string",
+                  "enum": ["auto", "none"],
+                  "description": "Whether the background can receive pointer events. 'auto' allows interactions, 'none' makes it non-interactive (clicks pass through)."
+                },
+                "opacity": { 
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Opacity of the background. Range 0-1, where 0 is fully transparent and 1 is fully opaque."
+                },
+                "backgroundColor": { 
+                  "type": "string",
+                  "description": "CSS background color. Supports hex, rgb, rgba, or named colors (e.g., '#ffffff', 'rgba(0,0,0,0.5)', 'transparent')."
+                },
+                "backgroundImage": { 
+                  "type": "string",
+                  "description": "CSS background image URL or gradient. Can be a URL (e.g., 'url(image.jpg)') or CSS gradient (e.g., 'linear-gradient(...)')."
+                },
+                "backgroundSize": { 
+                  "type": "string",
+                  "description": "CSS background-size property. Controls how background image is sized (e.g., 'cover', 'contain', '100% 100%', 'auto')."
+                },
+                "backgroundPosition": { 
+                  "type": "string",
+                  "description": "CSS background-position property. Controls background image position (e.g., 'center', 'top left', '50% 50%')."
+                },
+                "backgroundRepeat": { 
+                  "type": "string",
+                  "description": "CSS background-repeat property. Controls if/how background repeats (e.g., 'no-repeat', 'repeat', 'repeat-x', 'repeat-y')."
+                },
+                "backgroundAttachment": {
+                  "type": "string",
+                  "enum": ["scroll", "fixed", "local"],
+                  "description": "CSS background-attachment property. 'scroll' scrolls with content, 'fixed' stays fixed to viewport, 'local' scrolls with element content."
+                },
+                "overflow": {
+                  "type": "string",
+                  "enum": ["visible", "hidden", "scroll", "auto"],
+                  "description": "CSS overflow property. 'visible' shows overflow, 'hidden' clips it, 'scroll' adds scrollbars, 'auto' adds scrollbars when needed."
+                }
+              },
+              "additionalProperties": true
+            },
+            "decorativePanels": {
+              "type": "array",
+              "description": "Array of decorative panels to overlay on the background. These are visual elements like frames, borders, or decorative graphics that enhance the background appearance.",
+              "items": {
+                "type": "object",
+                "description": "Decorative panel configuration. Each panel can have its own position, styles, and content.",
+                "properties": {
+                  "id": { 
+                    "type": "string",
+                    "description": "Unique identifier for the decorative panel. Used for referencing and styling."
+                  },
+                  "position": { 
+                    "type": "object",
+                    "description": "Position configuration for the panel. Can use grid or absolute positioning."
+                  },
+                  "styles": { 
+                    "type": "object",
+                    "description": "CSS styles for the panel. Can include background, border, shadow, transform, and other visual properties."
+                  },
+                  "content": { 
+                    "type": "object",
+                    "description": "Content configuration for the panel. Can contain text, icons, images, or HTML content."
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ],
+      "description": "Global background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
+    },
+    "layout": {
+      "type": "object",
+      "description": "Global layout configuration for the dashboard. Defines how pages and plugins are arranged and positioned.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+          "default": "grid",
+          "description": "Layout type. 'grid' uses a column-based grid system, 'flex' uses flexbox, 'freeform' allows absolute positioning, 'responsive' adapts to screen size, 'css-grid' uses CSS Grid layout. Default is 'grid'."
+        },
+        "grid": {
+          "type": "object",
+          "description": "Grid layout configuration. Defines a column-based grid system for arranging plugins.",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 12,
+              "description": "Number of columns in the grid. Range: 1-24. Default is 12 columns. Plugins can span multiple columns."
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Number of rows in the grid. Range: 1-50. Defines the vertical grid structure."
+            },
+            "gap": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "default": "8px",
+              "description": "Gap between grid cells. Can be a number (interpreted as pixels) or a string with unit (e.g., 16, '16px', '0.5rem'). Default is '8px'.",
+              "minimum": 0
+            },
+            "padding": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "default": "0",
+              "description": "Padding around the grid layout. CSS padding value (e.g., '16px', '1rem'). Default is '0', but can be configured."
+            },
+            "showGrid": {
+              "type": "boolean",
+              "default": false,
+              "description": "Whether to display grid lines for debugging/design purposes. When true, grid boundaries are visible."
+            },
+            "gridColor": {
+              "type": "string",
+              "description": "Color of the grid lines when showGrid is true. Supports hex colors (e.g., '#cccccc'), rgb/rgba (e.g., 'rgb(204,204,204)', 'rgba(0,0,0,0.1)'), or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
+            }
+          },
+          "additionalProperties": false
+        },
+        "flex": {
+          "type": "object",
+          "description": "Flexbox layout configuration. Uses CSS flexbox for flexible, responsive layouts.",
+          "properties": {
+            "direction": {
+              "type": "string",
+              "enum": ["row", "column"],
+              "default": "row",
+              "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges them vertically."
+            },
+            "gap": {
+              "oneOf": [
+                { "type": "number" },
+                { "type": "string" }
+              ],
+              "description": "Gap between flex items. Can be a number (interpreted as pixels) or a string with unit (e.g., 8, '8px', '0.5rem').",
+              "minimum": 0
+            },
+            "justifyContent": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+              "description": "Main axis alignment. 'flex-start' aligns to start, 'center' centers items, 'flex-end' aligns to end, 'space-between' distributes with space between, 'space-around' adds space around each, 'space-evenly' distributes evenly."
+            },
+            "alignItems": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
+              "description": "Cross axis alignment. 'flex-start' aligns to start, 'center' centers, 'flex-end' aligns to end, 'stretch' fills container, 'baseline' aligns to text baseline."
+            },
+            "wrap": {
+              "type": "string",
+              "enum": ["nowrap", "wrap", "wrap-reverse"],
+              "description": "Flex wrap behavior. 'nowrap' keeps items on one line, 'wrap' wraps to next line, 'wrap-reverse' wraps in reverse order."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/PageConfig"
+      },
+      "description": "Array of page configurations. Can be empty if no pages are needed."
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokens": {
+          "type": "object",
+          "properties": {
+            "colors": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z][a-zA-Z0-9]*$": {
+                  "type": "string",
+                  "description": "Theme color value. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+                }
+              }
+            },
+            "spacing": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z][a-zA-Z0-9]*$": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+                }
+              }
+            },
+            "typography": {
+              "type": "object",
+              "properties": {
+                "fontSizes": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^[a-zA-Z][a-zA-Z0-9]*$": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+                    }
+                  }
+                },
+                "fontWeights": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^[a-zA-Z][a-zA-Z0-9]*$": {
+                      "oneOf": [
+                        { "type": "string" },
+                        { "type": "number" }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "commonStyles": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9]*$": {
+              "type": "object",
+              "description": "Reusable style definitions"
+            }
+          }
+        },
+        "variables": {
+          "type": "object",
+          "description": "Theme variables for backward compatibility"
+        },
+        "backgrounds": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9]*$": {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "errorHandling": {
+      "type": "object",
+      "properties": {
+        "onPluginError": {
+          "type": "string",
+          "enum": ["fallback", "hide", "show-error"],
+          "default": "fallback"
+        },
+        "fallbackPlugins": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9-]*$": {
+              "type": "string"
+            }
+          }
+        },
+        "retryAttempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 3
+        }
+      },
+      "additionalProperties": false
+    },
+    "dataSources": {
+      "type": "object",
+      "description": "Data source configurations",
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9-_]*$": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Data source identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["http", "websocket", "polling", "static", "database", "file", "mock", "hybrid"],
+              "default": "http",
+              "description": "Data source type"
+            },
+            "endpoint": {
+              "type": "string",
+              "format": "uri",
+              "description": "Data source endpoint URL"
+            },
+            "dataField": {
+              "type": "string",
+              "description": "Optional field path to extract from the response payload before transforming to UnifiedDataSet"
+            },
+            "enableRefresh": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable automatic data refreshing. If true, data will be refreshed at the specified refreshInterval"
+            },
+            "refreshInterval": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 5000,
+              "description": "Refresh interval in milliseconds. Only used when enableRefresh is true. Defaults to 5000ms if enableRefresh is true but refreshInterval is not set"
+            },
+            "scope": {
+              "type": "string",
+              "enum": ["global", "page", "plugin"],
+              "default": "global",
+              "description": "Data source scope - determines visibility and lifecycle"
+            },
+            "cache": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether caching is enabled"
+                },
+                "strategy": {
+                  "type": "string",
+                  "enum": ["memory", "localStorage", "sessionStorage"],
+                  "description": "Cache strategy"
+                },
+                "ttl": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Time to live in milliseconds"
+                }
+              },
+              "additionalProperties": false
+            },
+            "dataSchema": {
+              "$ref": "#/definitions/DataSourceSchema",
+              "description": "Data schema definition (supports both simplified and legacy formats)"
+            },
+            "dataMapping": {
+              "$ref": "#/definitions/DataSourceMapping",
+              "description": "Data mapping configuration for field mapping and transformations"
+            },
+            "dataPreparations": {
+              "type": "array",
+              "description": "Optional data-preparation pipeline steps applied to this data source output",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pluginId": {
+                    "type": "string",
+                    "description": "Data-preparation plugin id"
+                  },
+                  "plugin": {
+                    "type": "string",
+                    "description": "Alias for pluginId"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "config": {
+                    "type": "object",
+                    "description": "Plugin-specific configuration"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "validation": {
+              "type": "object",
+              "description": "Validation rules"
+            }
+          },
+          "required": ["id", "type", "endpoint"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "definitions": {
+    "StyleObject": {
+      "type": "object",
+      "description": "CSS style object (arbitrary CSS properties)",
+      "additionalProperties": true
+    },
+    "CustomNavigationButton": {
+      "type": "object",
+      "required": ["id", "label", "action"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["navigate", "custom"]
+        },
+        "target": {
+          "type": "string"
+        },
+        "customHandler": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "tooltip": {
+          "type": "string"
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "textColor": { "type": "string" },
+            "borderColor": { "type": "string" },
+            "padding": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "fontSize": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "fontWeight": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "borderRadius": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "boxShadow": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "UnifiedPosition": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["grid", "absolute"],
+          "description": "Optional explicit positioning mode. 'grid' indicates grid-based placement using gridColumn/gridRow; 'absolute' indicates CSS absolute placement using top/left/right/bottom/width/height. If omitted, mode is inferred from provided properties for backward compatibility."
+        },
+        "gridColumn": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "integer", "minimum": 1 },
+            "end": { "type": "integer", "minimum": 1 },
+            "span": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "gridRow": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 0 },
+            "span": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "minimum": 1 },
+        "h": { "type": "number", "minimum": 1 },
+        "zIndex": {
+          "type": "integer",
+          "default": 10,
+          "description": "Z-index for layering"
+        },
+        "top": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "left": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "right": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "bottom": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "width": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "height": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+        "transform": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "PageConfig": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0
+        },
+        "titlePosition": {
+          "$ref": "#/definitions/UnifiedPosition",
+          "description": "Optional positioning for page title (supports grid or absolute positioning)."
+        },
+        "description": {
+          "type": "string"
+        },
+        "showDescription": {
+          "type": "boolean"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hidden": {
+          "type": "boolean",
+          "default": false
+        },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["grid", "flex", "freeform", "responsive", "css-grid"],
+              "default": "grid",
+              "description": "Layout type. If not provided, inherits from global layout. Default is 'grid'."
+            },
+            "gridColumns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "gridRows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "gap": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "minimum": 0
+            },
+            "gridColor": {
+              "type": "string",
+              "description": "Color of the grid lines when showGrid is true. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
+            },
+            "showGrid": {
+              "type": "boolean"
+            },
+            "padding": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "direction": {
+              "type": "string",
+              "enum": ["row", "column"],
+              "description": "Flex direction. 'row' arranges items horizontally, 'column' arranges items vertically."
+            },
+            "justifyContent": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+              "description": "Main axis alignment. Controls how flex items are distributed along the main axis."
+            },
+            "alignItems": {
+              "type": "string",
+              "enum": ["flex-start", "center", "flex-end", "stretch", "baseline"],
+              "description": "Cross axis alignment. Controls how flex items are aligned along the cross axis."
+            },
+            "wrap": {
+              "type": "string",
+              "enum": ["nowrap", "wrap", "wrap-reverse"],
+              "description": "Flex wrap behavior. 'nowrap' keeps items on one line, 'wrap' wraps to next line, 'wrap-reverse' wraps in reverse order."
+            }
+          },
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PageChildNode"
+          },
+          "description": "Array of plugin instances. Each child must have a unique 'id' within the same page."
+        },
+        "background": {
+          "oneOf": [
+            {
+              "type": "string",
+              "description": "Background as string: CSS color value, SVG data URI (data:image/svg+xml;base64,...), or SVG URL"
+            },
+            {
+              "$ref": "#/definitions/BackgroundConfig"
+            }
+          ],
+          "description": "Page background configuration. Supports string (color/SVG) or object (complex background with gradient, image, etc.)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PageChildNode": {
+      "description": "Page children nodes. Must be either a plugin node or a component node.",
+      "oneOf": [
+        { "$ref": "#/definitions/PagePluginNode" },
+        { "$ref": "#/definitions/PageComponentNode" }
+      ]
+    },
+    "PagePluginNode": {
+      "allOf": [
+        { "$ref": "#/definitions/PluginInstanceConfig" },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["plugin"]
+            },
+            "pluginType": {
+              "type": "string",
+              "description": "Plugin category/type (legacy 'type' value). Required when type=plugin."
+            }
+          }
+        }
+      ]
+    },
+    "PageComponentNode": {
+      "type": "object",
+      "required": ["type", "id", "componentId"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["component"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$"
+        },
+        "componentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "styles": {
+          "$ref": "#/definitions/StyleObject"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PageChildNode"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginInstanceConfig": {
+      "type": "object",
+      "required": ["id", "pluginId"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$",
+          "description": "Unique identifier for this plugin instance. Must be unique within the same page."
+        },
+        "type": {
+          "type": "string",
+          "description": "Optional plugin type/category (legacy). Prefer using 'pluginType' on page child nodes for plugin category, and use page child node 'type' for node kind (plugin/component)."
+        },
+        "pluginType": {
+          "type": "string",
+          "description": "Optional plugin category/type (legacy 'type' value used for styling or grouping)."
+        },
+        "pluginId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "default": "1.0.0",
+          "description": "Plugin version"
+        },
+        "dataSource": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "object" }
+          ],
+          "description": "Data source binding for this plugin instance. Can be a data source id string or an inline data source config object."
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition"
+        },
+        "width": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Plugin width. Can be configured here, in styles, or in position. This takes precedence over position.width."
+        },
+        "height": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ],
+          "description": "Plugin height. Can be configured here, in styles, or in position. This takes precedence over position.height."
+        },
+        "zIndex": {
+          "type": "integer",
+          "description": "Plugin z-index for layering. Can be configured here, in styles, or in position. This takes precedence over position.zIndex."
+        },
+        "fieldMapping": {
+          "type": "object",
+          "description": "Plugin field pointers/encoding (preferred name). Placed at plugin node level (outside config) for consistency across plugins.",
+          "additionalProperties": true
+        },
+        "dataFormat": {
+          "type": "object",
+          "description": "Plugin data format pointers (e.g. rowsField/xField/yField). Placed at plugin node level (outside config) for consistency across plugins.",
+          "additionalProperties": true
+        },
+        "transforms": {
+          "type": "array",
+          "description": "Dataset-level transforms (preferred name). Applied by the platform while preserving UnifiedDataSet, before plugin-specific config mapping.",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        },
+        "dataMapping": {
+          "type": "array",
+          "description": "Dataset-level data transforms (Scheme B). Applied by the platform while preserving UnifiedDataSet, before plugin-specific config mapping.",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        },
+        "config": {
+          "type": "object",
+          "description": "Plugin-specific configuration. Accepts any properties - all plugin configuration options can be set here. For card and table plugins, supports dataChangeAnimation property for animating data updates.",
+          "additionalProperties": true,
+          "properties": {
+            "dataChangeAnimation": {
+              "$ref": "#/definitions/DataChangeAnimation"
+            }
+          }
+        },
+        "styles": {
+          "type": "object",
+          "description": "Plugin-specific styles. Supports width, height, zIndex and any CSS properties.",
+          "properties": {
+            "position": {
+              "type": "string",
+              "default": "relative",
+              "description": "CSS position property"
+            },
+            "width": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Plugin width (CSS value). Can be configured here, at root level, or in position."
+            },
+            "height": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ],
+              "description": "Plugin height (CSS value). Can be configured here, at root level, or in position."
+            },
+            "zIndex": {
+              "type": "integer",
+              "default": 10,
+              "description": "Z-index for layering. Can be configured here, at root level, or in position."
+            }
+          },
+          "additionalProperties": true
+        },
+        "events": {
+          "type": "object",
+          "description": "Event handlers for plugin interactions",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Event name to listen for"
+          },
+          "properties": {
+            "onClick": {
+              "type": "string",
+              "description": "Event name emitted when plugin is clicked"
+            },
+            "onHover": {
+              "type": "string",
+              "description": "Event name emitted when plugin is hovered"
+            },
+            "onDataUpdate": {
+              "type": "string",
+              "description": "Event name emitted when plugin data is updated"
+            },
+            "onError": {
+              "type": "string",
+              "description": "Event name emitted when plugin encounters an error"
+            },
+            "onRender": {
+              "type": "string",
+              "description": "Event name emitted when plugin is rendered"
+            },
+            "onResize": {
+              "type": "string",
+              "description": "Event name emitted when plugin is resized"
+            }
+          }
+        },
+        "onEvent": {
+          "type": "object",
+          "description": "Map of event names to handler event names for custom event handling",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Target event name to broadcast when source event occurs"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "BackgroundConfig": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["solid", "gradient", "image", "pattern"]
+        },
+        "color": {
+          "type": "string",
+          "description": "Background color. Supports hex colors (e.g., '#ffffff'), rgb/rgba (e.g., 'rgb(255,255,255)', 'rgba(0,0,0,0.5)'), or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+        },
+        "gradient": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["linear", "radial"]
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Gradient color stop. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+              },
+              "minItems": 2
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360
+            },
+            "position": {
+              "type": "string",
+              "enum": ["center", "top", "bottom", "left", "right"]
+            }
+          }
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string" },
+            "position": { "type": "string" },
+            "size": { "type": "string" },
+            "repeat": { "type": "string" },
+            "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "pattern": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["grid", "dots", "lines", "diagonal"]
+            },
+            "color": {
+              "type": "string",
+              "description": "Pattern color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'gray', 'transparent')."
+            },
+            "size": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pluginId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "config": {
+          "type": "object"
+        },
+        "styles": {
+          "type": "object"
+        },
+        "decorativePanels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DecorativePanel"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DecorativePanel": {
+      "type": "object",
+      "required": ["id", "position"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/definitions/UnifiedPosition"
+        },
+        "styles": {
+          "type": "object",
+          "properties": {
+            "backgroundColor": {
+              "type": "string"
+            },
+            "backgroundImage": {
+              "type": "string"
+            },
+            "backgroundGradient": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["linear", "radial"]
+                },
+                "colors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "position": {
+                  "type": "string"
+                }
+              }
+            },
+            "border": {
+              "type": "string"
+            },
+            "borderRadius": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" }
+              ]
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "backdropFilter": {
+              "type": "string"
+            },
+            "boxShadow": {
+              "type": "string"
+            },
+            "transform": {
+              "type": "string"
+            },
+            "zIndex": {
+              "type": "number"
+            }
+          }
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["text", "icon", "image", "html"]
+            },
+            "value": {
+              "type": "string"
+            },
+            "html": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "DecorativePanelPosition": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["grid", "absolute"]
+        },
+        "gridColumn": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "span": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "gridRow": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "span": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "top": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "left": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "right": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "bottom": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "width": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "height": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        }
+      }
+    },
+    "BorderConfig": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Border width with unit. Examples: '1px', '0.5rem', '2em'."
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "description": "Border width in pixels. Number values will automatically have 'px' appended. Examples: 1, 2, 0.5"
+            }
+          ],
+          "description": "Border width. Can be specified as a number (pixels, e.g., 1) or a string with unit (e.g., '1px', '0.5rem', '2em')."
+        },
+        "color": {
+          "type": "string",
+          "description": "Border color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'transparent')."
+        },
+        "radius": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "description": "Border radius in pixels. Number values will automatically have 'px' appended. Examples: 4, 8, 0.5"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$",
+              "description": "Border radius with unit. Examples: '4px', '0.25rem', '0.5em'."
+            }
+          ],
+          "description": "Border radius. Can be specified as a number (pixels, e.g., 4) or a string with unit (e.g., '4px', '0.25rem', '0.5em')."
+        }
+      },
+      "additionalProperties": false
+    },
+    "TextStyle": {
+      "type": "object",
+      "properties": {
+        "fontSize": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?(px|rem|em)$"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "fontWeight": {
+          "oneOf": [
+            { "type": "string", "enum": ["normal", "bold", "lighter", "bolder"] },
+            { "type": "number", "minimum": 100, "maximum": 900 }
+          ]
+        },
+        "color": {
+          "type": "string",
+          "description": "Text color. Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'black', 'white')."
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": ["left", "center", "right", "justify"]
+        },
+        "margin": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "lineHeight": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        },
+        "fontFamily": {
+          "type": "string"
+        },
+        "textShadow": {
+          "type": "string"
+        },
+        "letterSpacing": {
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataChangeAnimation": {
+      "type": "object",
+      "description": "Configuration for animating data changes in card and table plugins",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable data change animations"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["fade", "slide", "pulse", "highlight", "none"],
+          "default": "pulse",
+          "description": "Animation type: fade (fade in/out), slide (slide transition), pulse (pulse effect), highlight (highlight change), none (no animation)"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 500,
+          "description": "Animation duration in milliseconds"
+        },
+        "easing": {
+          "type": "string",
+          "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"],
+          "default": "ease-out",
+          "description": "CSS easing function for animation"
+        },
+        "target": {
+          "type": "string",
+          "enum": ["value", "row", "cell", "all"],
+          "default": "value",
+          "description": "For cards: 'value' animates only the value field. For tables: 'row' animates entire rows, 'cell' animates individual cells, 'all' animates all changed elements"
+        },
+        "highlightColor": {
+          "type": "string",
+          "default": "rgba(59, 130, 246, 0.3)",
+          "description": "Highlight color for highlight animation type (only used when type is 'highlight'). Supports hex colors, rgb/rgba, or CSS color names (e.g., 'red', 'green', 'blue', 'yellow', 'transparent')."
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceSchema": {
+      "type": "object",
+      "description": "Data source schema definition (supports simplified and legacy formats)",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["object", "array"],
+          "description": "Root schema type"
+        },
+        "description": {
+          "type": "string",
+          "description": "Schema description"
+        },
+        "fields": {
+          "type": "object",
+          "description": "Simplified field definitions (field name is the key)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "properties": {
+          "type": "object",
+          "description": "Legacy field definitions (for backward compatibility)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Simplified array item type (for simple arrays)"
+        },
+        "items": {
+          "$ref": "#/definitions/DataSourceFieldSchema",
+          "description": "Complex array item definition (legacy format)"
+        },
+        "itemFields": {
+          "type": "object",
+          "description": "Simplified field definitions for object array items",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": ["string", "number", "boolean", "date"]
+              },
+              {
+                "$ref": "#/definitions/DataSourceFieldSchema"
+              }
+            ]
+          }
+        },
+        "required": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "Required fields (array of field names or boolean)"
+        }
+      },
+      "required": ["type"]
+    },
+    "DataSourceFieldSchema": {
+      "type": "object",
+      "description": "Data source field schema definition",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Field name (optional - field key is used as name in simplified format)"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Field data type"
+        },
+        "description": {
+          "type": "string",
+          "description": "Field description"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether this field is required"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "object", "array"],
+          "description": "Simplified array item type (for simple arrays)"
+        },
+        "items": {
+          "$ref": "#/definitions/DataSourceFieldSchema",
+          "description": "Complex array item definition (legacy format)"
+        },
+        "itemFields": {
+          "type": "object",
+          "description": "Simplified field definitions for object array items",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": ["string", "number", "boolean", "date"]
+              },
+              {
+                "$ref": "#/definitions/DataSourceFieldSchema"
+              }
+            ]
+          }
+        },
+        "properties": {
+          "type": "object",
+          "description": "Object properties (legacy format)",
+          "additionalProperties": {
+            "$ref": "#/definitions/DataSourceFieldSchema"
+          }
+        },
+        "constraints": {
+          "type": "object",
+          "description": "Field validation constraints",
+          "properties": {
+            "min": {
+              "type": "number",
+              "description": "Minimum value (for numbers)"
+            },
+            "max": {
+              "type": "number",
+              "description": "Maximum value (for numbers)"
+            },
+            "minLength": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum length (for strings/arrays)"
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Maximum length (for strings/arrays)"
+            },
+            "pattern": {
+              "type": "string",
+              "description": "Regular expression pattern (for strings)"
+            },
+            "enum": {
+              "type": "array",
+              "description": "Allowed values"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["type"]
+    },
+    "DataSourceMapping": {
+      "type": "object",
+      "description": "Data mapping configuration for field mapping and transformations. Supports both simple field mappings and advanced custom mappings with transformations.",
+      "properties": {
+        "xField": {
+          "type": "string",
+          "description": "Field path for x-axis data (supports dot notation and array indices, e.g., 'time', 'materials[0].timestamp')"
+        },
+        "yField": {
+          "type": "string",
+          "description": "Field path for y-axis data (supports dot notation and array indices, e.g., 'value', 'materials[0].data')"
+        },
+        "nameField": {
+          "type": "string",
+          "description": "Field path for name/label data (supports dot notation and array indices)"
+        },
+        "valueField": {
+          "type": "string",
+          "description": "Field path for value data (supports dot notation and array indices)"
+        },
+        "timestampField": {
+          "type": "string",
+          "description": "Field path for timestamp data (supports dot notation and array indices)"
+        },
+        "coordinateFields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of field paths for coordinate data (supports dot notation and array indices)"
+        },
+        "customMappings": {
+          "type": "array",
+          "description": "Advanced custom field mappings with transformations",
+          "items": {
+            "$ref": "#/definitions/DataSourceCustomMapping"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceCustomMapping": {
+      "type": "object",
+      "description": "Custom field mapping with optional transformation",
+      "required": ["sourceField", "targetField"],
+      "properties": {
+        "sourceField": {
+          "type": "string",
+          "description": "Source field path (supports dot notation and array indices, e.g., 'materials[0].data', 'user.profile.name')"
+        },
+        "targetField": {
+          "type": "string",
+          "description": "Target field path (supports dot notation and array indices)"
+        },
+        "transformation": {
+          "$ref": "#/definitions/DataSourceTransformation",
+          "description": "Optional transformation to apply to the source field value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataSourceTransformation": {
+      "type": "object",
+      "description": "Transformation configuration for data mapping",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["direct", "scale", "format", "filter", "aggregate", "custom"],
+          "description": "Transformation type: direct (no transformation), scale (numeric scaling), format (formatting), filter (filtering), aggregate (aggregation), custom (custom transformation)"
+        },
+        "id": {
+          "type": "string",
+          "description": "For 'custom' type: ID of the registered transformation. Special ID 'expression' for JSONata expression evaluation."
+        },
+        "config": {
+          "type": "object",
+          "description": "Transformation-specific configuration",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

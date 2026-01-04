@@ -1,0 +1,48 @@
+{
+  "$schema": "./dashboard-schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "title": "Minimal Dashboard (Traditional Single File)",
+    "createdAt": "2024-12-12T00:00:00.000Z"
+  },
+  "navigation": {
+    "type": "tabs",
+    "position": "top",
+    "defaultPage": "page-1"
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "title": "Page 1",
+      "layout": {
+        "type": "grid",
+        "grid": {
+          "columns": 12,
+          "rows": 12,
+          "gap": "12px"
+        }
+      },
+      "children": [
+        {
+          "id": "card-1",
+          "type": "plugin",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": {
+              "start": 1,
+              "end": 5
+            },
+            "gridRow": {
+              "start": 1,
+              "end": 4
+            }
+          },
+          "config": {
+            "title": "Hello DataViva",
+            "value": "It works"
+          }
+        }
+      ]
+    }
+  ]
+}

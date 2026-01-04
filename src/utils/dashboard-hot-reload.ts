@@ -228,6 +228,28 @@ export class DashboardHotReloader {
           }
         }
         debugLog(`[DashboardHotReload] Total files being watched: ${this.watchedFiles.size}`);
+      } else if (manifest.mode === 'single' && typeof manifest.file === 'string' && manifest.file.length > 0) {
+        const baseUrl = resolvedManifestUrl.substring(0, resolvedManifestUrl.lastIndexOf('/') + 1);
+
+        // Watch manifest file
+        const manifestInfo = await this.fetchFileInfo(resolvedManifestUrl);
+        this.watchedFiles.set(resolvedManifestUrl, manifestInfo);
+
+        // Watch the single dashboard file referenced by manifest.file
+        const dashboardFileUrl = this.resolvePath(manifest.file, baseUrl);
+        try {
+          const info = await this.fetchFileInfo(dashboardFileUrl);
+          this.watchedFiles.set(dashboardFileUrl, info);
+          debugLog(`[DashboardHotReload] ✓ Watching single dashboard file: ${dashboardFileUrl}`, {
+            hasETag: !!info.lastETag,
+            hasLastModified: !!info.lastModified,
+            hasHash: !!info.lastContentHash
+          });
+        } catch (error) {
+          console.warn(`[DashboardHotReload] Failed to watch single dashboard file: ${dashboardFileUrl}`, error);
+        }
+
+        debugLog(`[DashboardHotReload] Total files being watched: ${this.watchedFiles.size}`);
       }
     } catch (error) {
       console.warn('[DashboardHotReload] Failed to load manifest for watch initialization:', error);

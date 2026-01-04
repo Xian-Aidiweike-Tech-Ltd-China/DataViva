@@ -1,0 +1,70 @@
+{
+  "version": "2.0.0",
+  "metadata": {
+    "title": "Single File Dashboard",
+    "description": "A single file dashboard with manifest structure",
+    "createdAt": "2024-12-12T00:00:00.000Z",
+    "author": "DataViva Team",
+    "tags": ["single-file", "manifest", "example"]
+  },
+  "navigation": {
+    "type": "tabs",
+    "position": "top",
+    "defaultPage": "page-1"
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "title": "Page 1",
+      "description": "A simple page with one card",
+      "icon": "📊",
+      "order": 1,
+      "layout": {
+        "type": "grid",
+        "grid": {
+          "columns": 12,
+          "rows": 8,
+          "gap": "12px"
+        }
+      },
+      "children": [
+        {
+          "id": "card-1",
+          "type": "plugin",
+          "pluginId": "card",
+          "position": {
+            "gridColumn": { "start": 1, "end": 5 },
+            "gridRow": { "start": 1, "end": 4 }
+          },
+          "config": {
+            "title": "Hello DataViva",
+            "value": "Single File + Manifest",
+            "layout": "vertical",
+            "alignment": {
+              "horizontal": "center",
+              "vertical": "center"
+            },
+            "cardStyle": {
+              "border": "2px solid #10b981",
+              "borderRadius": "8px",
+              "padding": "20px",
+              "backgroundColor": "#f0fdf4",
+              "boxShadow": "0 4px 6px rgba(16, 185, 129, 0.1)"
+            },
+            "titleStyle": {
+              "color": "#065f46",
+              "fontSize": "18px",
+              "fontWeight": "600",
+              "marginBottom": "8px"
+            },
+            "valueStyle": {
+              "color": "#10b981",
+              "fontSize": "24px",
+              "fontWeight": "700"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

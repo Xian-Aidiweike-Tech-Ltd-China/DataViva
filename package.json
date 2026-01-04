@@ -36,7 +36,6 @@
     "build:all:archive": "npm run validate-plugins && npm run validate-dashboard && npm run build:plugins:archive && npm run build",
     "build:production": "npm run validate-plugins && npm run validate-dashboard && npm run build:plugins:archive && npm run build",
     "symlink:dashboard": "node scripts/create-dashboard-symlink.js",
-    "deploy:prod": "node scripts/deploy-production.js",
     "server": "NODE_ENV=development tsx server/index.ts",
     "server:dev": "NODE_ENV=development nodemon --watch 'server/**/*.ts' --exec 'tsx' server/index.ts",
     "dev:all": "concurrently \"yarn dev\" \"yarn server:dev\""

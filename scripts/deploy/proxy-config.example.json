@@ -1,0 +1,43 @@
+{
+  "proxies": [
+    {
+      "name": "api-backend",
+      "path": "/api/",
+      "target": "http://192.168.40.32:3001",
+      "enabled": true,
+      "options": {
+        "changeOrigin": true,
+        "secure": false,
+        "ws": true,
+        "rewrite": ""
+      },
+      "description": "Backend API server for e-commerce platform"
+    },
+    {
+      "name": "external-payment",
+      "path": "/payment/",
+      "target": "https://api.payment-provider.com",
+      "enabled": false,
+      "options": {
+        "changeOrigin": true,
+        "secure": true,
+        "ws": false,
+        "rewrite": "/payment/"
+      },
+      "description": "External payment gateway API"
+    },
+    {
+      "name": "analytics-service",
+      "path": "/analytics/",
+      "target": "http://analytics.internal:8080",
+      "enabled": false,
+      "options": {
+        "changeOrigin": true,
+        "secure": false,
+        "ws": false,
+        "rewrite": ""
+      },
+      "description": "Internal analytics service"
+    }
+  ]
+}

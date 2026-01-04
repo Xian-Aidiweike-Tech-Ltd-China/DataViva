@@ -29,8 +29,11 @@ function debugLog(...args: any[]) {
 export interface SplitDashboardManifest {
   $schema?: string;
   version: string;
-  mode: 'split';
-  files: {
+  mode: 'split' | 'single'; // 支持单文件模式
+  // 单文件模式：指向一个完整 dashboard JSON 文件（推荐）
+  file?: string;
+  // 多文件模式：指向拆分文件
+  files?: {
     metadata?: string;
     dataSources?: string | string[]; // Single file or array of files
     theme?: string | string[] | ThemeConfig; // Theme definition (supports inheritance)
@@ -45,10 +48,13 @@ export interface SplitDashboardManifest {
     layout?: string;
     errorHandling?: string;
   };
+  // 兼容旧格式：单文件模式下内联 dashboard（不推荐）
+  dashboard?: DashboardConfig;
 }
 
 /**
  * Load dashboard from a single JSON file
+ * Supports auto-splitting into manifest.json + metadata.json for better organization
  */
 export async function loadSingleFileDashboard(url: string): Promise<DashboardConfig> {
   const response = await fetch(url);
@@ -79,6 +85,35 @@ export async function loadSingleFileDashboard(url: string): Promise<DashboardCon
   
   // Attach validation warnings to dashboard for store
   (data as any).__validationWarnings = validationResult.errors || [];
+  
+  // Auto-split single file into manifest + metadata structure for consistency
+  // This enables single-file dashboards to have the same file structure as split-file dashboards
+  const fileName = url.split('/').pop() || 'dashboard.json';
+  const isManifestFile = fileName === 'manifest.json';
+  
+  if (!isManifestFile && data.metadata) {
+    // Create virtual manifest structure for single files
+    // NOTE: This is metadata for UI/debugging only; it does not change how files are stored on disk.
+    const virtualManifest = {
+      $schema: '../dashboard-schema.json',
+      version: data.version,
+      mode: 'single' as const,
+      file: fileName,
+    };
+    
+    // Store virtual manifest for reference
+    (data as any).__virtualManifest = virtualManifest;
+    (data as any).__isSingleFileMode = true;
+    
+    debugLog('[DashboardLoader] Single file auto-split into virtual manifest structure', {
+      fileName,
+      hasMetadata: !!data.metadata,
+      hasDataSources: !!data.dataSources,
+      hasTheme: !!data.theme,
+      hasNavigation: !!data.navigation,
+      hasPages: Array.isArray(data.pages) && data.pages.length > 0
+    });
+  }
   
   return data as DashboardConfig;
 }
@@ -258,8 +293,8 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
   // Load manifest
   const manifest: SplitDashboardManifest = await loadJsonFile(resolvedManifestUrl);
   
-  if (manifest.mode !== 'split') {
-    throw new Error('Manifest file does not specify split mode');
+  if (manifest.mode !== 'split' && manifest.mode !== 'single') {
+    throw new Error('Manifest file must specify split or single mode');
   }
 
   const baseUrl = resolvedManifestUrl.substring(0, resolvedManifestUrl.lastIndexOf('/') + 1);
@@ -272,6 +307,39 @@ export async function loadSplitFileDashboard(manifestUrl: string): Promise<Dashb
     }
     return baseUrl + file;
   };
+
+  // 单文件模式：通过 manifest.file 指向一个完整的 dashboard JSON
+  if (manifest.mode === 'single') {
+    if (typeof manifest.file === 'string' && manifest.file.length > 0) {
+      const dashboardUrl = resolvePath(manifest.file);
+      debugLog('[DashboardLoader] Single file mode via manifest.file:', dashboardUrl);
+      const dashboard = await loadSingleFileDashboard(dashboardUrl);
+      (dashboard as any).__isSingleFileMode = true;
+      return dashboard;
+    }
+
+    // 兼容旧格式：manifest.dashboard 内联 dashboard
+    if (manifest.dashboard) {
+      console.warn('[DashboardLoader] Deprecated manifest format: `dashboard` inline is deprecated. Use `file` instead.');
+      debugLog('[DashboardLoader] Single file mode with inline dashboard');
+
+      const validationResult = await validateDashboard(manifest.dashboard);
+      if (!validationResult.isValid) {
+        const errorMessage = formatValidationErrors(validationResult.errors);
+        console.warn('[DashboardLoader] ⚠️ Dashboard validation warnings:', errorMessage);
+      }
+
+      (manifest.dashboard as any).__validationWarnings = validationResult.errors || [];
+      (manifest.dashboard as any).__isSingleFileMode = true;
+      return manifest.dashboard;
+    }
+
+    throw new Error('Single mode manifest must specify `file` (recommended)');
+  }
+
+  if (!manifest.files) {
+    throw new Error('Split mode manifest must specify `files`');
+  }
 
   // Load all files in parallel
   const loadPromises: Promise<any>[] = [];

@@ -1,0 +1,39 @@
+{
+  "commonStyles": {
+    "panel": {
+      "cardStyle": {
+        "backgroundColor": "rgba(30, 41, 59, 0.8)",
+        "borderRadius": "16px",
+        "backdropFilter": "blur(20px)",
+        "border": "1px solid rgba(16, 185, 129, 0.2)"
+      }
+    },
+    "echarts": {
+      "options": {
+        "color": [
+          "#10b981",
+          "#3b82f6",
+          "#f59e0b",
+          "#ef4444",
+          "#8b5cf6"
+        ],
+        "grid": {
+          "left": "10%",
+          "right": "10%",
+          "top": "15%",
+          "bottom": "10%"
+        }
+      },
+      "theme": "dark",
+      "responsive": true
+    }
+  }
+}
+
+
+
+
+
+
+
+
